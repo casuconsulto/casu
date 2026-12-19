@@ -4,3 +4,4 @@
 - panel.test.js: panel data/render/handler/read-only/audit parsing.
 
 run bun test, read counts.
+- test_server.py: server structure/stores/logs no-content, status auth note. run python3 -m unittest discover -s tests -p 'test_*.py'.

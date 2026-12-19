@@ -48,6 +48,7 @@ export function collectPanelData(opts = {}) {
     kb: kbTopics().map((topic) => ({ topic, text: explain(topic).text || "" })),
     audit: readAudit(opts.auditLog || AUDIT_LOG, opts.auditLimit || 50),
     environments: ENVIRONMENTS,
+    server: opts.server || null,
   };
 }
 
@@ -87,6 +88,7 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000
 <section aria-label="environments and gates"><h2>● environments / gates</h2><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></section>
 <section aria-label="projects"><h2>■ projects type/tier/flags</h2><label>filter projects <input id="filter" type="search" placeholder="name, type, tier, flag"></label>
 <table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></section>
+<section aria-label="server casu"><h2>◆ server casu</h2>${data.server ? `<p>live read-only summary from <code>${esc(data.server.endpoint || "api.casuconsulto.click/casu")}</code> · generated ${esc(data.server.generated_at || "")} · structure ${esc(data.server.structure_count ?? "")} · processes ${esc(data.server.processes_total ?? "")} · stores ${esc(data.server.stores_count ?? "")} · logs ${esc(data.server.logs_count ?? "")}</p><p class="muted">${esc(data.server.auth || "")}</p>` : `<p class="muted">server casu endpoint not embedded in this snapshot; panel gathers from api.casuconsulto.click/casu/status.json when available, fallback snapshot.</p>`}</section>
 <section aria-label="workpaths"><h2>◆ workpaths</h2>${workpaths}</section>
 <section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>
 <section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>

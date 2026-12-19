@@ -1,0 +1,15 @@
+[Unit]
+Description=casu server read-only slice (api host)
+After=network.target
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/casu
+Environment=CASU_PORT=8024
+Environment=CASU_BASE=/casu
+Environment=CASU_SCAN_ROOT=/home/ubuntu
+Environment=CASU_DEPLOY_TOKEN_FILE=/home/ubuntu/casu/.deploy-token
+ExecStart=/usr/bin/python3 /home/ubuntu/casu/app.py
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

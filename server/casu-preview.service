@@ -1,0 +1,15 @@
+[Unit]
+Description=casu server read-only slice preview (api host)
+After=network.target
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/casu-preview
+Environment=CASU_PORT=8023
+Environment=CASU_BASE=/casu-preview
+Environment=CASU_SCAN_ROOT=/home/ubuntu
+Environment=CASU_DEPLOY_TOKEN_FILE=/home/ubuntu/casu-preview/.deploy-token
+ExecStart=/usr/bin/python3 /home/ubuntu/casu-preview/app.py
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

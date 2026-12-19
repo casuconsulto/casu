@@ -1,0 +1,9 @@
+# casu server read-only slice
+
+form: python stdlib http service, structure-derived inventory.
+function: panel/vm casu gather live server state from existing api host.
+rationale: vm casu client/workhorse, server casu interface mirrors hosted structure; server down means everything down.
+
+endpoints GET/HEAD only: `/casu/health`, `status.json`, `structure.json`, `processes.json`, `stores.json`, `logs.json`, `manifest.json`. preview base `/casu-preview`.
+auth: public read-only summary, sensitive fields excluded (no env, process args, log content, secret values). auth owed before actions/private fields, v2.
+deploy: driver service manifests casu-api-preview then casu-api, token observed live. rollback: previous unit/config via driver redeploy prior commit, caddy handle removal backup-first by driver.

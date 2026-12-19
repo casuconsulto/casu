@@ -8,6 +8,7 @@ agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
 - docs/: spec, discussion log, generated code docs. open docs/index.md.
 - tests/: bun tests. open tests/index.md.
 - scripts/: docgen. open scripts/index.md.
+- server/: server casu read-only api slice. open server/index.md.
 - audit/: append-only audit jsonl. open audit/index.md.
 
 verbs: explain, status, doctor, workpath, where, index, panel. --json structured. admin panel v1 read/audit preview casu.preview.casuconsulto.click snapshot, no actions/canonical.
