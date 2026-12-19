@@ -150,14 +150,32 @@ export function evaluateTriggers({ ec2, cloudzy } = {}) {
       : "no trigger fired; plan parked until trigger or oz go" };
 }
 
-/** unregistered hosted structure: live structure names with no registry entry. */
+/** unregistered hosted structure: live structure names with no registry entry.
+ * known = registry names + preview labels + service remote_dir basenames +
+ * <known>-preview counterparts; children of a root that is itself a known
+ * project dir (hardchats-prod/www) are that project's internals, not projects. */
 export function unregisteredStructure(registry, bundle) {
-  const names = new Set(Object.keys(registry.projects || {}));
-  const labels = new Set(Object.values(registry.projects || {}).map((p) => p.preview_label).filter(Boolean));
+  const known = new Set();
+  for (const [name, p] of Object.entries(registry.projects || {})) {
+    known.add(name);
+    if (p.preview_label) known.add(p.preview_label);
+    if (p.label) known.add(p.label);
+    for (const spec of [p.service, p.preview_service, p.dev_service]) {
+      const dir = spec?.remote_dir;
+      if (dir) { const parts = dir.replace(/\/+$/, "").split("/");
+        known.add(parts.pop()); if (parts.length) known.add(parts.pop()); }
+    }
+  }
+  const isKnown = (leaf) => known.has(leaf) ||
+    (leaf.endsWith("-preview") && known.has(leaf.slice(0, -"-preview".length)));
   const out = [];
   for (const item of bundle?.structure?.items || []) {
-    const leaf = item.name.split("/").pop();
-    if (!names.has(leaf) && !labels.has(leaf)) out.push(item.name);
+    const parts = item.name.split("/");
+    const leaf = parts.pop();
+    const rootLeaf = (item.root || "").replace(/\/+$/, "").split("/").pop();
+    if (parts.length && isKnown(parts[parts.length - 1])) continue;
+    if (rootLeaf && isKnown(rootLeaf) && !["preview", "projects", "dev"].includes(rootLeaf)) continue;
+    if (!isKnown(leaf)) out.push(item.name);
   }
   return out.sort();
 }
