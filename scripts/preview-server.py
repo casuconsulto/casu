@@ -63,6 +63,15 @@ def render_live_html(bundle):
 <details><summary>log inventory ({len(logs)}, content never shown)</summary><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>{rows(logs, lambda i: f'<tr><td>{esc(i.get("project"))}</td><td>{esc(i.get("file"))}</td><td>{esc(i.get("bytes"))}</td><td>{esc(i.get("mtime"))}</td></tr>')}</tbody></table></details>
 <p class="muted">{esc(st.get("auth", ""))}</p>'''
 
+def inject_problems_banner(page, bundle):
+    """live failure at request time outranks snapshot problems: banner first in section."""
+    if bundle and bundle.get("live"):
+        return page
+    banner = f'<p>▲ <strong>live-failure (band 0) at request time:</strong> server casu unreachable ({esc((bundle or {}).get("error", "unknown"))}), attempted {esc((bundle or {}).get("fetched_at", ""))}; snapshot ranking below is build-time.</p>'
+    if "<!--casu-problems:start-->" in page:
+        return page.replace("<!--casu-problems:start-->", "<!--casu-problems:start-->" + banner, 1)
+    return page
+
 def inject_live_html(page, bundle):
     live = render_live_html(bundle)
     if "<!--casu-live-server:start-->" in page:
@@ -108,7 +117,7 @@ def make_handler(root, token):
             if path == "/":
                 index = root / "index.html"
                 if not index.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
-                page = inject_live_html(index.read_text(), fetch_live_bundle())
+                bundle = fetch_live_bundle(); page = inject_problems_banner(inject_live_html(index.read_text(), bundle), bundle)
                 return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
             return self.send_bytes(404, b"not found\n", "text/plain", head)
         def send_file(self, f, ctype, head):

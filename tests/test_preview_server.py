@@ -26,6 +26,11 @@ class PreviewLiveTest(unittest.TestCase):
     def test_health_live_counts(self):
         h = mod.health_payload(BUNDLE)
         self.assertTrue(h["ok"]); self.assertEqual(h["processes_total"], 9)
+    def test_problems_banner_live_failure_outranks_snapshot(self):
+        page = "<!--casu-problems:start-->snapshot<!--casu-problems:end-->"
+        out = mod.inject_problems_banner(page, {"live": False, "error": "Timeout", "fetched_at": "t"})
+        self.assertIn("live-failure (band 0)", out); self.assertIn("snapshot", out)
+        self.assertEqual(mod.inject_problems_banner(page, BUNDLE), page)
     def test_fallback_labeled_not_live(self):
         h = mod.render_live_html({"live": False, "error": "Timeout", "fetched_at": "t"})
         self.assertIn("unavailable", h); self.assertIn("fallback snapshot", h)

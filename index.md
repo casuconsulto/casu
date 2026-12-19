@@ -12,4 +12,4 @@ agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
 - audit/: append-only audit jsonl. open audit/index.md.
 - examples/: stage2 example templates every taxonomy type. open examples/index.md.
 
-verbs: explain, status, doctor, workpath, where, index, panel, deploy (stage1 routes), examples/new (stage2 templates + scaffold from base structure, casu workpath example-templates). --json structured. admin panel v1 read/audit preview infra.preview.casuconsulto.click live server data at request time + labeled registry/doctor snapshot, no actions/canonical.
+verbs: explain, status, doctor, workpath, where, index, panel, deploy (stage1 routes), examples/new (stage2 templates + scaffold), problems/advisory/decide (stage3 hybrid ranked problems, advisory assignment records, portable decision rules; casu workpath problems-advisory / decision-model). --json structured. admin panel v1 read/audit + problems/advisory ranked section, preview infra.preview.casuconsulto.click live server data at request time + labeled registry/doctor snapshot, no actions/canonical.

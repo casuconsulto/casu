@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { AUDIT_LOG, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
+import { advisoryAssignments, collectProblems } from "./problems.js";
 
 /** environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts. */
 export const ENVIRONMENTS = [
@@ -49,6 +50,9 @@ export function collectPanelData(opts = {}) {
     audit: readAudit(opts.auditLog || AUDIT_LOG, opts.auditLimit || 50),
     environments: ENVIRONMENTS,
     server: opts.server || null,
+    problems: (() => { const r = collectProblems({ doctorResult: doc, registry, serverBundle: opts.server || null, live: !!opts.server });
+      return { ...r, problems: r.problems.slice(0, 25), shown: Math.min(25, r.problems.length),
+        advisory: advisoryAssignments(r, { limit: 10 }) }; })(),
   };
 }
 
@@ -75,6 +79,18 @@ export function renderLiveServer(server) {
 <details><summary>state stores (${stores.length})</summary><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${stores.map((i)=>`<tr><td>${esc(i.project)}</td><td>${esc(i.file)}</td><td>${esc(i.bytes)}</td><td>${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></details>
 <details><summary>log inventory (${logs.length}, content never shown)</summary><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${logs.map((i)=>`<tr><td>${esc(i.project)}</td><td>${esc(i.file)}</td><td>${esc(i.bytes)}</td><td>${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></details>
 <p class="muted">${esc(st.auth || "")}</p>`;
+}
+
+
+/** render ranked problems/advisory section. records only, no actions; shape+text labels. */
+export function renderProblems(problems) {
+  if (!problems) return `<p class="muted">▲ problems unavailable in this snapshot</p>`;
+  const rows = (problems.problems || []).map((p) => `<tr><td>${p.band}</td><td>${esc(p.band_name)}</td><td>${p.score}</td><td><strong>${esc(p.project)}</strong></td><td>▲ ${esc(p.kind)}</td><td>${esc(p.action)}/${esc(p.route)}</td><td>${esc(p.authority?.mode || "")}</td><td>${esc(p.fix_workpath)}</td></tr>`).join("");
+  const adv = (problems.advisory?.assignments || []).map((a) => `<li>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
+  return `<p>ranking <strong>${esc((problems.ranking || []).join(" > "))}</strong> · ${problems.counts.total} problems (doctor debt ${problems.counts.doctor_debt}, live ${problems.counts.live}) · bands ${esc(counts(problems.counts.by_band))} · rules ${esc(problems.rules_version)}</p>
+<p class="muted">sources: ${esc(problems.sources.doctor_debt)}; live: ${esc(problems.sources.live)}. advisory assignments are records only — no execution, canonical, dns, or secrets action.</p>
+<details open><summary>top ${problems.shown} ranked problems</summary><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></details>
+<details><summary>advisory assignments (top ${(problems.advisory?.assignments || []).length}, records only)</summary><ul>${adv}</ul></details>`;
 }
 
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
@@ -110,6 +126,7 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000
 <section aria-label="environments and gates"><h2>● environments / gates</h2><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></section>
 <section aria-label="projects"><h2>■ projects type/tier/flags</h2><label>filter projects <input id="filter" type="search" placeholder="name, type, tier, flag"></label>
 <table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></section>
+<section aria-label="problems and advisory"><h2>▲ problems / advisory — ranked</h2><!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end--></section>
 <section aria-label="server casu"><h2>◆ server casu — live</h2><!--casu-live-server:start-->${renderLiveServer(data.server)}<!--casu-live-server:end--></section>
 <section aria-label="workpaths"><h2>◆ workpaths</h2>${workpaths}</section>
 <section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>

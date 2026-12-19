@@ -4,7 +4,7 @@ casu (latin: by chance) is the deterministic front gate and librarian for casuco
 
 ## form
 
-bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read from existing deploy-budget manifests, audit append-only jsonl, index.md every traversable folder. doctor-core plus admin panel read/audit plus stage1 deploy routes plus stage2 example templates/scaffold: explain, status, doctor, workpath, where, index, panel, deploy, examples, new.
+bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read from existing deploy-budget manifests, audit append-only jsonl, index.md every traversable folder. doctor-core plus admin panel read/audit plus stage1 deploy routes plus stage2 example templates/scaffold plus stage3 problems/advisory/decision rules: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide.
 
 ## function
 
@@ -32,6 +32,9 @@ tonight's failure class was local-context action: render on wrong box, perms bre
     bun run src/casu.js panel
     bun run src/casu.js examples verify
     bun run src/casu.js new static my-project --dry-run
+    bun run src/casu.js problems --limit 10
+    bun run src/casu.js advisory --limit 10
+    bun run src/casu.js decide --kind missing-docs --env preview
     bun test
     bun run docgen
 

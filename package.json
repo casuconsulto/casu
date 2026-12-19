@@ -29,8 +29,11 @@
     "examples": "bun run src/casu.js examples",
     "new": "bun run src/casu.js new",
     "panel": "bun run src/panel.js",
-    "test": "bun test --timeout 20000"
+    "test": "bun test --timeout 20000",
+    "problems": "bun run src/casu.js problems",
+    "advisory": "bun run src/casu.js advisory",
+    "decide": "bun run src/casu.js decide"
   },
   "type": "module",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

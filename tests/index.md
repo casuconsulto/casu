@@ -3,10 +3,11 @@
 - casu.test.js: cli/doctor/explain/workpath/where/index/audit/git-enrollment flags.
 - deploy.test.js: host naming, dev nag/preview approval+deadline/prod strict gates, driver routing token/health, dev box-local fallback, rollback token change.
 - panel.test.js: panel data/render/handler/read-only/audit parsing.
+- problems.test.js: stage3 ranking hard order + in-band cap, live adapter healthy/sick/unreachable, authority dev/preview/flipped, hard gates promotion/boundary/heavy/rollback, portable decide provenance, advisory records.
 - examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates, scaffold dry-run/copy proof.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 
 run bun test, read counts.
 - test_server.py: server structure/stores/logs no-content, status auth note.
-- test_preview_server.py: live bundle render/inject/merge/health/fallback labeling.
+- test_preview_server.py: live bundle render/inject/merge/health/fallback labeling + problems live-failure banner.
 run python3 -m unittest discover -s tests -p 'test_*.py', read counts.

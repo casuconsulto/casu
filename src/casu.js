@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
- * doctor-core + stage1 deploy + stage2 examples/scaffold: explain, status, doctor, workpath, where, index, panel, deploy, examples, new.
+ * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide.
  */
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -206,6 +206,8 @@ export const WORKPATHS = {
   "kinetic-video": { purpose: "kinetic typography video artifact", prerequisites: ["casu explain delegates", "delegate status current"], steps: ["query workpath", "route vm or delegate, never ec2 heavy render", "render", "verify artifact", "audit"], route: "vm/delegate list from casu delegates", verification: "artifact exists, duration/resolution checked", audit: "job record", rollback: "kill job, redo at safe size" },
   "new-project": { purpose: "onboard new project casu-legible from birth, scaffolded from a real example base structure", prerequisites: ["type template chosen (casu examples)", "tier declared"], steps: ["casu new <type> <name> --dry-run, then casu new <type> <name> (copies examples/<slug>, renames)", "bun test + bun run docgen in scaffold", "git enrollment via gh (see git-enrollment)", "registry entry", "dev/preview hosts", "discord git logging setup/evaluation", "casu doctor verify type-signature + flags"], route: "vm local + gh", verification: "doctor flags only accepted debt, signature inference matches declared type", audit: "scaffold + onboarding records", rollback: "delete scaffold before registry/hosts" },
   "example-templates": { purpose: "stage2 example templates every taxonomy type: real bare-minimum fixtures that become templates (oz approved order 2026-12-19 17:29 cst)", prerequisites: ["stage1 deploy routes proven", "taxonomy kb current"], steps: ["casu examples (list types/slugs/proof routes)", "casu examples verify (manifest/plugin/index/signature inference, tests counts, dev/preview gate dry-runs deployable types)", "casu new <type> <name> --dry-run then real copy proof one type", "docs/kb/spec/index updated, commits pushed batched"], route: "examples/ maintained fixtures in casu repo, no separate repos, inherit casu discord git logging", verification: "10/10 types verify ok, test counts read, scaffold copy tests pass + inference matches", audit: "examples-verify + scaffold records", rollback: "git revert fixture/scaffold commits; no canonical/hosts touched" },
+  "problems-advisory": { purpose: "stage3 problems service hybrid doctor debt + log/process live adapter, ranked live failure > prod/external debt > preview deadline > dev nag; advisory fix assignments records only (oz approved order 2026-12-19 17:29 cst)", prerequisites: ["registry readable", "doctor ledger current", "server casu endpoints reachable or labeled unavailable"], steps: ["casu problems (live adapter default; --no-live labels live unchecked)", "read ranked bands/counts, top problem first", "casu advisory --limit 25 (assignment records, authority per environment)", "execute assignment only as its own workpath under its gates", "proof + doctor/live re-check + audit outcome"], route: "vm casu core; live adapter reads api.casuconsulto.click/casu/*.json inventory only", verification: "ranking band order holds (score capped in-band), live failure first, assignment authority matches env/flipped/promotion rules", audit: "problems + advisory records (assignment ids)", rollback: "records only, nothing executed; assignment superseded by newer advisory run" },
+  "decision-model": { purpose: "portable decision rules+scores: route/fix/defer/escalate from type/tier/env/live/debt/delegate/resource/authority/rollback/history, anywhere, no muse/antigravity/q dependency", prerequisites: ["input facts gathered by local adapter (registry/doctor/live/history)", "kb decision-model current"], steps: ["casu decide '<json input>' or flags (--kind --env --tier --type --live-failing --flipped --promotion --approved --resource --rollback-declared --attempts)", "read action/route/environment/proof + hard gates blocked/clear", "fix blocked gate first, then retry; escalate boundary to oz", "audit record carries inputs hash + rules version"], route: "pure rules in src/problems.js, DECISION_RULES data travels with kb/state, adapters per environment", verification: "same input same output; hard gates named; provenance hash present", audit: "decide record", rollback: "decision is record only; action rollback declared per its workpath" },
   "git-enrollment": { purpose: "enroll project into git through gh, deterministic", prerequisites: ["gh auth status ok", "index/docs/tests scaffold present", "public/private decided (public default)"], steps: ["git init", "initial commit batched feature set", "gh repo create ozmos343/<name> --public --source=. --remote=origin", "git push -u origin main", "discord git logging: public non-registry -> #git-misc + #git-projects via casu-gitlog, registry -> #git-log", "branch/environment policy: main, dev/preview/prod gates", "casu doctor verify remote/unpushed/feed"], route: "gh cli, no manual web steps", verification: "gh repo view, git status clean, upstream set, doctor git flags clear", audit: "enrollment record", rollback: "gh repo delete only oz call; local repo retained" },
 };
 
@@ -255,7 +257,7 @@ export async function main(argv = process.argv.slice(2)) {
     if (verb === "explain") out = explain(arg);
     else if (verb === "workpath") out = workpath(arg);
     else if (verb === "index") out = indexCheck(arg ? resolve(arg) : ROOT);
-    else if (verb === "status") out = status(loadRegistry());
+  else if (verb === "status") out = status(loadRegistry());
     else if (verb === "doctor") { const r = doctor(loadRegistry(), { audit: true }); out = arg ? { ...r, items: r.items.filter((i) => i.name === arg) } : r; }
     else if (verb === "where") out = where(loadRegistry(), arg);
     else if (verb === "panel") { const { startPanel } = await import("./panel.js"); startPanel(arg ? { port: Number(arg) } : {}); return 0; }
@@ -281,13 +283,50 @@ export async function main(argv = process.argv.slice(2)) {
       if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
       else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new [arg] [--json]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new"] };
+    else if (verb === "problems" || verb === "advisory") {
+      const { collectProblems, advisoryAssignments, fetchServerBundle } = await import("./problems.js");
+      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+      const live = !args.includes("--no-live");
+      const serverBundle = live ? await fetchServerBundle() : null;
+      const registry = loadRegistry();
+      let result = collectProblems({ doctorResult: doctor(registry), registry, serverBundle, live });
+      if (flag("--project")) result = { ...result, problems: result.problems.filter((p) => p.project === flag("--project")) };
+      const limit = Number(flag("--limit") || (verb === "advisory" ? 25 : 50));
+      if (verb === "advisory") {
+        out = advisoryAssignments(result, { limit });
+        appendAudit({ verb: "advisory", assigned: out.counts.assigned, total_problems: out.counts.total_problems, assignment_ids: out.assignments.map((a) => a.assignment_id), rules_version: out.rules_version, live_checked: live });
+      } else {
+        out = { ...result, problems: result.problems.slice(0, limit), shown: Math.min(limit, result.problems.length) };
+        appendAudit({ verb: "problems", counts: result.counts, top: result.problems.slice(0, 5).map((p) => p.id), rules_version: result.rules_version, live_checked: live });
+      }
+    }
+    else if (verb === "decide") {
+      const { decide } = await import("./problems.js");
+      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+      let input = {};
+      if (arg && arg.startsWith("{")) input = JSON.parse(arg);
+      else input = { project: flag("--project") || undefined, kind: flag("--kind") || arg || undefined,
+        type: flag("--type") || undefined, tier: flag("--tier") || undefined, env: flag("--env") || undefined,
+        live: { failing: args.includes("--live-failing"), flipped: args.includes("--flipped") },
+        debt: { blockers: Number(flag("--blockers") || 0), deadline_days: flag("--deadline-days") ? Number(flag("--deadline-days")) : null },
+        delegate: { available: args.includes("--no-delegate") ? false : null },
+        resource: { class: flag("--resource") || "light" },
+        authority: { oz_approved: args.includes("--approved"), promotion: flag("--promotion"), boundary: flag("--boundary") },
+        rollback: { declared: args.includes("--rollback-declared"), autonomous: args.includes("--rollback-declared") },
+        history: { attempts: Number(flag("--attempts") || 0), last_outcome: flag("--last-outcome"), recurring: args.includes("--recurring") } };
+      out = decide(input, { sources: ["cli-decide-input"] });
+      appendAudit(out.audit);
+    }
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }
+  else if (verb === "problems") { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); }
+  else if (verb === "advisory") { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); }
+  else if (verb === "decide") console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`);
   else if (verb === "status") console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`);
   else console.log(JSON.stringify(out, null, 2));
-  return out.error || out.blocked || out.ok === false ? 1 : 0;
+  return out.error || (Array.isArray(out.blocked) ? out.blocked.length > 0 : out.blocked) || out.ok === false ? 1 : 0;
 }
 
 if (import.meta.main) main().then((code) => { if (!process.argv.includes("panel")) process.exit(code); });

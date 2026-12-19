@@ -1,0 +1,516 @@
+/**
+ * casu problems/advisory + decision model — stage3 (oz approved order
+ * 2026-12-19 17:29 cst; hybrid + ranking + portability decided
+ * 2026-12-19 17:16-17:22 cst).
+ *
+ * problems service: hybrid. doctor debt ledger first (data exists),
+ * log/process live adapter next (existing server casu endpoints
+ * api.casuconsulto.click/casu/{status,structure,processes,stores,
+ * logs}.json, read-only, inventory only — log content, process args
+ * and secret values are never read). ranking, hard order:
+ * live failure > prod/external debt > preview deadline > dev nag.
+ * band bases are 100 apart and in-band score is capped below 100,
+ * so no debt item can ever outrank a live failure by accumulation.
+ *
+ * advisory: fix assignments are records only. this module assigns
+ * workpaths/routes/authority/proof; it executes nothing, flips no
+ * canonical, touches no dns/secrets. authority: dev fixes autonomous
+ * (inform milestones), preview fixes notice oz at start with no
+ * confirmation generally unless flipped preview (prod-facing, then
+ * confirmation), dev->preview promotion oz approves, preview->prod
+ * only when clean (no blockers).
+ *
+ * decision model: portable rules + scores. pure functions over a
+ * plain input object; rules are exported data (DECISION_RULES) so
+ * they travel with kb/state to any environment. adapters per
+ * environment feed inputs; no dependency on muse, antigravity, or
+ * the q system (q not in use, oz 2026-12-19). inputs: type, tier,
+ * env, live, debt, delegate, resource, authority, rollback,
+ * history. outputs: route, action (fix/defer/escalate),
+ * environment, proof, hard gates, score + breakdown, provenance,
+ * audit record shape.
+ */
+import { createHash } from "node:crypto";
+
+export const RULES_VERSION = "casu-decision-v1";
+export const SERVER_BASE = process.env.CASU_SERVER_BASE ||
+  "https://api.casuconsulto.click/casu";
+export const SERVER_ENDPOINTS = ["status", "structure", "processes", "stores", "logs"];
+
+/** ranking bands, hard order (oz 2026-12-19). lower band = sooner. */
+export const RANK_BANDS = [
+  { band: 0, name: "live-failure", base: 400 },
+  { band: 1, name: "prod/external-debt", base: 300 },
+  { band: 2, name: "preview-deadline", base: 200 },
+  { band: 3, name: "dev-nag", base: 100 },
+];
+
+/** in-band kind weights, capped so bands never cross (max < 100). */
+export const KIND_WEIGHTS = {
+  "server-unreachable": 40, "server-status-not-ok": 38,
+  "process-inventory-empty": 36, "structure-missing": 34,
+  "disk-low": 32, "live-stale": 28, "process-missing": 30,
+  "failing-tests": 30, "backend-name-leak": 28, "source-missing": 26,
+  "missing-tests": 20, "missing-index": 18, "missing-docs": 18,
+  "stale-docs": 16, "not-in-git": 16, "type-signature-mismatch": 14,
+  "missing-plugin": 12, "git-no-remote": 12, "log-growth": 12,
+  "discord-git-logging-missing": 8, "git-unpushed": 8,
+  "vercel-residue": 6, "discord-git-logging-unverified": 4,
+  "git-remote-mismatch": 10,
+};
+const TIER_WEIGHTS = {
+  "shared": 20, "external": 20, "personal-canonical": 12,
+  "personal": 8, "preview-only": 4, "archived": 0,
+};
+
+/** fix workpath per problem kind: block means go fix this, then retry. */
+export const FIX_WORKPATHS = {
+  "server-unreachable": "server casu read-only endpoints; check api host/unit/caddy, health proof, rollback declared",
+  "server-status-not-ok": "server casu status; inspect structure/process inventory, fix unit, re-verify status.json ok",
+  "process-inventory-empty": "process inventory; verify worker alive, not health-200 alone (casu explain server)",
+  "process-missing": "process inventory; expected process absent, check unit/logs, restart through workpath with rollback",
+  "structure-missing": "server structure; hosted layout drifted from registry, reconcile registry vs structure",
+  "disk-low": "host disk; inventory stores/logs sizes, rotate/trim through workpath, never delete state unrecorded",
+  "live-stale": "live freshness; server generated_at stale, check unit/clock/cache, re-fetch proof",
+  "log-growth": "log inventory size/mtime only; rotate through workpath, content not read by casu v1",
+  "failing-tests": "run test battery, read counts, fix failing tests (prod blocks until green)",
+  "missing-tests": "scaffold tests from examples/<type>, counts read (casu explain examples)",
+  "missing-index": "write index.md for the folder (casu explain index)",
+  "missing-docs": "README form/function/rationale/use + docs/ + docgen (casu explain docs-tests)",
+  "stale-docs": "rerun docgen, commit generated docs with source change",
+  "missing-plugin": "vendor casu-plugin.js declaring type/workpaths/checks (casu explain manifest)",
+  "backend-name-leak": "rename public host to property name, backend name hidden (casu explain environments)",
+  "vercel-residue": "core migration: remove vercel residue, driver channel only, no vercel",
+  "source-missing": "reconcile registry source_dir with disk; restore or retire entry, never invent",
+  "type-signature-mismatch": "fix manifest type or structure so signature inference matches (casu explain examples)",
+  "not-in-git": "git-enrollment workpath via gh",
+  "git-no-remote": "git-enrollment workpath via gh (remote add / repo create)",
+  "git-unpushed": "push batched feature set; local-only history is not done",
+  "git-remote-mismatch": "verify origin owner ozmos343/tacitus343, fix remote through git-enrollment",
+  "discord-git-logging-missing": "discord git feed evaluation: #git-log registry vs #git-misc public, register + verify",
+  "discord-git-logging-unverified": "verify casu-gitlog feed sources readable, then enrollment state",
+};
+
+/** portable decision rules as data: they travel, adapters stay local. */
+export const DECISION_RULES = {
+  version: RULES_VERSION,
+  ranking: RANK_BANDS.map((b) => b.name),
+  authority: {
+    dev: "autonomous fix, inform milestones, no confirmation",
+    preview: "notice oz at start, no confirmation generally",
+    "preview-flipped": "prod-facing: notice oz at start, confirmation required",
+    "dev->preview": "oz approves promotion, approval recorded",
+    "preview->prod": "allowed only clean: no blockers/debt for the project",
+    prod: "live failure: autonomous rollback on verification failure if declared, oz informed immediately; otherwise escalate",
+  },
+  hard_gates: [
+    "boundary: secrets values, canonical flip, dns, destructive state ops are never advisory-autonomous; escalate to oz",
+    "promotion: dev->preview requires recorded oz approval",
+    "promotion: preview->prod requires clean (zero blockers)",
+    "resource: heavy work never routes to ec2 by accident; delegate/vm route or defer",
+    "rollback: prod action requires declared rollback; undeclared escalates",
+    "authority: flipped preview is prod-facing for notice/confirmation",
+  ],
+  portability: "rules/scores/state/kb travel; adapters per environment; no muse/antigravity/q dependency",
+  provenance: "every decision carries rules_version, inputs hash, sources; audit append is the record",
+};
+
+const hash16 = (v) =>
+  createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
+const clampBandScore = (n) => Math.max(0, Math.min(99, Math.round(n)));
+
+/** normalize a decision input; every field optional, defaults named. */
+export function normalizeInput(input = {}) {
+  const live = input.live || {};
+  const debt = input.debt || {};
+  return {
+    project: input.project || "unknown",
+    kind: input.kind || debt.kind || "unspecified",
+    type: input.type || "static",
+    tier: input.tier || "personal",
+    env: input.env || input.environment || "dev",
+    live: {
+      failing: !!live.failing,
+      flipped: !!live.flipped,
+      health: live.health || null,
+    },
+    debt: {
+      kind: debt.kind || input.kind || null,
+      age_days: debt.age_days ?? null,
+      deadline_days: debt.deadline_days ?? null,
+      blockers: debt.blockers ?? 0,
+    },
+    delegate: {
+      available: input.delegate?.available ?? null,
+      class: input.delegate?.class || null,
+    },
+    resource: { class: input.resource?.class || "light" },
+    authority: {
+      actor: input.authority?.actor || "agent",
+      oz_approved: !!input.authority?.oz_approved,
+      promotion: input.authority?.promotion || null,
+      boundary: input.authority?.boundary || null,
+    },
+    rollback: {
+      declared: !!input.rollback?.declared,
+      autonomous: !!input.rollback?.autonomous,
+    },
+    history: {
+      attempts: input.history?.attempts ?? 0,
+      last_outcome: input.history?.last_outcome || null,
+      recurring: !!input.history?.recurring,
+    },
+  };
+}
+
+/** ranking band for an input: live > prod/external > preview > dev. */
+export function bandFor(n) {
+  if (n.live.failing || n.kind.startsWith("server-") ||
+      ["process-inventory-empty", "process-missing", "structure-missing",
+       "disk-low", "live-stale"].includes(n.kind)) return RANK_BANDS[0];
+  const external = /external|shared/.test(n.tier);
+  if (n.env === "prod" || (external && n.env !== "dev")) return RANK_BANDS[1];
+  if (n.env === "preview" || n.live.flipped) return RANK_BANDS[2];
+  return RANK_BANDS[3];
+}
+
+/** score an input: band base + capped in-band weights. breakdown kept. */
+export function scoreInput(n) {
+  const band = bandFor(n);
+  const kind = KIND_WEIGHTS[n.kind] ?? 10;
+  const tier = TIER_WEIGHTS[n.tier] ??
+    (/external|shared/.test(n.tier) ? 20 : 8);
+  let deadline = 0;
+  if (n.debt.deadline_days !== null) {
+    deadline = n.debt.deadline_days <= 0 ? 15
+      : n.debt.deadline_days <= 3 ? 10
+      : n.debt.deadline_days <= 14 ? 5 : 0;
+  }
+  const history = Math.min(10, n.history.attempts * 3) +
+    (n.history.recurring ? 5 : 0);
+  const inBand = clampBandScore(kind + tier + deadline + history);
+  return {
+    band: band.band, band_name: band.name, score: band.base + inBand,
+    breakdown: { band_base: band.base, kind, tier, deadline, history, in_band_capped: inBand },
+  };
+}
+
+/**
+ * decide one problem/work item. pure: same input, same output, any
+ * environment. hard gates are evaluated always and named, blocked
+ * or clear, so a refusal says exactly what to fix first.
+ */
+export function decide(input = {}, opts = {}) {
+  const n = normalizeInput(input);
+  const scored = scoreInput(n);
+  const gates = [];
+  const gate = (name, blocked, reason) => gates.push({ gate: name, blocked, reason });
+
+  const boundary = n.authority.boundary ||
+    (["secrets", "canonical-flip", "dns", "destructive"].includes(n.kind)
+      ? n.kind : null);
+  gate("boundary", !!boundary, boundary
+    ? `${boundary} is never advisory-autonomous; oz authority`
+    : "no secrets/canonical/dns/destructive boundary crossed");
+
+  const promo = n.authority.promotion;
+  gate("dev->preview-approval",
+    promo === "dev->preview" && !n.authority.oz_approved,
+    promo === "dev->preview"
+      ? (n.authority.oz_approved
+        ? "oz approval recorded" : "dev->preview promotion is oz-approved; record approval first")
+      : "no dev->preview promotion in this decision");
+  gate("preview->prod-clean",
+    promo === "preview->prod" && n.debt.blockers > 0,
+    promo === "preview->prod"
+      ? (n.debt.blockers > 0
+        ? `${n.debt.blockers} blocker(s); preview->prod allowed only clean, fix first`
+        : "clean: preview->prod allowed, no blockers")
+      : "no preview->prod promotion in this decision");
+
+  const heavy = n.resource.class === "heavy" || n.type === "delegate-backed";
+  gate("resource-route", heavy && n.delegate.available === false,
+    heavy
+      ? "heavy/delegate-backed work routes delegate/vm, never ec2 by accident" +
+        (n.delegate.available === false ? "; no delegate available, defer/escalate" : "")
+      : "light resource class, local route fine");
+
+  const prodAction = n.env === "prod" || n.live.flipped;
+  gate("rollback-declared", prodAction && n.live.failing && !n.rollback.declared,
+    prodAction
+      ? (n.rollback.declared
+        ? "rollback declared" : "prod-facing action without declared rollback escalates")
+      : "not prod-facing; rollback declared per workpath");
+
+  gate("flipped-preview-authority", false, n.live.flipped
+    ? "flipped preview is prod-facing: notice oz at start, confirmation required"
+    : "not flipped; environment authority applies as named");
+
+  const blockedGates = gates.filter((g) => g.blocked);
+  const recurringFailure = n.history.attempts >= 3 &&
+    n.history.last_outcome === "failed";
+
+  let action, route;
+  if (boundary) { action = "escalate"; route = "oz"; }
+  else if (blockedGates.some((g) => g.gate === "dev->preview-approval")) {
+    action = "escalate"; route = "oz";
+  } else if (blockedGates.some((g) => g.gate === "preview->prod-clean")) {
+    action = "fix"; route = "vm-local";
+  } else if (heavy && n.delegate.available === false) {
+    action = "defer"; route = "delegate";
+  } else if (recurringFailure) { action = "escalate"; route = "oz"; }
+  else if (n.live.failing && prodAction && !n.rollback.declared) {
+    action = "escalate"; route = "oz";
+  } else if (n.tier === "archived" && scored.band === 3) {
+    action = "defer"; route = "vm-local";
+  } else {
+    action = "fix";
+    route = heavy ? "delegate"
+      : scored.band === 0 ? "server"
+      : "vm-local";
+  }
+
+  const environment = n.live.flipped ? "preview-flipped" : n.env;
+  const authority = {
+    mode: boundary ? "oz-only"
+      : environment === "dev" ? "autonomous"
+      : environment === "preview" ? "notice-oz-start"
+      : environment === "preview-flipped" ? "notice-oz-start+confirm"
+      : n.live.failing && n.rollback.declared && n.rollback.autonomous
+        ? "autonomous-rollback"
+        : n.live.failing ? "notice-oz-immediately" : "notice-oz-start",
+    notice_oz: environment === "dev" ? "milestones"
+      : n.live.failing ? "immediately" : "at-start",
+    confirm_required: !!boundary || environment === "preview-flipped" ||
+      (promo === "dev->preview" && !n.authority.oz_approved),
+    milestone_inform: true,
+  };
+
+  const proof = [
+    "doctor re-run: flag cleared or debt count moved, counts read",
+    scored.band === 0
+      ? "live proof: server endpoint ok + generated_at fresh + health observed, not conclusion alone"
+      : "artifact proof per workpath (tests counts / token observed / file present)",
+    "audit record appended with inputs hash + rules version",
+  ];
+  if (promo) proof.push("promotion gate re-evaluated clean/approved before deploy verb runs");
+
+  const inputsHash = hash16(n);
+  return {
+    project: n.project, kind: n.kind, type: n.type, tier: n.tier,
+    ...scored, action, route, environment, authority,
+    fix_workpath: FIX_WORKPATHS[n.kind] || "casu workpath query; fix, then retry",
+    hard_gates: gates, blocked: blockedGates.map((g) => g.gate),
+    proof,
+    provenance: {
+      rules_version: RULES_VERSION, inputs_hash: inputsHash,
+      sources: opts.sources || ["decision-input"],
+      portability: DECISION_RULES.portability,
+    },
+    audit: {
+      verb: "decide", project: n.project, kind: n.kind,
+      action, route, environment, score: scored.score,
+      band: scored.band_name, blocked: blockedGates.map((g) => g.gate),
+      inputs_hash: inputsHash, rules_version: RULES_VERSION,
+    },
+  };
+}
+
+/** environment for a registry project: canonical=prod, preview, else dev. */
+export function envForProject(p = {}) {
+  if (p.canonical_host) return "prod";
+  if (p.preview_host) return "preview";
+  return "dev";
+}
+
+/** one ranked problem record from a decision + source facts. */
+function problemRecord({ project, kind, detail, source, input, sources }) {
+  const d = decide(input, { sources });
+  return {
+    id: `${project}:${kind}:${d.provenance.inputs_hash.slice(0, 8)}`,
+    project, kind, detail, source,
+    type: d.type, tier: d.tier, environment: d.environment,
+    band: d.band, band_name: d.band_name, score: d.score,
+    breakdown: d.breakdown, action: d.action, route: d.route,
+    authority: d.authority, fix_workpath: d.fix_workpath,
+    hard_gates: d.hard_gates, proof: d.proof, provenance: d.provenance,
+  };
+}
+
+/** doctor debt ledger -> ranked problems. hybrid source one. */
+export function doctorProblems(doctorResult, registry = { projects: {} }, opts = {}) {
+  const out = [];
+  for (const item of doctorResult?.items || []) {
+    const entry = registry.projects?.[item.name] || {};
+    const env = opts.env || envForProject({ ...entry, canonical_host: item.canonical_host, preview_host: item.preview_host });
+    for (const f of item.flags || []) {
+      out.push(problemRecord({
+        project: item.name, kind: f.kind, detail: f.detail,
+        source: "doctor-debt",
+        sources: ["doctor-debt-ledger", "registry"],
+        input: {
+          project: item.name, kind: f.kind, type: item.type,
+          tier: item.tier, env,
+          debt: { kind: f.kind, blockers: (item.flags || []).length },
+          history: opts.history?.[`${item.name}:${f.kind}`] || {},
+        },
+      }));
+    }
+  }
+  return out;
+}
+
+/**
+ * live log/process adapter over a server casu bundle (existing
+ * endpoints, inventory only). bundle null / live=false is itself a
+ * live failure, never silently dropped. thresholds are opts so
+ * tests and other environments tune without code forks.
+ */
+export function liveProblems(bundle, opts = {}) {
+  const now = opts.now ? new Date(opts.now) : new Date();
+  const out = [];
+  const mk = (kind, detail, extra = {}) => out.push(problemRecord({
+    project: extra.project || "server-casu", kind, detail,
+    source: "live-server-adapter",
+    sources: [`${SERVER_BASE}/*.json`, "logs/process inventory only"],
+    input: {
+      project: extra.project || "server-casu", kind,
+      type: "service", tier: "external", env: "prod",
+      live: { failing: extra.failing !== false },
+      rollback: { declared: !!extra.rollback_declared, autonomous: !!extra.rollback_declared },
+      history: opts.history?.[kind] || {},
+    },
+  }));
+
+  if (!bundle || bundle.live === false) {
+    mk("server-unreachable",
+      `server casu bundle unavailable (${bundle?.error || "no bundle"}); attempted ${bundle?.fetched_at || "unknown"}`);
+    return out;
+  }
+  const st = bundle.status || {};
+  if (st.ok !== true) mk("server-status-not-ok", `status ok=${st.ok}`);
+  if (st.generated_at) {
+    const ageMin = (now - new Date(st.generated_at)) / 60000;
+    if (ageMin > (opts.staleMinutes ?? 15)) {
+      mk("live-stale", `server generated_at ${st.generated_at} is ${Math.round(ageMin)}m old`);
+    }
+  }
+  const host = st.host || {};
+  if (host.disk_total && host.disk_free / host.disk_total < (opts.diskFreeRatio ?? 0.1)) {
+    mk("disk-low",
+      `disk free ${host.disk_free}/${host.disk_total} (${Math.round(100 * host.disk_free / host.disk_total)}%)`);
+  }
+  const structure = bundle.structure || {};
+  if (structure.exists === false || (structure.count ?? structure.items?.length ?? 0) === 0) {
+    mk("structure-missing", "hosted structure empty/absent in server inventory");
+  }
+  const processes = bundle.processes || {};
+  if (!processes.total || !Object.keys(processes.by_name || {}).length) {
+    mk("process-inventory-empty", "no processes in /proc comm inventory; health green is not worker-alive proof");
+  }
+  for (const name of opts.expectedProcesses || []) {
+    if (!(processes.by_name || {})[name]) {
+      mk("process-missing", `expected process ${name} absent from inventory`);
+    }
+  }
+  for (const log of bundle.logs?.items || []) {
+    if ((log.bytes ?? 0) > (opts.logBytes ?? 50 * 1024 * 1024)) {
+      mk("log-growth",
+        `${log.project}/${log.file} ${log.bytes} bytes mtime ${log.mtime} (size/mtime only, content not read)`,
+        { project: log.project, failing: false });
+    }
+  }
+  return out;
+}
+
+/** fetch the existing server casu endpoints. read-only GET, timeout. */
+export async function fetchServerBundle(base = SERVER_BASE, fetchFn = fetch) {
+  try {
+    const entries = await Promise.all(SERVER_ENDPOINTS.map(async (name) => {
+      const r = await fetchFn(`${base}/${name}.json`, {
+        signal: AbortSignal.timeout(8000),
+        headers: { "cache-control": "no-cache" },
+      });
+      if (!r.ok) throw new Error(`${name} ${r.status}`);
+      return [name, await r.json()];
+    }));
+    return { ...Object.fromEntries(entries), endpoint: `${base}/status.json`,
+      fetched_at: new Date().toISOString(), live: true };
+  } catch (e) {
+    return { endpoint: `${base}/status.json`,
+      fetched_at: new Date().toISOString(), live: false,
+      error: String(e?.message || e) };
+  }
+}
+
+/** rank problems: band asc, score desc, project/kind stable tiebreak. */
+export function rankProblems(problems) {
+  return [...problems].sort((a, b) =>
+    a.band - b.band || b.score - a.score ||
+    a.project.localeCompare(b.project) || a.kind.localeCompare(b.kind));
+}
+
+/**
+ * problems service: hybrid doctor debt + live adapter, ranked.
+ * live bundle injectable; pass live:false to skip the adapter
+ * (labeled in sources, never pretended checked).
+ */
+export function collectProblems({ doctorResult, registry, serverBundle, live = true, ...opts } = {}) {
+  const debt = doctorProblems(doctorResult, registry, opts);
+  const liveList = live ? liveProblems(serverBundle, opts) : [];
+  const ranked = rankProblems([...liveList, ...debt]);
+  const byBand = {}, byKind = {};
+  for (const p of ranked) {
+    byBand[p.band_name] = (byBand[p.band_name] || 0) + 1;
+    byKind[p.kind] = (byKind[p.kind] || 0) + 1;
+  }
+  return {
+    generated_at: new Date().toISOString(),
+    ranking: RANK_BANDS.map((b) => b.name),
+    rules_version: RULES_VERSION,
+    sources: {
+      doctor_debt: "doctor ledger (registry + disk + git/gh facts)",
+      live: live
+        ? `server casu ${SERVER_BASE}/*.json inventory only, fetched_at=${serverBundle?.fetched_at || "injected"} live=${serverBundle?.live ?? "injected"}`
+        : "skipped by caller (--no-live); live state not checked, not claimed",
+    },
+    counts: { total: ranked.length, doctor_debt: debt.length, live: liveList.length, by_band: byBand, by_kind: byKind },
+    problems: ranked,
+  };
+}
+
+/**
+ * advisory fix assignments from ranked problems. records only:
+ * assignment names workpath/route/authority/proof/milestones and
+ * status assigned-record-only. executing an assignment is a
+ * separate workpath run under its own gates; advisory itself
+ * performs no action beyond the audit record the caller appends.
+ */
+export function advisoryAssignments(problemsResult, opts = {}) {
+  const limit = opts.limit ?? 25;
+  const assignments = (problemsResult.problems || []).slice(0, limit).map((p, i) => ({
+    assignment_id: `adv-${hash16([p.id, RULES_VERSION]).slice(0, 12)}`,
+    rank: i + 1, problem_id: p.id, project: p.project, kind: p.kind,
+    band_name: p.band_name, score: p.score,
+    action: p.action, route: p.route, environment: p.environment,
+    fix_workpath: p.fix_workpath, authority: p.authority,
+    milestones: ["assigned (this record)",
+      p.authority.notice_oz === "milestones"
+        ? "fix autonomous in dev; inform oz at milestones"
+        : p.authority.notice_oz === "at-start"
+          ? "notice oz at fix start" + (p.authority.confirm_required ? "; confirmation required (flipped/boundary)" : "; no confirmation generally")
+          : "inform oz immediately (prod/live)",
+      "proof gathered", "doctor/live re-check", "audit outcome"],
+    proof: p.proof, hard_gates: p.hard_gates,
+    status: "assigned-record-only",
+    provenance: p.provenance,
+  }));
+  return {
+    generated_at: new Date().toISOString(),
+    mode: "advisory assignments are records only; no execution, canonical, dns, or secrets action",
+    rules_version: RULES_VERSION,
+    authority_policy: DECISION_RULES.authority,
+    counts: { assigned: assignments.length, total_problems: problemsResult.counts?.total ?? assignments.length },
+    assignments,
+  };
+}
