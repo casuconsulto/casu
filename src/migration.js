@@ -163,7 +163,9 @@ export function unregisteredStructure(registry, bundle) {
     for (const spec of [p.service, p.preview_service, p.dev_service]) {
       const dir = spec?.remote_dir;
       if (dir) { const parts = dir.replace(/\/+$/, "").split("/");
-        known.add(parts.pop()); if (parts.length) known.add(parts.pop()); }
+        known.add(parts.pop());
+        const parent = parts.pop();
+        if (parent && !["srv", "home", "ubuntu", "preview", "projects", "dev"].includes(parent)) known.add(parent); }
     }
   }
   const isKnown = (leaf) => known.has(leaf) ||
@@ -173,8 +175,8 @@ export function unregisteredStructure(registry, bundle) {
     const parts = item.name.split("/");
     const leaf = parts.pop();
     const rootLeaf = (item.root || "").replace(/\/+$/, "").split("/").pop();
-    if (parts.length && isKnown(parts[parts.length - 1])) continue;
-    if (rootLeaf && isKnown(rootLeaf) && !["preview", "projects", "dev"].includes(rootLeaf)) continue;
+    if (parts.length && !["preview", "projects", "dev"].includes(parts[parts.length - 1]) && isKnown(parts[parts.length - 1])) continue;
+    if (rootLeaf && isKnown(rootLeaf) && !["preview", "projects", "dev", "ubuntu", "srv"].includes(rootLeaf)) continue;
     if (!isKnown(leaf)) out.push(item.name);
   }
   return out.sort();
