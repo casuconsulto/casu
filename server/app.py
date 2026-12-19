@@ -102,10 +102,10 @@ def stores(roots=None):
         for p in root.glob("*/*"):
             if p.is_file() and p.suffix.lower() in {".db",".sqlite",".sqlite3",".jsonl"} and ".env" not in p.name:
                 size,mtime=safe_stat(p); out.append({"project":p.parent.name,"root":str(root),"file":p.name,"bytes":size,"mtime":mtime})
-            elif p.is_dir() and p.name=="data":
+            elif p.is_dir() and p.name in {"data","etc","archive"}:
                 for q in p.iterdir():
                     if q.is_file() and q.suffix.lower() in {".db",".sqlite",".sqlite3",".jsonl"}:
-                        size,mtime=safe_stat(q); out.append({"project":p.parent.name,"root":str(root),"file":"data/"+q.name,"bytes":size,"mtime":mtime})
+                        size,mtime=safe_stat(q); out.append({"project":p.parent.name,"root":str(root),"file":p.name+"/"+q.name,"bytes":size,"mtime":mtime})
     out=sorted(out,key=lambda x:(x["root"],x["project"],x["file"]))
     return {"host_label": HOST_LABEL, "count":len(out),
             "bytes_total": sum(i["bytes"] or 0 for i in out),
