@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 BASE = os.environ.get("CASU_BASE", "/casu")
-PORT = int(os.environ.get("CASU_PORT", "8024"))
+PORT = int(os.environ.get("CASU_PORT", "8034"))
 ROOT = Path(os.environ.get("CASU_SCAN_ROOT", "/home/ubuntu"))
 TOKEN_FILE = os.environ.get("CASU_DEPLOY_TOKEN_FILE", "")
 

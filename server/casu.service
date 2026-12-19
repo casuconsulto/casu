@@ -4,7 +4,7 @@ After=network.target
 [Service]
 User=ubuntu
 WorkingDirectory=/home/ubuntu/casu
-Environment=CASU_PORT=8024
+Environment=CASU_PORT=8034
 Environment=CASU_BASE=/casu
 Environment=CASU_SCAN_ROOT=/home/ubuntu
 Environment=CASU_DEPLOY_TOKEN_FILE=/home/ubuntu/casu/.deploy-token
