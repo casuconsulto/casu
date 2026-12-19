@@ -19,6 +19,12 @@ check git enrollment for a source dir via git + gh facts. read-only.
 
 check gh cli availability/auth. read-only, no token values.
 
+parse owner/repo slug from a github remote url, else null.
+
+load discord git-feed verification sources from casu-gitlog: registry
+allowlist seed (#git-log) + misc repos (#git-misc). local files only;
+returns null when neither source is readable (feed state unverified).
+
 flag one project: index/docs/tests/plug-in/vercel residue/backend leak/git enrollment.
 
 build status summary from registry.

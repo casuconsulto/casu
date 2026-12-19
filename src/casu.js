@@ -71,6 +71,24 @@ export function ghState() {
   }
 }
 
+/** parse owner/repo slug from a github remote url, else null. */
+export function repoSlug(remote) {
+  const m = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec((remote || "").trim());
+  return m ? m[1] : null;
+}
+
+/**
+ * load discord git-feed verification sources from casu-gitlog: registry
+ * allowlist seed (#git-log) + misc repos (#git-misc). local files only;
+ * returns null when neither source is readable (feed state unverified).
+ */
+export function loadDiscordFeeds(dir = process.env.CASU_GITLOG_DIR || join(homedir(), "workspace/casu-gitlog")) {
+  const read = (f) => { try { const v = JSON.parse(readFileSync(join(dir, f), "utf8")); return Array.isArray(v) ? v : null; } catch { return null; } };
+  const registry = read("allowlist-seed.json"), misc = read("misc-repos.json");
+  if (!registry && !misc) return null;
+  return { registry: new Set(registry || []), misc: new Set(misc || []) };
+}
+
 /** flag one project: index/docs/tests/plug-in/vercel residue/backend leak/git enrollment. */
 export function flagProject(name, p, opts = {}) {
   const flags = [];
@@ -88,14 +106,19 @@ export function flagProject(name, p, opts = {}) {
     if (!has("tests") && !has("test") && !readdirSync(dir).some((f) => /_test\.|\.test\./.test(f))) flags.push({ kind: "missing-tests", detail: "no tests/ or test files" });
     if (!has("casu-plugin.js") && !has("casu/plugin.js") && !p.casu_plugin) flags.push({ kind: "missing-plugin", detail: "no vendored casu plug-in declared" });
   }
+  let slug = null;
   if (opts.git !== false) {
     const g = gitState(p.source_dir);
+    slug = repoSlug(g.remote);
     if (g.exists && !g.isRepo) flags.push({ kind: "not-in-git", detail: "source dir is not a git repo; enroll via casu workpath git-enrollment (gh)" });
     if (g.isRepo && !g.remote) flags.push({ kind: "git-no-remote", detail: "git repo without origin remote; gh repo create / remote add via casu" });
     if (g.unpushed > 0) flags.push({ kind: "git-unpushed", detail: `${g.unpushed} unpushed commit(s)` });
     if (g.remote && !/github\.com[:/]ozmos343\//.test(g.remote) && !/github\.com[:/]tacitus343\//.test(g.remote)) flags.push({ kind: "git-remote-mismatch", detail: `origin not ozmos343/tacitus343: ${g.remote}` });
   }
-  flags.push({ kind: "discord-git-logging-unverified", detail: "public repos enroll #git-misc + #git-projects via casu-gitlog; verify" });
+  const feeds = opts.discordFeeds !== undefined ? opts.discordFeeds : loadDiscordFeeds();
+  if (!feeds) flags.push({ kind: "discord-git-logging-unverified", detail: "casu-gitlog feed sources unreadable; verify #git-log/#git-misc enrollment" });
+  else if (!slug) flags.push({ kind: "discord-git-logging-unverified", detail: "no github remote slug to check against casu-gitlog feeds" });
+  else if (!feeds.registry.has(slug) && !feeds.misc.has(slug)) flags.push({ kind: "discord-git-logging-missing", detail: `${slug} in neither casu-gitlog registry allowlist (#git-log) nor misc-repos (#git-misc); enroll via git-enrollment workpath` });
   return flags;
 }
 
@@ -114,8 +137,9 @@ export function status(registry) {
 export function doctor(registry, opts = {}) {
   const projects = [];
   const debt = {};
+  const flagOpts = opts.discordFeeds !== undefined ? opts : { ...opts, discordFeeds: loadDiscordFeeds() };
   for (const [name, p] of Object.entries(registry.projects)) {
-    const flags = flagProject(name, p, opts);
+    const flags = flagProject(name, p, flagOpts);
     for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
     projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, source_dir: p.source_dir || null, flags });
   }
