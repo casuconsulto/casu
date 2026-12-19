@@ -3,6 +3,8 @@
 - casu.test.js: cli/doctor/explain/workpath/where/index/audit/git-enrollment flags.
 - deploy.test.js: host naming, dev nag/preview approval+deadline/prod strict gates, driver routing token/health, dev box-local fallback, rollback token change.
 - panel.test.js: panel data/render/handler/read-only/audit parsing.
+- examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates, scaffold dry-run/copy proof.
+- ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 
 run bun test, read counts.
 - test_server.py: server structure/stores/logs no-content, status auth note.

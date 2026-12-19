@@ -1,0 +1,21 @@
+{
+  "canonical_host": null,
+  "discord_git_logging": "inherits casu repo feed (maintained fixture, no separate repo)",
+  "docgen": "scripts/docgen.js",
+  "docs": "docs/",
+  "index": "index.md",
+  "name": "casu-example-client-app",
+  "plugin": "casu-plugin.js",
+  "proof": {
+    "deploy_envs": [],
+    "route": "package/test proof: app manifest + update-channel check logic (no install from fixture)"
+  },
+  "signature": [
+    "app.json",
+    "update.json",
+    "src/app.js"
+  ],
+  "tests": "tests/",
+  "tier": "preview-only",
+  "type": "client/app"
+}

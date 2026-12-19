@@ -1,0 +1,26 @@
+{
+  "canonical_host": null,
+  "discord_git_logging": "inherits casu repo feed (maintained fixture, no separate repo)",
+  "docgen": "scripts/docgen.js",
+  "docs": "docs/",
+  "index": "index.md",
+  "name": "casu-example-ssr-module",
+  "plugin": "casu-plugin.js",
+  "proof": {
+    "deploy_envs": [
+      "dev",
+      "preview"
+    ],
+    "route": "deploy gates dev/preview dry-run + render proof"
+  },
+  "signature": [
+    "module.js",
+    "lib/render.js",
+    "templates/page.html",
+    "assets/style.css",
+    "data/data.json"
+  ],
+  "tests": "tests/",
+  "tier": "preview-only",
+  "type": "ssr-module"
+}

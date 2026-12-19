@@ -1,0 +1,24 @@
+{
+  "canonical_host": null,
+  "discord_git_logging": "inherits casu repo feed (maintained fixture, no separate repo)",
+  "docgen": "scripts/docgen.js",
+  "docs": "docs/",
+  "index": "index.md",
+  "name": "casu-example-static",
+  "plugin": "casu-plugin.js",
+  "proof": {
+    "deploy_envs": [
+      "dev",
+      "preview"
+    ],
+    "route": "deploy gates dev/preview dry-run + local file/health proof"
+  },
+  "signature": [
+    "index.html",
+    "healthz.json",
+    "assets/style.css"
+  ],
+  "tests": "tests/",
+  "tier": "preview-only",
+  "type": "static"
+}

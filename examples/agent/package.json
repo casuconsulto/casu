@@ -1,0 +1,18 @@
+{
+  "casu": {
+    "docs": "docs/",
+    "index": "index.md",
+    "plugin": "casu-plugin.js",
+    "tests": "tests/",
+    "tier": "preview-only",
+    "type": "agent"
+  },
+  "description": "casu example/template: agent",
+  "name": "casu-example-agent",
+  "scripts": {
+    "docgen": "bun run scripts/docgen.js",
+    "test": "bun test"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

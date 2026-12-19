@@ -22,13 +22,15 @@
   "description": "deterministic front gate and librarian for casuconsulto infrastructure",
   "name": "casu",
   "scripts": {
+    "build:panel-preview": "bun run scripts/build-panel-preview.js",
+    "deploy": "bun run src/casu.js deploy",
     "docgen": "bun run scripts/docgen.js",
     "doctor": "bun run src/casu.js doctor",
-    "test": "bun test --timeout 20000",
+    "examples": "bun run src/casu.js examples",
+    "new": "bun run src/casu.js new",
     "panel": "bun run src/panel.js",
-    "deploy": "bun run src/casu.js deploy",
-    "build:panel-preview": "bun run scripts/build-panel-preview.js"
+    "test": "bun test --timeout 20000"
   },
   "type": "module",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

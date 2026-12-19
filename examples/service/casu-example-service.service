@@ -1,0 +1,11 @@
+[Unit]
+Description=casu-example-service
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/bun run src/service.js --port 8099
+Restart=on-failure
+EnvironmentFile=-/etc/casu-example-service/env
+
+[Install]
+WantedBy=multi-user.target

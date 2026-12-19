@@ -1,0 +1,21 @@
+{
+  "canonical_host": null,
+  "discord_git_logging": "inherits casu repo feed (maintained fixture, no separate repo)",
+  "docgen": "scripts/docgen.js",
+  "docs": "docs/",
+  "index": "index.md",
+  "name": "casu-example-corpus",
+  "plugin": "casu-plugin.js",
+  "proof": {
+    "deploy_envs": [],
+    "route": "package/test proof: records parse + schema validation"
+  },
+  "signature": [
+    "data/records.jsonl",
+    "data/schema.json",
+    "src/corpus.js"
+  ],
+  "tests": "tests/",
+  "tier": "preview-only",
+  "type": "corpus"
+}

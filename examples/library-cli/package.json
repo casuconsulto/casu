@@ -1,0 +1,21 @@
+{
+  "bin": {
+    "casu-example-library-cli": "./src/cli.js"
+  },
+  "casu": {
+    "docs": "docs/",
+    "index": "index.md",
+    "plugin": "casu-plugin.js",
+    "tests": "tests/",
+    "tier": "preview-only",
+    "type": "library/cli"
+  },
+  "description": "casu example/template: library/cli",
+  "name": "casu-example-library-cli",
+  "scripts": {
+    "docgen": "bun run scripts/docgen.js",
+    "test": "bun test"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

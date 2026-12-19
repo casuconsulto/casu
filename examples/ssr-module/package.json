@@ -1,0 +1,18 @@
+{
+  "casu": {
+    "docs": "docs/",
+    "index": "index.md",
+    "plugin": "casu-plugin.js",
+    "tests": "tests/",
+    "tier": "preview-only",
+    "type": "ssr-module"
+  },
+  "description": "casu example/template: ssr-module",
+  "name": "casu-example-ssr-module",
+  "scripts": {
+    "docgen": "bun run scripts/docgen.js",
+    "test": "bun test"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

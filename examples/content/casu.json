@@ -1,0 +1,24 @@
+{
+  "canonical_host": null,
+  "discord_git_logging": "inherits casu repo feed (maintained fixture, no separate repo)",
+  "docgen": "scripts/docgen.js",
+  "docs": "docs/",
+  "index": "index.md",
+  "name": "casu-example-content",
+  "plugin": "casu-plugin.js",
+  "proof": {
+    "deploy_envs": [
+      "dev",
+      "preview"
+    ],
+    "route": "deploy gates dev/preview dry-run + render proof"
+  },
+  "signature": [
+    "content/hello.md",
+    "src/render.js",
+    "index.html"
+  ],
+  "tests": "tests/",
+  "tier": "preview-only",
+  "type": "content"
+}

@@ -1,0 +1,1 @@
+{"resource_class":"cpu-light","route":"vm-or-delegate","never":["ec2-heavy"],"queue":"jobs/"}

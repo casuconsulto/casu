@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
- * doctor-core + stage1 deploy: explain, status, doctor, workpath, where, index, panel, deploy (gates -> driver dev/preview, prod block-proof, rollback).
+ * doctor-core + stage1 deploy + stage2 examples/scaffold: explain, status, doctor, workpath, where, index, panel, deploy, examples, new.
  */
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -25,9 +25,36 @@ export function loadRegistry(path = process.env.CASU_REGISTRY || DEFAULT_REGISTR
   return { path, meta: data._meta || {}, projects: data.projects || {} };
 }
 
-/** infer project type from manifest signature when type is not declared. */
+/**
+ * infer project type from on-disk signature files (stage2
+ * examples/templates): distinctive file combos per taxonomy
+ * type, manifest casu.json deliberately ignored so inference is
+ * independent proof. returns null when no strong signature.
+ */
+export function inferTypeFromSignature(sourceDir) {
+  const dir = expandHome(sourceDir || "");
+  if (!dir || !existsSync(dir)) return null;
+  const has = (rel) => existsSync(join(dir, rel));
+  const readJson = (rel) => { try { return JSON.parse(readFileSync(join(dir, rel), "utf8")); } catch { return null; } };
+  if (has("app.json") && readJson("app.json")?.update_channel) return "client/app";
+  if (has("delegate.json") && has("jobs")) return "delegate-backed";
+  if (has("module.js") && has("templates") && has("lib")) return "ssr-module";
+  if (has("data/records.jsonl") && has("data/schema.json")) return "corpus";
+  if (has("onboarding.md") && has("kb") && has("tools.json")) return "agent";
+  if (has("policy.md") && has("rules.json")) return "system";
+  if (has("content") && has("src/render.js")) return "content";
+  if (has("src/service.js") && readdirSync(dir).some((f) => f.endsWith(".service"))) return "service";
+  const pkg = readJson("package.json");
+  if (pkg?.bin && has("src/lib.js")) return "library/cli";
+  if (has("index.html") && !has("src/service.js") && !has("module.js")) return "static";
+  return null;
+}
+
+/** infer project type: declared, then signature, then name/host heuristics. */
 export function inferType(name, p) {
   if (p.type) return p.type;
+  const sig = p.source_dir ? inferTypeFromSignature(p.source_dir) : null;
+  if (sig) return sig;
   if (/kinesys|pond|stems|render/.test(name)) return "delegate-backed";
   if (/corpus|lyrics-database|archive/.test(name)) return "corpus";
   if (/journal|essays|wiki|docs|daily|blog/.test(name)) return "content";
@@ -105,11 +132,13 @@ export function flagProject(name, p, opts = {}) {
     if (!has("README.md") && !has("readme.md") && !has("docs")) flags.push({ kind: "missing-docs", detail: "no README.md or docs/" });
     if (!has("tests") && !has("test") && !readdirSync(dir).some((f) => /_test\.|\.test\./.test(f))) flags.push({ kind: "missing-tests", detail: "no tests/ or test files" });
     if (!has("casu-plugin.js") && !has("casu/plugin.js") && !p.casu_plugin) flags.push({ kind: "missing-plugin", detail: "no vendored casu plug-in declared" });
+    const sigType = inferTypeFromSignature(dir);
+    if (p.type && sigType && sigType !== p.type) flags.push({ kind: "type-signature-mismatch", detail: `declared ${p.type}, signature infers ${sigType}; fix manifest or structure (casu explain examples)` });
   }
-  let slug = null;
+  let slug = opts.slug || null;
   if (opts.git !== false) {
     const g = gitState(p.source_dir);
-    slug = repoSlug(g.remote);
+    slug = slug || repoSlug(g.remote);
     if (g.exists && !g.isRepo) flags.push({ kind: "not-in-git", detail: "source dir is not a git repo; enroll via casu workpath git-enrollment (gh)" });
     if (g.isRepo && !g.remote) flags.push({ kind: "git-no-remote", detail: "git repo without origin remote; gh repo create / remote add via casu" });
     if (g.unpushed > 0) flags.push({ kind: "git-unpushed", detail: `${g.unpushed} unpushed commit(s)` });
@@ -175,7 +204,8 @@ export const WORKPATHS = {
   "deploy-preview": { purpose: "deploy candidate to preview through driver, oz-approved promotion", prerequisites: ["doctor clean or flags accepted with generous deadline", "tests counts read", "docs/index present or flagged", "oz approval recorded"], steps: ["casu doctor <project>", "casu explain environments", "casu deploy <project> preview --approved \"<oz words>\"", "verify token/health", "audit"], route: "casu deploy module -> driver preview channel", verification: "token observed live + health 200", audit: "deploy record", rollback: "casu deploy rollback <project> preview" },
   "cloudzy-to-ec2": { purpose: "plan cloudzy counterpart/migration to ec2, payment unreliable, no execution without oz go", prerequisites: ["casu doctor inventory cloudzy-hosted properties", "delegate routing/registry vs piece delegation logic decided", "ec2 capacity/resource guardrails checked"], steps: ["inventory cloudzy services/previews/caddy/dns", "classify move/stay/delegate per property", "casu delegate routing table in registry", "preview counterparts on ec2", "dns/switch per property with rollback", "decommission cloudzy only after verification"], route: "casu delegates + driver service", verification: "token/health per property, dns observed, rollback tested", audit: "migration record per property", rollback: "dns/switch back to cloudzy while retained" },
   "kinetic-video": { purpose: "kinetic typography video artifact", prerequisites: ["casu explain delegates", "delegate status current"], steps: ["query workpath", "route vm or delegate, never ec2 heavy render", "render", "verify artifact", "audit"], route: "vm/delegate list from casu delegates", verification: "artifact exists, duration/resolution checked", audit: "job record", rollback: "kill job, redo at safe size" },
-  "new-project": { purpose: "onboard new project casu-legible from birth", prerequisites: ["type template chosen", "tier declared"], steps: ["scaffold repo/manifest/plug-in/index/readme/docs/docgen/tests", "git enrollment via gh (see git-enrollment)", "registry entry", "dev/preview hosts", "discord git logging setup/evaluation", "health check"], route: "vm local + gh", verification: "doctor flags only accepted debt", audit: "onboarding record", rollback: "delete scaffold before registry/hosts" },
+  "new-project": { purpose: "onboard new project casu-legible from birth, scaffolded from a real example base structure", prerequisites: ["type template chosen (casu examples)", "tier declared"], steps: ["casu new <type> <name> --dry-run, then casu new <type> <name> (copies examples/<slug>, renames)", "bun test + bun run docgen in scaffold", "git enrollment via gh (see git-enrollment)", "registry entry", "dev/preview hosts", "discord git logging setup/evaluation", "casu doctor verify type-signature + flags"], route: "vm local + gh", verification: "doctor flags only accepted debt, signature inference matches declared type", audit: "scaffold + onboarding records", rollback: "delete scaffold before registry/hosts" },
+  "example-templates": { purpose: "stage2 example templates every taxonomy type: real bare-minimum fixtures that become templates (oz approved order 2026-12-19 17:29 cst)", prerequisites: ["stage1 deploy routes proven", "taxonomy kb current"], steps: ["casu examples (list types/slugs/proof routes)", "casu examples verify (manifest/plugin/index/signature inference, tests counts, dev/preview gate dry-runs deployable types)", "casu new <type> <name> --dry-run then real copy proof one type", "docs/kb/spec/index updated, commits pushed batched"], route: "examples/ maintained fixtures in casu repo, no separate repos, inherit casu discord git logging", verification: "10/10 types verify ok, test counts read, scaffold copy tests pass + inference matches", audit: "examples-verify + scaffold records", rollback: "git revert fixture/scaffold commits; no canonical/hosts touched" },
   "git-enrollment": { purpose: "enroll project into git through gh, deterministic", prerequisites: ["gh auth status ok", "index/docs/tests scaffold present", "public/private decided (public default)"], steps: ["git init", "initial commit batched feature set", "gh repo create ozmos343/<name> --public --source=. --remote=origin", "git push -u origin main", "discord git logging: public non-registry -> #git-misc + #git-projects via casu-gitlog, registry -> #git-log", "branch/environment policy: main, dev/preview/prod gates", "casu doctor verify remote/unpushed/feed"], route: "gh cli, no manual web steps", verification: "gh repo view, git status clean, upstream set, doctor git flags clear", audit: "enrollment record", rollback: "gh repo delete only oz call; local repo retained" },
 };
 
@@ -229,6 +259,19 @@ export async function main(argv = process.argv.slice(2)) {
     else if (verb === "doctor") { const r = doctor(loadRegistry(), { audit: true }); out = arg ? { ...r, items: r.items.filter((i) => i.name === arg) } : r; }
     else if (verb === "where") out = where(loadRegistry(), arg);
     else if (verb === "panel") { const { startPanel } = await import("./panel.js"); startPanel(arg ? { port: Number(arg) } : {}); return 0; }
+    else if (verb === "examples") {
+      const { listExamples, verifyExamples } = await import("./scaffold.js");
+      out = arg === "verify"
+        ? await verifyExamples({ runTests: !args.includes("--no-tests") })
+        : { examples: listExamples().map(({ dir, ...e }) => e), verify: "casu examples verify" };
+    }
+    else if (verb === "new" || verb === "scaffold") {
+      const { scaffold } = await import("./scaffold.js");
+      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+      out = scaffold({ type: arg, name: args[2], dir: flag("--dir") || undefined,
+        dryRun: args.includes("--dry-run"), tier: flag("--tier") || undefined });
+      if (out.ok && !out.dry_run) appendAudit({ verb: "scaffold", type: out.type, name: out.name, dir: out.dir, files: out.written });
+    }
     else if (verb === "deploy") {
       const { deployProject, rollbackProject } = await import("./deploy.js");
       const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
@@ -238,7 +281,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
       else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy [arg] [--json]; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy"] };
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new [arg] [--json]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }

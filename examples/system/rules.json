@@ -1,0 +1,1 @@
+{"rules":[{"action":"deploy-dev","decision":"allow"},{"action":"deploy-preview","decision":"allow-with-approval"},{"action":"flip-canonical","decision":"owner-only"}]}
