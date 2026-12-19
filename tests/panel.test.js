@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { collectPanelData, createPanelHandler, esc, readAudit, renderPanelHtml, ENVIRONMENTS } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
+import { buildPanelPreview } from "../scripts/build-panel-preview.js";
+import { readFileSync, existsSync } from "node:fs";
 
 const registry = { path: "fixture", meta: { manifest_version: 1 }, projects: {
   dashboard: { canonical_host: "dashboard.casuconsulto.click", preview_host: "dashboard.preview.casuconsulto.click", source_dir: ROOT, vercel_project: "dashboard" },
@@ -57,4 +59,17 @@ test("handler health, html, json, 404, read-only 405", async () => {
   const post = await handler(new Request("http://panel/", { method: "POST" }));
   expect(post.status).toBe(405);
   expect(post.headers.get("allow")).toContain("GET");
+});
+
+test("preview snapshot build pill markers no actions", () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-preview-"));
+  const out = buildPanelPreview(dir, fixtureData());
+  expect(out.projects).toBe(2);
+  const html = readFileSync(join(dir, "index.html"), "utf8");
+  expect(html).toContain("under development");
+  expect(html).toContain("preview snapshot");
+  expect(html).not.toContain("<form");
+  expect(JSON.parse(readFileSync(join(dir, "api/panel.json"), "utf8")).status.projects).toBe(2);
+  expect(JSON.parse(readFileSync(join(dir, "healthz.json"), "utf8")).ok).toBe(true);
+  expect(existsSync(join(ROOT, "scripts/preview-server.py"))).toBe(true);
 });

@@ -3,4 +3,4 @@
 - spec.md: casu spec draft v0.1 plus git-enrollment addendum.
 - discussion-log.md: oz claims, reconstructions, weak spots provenance.
 - code.md: generated docstring docs via scripts/docgen.js.
-- admin-panel.md: panel v1 form/function/rationale/use, preview owed registry decision.
+- admin-panel.md: panel v1 form/function/rationale/use, preview casu.preview.casuconsulto.click snapshot, auth/canonical owed.

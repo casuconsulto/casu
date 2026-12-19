@@ -6,7 +6,7 @@
     "docgen": "scripts/docgen.js",
     "docs": "docs/",
     "git": {
-      "discord_feed": "git-misc+git-projects",
+      "discord_feed": "git-log+git-projects",
       "remote": "https://github.com/ozmos343/casu"
     },
     "index": "index.md",
@@ -25,7 +25,8 @@
     "docgen": "bun run scripts/docgen.js",
     "doctor": "bun run src/casu.js doctor",
     "test": "bun test",
-    "panel": "bun run src/panel.js"
+    "panel": "bun run src/panel.js",
+    "build:panel-preview": "bun run scripts/build-panel-preview.js"
   },
   "type": "module",
   "version": "0.2.0"

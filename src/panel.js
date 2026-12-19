@@ -55,7 +55,7 @@ const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}<
 const counts = (obj) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join(" · ") || "none";
 
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
-export function renderPanelHtml(data) {
+export function renderPanelHtml(data, opts = {}) {
   const debtRows = data.doctor.ledger.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("");
   const projectRows = data.doctor.items.map((p) => `<tr data-search="${esc(`${p.name} ${p.type} ${p.tier} ${p.flags.map((f) => f.kind).join(" ")}`.toLowerCase())}"><td><strong>${esc(p.name)}</strong></td><td>${esc(p.type)}</td><td>${esc(p.tier)}</td><td>${esc(p.canonical_host || "—")}</td><td>${esc(p.preview_host || "—")}</td><td>${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
   const workpaths = data.workpaths.map((w) => `<details><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
@@ -92,6 +92,7 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000
 <section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>
 <table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></section>
 <footer class="muted">casu admin panel v1 read/audit only. actions are v2 after v1 proven. secrets never rendered.</footer>
+${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview snapshot</div>` : ""}
 </main><script>
 const input=document.querySelector('#filter');
 input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});

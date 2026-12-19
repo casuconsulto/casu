@@ -29,6 +29,6 @@ tonight's failure class was local-context action: render on wrong box, perms bre
     bun test
     bun run docgen
 
-admin panel: docs/admin-panel.md, default http://127.0.0.1:4317/, read/audit only.
+admin panel: docs/admin-panel.md, local http://127.0.0.1:4317/, preview https://casu.preview.casuconsulto.click/ (bun-built snapshot, under-dev pill, read/audit only, auth owed before canonical). registry entry in deploy-budget manifests, switch preview at birth, canonical flip oz call.
 
 spec: docs/spec.md. discussion provenance: docs/discussion-log.md. open source, docs public, only secrets private.

@@ -196,7 +196,7 @@ export function where(registry, query) {
 export function indexCheck(root = ROOT) {
   const missing = [], present = [];
   const walk = (dir, rel) => {
-    if (rel.includes("node_modules") || rel.includes(".git")) return;
+    if (rel.includes("node_modules") || rel.includes(".git") || rel.includes("preview-dist")) return;
     (existsSync(join(dir, "index.md")) ? present : missing).push(rel || ".");
     for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) walk(join(dir, e.name), rel ? `${rel}/${e.name}` : e.name);
   };

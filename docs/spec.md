@@ -187,3 +187,8 @@ casu new/onboarding includes git repo creation, initial commit, remote push, dis
 doctor flags: not-in-git, git-no-remote, git-unpushed, git-remote-mismatch, gh auth/repo/remote mismatch, discord-git-logging-unverified where public.
 
 discord git logging: git enrollment includes evaluate #git-log registry vs #git-misc public vs #git-projects, register webhook/feed via casu-gitlog, verify commit appears or report owed. doctor flags public project missing/unverified discord git logging. discord administration tied to casu is possible future plug-in, open, not v1 scope.
+
+
+## addendum 2026-12-19 11:42 cst — registry + panel preview
+
+oz picked registry + panel preview. casu added deploy-budget registry manifest, preview_service casu.preview.casuconsulto.click, bun-built read/audit snapshot, under-dev pill, switch preview at birth, canonical reserved flip oz. auth passkey/passcode owed before canonical. discord routing registry #git-log + #git-projects.
