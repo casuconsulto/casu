@@ -191,4 +191,4 @@ discord git logging: git enrollment includes evaluate #git-log registry vs #git-
 
 ## addendum 2026-12-19 11:42 cst — registry + panel preview
 
-oz picked registry + panel preview. casu added deploy-budget registry manifest, preview_service casu.preview.casuconsulto.click, bun-built read/audit snapshot, under-dev pill, switch preview at birth, canonical reserved flip oz. auth passkey/passcode owed before canonical. discord routing registry #git-log + #git-projects.
+oz picked registry + panel preview. casu added deploy-budget registry manifest, preview_service casu.preview.casuconsulto.click, bun-built read/audit snapshot, under-dev pill, switch preview at birth, canonical reserved flip oz. auth passkey/passcode owed before canonical. discord routing currently #git-misc + #git-projects; #git-log move owed api registry record (receiver allowlist truth), seed prepared.

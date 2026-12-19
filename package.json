@@ -6,7 +6,7 @@
     "docgen": "scripts/docgen.js",
     "docs": "docs/",
     "git": {
-      "discord_feed": "git-log+git-projects",
+      "discord_feed": "git-misc+git-projects (git-log owed api registry record)",
       "remote": "https://github.com/ozmos343/casu"
     },
     "index": "index.md",
