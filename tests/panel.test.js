@@ -67,7 +67,8 @@ test("preview snapshot build pill markers no actions", () => {
   expect(out.projects).toBe(2);
   const html = readFileSync(join(dir, "index.html"), "utf8");
   expect(html).toContain("under development");
-  expect(html).toContain("preview snapshot");
+  expect(html).toContain("live server data");
+  expect(html).toContain("casu-live-server:start");
   expect(html).not.toContain("<form");
   expect(JSON.parse(readFileSync(join(dir, "api/panel.json"), "utf8")).status.projects).toBe(2);
   expect(JSON.parse(readFileSync(join(dir, "healthz.json"), "utf8")).ok).toBe(true);

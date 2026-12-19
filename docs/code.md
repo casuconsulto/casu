@@ -64,6 +64,8 @@ read last audit records from append-only jsonl. malformed lines skipped, counted
 collect panel data from casu core functions. injectable registry/audit for tests.
 read-only: doctor audit append is not requested here.
 
+render detailed live server casu bundle. source/freshness labels, no secrets/log content/process args.
+
 render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions.
 
 panel http handler. GET/HEAD only; / html, /api/panel.json data, /healthz proof.

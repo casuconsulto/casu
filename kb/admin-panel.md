@@ -6,4 +6,4 @@ shows status, doctor debt ledger/flags, projects type/tier, workpaths, kb topics
 
 run: `bun run panel` or `bun run src/casu.js panel`. local/vm primary, CASU_PANEL_HOST/CASU_PANEL_PORT override. endpoints `/`, `/api/panel.json`, `/healthz`. GET/HEAD only, no forms/actions/deploy/canonical/dns/secrets.
 
-preview host casu.preview.casuconsulto.click, registry manifest preview_service snapshot, under-dev pill. canonical reserved switch preview flip oz. auth/passkey/passcode owed before canonical/external beyond public preview snapshot.
+preview host casu.preview.casuconsulto.click, registry manifest preview_service, live server casu data fetched at request time + labeled registry/doctor build snapshot, under-dev pill. canonical reserved switch preview flip oz. auth/passkey/passcode owed before canonical/external beyond public preview.

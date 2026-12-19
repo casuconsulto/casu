@@ -55,6 +55,28 @@ export function collectPanelData(opts = {}) {
 const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
 const counts = (obj) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join(" · ") || "none";
 
+
+/** render detailed live server casu bundle. source/freshness labels, no secrets/log content/process args. */
+export function renderLiveServer(server) {
+  if (!server) return `<p class="muted">▲ live server casu unavailable at render; fallback snapshot only. source https://api.casuconsulto.click/casu/status.json</p>`;
+  const st = server.status || server;
+  const structure = server.structure?.items || [];
+  const processes = Object.entries(server.processes?.by_name || {}).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  const stores = server.stores?.items || [];
+  const logs = server.logs?.items || [];
+  const fetched = server.fetched_at || st.generated_at || "";
+  const host = st.host || {};
+  return `<p>● live fetched <strong>${esc(fetched)}</strong> from <code>${esc(server.endpoint || "https://api.casuconsulto.click/casu/status.json")}</code> · source ${esc(st.source || "server casu")} · server generated ${esc(st.generated_at || "")}</p>
+<div class="cards"><div class="card"><div class="big">${esc(st.structure_count ?? structure.length)}</div>hosted structure</div><div class="card"><div class="big">${esc(st.processes_total ?? server.processes?.total ?? "")}</div>processes</div><div class="card"><div class="big">${esc(st.stores_count ?? stores.length)}</div>state stores</div><div class="card"><div class="big">${esc(st.logs_count ?? logs.length)}</div>log files</div>
+<div class="card"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(host.disk_free ?? "")} / ${esc(host.disk_total ?? "")} bytes</span></div>
+<div class="card"><strong>memory</strong><br>${esc(Object.entries(host.memory||{}).map(([k,v])=>`${k}: ${v}`).join(" · "))}</div></div>
+<details open><summary>hosted structure (${structure.length})</summary><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr><td><strong>${esc(i.name)}</strong></td><td>${esc((i.markers||[]).join(", "))}</td><td>${esc((i.units||[]).join(", "))}</td><td>${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></details>
+<details><summary>processes by name (top ${processes.length})</summary><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</tbody></table></details>
+<details><summary>state stores (${stores.length})</summary><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${stores.map((i)=>`<tr><td>${esc(i.project)}</td><td>${esc(i.file)}</td><td>${esc(i.bytes)}</td><td>${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></details>
+<details><summary>log inventory (${logs.length}, content never shown)</summary><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${logs.map((i)=>`<tr><td>${esc(i.project)}</td><td>${esc(i.file)}</td><td>${esc(i.bytes)}</td><td>${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></details>
+<p class="muted">${esc(st.auth || "")}</p>`;
+}
+
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
 export function renderPanelHtml(data, opts = {}) {
   const debtRows = data.doctor.ledger.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("");
@@ -76,7 +98,7 @@ details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;b
 input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
-<header><h1>casu admin panel</h1><p class="muted">read/audit v1 · no actions · generated ${esc(data.generated_at)} · registry ${esc(data.status.registry)}</p></header>
+<header><h1>casu admin panel</h1><p class="muted">read/audit v1 · no actions · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p></header>
 <section aria-label="status"><h2>■ status</h2><div class="cards">
 <div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
 <div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
@@ -88,13 +110,13 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000
 <section aria-label="environments and gates"><h2>● environments / gates</h2><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></section>
 <section aria-label="projects"><h2>■ projects type/tier/flags</h2><label>filter projects <input id="filter" type="search" placeholder="name, type, tier, flag"></label>
 <table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></section>
-<section aria-label="server casu"><h2>◆ server casu</h2>${data.server ? `<p>live read-only summary from <code>${esc(data.server.endpoint || "api.casuconsulto.click/casu")}</code> · generated ${esc(data.server.generated_at || "")} · structure ${esc(data.server.structure_count ?? "")} · processes ${esc(data.server.processes_total ?? "")} · stores ${esc(data.server.stores_count ?? "")} · logs ${esc(data.server.logs_count ?? "")}</p><p class="muted">${esc(data.server.auth || "")}</p>` : `<p class="muted">server casu endpoint not embedded in this snapshot; panel gathers from api.casuconsulto.click/casu/status.json when available, fallback snapshot.</p>`}</section>
+<section aria-label="server casu"><h2>◆ server casu — live</h2><!--casu-live-server:start-->${renderLiveServer(data.server)}<!--casu-live-server:end--></section>
 <section aria-label="workpaths"><h2>◆ workpaths</h2>${workpaths}</section>
 <section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>
 <section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>
 <table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></section>
 <footer class="muted">casu admin panel v1 read/audit only. actions are v2 after v1 proven. secrets never rendered.</footer>
-${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview snapshot</div>` : ""}
+${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview · live server data</div>` : ""}
 </main><script>
 const input=document.querySelector('#filter');
 input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});

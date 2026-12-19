@@ -195,4 +195,6 @@ oz picked registry + panel preview. casu added deploy-budget registry manifest, 
 
 ## 18. server casu (oz 2026-12-19 13:32-13:38 cst)
 
+panel live wiring addendum oz 2026-12-19 17:13 cst: panel good but populate live information not placeholder snapshot. preview server fetches server casu endpoints at request time, freshness/source labeled, registry/doctor snapshot labeled build time.
+
 vm casu is client/main workhorse. server casu interface mirrors hosted structure, work derived/inferred from structure, state via existing api host, admin panel gathers from it. server down = everything down, point failure acceptable. v1 read-only structure/status/process/store/log inventory under api.casuconsulto.click/casu/*, preview /casu-preview, GET/HEAD only, public summary sensitive excluded, auth owed actions/private v2.
