@@ -1,6 +1,7 @@
 # tests
 
 - casu.test.js: cli/doctor/explain/workpath/where/index/audit/git-enrollment flags.
+- deploy.test.js: host naming, dev nag/preview approval+deadline/prod strict gates, driver routing token/health, dev box-local fallback, rollback token change.
 - panel.test.js: panel data/render/handler/read-only/audit parsing.
 
 run bun test, read counts.

@@ -1,6 +1,7 @@
 # src
 
 - casu.js: cli, registry load, type/tier inference, git/gh state, doctor flags/debt, kb explain, workpaths, where, index check, audit append.
+- deploy.js: stage1 deploy module, environment gates, driver routing dev/preview, prod block-proof, rollback redeploy, token/health verify public or labeled box-local, audit.
 - panel.js: admin panel v1 read/audit http server, casu core data, `/`, `/api/panel.json`, `/healthz`, GET/HEAD only.
 
-tips: read-only except audit append on doctor. registry path CASU_REGISTRY override for tests.
+tips: read-only except audit append on doctor/deploy; deploy routes through driver, canonical flip withheld stage1. registry path CASU_REGISTRY override for tests.

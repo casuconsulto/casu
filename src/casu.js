@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
- * v1 doctor-core: explain, status, doctor, workpath, where, index. read/audit only, no deploy action.
+ * doctor-core + stage1 deploy: explain, status, doctor, workpath, where, index, panel, deploy (gates -> driver dev/preview, prod block-proof, rollback).
  */
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -171,7 +171,8 @@ export function explain(topic) {
 /** workpath definitions: steps, prereqs, route, verification, audit, rollback. */
 export const WORKPATHS = {
   "doctor-core": { purpose: "inventory core infrastructure and debt", prerequisites: ["registry readable", "gh auth checked"], steps: ["casu status", "casu doctor --json", "read debt ledger counts", "assign fix workpaths by tier"], route: "vm local", verification: "counts read, flags grouped, audit appended", audit: "doctor record", rollback: "read-only, none" },
-  "deploy-preview": { purpose: "deploy candidate to preview through driver (v1.1, not yet action)", prerequisites: ["doctor clean or flags accepted", "tests green counts read", "docs/index present"], steps: ["casu doctor <project>", "casu explain environments", "deploy module delegates to driver preview", "verify token/health", "audit"], route: "driver service", verification: "token observed live + health 200", audit: "deploy record", rollback: "previous preview bundle/switch" },
+  "deploy-routes": { purpose: "stage1 deploy routes proof: dev unlimited nag, preview oz-approved gates, prod strict block, rollback redeploy (oz approved 2026-12-19 17:29 cst)", prerequisites: ["registry manifest with dev/preview channels", "tests counts read", "docs/index checked", "oz approval recorded for dev->preview"], steps: ["casu deploy <project> dev", "casu deploy <project> preview --approved \"<oz words>\"", "casu deploy <project> prod (block proof, canonical flip withheld)", "casu deploy rollback <project> preview", "verify token/health each route", "audit"], route: "casu deploy module -> driver dev/preview channels, no vercel", verification: "token observed live public (dev box-local until *.dev dns) + health ok + audit", audit: "deploy + deploy-rollback records", rollback: "casu deploy rollback <project> <dev|preview> redeploys previous known-good, new token" },
+  "deploy-preview": { purpose: "deploy candidate to preview through driver, oz-approved promotion", prerequisites: ["doctor clean or flags accepted with generous deadline", "tests counts read", "docs/index present or flagged", "oz approval recorded"], steps: ["casu doctor <project>", "casu explain environments", "casu deploy <project> preview --approved \"<oz words>\"", "verify token/health", "audit"], route: "casu deploy module -> driver preview channel", verification: "token observed live + health 200", audit: "deploy record", rollback: "casu deploy rollback <project> preview" },
   "cloudzy-to-ec2": { purpose: "plan cloudzy counterpart/migration to ec2, payment unreliable, no execution without oz go", prerequisites: ["casu doctor inventory cloudzy-hosted properties", "delegate routing/registry vs piece delegation logic decided", "ec2 capacity/resource guardrails checked"], steps: ["inventory cloudzy services/previews/caddy/dns", "classify move/stay/delegate per property", "casu delegate routing table in registry", "preview counterparts on ec2", "dns/switch per property with rollback", "decommission cloudzy only after verification"], route: "casu delegates + driver service", verification: "token/health per property, dns observed, rollback tested", audit: "migration record per property", rollback: "dns/switch back to cloudzy while retained" },
   "kinetic-video": { purpose: "kinetic typography video artifact", prerequisites: ["casu explain delegates", "delegate status current"], steps: ["query workpath", "route vm or delegate, never ec2 heavy render", "render", "verify artifact", "audit"], route: "vm/delegate list from casu delegates", verification: "artifact exists, duration/resolution checked", audit: "job record", rollback: "kill job, redo at safe size" },
   "new-project": { purpose: "onboard new project casu-legible from birth", prerequisites: ["type template chosen", "tier declared"], steps: ["scaffold repo/manifest/plug-in/index/readme/docs/docgen/tests", "git enrollment via gh (see git-enrollment)", "registry entry", "dev/preview hosts", "discord git logging setup/evaluation", "health check"], route: "vm local + gh", verification: "doctor flags only accepted debt", audit: "onboarding record", rollback: "delete scaffold before registry/hosts" },
@@ -228,13 +229,22 @@ export async function main(argv = process.argv.slice(2)) {
     else if (verb === "doctor") { const r = doctor(loadRegistry(), { audit: true }); out = arg ? { ...r, items: r.items.filter((i) => i.name === arg) } : r; }
     else if (verb === "where") out = where(loadRegistry(), arg);
     else if (verb === "panel") { const { startPanel } = await import("./panel.js"); startPanel(arg ? { port: Number(arg) } : {}); return 0; }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel [arg] [--json]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel"] };
+    else if (verb === "deploy") {
+      const { deployProject, rollbackProject } = await import("./deploy.js");
+      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+      const opts = { approved: flag("--approved"), what: flag("--what"),
+        source: flag("--source") || undefined,
+        dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests") };
+      if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
+      else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
+    }
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy [arg] [--json]; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }
   else if (verb === "status") console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`);
   else console.log(JSON.stringify(out, null, 2));
-  return out.error ? 1 : 0;
+  return out.error || out.blocked || out.ok === false ? 1 : 0;
 }
 
 if (import.meta.main) main().then((code) => { if (!process.argv.includes("panel")) process.exit(code); });

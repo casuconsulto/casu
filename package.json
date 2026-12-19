@@ -26,6 +26,7 @@
     "doctor": "bun run src/casu.js doctor",
     "test": "bun test --timeout 20000",
     "panel": "bun run src/panel.js",
+    "deploy": "bun run src/casu.js deploy",
     "build:panel-preview": "bun run scripts/build-panel-preview.js"
   },
   "type": "module",

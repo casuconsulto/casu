@@ -1,3 +1,7 @@
 # environments
 
-three environments: development/dev unlimited minor nag, preview candidate generous flag deadline dev->preview oz approves, production strict failing tests always block and missing/stale docs immediate block, preview->prod no blockers allowed.
+three environments, naming `<property>.dev.casuconsulto.click`, `<property>.preview.casuconsulto.click`, `<property>.casuconsulto.click` prod (oz: dot dev). manifest host fields win when declared.
+
+- dev: unlimited deploys, minor nag flags, tests/docs never block. driver channel dev explicit only, never bare default. `*.dev` dns wildcard owed porkbun; box-local proof labeled until then.
+- preview: candidate, generous flag deadline (14d stage1), dev->preview promotion oz approves (recorded). flipped preview rendering main project is prod-facing for notice/authority.
+- prod: strict, failing tests always block, missing/stale docs immediate block, preview->prod promotion allowed no blockers. stage1 prod is block-proof only, canonical flip withheld until fully functional + oz call.

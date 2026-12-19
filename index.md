@@ -11,4 +11,4 @@ agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
 - server/: server casu read-only api slice. open server/index.md.
 - audit/: append-only audit jsonl. open audit/index.md.
 
-verbs: explain, status, doctor, workpath, where, index, panel. --json structured. admin panel v1 read/audit preview infra.preview.casuconsulto.click live server data at request time + labeled registry/doctor snapshot, no actions/canonical.
+verbs: explain, status, doctor, workpath, where, index, panel, deploy (stage1 routes: dev nag / preview oz-approved / prod block-proof / rollback, casu workpath deploy-routes). --json structured. admin panel v1 read/audit preview infra.preview.casuconsulto.click live server data at request time + labeled registry/doctor snapshot, no actions/canonical.
