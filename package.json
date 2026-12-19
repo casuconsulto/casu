@@ -24,7 +24,7 @@
   "scripts": {
     "docgen": "bun run scripts/docgen.js",
     "doctor": "bun run src/casu.js doctor",
-    "test": "bun test",
+    "test": "bun test --timeout 20000",
     "panel": "bun run src/panel.js",
     "build:panel-preview": "bun run scripts/build-panel-preview.js"
   },

@@ -191,10 +191,12 @@ discord git logging: git enrollment includes evaluate #git-log registry vs #git-
 
 ## addendum 2026-12-19 11:42 cst — registry + panel preview
 
-oz picked registry + panel preview. casu added deploy-budget registry manifest, preview_service casu.preview.casuconsulto.click, bun-built read/audit snapshot, under-dev pill, switch preview at birth, canonical reserved flip oz. auth passkey/passcode owed before canonical. discord routing currently #git-misc + #git-projects; #git-log move owed api registry record (receiver allowlist truth), seed prepared.
+oz picked registry + panel preview. casu added deploy-budget registry manifest, preview_service infra.preview.casuconsulto.click, bun-built read/audit snapshot, under-dev pill, switch preview at birth, canonical reserved flip oz. auth passkey/passcode owed before canonical. discord routing currently #git-misc + #git-projects; #git-log move owed api registry record (receiver allowlist truth), seed prepared.
 
 ## 18. server casu (oz 2026-12-19 13:32-13:38 cst)
 
 panel live wiring addendum oz 2026-12-19 17:13 cst: panel good but populate live information not placeholder snapshot. preview server fetches server casu endpoints at request time, freshness/source labeled, registry/doctor snapshot labeled build time.
 
 vm casu is client/main workhorse. server casu interface mirrors hosted structure, work derived/inferred from structure, state via existing api host, admin panel gathers from it. server down = everything down, point failure acceptable. v1 read-only structure/status/process/store/log inventory under api.casuconsulto.click/casu/*, preview /casu-preview, GET/HEAD only, public summary sensitive excluded, auth owed actions/private v2.
+
+addendum oz 2026-12-19 17:16 cst: panel property name infra, canonical infra.casuconsulto.click reserved, preview infra.preview.casuconsulto.click, casu.preview alias/redirect transition. cloudzy counterpart eventually, likely move cloudzy to ec2 payment unreliable; casu delegate routing/registry vs piece delegation logic, plan in doctor/problems/spec/workpath cloudzy-to-ec2, no migration execution now.
