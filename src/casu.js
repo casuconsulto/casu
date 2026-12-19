@@ -1,0 +1,214 @@
+#!/usr/bin/env bun
+/**
+ * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
+ * v1 doctor-core: explain, status, doctor, workpath, where, index. read/audit only, no deploy action.
+ */
+import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { homedir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+
+export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
+export const KB_DIR = join(ROOT, "kb");
+export const AUDIT_LOG = join(ROOT, "audit", "audit.jsonl");
+export const DEFAULT_REGISTRY = join(homedir(), "workspace/deploy-budget/registry.json");
+const BACKEND_NAMES = ["ssr-host", "ssr-kit", "vercel-shim", "deploy-budget"];
+
+/** expand a leading ~/ in a path. */
+export function expandHome(p) { return p?.startsWith("~/") ? join(homedir(), p.slice(2)) : p; }
+
+/** load the existing deployment registry manifests. casu reads, never reinvents. */
+export function loadRegistry(path = process.env.CASU_REGISTRY || DEFAULT_REGISTRY) {
+  const raw = readFileSync(path, "utf8");
+  const data = JSON.parse(raw);
+  return { path, meta: data._meta || {}, projects: data.projects || {} };
+}
+
+/** infer project type from manifest signature when type is not declared. */
+export function inferType(name, p) {
+  if (p.type) return p.type;
+  if (/kinesys|pond|stems|render/.test(name)) return "delegate-backed";
+  if (/corpus|lyrics-database|archive/.test(name)) return "corpus";
+  if (/journal|essays|wiki|docs|daily|blog/.test(name)) return "content";
+  if (/agent|onboarding/.test(name)) return "agent";
+  if (/themes|registry|deploy|casu/.test(name)) return "system";
+  if (p.service || p.preview_mode === "service") return "service";
+  if (p.deploy_set || p.preview_set) return "static";
+  return "static";
+}
+
+/** infer policy tier from canonical/preview exposure. */
+export function inferTier(name, p) {
+  if (p.tier) return p.tier;
+  if (!p.canonical_host) return "preview-only";
+  return "personal-canonical";
+}
+
+/** check git enrollment for a source dir via git + gh facts. read-only. */
+export function gitState(sourceDir) {
+  const dir = expandHome(sourceDir || "");
+  if (!dir || !existsSync(dir)) return { exists: false, isRepo: false, remote: null, unpushed: null, dirty: null };
+  const git = (args) => { try { return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: 3000 }).trim(); } catch { return null; } };
+  const top = git(["rev-parse", "--show-toplevel"]);
+  if (!top) return { exists: true, isRepo: false, remote: null, unpushed: null, dirty: null };
+  const remote = git(["remote", "get-url", "origin"]);
+  const dirty = (git(["status", "--porcelain"]) || "").length > 0;
+  let unpushed = null;
+  const count = git(["rev-list", "--count", "@{upstream}..HEAD"]);
+  if (count !== null && count !== "") unpushed = Number(count);
+  return { exists: true, isRepo: true, top, remote, unpushed, dirty };
+}
+
+/** check gh cli availability/auth. read-only, no token values. */
+export function ghState() {
+  try {
+    const out = execFileSync("gh", ["auth", "status"], { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "pipe"] });
+    return { available: true, authed: /Logged in/.test(out) };
+  } catch (e) {
+    const text = `${e.stdout || ""}${e.stderr || ""}`;
+    return { available: existsSync("/usr/bin/gh"), authed: /Logged in/.test(text) };
+  }
+}
+
+/** flag one project: index/docs/tests/plug-in/vercel residue/backend leak/git enrollment. */
+export function flagProject(name, p, opts = {}) {
+  const flags = [];
+  const dir = expandHome(p.source_dir || "");
+  const has = (rel) => dir && existsSync(join(dir, rel));
+  if (p.vercel_project || p.vercel_link_dir) flags.push({ kind: "vercel-residue", detail: `vercel_project=${p.vercel_project || p.vercel_link_dir}` });
+  if ((p.deploy_set || []).some((x) => /vercel/.test(x)) || (p.preview_set || []).some((x) => /vercel/.test(x))) flags.push({ kind: "vercel-residue", detail: "vercel file in deploy/preview set" });
+  for (const host of [p.canonical_host, p.preview_host]) {
+    if (host && BACKEND_NAMES.some((b) => host.startsWith(b + "."))) flags.push({ kind: "backend-name-leak", detail: host });
+  }
+  if (!dir || !existsSync(dir)) flags.push({ kind: "source-missing", detail: p.source_dir || "no source_dir" });
+  else {
+    if (!has("index.md")) flags.push({ kind: "missing-index", detail: "no index.md at project root" });
+    if (!has("README.md") && !has("readme.md") && !has("docs")) flags.push({ kind: "missing-docs", detail: "no README.md or docs/" });
+    if (!has("tests") && !has("test") && !readdirSync(dir).some((f) => /_test\.|\.test\./.test(f))) flags.push({ kind: "missing-tests", detail: "no tests/ or test files" });
+    if (!has("casu-plugin.js") && !has("casu/plugin.js") && !p.casu_plugin) flags.push({ kind: "missing-plugin", detail: "no vendored casu plug-in declared" });
+  }
+  if (opts.git !== false) {
+    const g = gitState(p.source_dir);
+    if (g.exists && !g.isRepo) flags.push({ kind: "not-in-git", detail: "source dir is not a git repo; enroll via casu workpath git-enrollment (gh)" });
+    if (g.isRepo && !g.remote) flags.push({ kind: "git-no-remote", detail: "git repo without origin remote; gh repo create / remote add via casu" });
+    if (g.unpushed > 0) flags.push({ kind: "git-unpushed", detail: `${g.unpushed} unpushed commit(s)` });
+    if (g.remote && !/github\.com[:/]ozmos343\//.test(g.remote) && !/github\.com[:/]tacitus343\//.test(g.remote)) flags.push({ kind: "git-remote-mismatch", detail: `origin not ozmos343/tacitus343: ${g.remote}` });
+  }
+  flags.push({ kind: "discord-git-logging-unverified", detail: "public repos enroll #git-misc + #git-projects via casu-gitlog; verify" });
+  return flags;
+}
+
+/** build status summary from registry. */
+export function status(registry) {
+  const names = Object.keys(registry.projects);
+  const byType = {}, byTier = {};
+  for (const [name, p] of Object.entries(registry.projects)) {
+    byType[inferType(name, p)] = (byType[inferType(name, p)] || 0) + 1;
+    byTier[inferTier(name, p)] = (byTier[inferTier(name, p)] || 0) + 1;
+  }
+  return { registry: registry.path, manifest_version: registry.meta.manifest_version || null, projects: names.length, byType, byTier, gh: ghState() };
+}
+
+/** run doctor inventory and debt ledger. read-only except audit append when requested. */
+export function doctor(registry, opts = {}) {
+  const projects = [];
+  const debt = {};
+  for (const [name, p] of Object.entries(registry.projects)) {
+    const flags = flagProject(name, p, opts);
+    for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+    projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, source_dir: p.source_dir || null, flags });
+  }
+  const gh = ghState();
+  const result = { projects: projects.length, gh, debt, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, deadline: deadlineFor(kind) })), items: projects };
+  if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed });
+  return result;
+}
+
+/** casu policy deadline per flag kind. casu enforces, projects do not move goalposts. */
+export function deadlineFor(kind) {
+  if (kind === "backend-name-leak" || kind === "not-in-git") return "prod: immediate block";
+  if (kind.startsWith("git-")) return "preview: generous; prod: strict";
+  if (kind === "vercel-residue") return "core migration wave 0";
+  return "preview: generous flag; prod: immediate block for docs/tests";
+}
+
+/** list kb topics. */
+export function kbTopics() { return readdirSync(KB_DIR).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, "")).sort(); }
+
+/** explain a kb topic. markdown truth, provenance in file. */
+export function explain(topic) {
+  if (!topic) return { topics: kbTopics() };
+  const file = join(KB_DIR, `${topic}.md`);
+  if (!existsSync(file)) return { error: `unknown topic ${topic}`, topics: kbTopics() };
+  return { topic, text: readFileSync(file, "utf8") };
+}
+
+/** workpath definitions: steps, prereqs, route, verification, audit, rollback. */
+export const WORKPATHS = {
+  "doctor-core": { purpose: "inventory core infrastructure and debt", prerequisites: ["registry readable", "gh auth checked"], steps: ["casu status", "casu doctor --json", "read debt ledger counts", "assign fix workpaths by tier"], route: "vm local", verification: "counts read, flags grouped, audit appended", audit: "doctor record", rollback: "read-only, none" },
+  "deploy-preview": { purpose: "deploy candidate to preview through driver (v1.1, not yet action)", prerequisites: ["doctor clean or flags accepted", "tests green counts read", "docs/index present"], steps: ["casu doctor <project>", "casu explain environments", "deploy module delegates to driver preview", "verify token/health", "audit"], route: "driver service", verification: "token observed live + health 200", audit: "deploy record", rollback: "previous preview bundle/switch" },
+  "kinetic-video": { purpose: "kinetic typography video artifact", prerequisites: ["casu explain delegates", "delegate status current"], steps: ["query workpath", "route vm or delegate, never ec2 heavy render", "render", "verify artifact", "audit"], route: "vm/delegate list from casu delegates", verification: "artifact exists, duration/resolution checked", audit: "job record", rollback: "kill job, redo at safe size" },
+  "new-project": { purpose: "onboard new project casu-legible from birth", prerequisites: ["type template chosen", "tier declared"], steps: ["scaffold repo/manifest/plug-in/index/readme/docs/docgen/tests", "git enrollment via gh (see git-enrollment)", "registry entry", "dev/preview hosts", "discord git logging setup/evaluation", "health check"], route: "vm local + gh", verification: "doctor flags only accepted debt", audit: "onboarding record", rollback: "delete scaffold before registry/hosts" },
+  "git-enrollment": { purpose: "enroll project into git through gh, deterministic", prerequisites: ["gh auth status ok", "index/docs/tests scaffold present", "public/private decided (public default)"], steps: ["git init", "initial commit batched feature set", "gh repo create ozmos343/<name> --public --source=. --remote=origin", "git push -u origin main", "discord git logging: public non-registry -> #git-misc + #git-projects via casu-gitlog, registry -> #git-log", "branch/environment policy: main, dev/preview/prod gates", "casu doctor verify remote/unpushed/feed"], route: "gh cli, no manual web steps", verification: "gh repo view, git status clean, upstream set, doctor git flags clear", audit: "enrollment record", rollback: "gh repo delete only oz call; local repo retained" },
+};
+
+/** query a workpath by name. */
+export function workpath(name) {
+  if (!name) return { workpaths: Object.keys(WORKPATHS) };
+  return WORKPATHS[name] ? { name, ...WORKPATHS[name] } : { error: `unknown workpath ${name}`, workpaths: Object.keys(WORKPATHS) };
+}
+
+/** where is a project/topic: registry facts + kb/workpath pointers. */
+export function where(registry, query) {
+  if (!query) return { error: "usage: casu where <project|topic>" };
+  const p = registry.projects[query];
+  if (p) return { project: query, type: inferType(query, p), tier: inferTier(query, p), source_dir: p.source_dir, canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, git: gitState(p.source_dir) };
+  if (kbTopics().includes(query)) return { topic: query, kb: `kb/${query}.md` };
+  return { error: `not found: ${query}` };
+}
+
+/** check index.md coverage under a root (default casu repo). */
+export function indexCheck(root = ROOT) {
+  const missing = [], present = [];
+  const walk = (dir, rel) => {
+    if (rel.includes("node_modules") || rel.includes(".git")) return;
+    (existsSync(join(dir, "index.md")) ? present : missing).push(rel || ".");
+    for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) walk(join(dir, e.name), rel ? `${rel}/${e.name}` : e.name);
+  };
+  walk(root, "");
+  return { root, present, missing };
+}
+
+/** append audit record. append-only jsonl, secret/private excluded at write. */
+export function appendAudit(record, log = AUDIT_LOG) {
+  mkdirSync(dirname(log), { recursive: true });
+  const entry = { ts: new Date().toISOString(), agent: "tacitus", ...record };
+  entry.hash = createHash("sha256").update(JSON.stringify(entry)).digest("hex").slice(0, 16);
+  appendFileSync(log, JSON.stringify(entry) + "\n");
+  return entry;
+}
+
+/** cli entry. human summary default, --json structured. */
+export function main(argv = process.argv.slice(2)) {
+  const json = argv.includes("--json");
+  const args = argv.filter((a) => a !== "--json");
+  const [verb, arg] = args;
+  let out;
+  try {
+    if (verb === "explain") out = explain(arg);
+    else if (verb === "workpath") out = workpath(arg);
+    else if (verb === "index") out = indexCheck(arg ? resolve(arg) : ROOT);
+    else if (verb === "status") out = status(loadRegistry());
+    else if (verb === "doctor") { const r = doctor(loadRegistry(), { audit: true }); out = arg ? { ...r, items: r.items.filter((i) => i.name === arg) } : r; }
+    else if (verb === "where") out = where(loadRegistry(), arg);
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index [arg] [--json]", verbs: ["explain", "status", "doctor", "workpath", "where", "index"] };
+  } catch (e) { out = { error: String(e.message || e) }; }
+  if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
+  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }
+  else if (verb === "status") console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`);
+  else console.log(JSON.stringify(out, null, 2));
+  return out.error ? 1 : 0;
+}
+
+if (import.meta.main) process.exit(main());

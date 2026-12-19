@@ -1,0 +1,13 @@
+# casu — index
+
+agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
+
+- README.md: form/function/rationale, use.
+- src/: cli core. open src/index.md.
+- kb/: explain topics markdown truth. open kb/index.md.
+- docs/: spec, discussion log, generated code docs. open docs/index.md.
+- tests/: bun tests. open tests/index.md.
+- scripts/: docgen. open scripts/index.md.
+- audit/: append-only audit jsonl. open audit/index.md.
+
+verbs: explain, status, doctor, workpath, where, index. --json structured. no deploy action v1.

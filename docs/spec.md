@@ -1,0 +1,189 @@
+# casu — spec draft v0.1
+
+status: discussion draft 2026-12-19, oz correction pending. no build authorized by this draft alone.
+provenance: ~/workspace/casu-discussion/log.md, oz claims + tacitus reconstructions 2026-12-19 01:04-03:42 cst.
+
+## 1. purpose
+
+casu (latin: by chance) is the deterministic front gate for infrastructure work. name is the joke: eliminate by-chance happenings.
+
+casu is guardian, librarian, scholar, researcher. it bootstraps accurate/coherent/proper decisions from a blank slate, routes work through modules/plug-ins, enforces policy/gates, explains current practice with provenance, verifies artifacts, and audits outcomes.
+
+casu ties into agent-onboarding: system owns knowledge, agents are replaceable participants. casu is infra-facing form of that principle.
+
+open source by definition. docs public by default. only secrets private.
+
+## 2. principles
+
+- verify first, then work on it if so.
+- no module/plug-in bypass. modules slot into casu, casu routes to modules.
+- project declares local facts. casu declares policy, gates, deadlines, standards. projects do not move goalposts.
+- existing systems are wrapped, not reinvented: registry, deployment driver/service, ssr-host, casu-mcp, docs site, delegation library/service.
+- state stores are necessary where stateful. consolidate where possible; each store must earn its place.
+- block means go fix this thing, then try again. refusal includes exact fix workpath.
+- property name public, backend name hidden. example suno.preview, not ssr-host.preview.
+- comprehensive documentation and comprehensive testing required going forward.
+- index.md in every folder an agent can traverse.
+
+## 3. shape
+
+- public repo from start, ozmos343/casu proposed.
+- js core, bun runtime.
+- cli first, agent-first, structured output + human summary.
+- admin panel web representation interfacing casu, muse-dashboard-for-casu shape. v1 read/audit, v2 actions after v1 proven.
+- docs.casuconsulto.click is library reading room: kb, indexes, generated code docs, prose rationale. same source as casu, published through workpath.
+- local/vm primary. git-tracked, restorable. shell break-glass if casu unavailable, guided by manifests/docs/emergency walkthrough, recorded back into audit.
+
+verbs: `new`, `deploy`, `status`, `doctor`, `explain`, `workpath`, `where`, `test`, `docs`, `index`. additional module verbs allowed if contract-declared.
+
+## 4. core modules
+
+- deploy: sequence/gates around existing deployment service, environment policy, verification, audit, domain overrides inside deploy module.
+- registry/status: what exists, where, type/tier/hosts/data/health, stale/residue flags.
+- doctor: preflight/inventory checks, flags, debt ledger, deadlines.
+- explain/kb: current practice, provenance, superseded history, applicable type/tier, workpath links, pitfalls.
+- onboarding/new: scaffold project correctly first time.
+- delegates: delegate network knowledge, live status, routing policy, what/when delegate. actual delegation implementation is separate library/service.
+- dns/hosts: property naming, environments, caddy/cert/health verification, orphan/leak flags.
+- cron/processes: all scheduled/background work one view, registration, owner/purpose/audit/failure visibility.
+- secrets-env: names/required/owner/presence/leak scan, never values.
+- state stores: inventory, health, backup/restore verification, drop-in browse/query/work phpmyadmin-style with guardrails.
+- logs/problems/advisory: enumerate problems across properties, log viewer levels, advisory fix assignments autonomous within authority.
+- test harness: run project test batteries, read counts, gate by environment/tier.
+- docs/index: declaration checks, docgen, prose/index freshness, scaffold offers.
+- agent-onboarding bootstrap: blank-slate current picture, rules, provenance, where state lives, how to act through casu.
+
+## 5. plug-ins
+
+every project vendors its own plug-in with the project. project manifest contains hook information casu needs to find/load it.
+
+plug-in declares: project, type/traits, workpaths, kb topics, doctor checks, test/docs/index/store/log locations, delegate needs, failure/rollback, explain snippets.
+
+core validates contract, routes, gates, audits. plug-in cannot bypass core, declare policy, or move goalposts.
+
+default plug-in language bun/js. other languages via structured data notation contract, json stdin/stdout default, any supported structured notation at edge, canonical internal model/schema validation in casu.
+
+## 6. manifest
+
+existing manifest format is used, not reinvented. current reference: deploy-budget registry.json manifest_version 1, oz 2026-12-11 no per-project deployment scripts, just deployment manifests; driver validates and refuses script keys/shell build/unknown keys.
+
+manifest extensions only where current format cannot express needed fact: type, tier, plug-in hook, docs/index/test/store/log declarations, resource/delegate class, workpaths.
+
+template choice implies type. manifest type field explicit. type signature structure allows inference if not named, doctor flags mismatch.
+
+## 7. project taxonomy
+
+primary type + secondary traits.
+
+- static: pre-generated files, no server code.
+- ssr-module: ssr-host module, module.js, lib/, templates/, assets/, data/.
+- service: long-running daemon/api/worker, unit, health, env, logs.
+- delegate-backed: queue/job artifact, resource class, delegate route.
+- library/cli: import/run surface, tests/docs/package.
+- agent: primary actor/user is agent, onboarding/kb/tools.
+- system: operating framework, procedural policy, optional code enforcement. casu is agent + system.
+- corpus: body of data for processing, public as data itself, not presented view.
+- content: processed data fit public consumption as presented view.
+- client/app: installed artifact, update channel.
+
+signature strictness tiered, core+declared traits base: external/canonical strict, personal core+traits, archived/preview-only advisory.
+
+policy tiers: archived/preview-only loose, personal canonical medium, external/public strict, shared/multi-user strictest. tier names tacitus proposal, oz idc naming. tier by intended audience/exposure, casu enforces.
+
+## 8. environments
+
+three environments: development/dev, preview, production/prod.
+
+- dev: unlimited deploys, not gated docs/tests, minor nag flags.
+- preview: candidate, flag generous deadline, dev->preview promotion oz approves.
+- prod: strict, failing tests always block, missing/stale docs immediate block, preview->prod promotion allowed no blockers.
+
+flipped preview rendering main project is prod-facing for notice/authority.
+
+deployment process redesign/scope mapping required. existing preview meaning migrates gradually, development subdomain added core first.
+
+## 9. workpath
+
+workpath is conceptual path through a form of work. work typically interaction with property producing artifact.
+
+workpath declares: purpose, property/artifact, prerequisites, steps order, route/delegate, verification proof, audit record, failure/rollback, index/docs/test updates.
+
+example kinetic typography: engage casu, kb kinetic process, query workpath, casu current route vm/delegate list/status/prerequisites, follow path, verify artifact, audit.
+
+## 10. index, kb, docs
+
+index.md every traversable folder, period. synthesized/written by agents for agents: summaries, file listings, tips, status, decisions, what agent can do there, next index, last updated. exemplar agent-projects master index 2026-11-12.
+
+index extends karpathy llm-wiki pattern to operational notions codified official place, checked on doubt. living wiki human-ideas integration eventual.
+
+kb markdown truth + database/generated index/docs views now, living wiki eventual. kb entry: current practice, provenance, superseded, applicable type/tier, workpaths, verification, examples, pitfalls.
+
+project maintains own index/docs. documentation: docstring autogenerated code docs + prose form/function/rationale. project declares docs location, docgen script required/flagged, casu offers scaffold.
+
+docs gates: dev nag, preview flag generous deadline, prod missing/stale immediate block. tests: no tests flagged, prod failing tests always block, counts read not conclusion alone.
+
+## 11. delegates, state, logs, problems
+
+delegates module maintains network/capabilities/live status/routing policy. delegation library/service implements execution. heavy work never ec2 by accident. vm is a delegate candidate.
+
+state store inventory: store, owner, type, location, data class, backup, restore/check verification, consolidation candidate. drop-in browse/query, read default, write workpath+audit+tier gate, destructive tacitus/oz authority.
+
+all properties maintain logs at levels. casu log viewer explores across properties. problems service enumerates doctor/test/docs/process/log/delegate/index problems ranked tier/environment/deadline. advisory assigns fix workpaths.
+
+autonomy: dev fixes autonomous inform milestones. preview fixes brought to oz at start, no confirmation generally unless flipped preview. dev->preview oz approves. preview->prod no blockers allowed. milestone inform audit/admin/chat/discord-git.
+
+## 12. cron/process, dns, secrets, rollback
+
+cron/process inventory sources: muse crons/hooks, systemd units/timers, box/vm processes, delegate jobs. fields owner, purpose, schedule/trigger, command/module, last run/success/failure, next run, audit/output, resource class, box/delegate, stale/dead. new work registers through casu, doctor flags unregistered. health green is not worker-alive proof.
+
+dns/hosts through casu workpath: porkbun/caddy sequence, cert, route, health, audit. doctor flags backend leak, orphan dns, wrong property, cert expiry.
+
+secrets v1 inventory/presence/leak scan, v2 rotation workpath, automated rotation only proven plug-ins. values never in casu log/kb/index/docs/audit. public docs name-only.
+
+rollback declared per workpath. autonomous dev/preview, prod autonomous verification failure, oz informed immediately. deploy previous token/bundle/switch, service previous unit/config, dns previous record/route, data backup before migration.
+
+## 13. audit
+
+both: append-only log truth, database/docs generated queryable views. record agent/who, workpath, inputs canonical hash, gate results, module routed, artifact, verification proof, timestamp, module override if any. secret/private excluded at write time. public by default.
+
+## 14. onboarding and migration
+
+casu new template implies type, tier explicit/default personal-preview until external declared. scaffold repo, manifest, plug-in, index.md, readme, docs declaration, docgen, tests skeleton, registry entry, dev/preview hosts, discord git logging setup/evaluation, health check, fallback where meaningful.
+
+migration core infrastructure first: registry, driver/deploy, ssr-host, docs, agent-onboarding, delegate knowledge, index protocol. then external/public, archived last. doctor inventory, infer type, assign tier, debt ledger deadlines, incremental casu-legibility, no big-bang rewrite.
+
+## 15. v1 sequence
+
+1. doctor core: inventory registry/core, type/tier/index/docs/tests/state/process flags, debt ledger, explain/kb, workpath query, audit append.
+2. deploy preview: existing project through driver, gates, token/health verify, audit, rollback declared.
+3. new project scaffold proof.
+4. kinetic delegate plug-in proof.
+admin panel v1 read/audit after cli state proven or parallel view, v2 actions.
+
+## 16. open questions
+
+- exact tier names/deadline values preview generous, external strict.
+- manifest extension fields/schema versioning.
+- plug-in contract schema, supported structured notations list.
+- kb search/ranking, generated index freshness proof.
+- state store drop-in write/destructive authority details.
+- delegate live status source/heartbeat.
+- three-environment host naming/migration scope.
+- admin panel auth/passkey/passcode surface.
+- living wiki merge boundary.
+- weak spots from log evaluated at spec review end.
+
+## 17. weak spots log
+
+see log.md. evaluate whole-picture at review, not weeds during reconstruction.
+
+
+## addendum 2026-12-19 03:44 cst — git enrollment through gh
+
+oz: enrollment into git should also be a thing casu handles, through gh cli, not manual web steps.
+
+casu new/onboarding includes git repo creation, initial commit, remote push, discord git logging setup/evaluation/registration, branch/environment policy, index/docs/tests scaffold committed. workpath: git-enrollment. kb: git-enrollment.
+
+doctor flags: not-in-git, git-no-remote, git-unpushed, git-remote-mismatch, gh auth/repo/remote mismatch, discord-git-logging-unverified where public.
+
+discord git logging: git enrollment includes evaluate #git-log registry vs #git-misc public vs #git-projects, register webhook/feed via casu-gitlog, verify commit appears or report owed. doctor flags public project missing/unverified discord git logging. discord administration tied to casu is possible future plug-in, open, not v1 scope.

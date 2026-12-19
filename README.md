@@ -1,0 +1,30 @@
+# casu
+
+casu (latin: by chance) is the deterministic front gate and librarian for casuconsulto infrastructure. the name is the joke: eliminate by-chance happenings.
+
+## form
+
+bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read from existing deploy-budget manifests, audit append-only jsonl, index.md every traversable folder. v1 is doctor-core read/audit only: explain, status, doctor, workpath, where, index. no deploy action yet.
+
+## function
+
+bootstrap a blank-slate agent with current practice, inventory projects/type/tier, flag debt (index/docs/tests/plug-in/vercel residue/backend-name leak/git enrollment/gh/discord git logging), return workpaths with steps/prerequisites/route/verification/audit/rollback, and record audit.
+
+git enrollment is handled through gh: repo creation, remote, push, discord git logging evaluation, branch/environment policy, scaffold committed.
+
+## rationale
+
+tonight's failure class was local-context action: render on wrong box, perms breaking canonicals, backend name leaking. casu forces check against live registry, policy, and kb before action. project declares local facts, casu declares policy/gates/deadlines.
+
+## use
+
+    bun run src/casu.js explain git-enrollment
+    bun run src/casu.js status
+    bun run src/casu.js doctor --json
+    bun run src/casu.js workpath git-enrollment
+    bun run src/casu.js where dashboard
+    bun run src/casu.js index
+    bun test
+    bun run docgen
+
+spec: docs/spec.md. discussion provenance: docs/discussion-log.md. open source, docs public, only secrets private.
