@@ -1,0 +1,60 @@
+import { test, expect } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { collectPanelData, createPanelHandler, esc, readAudit, renderPanelHtml, ENVIRONMENTS } from "../src/panel.js";
+import { ROOT } from "../src/casu.js";
+
+const registry = { path: "fixture", meta: { manifest_version: 1 }, projects: {
+  dashboard: { canonical_host: "dashboard.casuconsulto.click", preview_host: "dashboard.preview.casuconsulto.click", source_dir: ROOT, vercel_project: "dashboard" },
+  casu: { canonical_host: "casu.example", source_dir: ROOT },
+}};
+function auditFixture() {
+  const dir = mkdtempSync(join(tmpdir(), "casu-panel-"));
+  const log = join(dir, "audit.jsonl");
+  writeFileSync(log, '{"ts":"2026-12-19T00:00:00Z","agent":"tacitus","verb":"doctor","projects":2,"hash":"abc","debt":{}}\nnot-json\n');
+  return log;
+}
+const fixtureData = () => collectPanelData({ registry, auditLog: auditFixture(), doctorOpts: { git: false, discordFeeds: { registry: new Set(), misc: new Set(["ozmos343/casu"]) } } });
+
+test("collect panel data from casu core", () => {
+  const d = fixtureData();
+  expect(d.mode).toContain("read/audit");
+  expect(d.status.projects).toBe(2);
+  expect(d.doctor.ledger.map((l) => l.kind)).toContain("vercel-residue");
+  expect(d.workpaths.map((w) => w.name)).toContain("git-enrollment");
+  expect(d.kb.map((k) => k.topic)).toContain("environments");
+  expect(d.audit.entries[0].verb).toBe("doctor");
+  expect(d.audit.malformed).toBe(1);
+  expect(d.environments).toEqual(ENVIRONMENTS);
+});
+test("render html markers, expandable, no action forms", () => {
+  const html = renderPanelHtml(fixtureData());
+  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "read/audit v1"]) expect(html).toContain(marker);
+  expect(html).toContain("<details>");
+  expect(html).not.toContain("<form");
+  expect(html).not.toContain("<button");
+});
+test("escape data, never markup", () => {
+  expect(esc('<script>"x"</script>')).toBe("&lt;script&gt;&quot;x&quot;&lt;/script&gt;");
+});
+test("read audit missing/malformed", () => {
+  expect(readAudit("/nonexistent-audit.jsonl")).toEqual({ entries: [], malformed: 0 });
+  expect(readAudit(auditFixture()).malformed).toBe(1);
+});
+test("handler health, html, json, 404, read-only 405", async () => {
+  const handler = createPanelHandler({ registry, auditLog: auditFixture(), doctorOpts: { git: false, discordFeeds: null }, cacheMs: 60000 });
+  const health = await handler(new Request("http://panel/healthz"));
+  expect(health.status).toBe(200);
+  expect((await health.json()).service).toBe("casu-admin-panel");
+  const home = await handler(new Request("http://panel/"));
+  expect(home.status).toBe(200);
+  expect(home.headers.get("content-type")).toContain("text/html");
+  expect(await home.text()).toContain("casu admin panel");
+  const api = await handler(new Request("http://panel/api/panel.json"));
+  expect((await api.json()).status.projects).toBe(2);
+  expect((await handler(new Request("http://panel/nope"))).status).toBe(404);
+  const post = await handler(new Request("http://panel/", { method: "POST" }));
+  expect(post.status).toBe(405);
+  expect(post.headers.get("allow")).toContain("GET");
+});

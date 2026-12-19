@@ -10,4 +10,4 @@ agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
 - scripts/: docgen. open scripts/index.md.
 - audit/: append-only audit jsonl. open audit/index.md.
 
-verbs: explain, status, doctor, workpath, where, index. --json structured. no deploy action v1.
+verbs: explain, status, doctor, workpath, where, index, panel. --json structured. admin panel v1 read/audit, no deploy action.

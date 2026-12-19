@@ -47,4 +47,25 @@ check index.md coverage under a root (default casu repo).
 
 append audit record. append-only jsonl, secret/private excluded at write.
 
-cli entry. human summary default, --json structured.
+cli entry. human summary default, --json structured. panel verb starts read/audit admin panel.
+
+## src/panel.js
+
+casu admin panel v1 — read/audit web representation interfacing casu core.
+no actions, deploy, canonical, dns, or secrets. v2 actions after v1 proven.
+data comes from casu library functions: status, doctor, explain/kb, workpaths.
+
+environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts.
+
+escape text for html rendering. registry/kb/audit are data, never markup.
+
+read last audit records from append-only jsonl. malformed lines skipped, counted.
+
+collect panel data from casu core functions. injectable registry/audit for tests.
+read-only: doctor audit append is not requested here.
+
+render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions.
+
+panel http handler. GET/HEAD only; / html, /api/panel.json data, /healthz proof.
+
+start panel server. local/vm primary; host/port from env, no canonical invented here.

@@ -1,0 +1,128 @@
+#!/usr/bin/env bun
+/**
+ * casu admin panel v1 — read/audit web representation interfacing casu core.
+ * no actions, deploy, canonical, dns, or secrets. v2 actions after v1 proven.
+ * data comes from casu library functions: status, doctor, explain/kb, workpaths.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { AUDIT_LOG, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
+
+/** environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts. */
+export const ENVIRONMENTS = [
+  { name: "development/dev", deploys: "unlimited", tests: "minor nag flag", docs: "minor nag flag", promotion: "dev to preview: oz approves" },
+  { name: "preview", deploys: "candidate", tests: "flag, generous deadline", docs: "flag, generous deadline", promotion: "preview to prod: allowed, no blockers" },
+  { name: "production/prod", deploys: "canonical, strict", tests: "failing tests always block", docs: "missing/stale docs immediate block", promotion: "flipped preview is prod-facing" },
+];
+
+/** escape text for html rendering. registry/kb/audit are data, never markup. */
+export function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/** read last audit records from append-only jsonl. malformed lines skipped, counted. */
+export function readAudit(log = AUDIT_LOG, limit = 50) {
+  if (!existsSync(log)) return { entries: [], malformed: 0 };
+  let malformed = 0;
+  const entries = [];
+  for (const line of readFileSync(log, "utf8").split("\n").filter(Boolean)) {
+    try { entries.push(JSON.parse(line)); } catch { malformed++; }
+  }
+  return { entries: entries.slice(-limit).reverse(), malformed };
+}
+
+/**
+ * collect panel data from casu core functions. injectable registry/audit for tests.
+ * read-only: doctor audit append is not requested here.
+ */
+export function collectPanelData(opts = {}) {
+  const registry = opts.registry || loadRegistry(opts.registryPath);
+  const doc = doctor(registry, opts.doctorOpts || {});
+  const gitDiscordKinds = ["not-in-git", "git-no-remote", "git-unpushed", "git-remote-mismatch", "discord-git-logging-unverified", "discord-git-logging-missing"];
+  return {
+    generated_at: new Date().toISOString(),
+    mode: "read/audit v1, no actions",
+    status: status(registry),
+    doctor: doc,
+    gitDiscord: doc.ledger.filter((l) => gitDiscordKinds.includes(l.kind)),
+    workpaths: Object.entries(WORKPATHS).map(([name, w]) => ({ name, ...w })),
+    kb: kbTopics().map((topic) => ({ topic, text: explain(topic).text || "" })),
+    audit: readAudit(opts.auditLog || AUDIT_LOG, opts.auditLimit || 50),
+    environments: ENVIRONMENTS,
+  };
+}
+
+const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+const counts = (obj) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join(" · ") || "none";
+
+/** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
+export function renderPanelHtml(data) {
+  const debtRows = data.doctor.ledger.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("");
+  const projectRows = data.doctor.items.map((p) => `<tr data-search="${esc(`${p.name} ${p.type} ${p.tier} ${p.flags.map((f) => f.kind).join(" ")}`.toLowerCase())}"><td><strong>${esc(p.name)}</strong></td><td>${esc(p.type)}</td><td>${esc(p.tier)}</td><td>${esc(p.canonical_host || "—")}</td><td>${esc(p.preview_host || "—")}</td><td>${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
+  const workpaths = data.workpaths.map((w) => `<details><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
+  const kb = data.kb.map((k) => `<details><summary>▸ kb/${esc(k.topic)}.md</summary><pre>${esc(k.text)}</pre></details>`).join("");
+  const auditRows = data.audit.entries.map((e) => `<tr><td>${esc(e.ts)}</td><td>${esc(e.agent || "")}</td><td>${esc(e.verb || "")}</td><td>${esc(e.projects ?? "")}</td><td>${esc(e.hash || "")}</td><td><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
+  const envRows = data.environments.map((e) => `<tr><td><strong>${esc(e.name)}</strong></td><td>${esc(e.deploys)}</td><td>${esc(e.tests)}</td><td>${esc(e.docs)}</td><td>${esc(e.promotion)}</td></tr>`).join("");
+  const gitRows = data.gitDiscord.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("") || `<tr><td colspan="3">● clear</td></tr>`;
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>casu admin panel — read/audit v1</title>
+<style>
+:root{color-scheme:dark light}body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:#111;color:#eee;line-height:1.45}
+main{max-width:1180px;margin:auto;padding:24px}h1{font-size:28px;margin:0}h2{margin-top:32px;border-bottom:2px solid #0f8;padding-bottom:6px}
+.muted{opacity:.75}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.card{border:1px solid #555;border-radius:10px;padding:14px;background:#1a1a1a}
+.big{font-size:30px;font-weight:700}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #444;padding:7px;text-align:left;vertical-align:top}th{background:#222}
+details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;background:#181818}summary{cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow:auto}
+input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
+@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
+</style></head><body><main>
+<header><h1>casu admin panel</h1><p class="muted">read/audit v1 · no actions · generated ${esc(data.generated_at)} · registry ${esc(data.status.registry)}</p></header>
+<section aria-label="status"><h2>■ status</h2><div class="cards">
+<div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
+<div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
+<div class="card"><strong>tiers</strong><br>${esc(counts(data.status.byTier))}</div>
+<div class="card"><strong>gh</strong><br>${data.status.gh.authed ? "● authed" : "▲ not authed"}<br><span class="muted">available=${esc(data.status.gh.available)}</span></div>
+</div></section>
+<section aria-label="doctor debt ledger"><h2>▲ doctor debt ledger</h2><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${debtRows}</tbody></table></section>
+<section aria-label="git and discord enrollment"><h2>◆ git / discord enrollment flags</h2><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${gitRows}</tbody></table></section>
+<section aria-label="environments and gates"><h2>● environments / gates</h2><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></section>
+<section aria-label="projects"><h2>■ projects type/tier/flags</h2><label>filter projects <input id="filter" type="search" placeholder="name, type, tier, flag"></label>
+<table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></section>
+<section aria-label="workpaths"><h2>◆ workpaths</h2>${workpaths}</section>
+<section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>
+<section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>
+<table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></section>
+<footer class="muted">casu admin panel v1 read/audit only. actions are v2 after v1 proven. secrets never rendered.</footer>
+</main><script>
+const input=document.querySelector('#filter');
+input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});
+</script></body></html>`;
+}
+
+/** panel http handler. GET/HEAD only; / html, /api/panel.json data, /healthz proof. */
+export function createPanelHandler(opts = {}) {
+  let cache = null, cachedAt = 0;
+  const data = () => {
+    const now = Date.now();
+    if (!cache || now - cachedAt > (opts.cacheMs ?? 30000)) { cache = collectPanelData(opts); cachedAt = now; }
+    return cache;
+  };
+  return async (req) => {
+    const url = new URL(req.url);
+    if (req.method !== "GET" && req.method !== "HEAD") return new Response("read/audit v1: method not allowed\n", { status: 405, headers: { allow: "GET, HEAD" } });
+    if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit v1" });
+    if (url.pathname === "/api/panel.json") return Response.json(data());
+    if (url.pathname === "/") return new Response(renderPanelHtml(data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    return new Response("not found\n", { status: 404 });
+  };
+}
+
+/** start panel server. local/vm primary; host/port from env, no canonical invented here. */
+export function startPanel(opts = {}) {
+  const port = Number(opts.port || process.env.CASU_PANEL_PORT || 4317);
+  const hostname = opts.hostname || process.env.CASU_PANEL_HOST || "127.0.0.1";
+  const server = Bun.serve({ port, hostname, fetch: createPanelHandler(opts) });
+  console.log(`casu admin panel read/audit v1 http://${hostname}:${server.port}/`);
+  return server;
+}
+
+if (import.meta.main) startPanel();

@@ -213,8 +213,8 @@ export function appendAudit(record, log = AUDIT_LOG) {
   return entry;
 }
 
-/** cli entry. human summary default, --json structured. */
-export function main(argv = process.argv.slice(2)) {
+/** cli entry. human summary default, --json structured. panel verb starts read/audit admin panel. */
+export async function main(argv = process.argv.slice(2)) {
   const json = argv.includes("--json");
   const args = argv.filter((a) => a !== "--json");
   const [verb, arg] = args;
@@ -226,7 +226,8 @@ export function main(argv = process.argv.slice(2)) {
     else if (verb === "status") out = status(loadRegistry());
     else if (verb === "doctor") { const r = doctor(loadRegistry(), { audit: true }); out = arg ? { ...r, items: r.items.filter((i) => i.name === arg) } : r; }
     else if (verb === "where") out = where(loadRegistry(), arg);
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index [arg] [--json]", verbs: ["explain", "status", "doctor", "workpath", "where", "index"] };
+    else if (verb === "panel") { const { startPanel } = await import("./panel.js"); startPanel(arg ? { port: Number(arg) } : {}); return 0; }
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel [arg] [--json]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }
@@ -235,4 +236,4 @@ export function main(argv = process.argv.slice(2)) {
   return out.error ? 1 : 0;
 }
 
-if (import.meta.main) process.exit(main());
+if (import.meta.main) main().then((code) => { if (!process.argv.includes("panel")) process.exit(code); });
