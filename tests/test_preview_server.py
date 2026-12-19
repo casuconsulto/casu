@@ -36,3 +36,25 @@ class PreviewLiveTest(unittest.TestCase):
         self.assertIn("unavailable", h); self.assertIn("fallback snapshot", h)
 if __name__ == "__main__":
     unittest.main()
+class Stage4DualHostTest(unittest.TestCase):
+    def test_cloudzy_render_and_inject(self):
+        cz = dict(BUNDLE, label="cloudzy", endpoint="https://casu-host.preview.casuconsulto.click/status.json")
+        cz["status"] = dict(BUNDLE["status"], host_label="cloudzy", units_running=39, units_failed=[],
+                            host=dict(BUNDLE["status"]["host"], load_per_core=2.6))
+        page = "x<!--casu-live-cloudzy:start-->old<!--casu-live-cloudzy:end-->y"
+        out = mod.inject_live_html(page, BUNDLE, {"ec2": BUNDLE, "cloudzy": cz})
+        self.assertIn("source label <strong>cloudzy</strong>", out)
+        self.assertIn("load/core 2.6", out)
+    def test_health_and_merge_carry_cloudzy(self):
+        cz = {"live": True, "fetched_at": "t2", "status": {"structure_count": 61, "processes_total": 135,
+              "units_running": 39, "units_failed": [], "host": {"load_per_core": 2.6}}}
+        bundles = {"ec2": BUNDLE, "cloudzy": cz}
+        h = mod.health_payload(BUNDLE, bundles)
+        self.assertTrue(h["cloudzy"]["live"]); self.assertEqual(h["cloudzy"]["structure_count"], 61)
+        merged = mod.merge_panel_json({"generated_at": "snap"}, BUNDLE, bundles)
+        self.assertIn("server_cloudzy", merged); self.assertIn("cloudzy", merged["data_sources"]["server_cloudzy"])
+    def test_banner_names_down_host(self):
+        page = "<!--casu-problems:start-->snap"
+        out = mod.inject_problems_banner(page, BUNDLE,
+            {"ec2": BUNDLE, "cloudzy": {"live": False, "label": "cloudzy", "error": "Timeout", "fetched_at": "t"}})
+        self.assertIn("cloudzy (Timeout", out)

@@ -1,13 +1,14 @@
 #!/usr/bin/env bun
 /**
  * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
- * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide.
+ * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy.
  */
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { hostingFor } from "./migration.js";
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
 export const KB_DIR = join(ROOT, "kb");
@@ -170,10 +171,12 @@ export function doctor(registry, opts = {}) {
   for (const [name, p] of Object.entries(registry.projects)) {
     const flags = flagProject(name, p, flagOpts);
     for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
-    projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, source_dir: p.source_dir || null, flags });
+    projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), hosting: hostingFor(name, p), canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, source_dir: p.source_dir || null, flags });
   }
   const gh = ghState();
-  const result = { projects: projects.length, gh, debt, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, deadline: deadlineFor(kind) })), items: projects };
+  const hosting = {};
+  for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
+  const result = { projects: projects.length, gh, hosting, debt, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, deadline: deadlineFor(kind) })), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed });
   return result;
 }
@@ -202,7 +205,7 @@ export const WORKPATHS = {
   "doctor-core": { purpose: "inventory core infrastructure and debt", prerequisites: ["registry readable", "gh auth checked"], steps: ["casu status", "casu doctor --json", "read debt ledger counts", "assign fix workpaths by tier"], route: "vm local", verification: "counts read, flags grouped, audit appended", audit: "doctor record", rollback: "read-only, none" },
   "deploy-routes": { purpose: "stage1 deploy routes proof: dev unlimited nag, preview oz-approved gates, prod strict block, rollback redeploy (oz approved 2026-12-19 17:29 cst)", prerequisites: ["registry manifest with dev/preview channels", "tests counts read", "docs/index checked", "oz approval recorded for dev->preview"], steps: ["casu deploy <project> dev", "casu deploy <project> preview --approved \"<oz words>\"", "casu deploy <project> prod (block proof, canonical flip withheld)", "casu deploy rollback <project> preview", "verify token/health each route", "audit"], route: "casu deploy module -> driver dev/preview channels, no vercel", verification: "token observed live public (dev box-local until *.dev dns) + health ok + audit", audit: "deploy + deploy-rollback records", rollback: "casu deploy rollback <project> <dev|preview> redeploys previous known-good, new token" },
   "deploy-preview": { purpose: "deploy candidate to preview through driver, oz-approved promotion", prerequisites: ["doctor clean or flags accepted with generous deadline", "tests counts read", "docs/index present or flagged", "oz approval recorded"], steps: ["casu doctor <project>", "casu explain environments", "casu deploy <project> preview --approved \"<oz words>\"", "verify token/health", "audit"], route: "casu deploy module -> driver preview channel", verification: "token observed live + health 200", audit: "deploy record", rollback: "casu deploy rollback <project> preview" },
-  "cloudzy-to-ec2": { purpose: "plan cloudzy counterpart/migration to ec2, payment unreliable, no execution without oz go", prerequisites: ["casu doctor inventory cloudzy-hosted properties", "delegate routing/registry vs piece delegation logic decided", "ec2 capacity/resource guardrails checked"], steps: ["inventory cloudzy services/previews/caddy/dns", "classify move/stay/delegate per property", "casu delegate routing table in registry", "preview counterparts on ec2", "dns/switch per property with rollback", "decommission cloudzy only after verification"], route: "casu delegates + driver service", verification: "token/health per property, dns observed, rollback tested", audit: "migration record per property", rollback: "dns/switch back to cloudzy while retained" },
+  "cloudzy-to-ec2": { purpose: "stage4 cloudzy counterpart + migration plan to ec2, payment unreliable; plan now, execute on trigger/oz go, no canonical/dns/secrets action in plan stage (oz approved order 2026-12-19 17:29 cst)", prerequisites: ["cloudzy counterpart casu-host.preview + ec2 api/casu bundles live source-labeled", "registry hosting inventory (casu cloudzy)", "ec2 guardrails: 2 core/909MiB, mem_available>=200MB, load/core<0.7, disk free>=15%, wave rss<=100MB", "store backup/restore proof per stateful property"], steps: ["casu cloudzy (inventory cloudzy/ec2 structure/processes/stores/logs/units, waves, triggers)", "wave0 counterpart+inventory+reconcile unregistered structure", "wave1 static/generic previews to ec2 preview counterpart, token/health per label", "wave2 preview services within rss budget, guardrails green 24h", "wave3 canonical services + vercel-shim tenant set, preview counterpart + store restore proof first, per-property dns/switch oz authority", "wave4 heavy/delegate to vm/delegate, ec2 thin front only", "decommission cloudzy only after all waves verified + oz call"], route: "casu migration module + driver manifests; casu delegate routing/registry decides route, piece delegation implements execution", verification: "token/health per property preview counterpart before switch, guardrails observed, rollback tested, audit per wave", audit: "cloudzy plan record + migration record per property/wave", rollback: "per-property dns/switch back to cloudzy while retained; preview counterparts stay" },
   "kinetic-video": { purpose: "kinetic typography video artifact", prerequisites: ["casu explain delegates", "delegate status current"], steps: ["query workpath", "route vm or delegate, never ec2 heavy render", "render", "verify artifact", "audit"], route: "vm/delegate list from casu delegates", verification: "artifact exists, duration/resolution checked", audit: "job record", rollback: "kill job, redo at safe size" },
   "new-project": { purpose: "onboard new project casu-legible from birth, scaffolded from a real example base structure", prerequisites: ["type template chosen (casu examples)", "tier declared"], steps: ["casu new <type> <name> --dry-run, then casu new <type> <name> (copies examples/<slug>, renames)", "bun test + bun run docgen in scaffold", "git enrollment via gh (see git-enrollment)", "registry entry", "dev/preview hosts", "discord git logging setup/evaluation", "casu doctor verify type-signature + flags"], route: "vm local + gh", verification: "doctor flags only accepted debt, signature inference matches declared type", audit: "scaffold + onboarding records", rollback: "delete scaffold before registry/hosts" },
   "example-templates": { purpose: "stage2 example templates every taxonomy type: real bare-minimum fixtures that become templates (oz approved order 2026-12-19 17:29 cst)", prerequisites: ["stage1 deploy routes proven", "taxonomy kb current"], steps: ["casu examples (list types/slugs/proof routes)", "casu examples verify (manifest/plugin/index/signature inference, tests counts, dev/preview gate dry-runs deployable types)", "casu new <type> <name> --dry-run then real copy proof one type", "docs/kb/spec/index updated, commits pushed batched"], route: "examples/ maintained fixtures in casu repo, no separate repos, inherit casu discord git logging", verification: "10/10 types verify ok, test counts read, scaffold copy tests pass + inference matches", audit: "examples-verify + scaffold records", rollback: "git revert fixture/scaffold commits; no canonical/hosts touched" },
@@ -284,12 +287,13 @@ export async function main(argv = process.argv.slice(2)) {
       else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
     }
     else if (verb === "problems" || verb === "advisory") {
-      const { collectProblems, advisoryAssignments, fetchServerBundle } = await import("./problems.js");
+      const { collectProblems, advisoryAssignments } = await import("./problems.js");
+      const { fetchHostBundle } = await import("./migration.js");
       const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
       const live = !args.includes("--no-live");
-      const serverBundle = live ? await fetchServerBundle() : null;
+      const serverBundles = live ? await Promise.all([fetchHostBundle("ec2"), fetchHostBundle("cloudzy")]) : [];
       const registry = loadRegistry();
-      let result = collectProblems({ doctorResult: doctor(registry), registry, serverBundle, live });
+      let result = collectProblems({ doctorResult: doctor(registry), registry, serverBundles, live });
       if (flag("--project")) result = { ...result, problems: result.problems.filter((p) => p.project === flag("--project")) };
       const limit = Number(flag("--limit") || (verb === "advisory" ? 25 : 50));
       if (verb === "advisory") {
@@ -299,6 +303,17 @@ export async function main(argv = process.argv.slice(2)) {
         out = { ...result, problems: result.problems.slice(0, limit), shown: Math.min(limit, result.problems.length) };
         appendAudit({ verb: "problems", counts: result.counts, top: result.problems.slice(0, 5).map((p) => p.id), rules_version: result.rules_version, live_checked: live });
       }
+    }
+    else if (verb === "cloudzy" || verb === "migration" || verb === "hosts") {
+      const { fetchHostBundle, migrationPlan } = await import("./migration.js");
+      const live = !args.includes("--no-live");
+      const bundles = live
+        ? Object.fromEntries(await Promise.all(["ec2", "cloudzy"].map(async (l) => [l, await fetchHostBundle(l)])))
+        : {};
+      out = migrationPlan(loadRegistry(), bundles);
+      appendAudit({ verb: "cloudzy-plan", counts: out.inventory.counts, waves: Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])),
+        immediate_risk: out.trigger_evaluation.immediate_risk, fired: out.trigger_evaluation.fired.map((f) => f.id),
+        watch: out.trigger_evaluation.watch.map((f) => f.id), live_checked: live, inputs_hash: out.inputs_hash });
     }
     else if (verb === "decide") {
       const { decide } = await import("./problems.js");
@@ -317,13 +332,14 @@ export async function main(argv = process.argv.slice(2)) {
       out = decide(input, { sources: ["cli-decide-input"] });
       appendAudit(out.audit);
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide"] };
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }
   else if (verb === "problems") { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); }
   else if (verb === "advisory") { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); }
   else if (verb === "decide") console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`);
+  else if (verb === "cloudzy" || verb === "migration" || verb === "hosts") { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); }
   else if (verb === "status") console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`);
   else console.log(JSON.stringify(out, null, 2));
   return out.error || (Array.isArray(out.blocked) ? out.blocked.length > 0 : out.blocked) || out.ok === false ? 1 : 0;

@@ -50,6 +50,7 @@ export const KIND_WEIGHTS = {
   "server-unreachable": 40, "server-status-not-ok": 38,
   "process-inventory-empty": 36, "structure-missing": 34,
   "disk-low": 32, "live-stale": 28, "process-missing": 30,
+  "host-overloaded": 26, "memory-low": 30, "unit-failed": 34,
   "failing-tests": 30, "backend-name-leak": 28, "source-missing": 26,
   "missing-tests": 20, "missing-index": 18, "missing-docs": 18,
   "stale-docs": 16, "not-in-git": 16, "type-signature-mismatch": 14,
@@ -73,6 +74,9 @@ export const FIX_WORKPATHS = {
   "disk-low": "host disk; inventory stores/logs sizes, rotate/trim through workpath, never delete state unrecorded",
   "live-stale": "live freshness; server generated_at stale, check unit/clock/cache, re-fetch proof",
   "log-growth": "log inventory size/mtime only; rotate through workpath, content not read by casu v1",
+  "host-overloaded": "host load/core saturated; offload heavy to vm/delegate, check migration trigger (casu workpath cloudzy-to-ec2)",
+  "memory-low": "host memory available low; inventory rss by name, wave rss budget guardrail (casu explain delegates)",
+  "unit-failed": "failed systemd units in inventory; inspect unit, restart through workpath with rollback",
   "failing-tests": "run test battery, read counts, fix failing tests (prod blocks until green)",
   "missing-tests": "scaffold tests from examples/<type>, counts read (casu explain examples)",
   "missing-index": "write index.md for the folder (casu explain index)",
@@ -167,7 +171,8 @@ export function normalizeInput(input = {}) {
 export function bandFor(n) {
   if (n.live.failing || n.kind.startsWith("server-") ||
       ["process-inventory-empty", "process-missing", "structure-missing",
-       "disk-low", "live-stale"].includes(n.kind)) return RANK_BANDS[0];
+       "disk-low", "live-stale", "host-overloaded", "memory-low",
+       "unit-failed"].includes(n.kind)) return RANK_BANDS[0];
   const external = /external|shared/.test(n.tier);
   if (n.env === "prod" || (external && n.env !== "dev")) return RANK_BANDS[1];
   if (n.env === "preview" || n.live.flipped) return RANK_BANDS[2];
@@ -368,13 +373,14 @@ export function doctorProblems(doctorResult, registry = { projects: {} }, opts =
  */
 export function liveProblems(bundle, opts = {}) {
   const now = opts.now ? new Date(opts.now) : new Date();
+  const label = opts.label || bundle?.label || bundle?.status?.host_label || "ec2";
   const out = [];
   const mk = (kind, detail, extra = {}) => out.push(problemRecord({
-    project: extra.project || "server-casu", kind, detail,
-    source: "live-server-adapter",
-    sources: [`${SERVER_BASE}/*.json`, "logs/process inventory only"],
+    project: extra.project || `server-casu-${label}`, kind, detail,
+    source: `live-server-adapter:${label}`,
+    sources: [`${bundle?.endpoint || SERVER_BASE + "/status.json"}`, `${label} logs/process/unit inventory only`],
     input: {
-      project: extra.project || "server-casu", kind,
+      project: extra.project || `server-casu-${label}`, kind,
       type: "service", tier: "external", env: "prod",
       live: { failing: extra.failing !== false },
       rollback: { declared: !!extra.rollback_declared, autonomous: !!extra.rollback_declared },
@@ -384,7 +390,7 @@ export function liveProblems(bundle, opts = {}) {
 
   if (!bundle || bundle.live === false) {
     mk("server-unreachable",
-      `server casu bundle unavailable (${bundle?.error || "no bundle"}); attempted ${bundle?.fetched_at || "unknown"}`);
+      `${label} server casu bundle unavailable (${bundle?.error || "no bundle"}); attempted ${bundle?.fetched_at || "unknown"}`);
     return out;
   }
   const st = bundle.status || {};
@@ -399,6 +405,17 @@ export function liveProblems(bundle, opts = {}) {
   if (host.disk_total && host.disk_free / host.disk_total < (opts.diskFreeRatio ?? 0.1)) {
     mk("disk-low",
       `disk free ${host.disk_free}/${host.disk_total} (${Math.round(100 * host.disk_free / host.disk_total)}%)`);
+  }
+  if ((host.load_per_core ?? 0) > (opts.loadPerCore ?? 1.5)) {
+    mk("host-overloaded",
+      `${label} load_per_core=${host.load_per_core} on ${host.cpu_count} core(s), loadavg=${JSON.stringify(host.loadavg)}; migration trigger watch (casu workpath cloudzy-to-ec2)`);
+  }
+  if (host.mem_available_ratio != null && host.mem_available_ratio < (opts.memAvailableRatio ?? 0.10)) {
+    mk("memory-low",
+      `${label} mem_available_ratio=${host.mem_available_ratio} (${host.mem_available_kb}/${host.mem_total_kb} kB)`);
+  }
+  for (const unit of st.units_failed || bundle.units?.failed || []) {
+    mk("unit-failed", `${label} failed unit ${unit} (name only)`);
   }
   const structure = bundle.structure || {};
   if (structure.exists === false || (structure.count ?? structure.items?.length ?? 0) === 0) {
@@ -455,9 +472,12 @@ export function rankProblems(problems) {
  * live bundle injectable; pass live:false to skip the adapter
  * (labeled in sources, never pretended checked).
  */
-export function collectProblems({ doctorResult, registry, serverBundle, live = true, ...opts } = {}) {
+export function collectProblems({ doctorResult, registry, serverBundle, serverBundles, live = true, ...opts } = {}) {
   const debt = doctorProblems(doctorResult, registry, opts);
-  const liveList = live ? liveProblems(serverBundle, opts) : [];
+  const bundles = serverBundles || (serverBundle ? [serverBundle] : []);
+  const liveList = live
+    ? (bundles.length ? bundles.flatMap((b) => liveProblems(b, opts)) : liveProblems(null, opts))
+    : [];
   const ranked = rankProblems([...liveList, ...debt]);
   const byBand = {}, byKind = {};
   for (const p of ranked) {
@@ -471,7 +491,7 @@ export function collectProblems({ doctorResult, registry, serverBundle, live = t
     sources: {
       doctor_debt: "doctor ledger (registry + disk + git/gh facts)",
       live: live
-        ? `server casu ${SERVER_BASE}/*.json inventory only, fetched_at=${serverBundle?.fetched_at || "injected"} live=${serverBundle?.live ?? "injected"}`
+        ? bundles.map((b) => `${b.label || b.status?.host_label || "ec2"} server casu ${b.endpoint || SERVER_BASE + "/status.json"} inventory only, fetched_at=${b.fetched_at || "injected"} live=${b.live ?? "injected"}`).join("; ") || "server casu bundle missing"
         : "skipped by caller (--no-live); live state not checked, not claimed",
     },
     counts: { total: ranked.length, doctor_debt: debt.length, live: liveList.length, by_band: byBand, by_kind: byKind },

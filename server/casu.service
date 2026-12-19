@@ -6,6 +6,7 @@ User=ubuntu
 WorkingDirectory=/home/ubuntu/casu
 Environment=CASU_PORT=8034
 Environment=CASU_BASE=/casu
+Environment=CASU_HOST_LABEL=ec2
 Environment=CASU_SCAN_ROOT=/home/ubuntu
 Environment=CASU_DEPLOY_TOKEN_FILE=/home/ubuntu/casu/.deploy-token
 ExecStart=/usr/bin/python3 /home/ubuntu/casu/app.py

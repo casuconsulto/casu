@@ -1,0 +1,214 @@
+/**
+ * casu stage4 — cloudzy counterpart + cloudzy-to-ec2 migration plan
+ * (oz approved order 2026-12-19 17:29 cst; plan-now/execute-on-trigger
+ * decided 17:16-17:22 cst, cloudzy payment unreliable).
+ *
+ * counterpart: same server/app.py read-only inventory on both hosts,
+ * source-labeled (ec2 api.casuconsulto.click/casu/*.json, cloudzy
+ * casu-host.preview.casuconsulto.click/*.json). this module classifies
+ * registry entries by host, merges live bundles, evaluates ec2
+ * capacity guardrails + migration triggers, and emits the wave plan.
+ * it executes no migration, flips no canonical, touches no dns/secrets.
+ * execution is a later workpath run, per property, on trigger + oz go.
+ *
+ * capacity truth (verified live 2026-12-19 ~17:49 cst): ec2 2 core,
+ * MemTotal 931292 kB (~909 MiB), MemAvailable ~279 MB, disk 30.1 GB /
+ * ~5.8 GB free, load ~0. cloudzy 1 core, MemTotal 984532 kB,
+ * MemAvailable ~305 MB, disk 24.9 GB / ~5.3 GB free, load ~2.6/core,
+ * no failed units. cloudzy is cpu-saturated, not dying: no immediate
+ * migration execution; trigger conditions below govern.
+ */
+import { createHash } from "node:crypto";
+
+export const HOSTS = {
+  ec2: { label: "ec2", base: process.env.CASU_SERVER_BASE || "https://api.casuconsulto.click/casu",
+    cores: 2, mem_total_kb: 931292, role: "api host, migration target" },
+  cloudzy: { label: "cloudzy", base: process.env.CASU_CLOUDZY_BASE || "https://casu-host.preview.casuconsulto.click",
+    cores: 1, mem_total_kb: 984532, role: "preview/canonical-static host, payment unreliable, migration source" },
+};
+export const HOST_ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"];
+
+/** ec2 capacity guardrails: hard ceilings a wave must not breach. */
+export const EC2_GUARDRAILS = {
+  cores: 2, mem_total_kb: 931292,
+  mem_available_floor_kb: 200 * 1024,
+  load_per_core_ceiling: 0.7,
+  disk_free_floor_ratio: 0.15,
+  wave_added_rss_budget_kb: 100 * 1024,
+  wave_added_disk_budget_bytes: 1024 * 1024 * 1024,
+  heavy_never_ec2: "renders/stems/kinetic/ffmpeg-class work routes vm/delegate, never ec2 by accident",
+  one_wave_at_a_time: "next wave only after previous wave token/health + 24h guardrail observation",
+};
+
+/** trigger conditions: any one fires execution planning with oz; none = plan stays parked. */
+export const MIGRATION_TRIGGERS = [
+  { id: "payment-failure", condition: "cloudzy payment fails / suspension or termination notice / billing unreachable", action: "execute waves 1-3 immediately in order, oz informed at start" },
+  { id: "cloudzy-unreachable", condition: "cloudzy casu-host + infra.preview both unreachable >1h with ec2 healthy", action: "treat as payment/host loss; execute from last verified inventory + registry, oz informed immediately" },
+  { id: "cloudzy-degrading", condition: "cloudzy load/core >2 sustained 24h with failed units or disk_free_ratio <0.10 or mem_available_ratio <0.10", action: "accelerate next wave; heavy/delegate offload first" },
+  { id: "ec2-headroom-proven", condition: "ec2 guardrails green 7d (mem_available >=200MB, load/core <0.7, disk free >=15%) and preview counterparts token-verified", action: "oz go/no-go on wave 2+ canonical-adjacent moves" },
+  { id: "oz-go", condition: "oz says execute (any wave, named)", action: "execute named wave only, per-property rollback declared" },
+];
+
+/** decision rules for classify/route, portable data (stage3 model inputs). */
+export const MIGRATION_DECISION_RULES = {
+  version: "casu-migration-v1",
+  rules: [
+    "static/generic-preview: move first; caddy file serving, near-zero marginal rss",
+    "preview counterpart before canonical: every property proves token/health on ec2 preview before any dns/switch move",
+    "stateful service: store backup + restore proof on ec2 before switch; db never in a sync set",
+    "shim tenants move as a set or not at all: one vercel-shim node process serves all tenants; partial move keeps both processes",
+    "heavy/delegate-backed: vm/delegate route, ec2 only as thin api/queue front",
+    "unregistered hosted structure: reconcile registry first; never migrate what casu cannot name",
+    "rollback per property: dns/switch back to cloudzy while retained; cloudzy decommission only after all waves verified + oz call",
+    "boundary: dns/canonical/secrets moves are oz-authority, never advisory-autonomous",
+  ],
+};
+
+const hash16 = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
+
+/** host label for a registry entry from its manifest specs. pure. */
+export function hostingFor(name, p = {}) {
+  const specs = [p.service, p.preview_service, p.dev_service].filter(Boolean);
+  const ssh = specs.map((s) => s.ssh_host || "").join(" ");
+  if (/cloud\.casuconsulto\.click/.test(ssh)) return "cloudzy";
+  if (/54\.204\.96\.124/.test(ssh)) return "ec2";
+  if (p.preview_mode === "generic") return "cloudzy-generic-preview";
+  if (p.preview_mode === "manual") return "manual-unplaced";
+  return "unknown";
+}
+
+/** wave + route for one registry entry. pure, decision rules above. */
+export function classifyEntry(name, p = {}) {
+  const hosting = hostingFor(name, p);
+  const heavy = /^(kinesys|player|player-prod)$/.test(name) || /stems|render/.test(name);
+  if (hosting === "ec2") return { hosting, wave: 0, route: "stay-ec2", reason: "already on ec2" };
+  if (name === "preview-host") return { hosting, wave: 1, route: "ec2-preview-host-counterpart", reason: "preview routing counterpart lands before/with wave1 statics" };
+  if (heavy) return { hosting, wave: 4, route: "delegate-vm", reason: "heavy/audio work: vm/delegate, ec2 thin front only" };
+  if (hosting === "cloudzy-generic-preview")
+    return { hosting, wave: 1, route: "ec2-static-preview", reason: "generic preview dist: caddy file serving, near-zero rss" };
+  if (p.service && /vercel-shim/.test(JSON.stringify(p.service)))
+    return { hosting, wave: 3, route: "ec2-shim-set", reason: "vercel-shim tenant: moves as a set, one node process" };
+  if (p.preview_mode === "service" || p.preview_service)
+    return { hosting, wave: 2, route: "ec2-preview-service", reason: "preview service counterpart first, canonical later" };
+  if (hosting === "cloudzy")
+    return { hosting, wave: 3, route: "ec2-service", reason: "cloudzy service: preview counterpart, store backup/restore proof, then switch" };
+  return { hosting, wave: null, route: "reconcile-registry", reason: "hosting unknown/manual: name it before migrating it" };
+}
+
+/** registry-wide host inventory + wave plan. pure over registry object. */
+export function registryInventory(registry) {
+  const items = Object.entries(registry.projects || {}).map(([name, p]) => ({
+    name, canonical_host: p.canonical_host || null, preview_host: p.preview_host || null,
+    preview_mode: p.preview_mode || null, ...classifyEntry(name, p),
+  }));
+  const counts = {}, waves = {};
+  for (const i of items) {
+    counts[i.hosting] = (counts[i.hosting] || 0) + 1;
+    const w = i.wave === null ? "reconcile" : `wave-${i.wave}`;
+    (waves[w] = waves[w] || []).push(i.name);
+  }
+  return { projects: items.length, counts, waves, items };
+}
+
+/** guardrail evaluation from a live ec2 status payload. pure. */
+export function evaluateGuardrails(status) {
+  const h = status?.host || {};
+  const checks = [
+    { id: "mem-available", ok: (h.mem_available_kb ?? 0) >= EC2_GUARDRAILS.mem_available_floor_kb,
+      detail: `mem_available_kb=${h.mem_available_kb ?? "unknown"} floor=${EC2_GUARDRAILS.mem_available_floor_kb}` },
+    { id: "load-per-core", ok: (h.load_per_core ?? 99) < EC2_GUARDRAILS.load_per_core_ceiling,
+      detail: `load_per_core=${h.load_per_core ?? "unknown"} ceiling=${EC2_GUARDRAILS.load_per_core_ceiling}` },
+    { id: "disk-free", ok: (h.disk_free_ratio ?? 0) >= EC2_GUARDRAILS.disk_free_floor_ratio,
+      detail: `disk_free_ratio=${h.disk_free_ratio ?? "unknown"} floor=${EC2_GUARDRAILS.disk_free_floor_ratio}` },
+    { id: "no-failed-units", ok: !(status?.units_failed || []).length,
+      detail: `units_failed=${JSON.stringify(status?.units_failed || [])}` },
+  ];
+  return { ok: checks.every((c) => c.ok), checks, guardrails: EC2_GUARDRAILS };
+}
+
+/**
+ * trigger evaluation from live bundles. immediate_risk only on proven
+ * host loss/degradation; cpu saturation alone is watch, not execution.
+ */
+export function evaluateTriggers({ ec2, cloudzy } = {}) {
+  const fired = [], watch = [];
+  const cz = cloudzy?.status, ec = ec2?.status;
+  if (cloudzy && cloudzy.live === false && ec2?.live)
+    fired.push({ id: "cloudzy-unreachable", detail: `cloudzy bundle unreachable (${cloudzy.error || "no bundle"}), ec2 live; confirm >1h before execution` });
+  if (cz) {
+    const h = cz.host || {};
+    if ((h.load_per_core ?? 0) > 2) watch.push({ id: "cloudzy-cpu-saturated", detail: `load_per_core=${h.load_per_core} on ${h.cpu_count} core(s); watch 24h, offload heavy first` });
+    if ((cz.units_failed || []).length) fired.push({ id: "cloudzy-degrading", detail: `failed units ${JSON.stringify(cz.units_failed)}` });
+    if ((h.disk_free_ratio ?? 1) < 0.10) fired.push({ id: "cloudzy-degrading", detail: `disk_free_ratio=${h.disk_free_ratio}` });
+    if ((h.mem_available_ratio ?? 1) < 0.10) fired.push({ id: "cloudzy-degrading", detail: `mem_available_ratio=${h.mem_available_ratio}` });
+  }
+  const guard = ec ? evaluateGuardrails(ec) : null;
+  return { fired, watch, ec2_guardrails: guard,
+    immediate_risk: fired.length > 0,
+    verdict: fired.length ? "trigger fired: execution planning with oz, waves in order"
+      : watch.length ? "no immediate risk proven; watch conditions present, plan parked, counterpart inventory live"
+      : "no trigger fired; plan parked until trigger or oz go" };
+}
+
+/** unregistered hosted structure: live structure names with no registry entry. */
+export function unregisteredStructure(registry, bundle) {
+  const names = new Set(Object.keys(registry.projects || {}));
+  const labels = new Set(Object.values(registry.projects || {}).map((p) => p.preview_label).filter(Boolean));
+  const out = [];
+  for (const item of bundle?.structure?.items || []) {
+    const leaf = item.name.split("/").pop();
+    if (!names.has(leaf) && !labels.has(leaf)) out.push(item.name);
+  }
+  return out.sort();
+}
+
+/** fetch one host bundle, labeled. read-only GET, timeout, fallback labeled. */
+export async function fetchHostBundle(label, fetchFn = fetch) {
+  const base = HOSTS[label].base;
+  try {
+    const entries = await Promise.all(HOST_ENDPOINTS.map(async (name) => {
+      const r = await fetchFn(`${base}/${name}.json`, {
+        signal: AbortSignal.timeout(8000), headers: { "cache-control": "no-cache" } });
+      if (!r.ok) throw new Error(`${name} ${r.status}`);
+      return [name, await r.json()];
+    }));
+    return { label, ...Object.fromEntries(entries), endpoint: `${base}/status.json`,
+      fetched_at: new Date().toISOString(), live: true };
+  } catch (e) {
+    return { label, endpoint: `${base}/status.json`, fetched_at: new Date().toISOString(),
+      live: false, error: String(e?.message || e) };
+  }
+}
+
+/** full stage4 plan record: inventory + guardrails + triggers + waves. */
+export function migrationPlan(registry, bundles = {}) {
+  const inv = registryInventory(registry);
+  const triggers = evaluateTriggers(bundles);
+  const plan = {
+    generated_at: new Date().toISOString(),
+    mode: "plan only; no migration execution, canonical, dns, or secrets action",
+    hosts: HOSTS, inventory: inv,
+    live: Object.fromEntries(Object.entries(bundles).map(([k, b]) => [k, b ? {
+      live: !!b.live, fetched_at: b.fetched_at || null, endpoint: b.endpoint || null,
+      structure_count: b.status?.structure_count ?? null,
+      processes_total: b.status?.processes_total ?? null,
+      units_running: b.status?.units_running ?? null,
+      units_failed: b.status?.units_failed ?? null,
+      host: b.status?.host || null, error: b.error || null,
+      unregistered_structure: unregisteredStructure(registry, b),
+    } : null])),
+    triggers: MIGRATION_TRIGGERS, trigger_evaluation: triggers,
+    decision_rules: MIGRATION_DECISION_RULES,
+    waves: [
+      { wave: 0, name: "counterpart + inventory", items: "casu-host cloudzy counterpart + ec2 casu, source-labeled panel/doctor/problems, store backup inventory", proof: "both bundles live, token observed, counts labeled" },
+      { wave: 1, name: "static/generic previews", items: inv.waves["wave-1"] || [], proof: "ec2 preview-host/caddy counterpart token/health per label; driver preview host env override; rollback dns/switch to cloudzy" },
+      { wave: 2, name: "preview services", items: inv.waves["wave-2"] || [], proof: "preview counterpart unit on ec2 within rss budget, token/health, guardrails green 24h" },
+      { wave: 3, name: "canonical services + shim set", items: inv.waves["wave-3"] || [], proof: "store backup/restore proof, preview counterpart first, per-property dns/switch with rollback, oz authority" },
+      { wave: 4, name: "heavy/delegate", items: inv.waves["wave-4"] || [], proof: "vm/delegate route proven; ec2 thin front only, never heavy by accident" },
+      { wave: "reconcile", name: "unknown/manual hosting", items: inv.waves["reconcile"] || [], proof: "registry hosting named before any move" },
+    ],
+    rollback: "per property dns/switch back to cloudzy while retained; preview counterparts stay; cloudzy decommission only after all waves verified + oz call",
+  };
+  plan.inputs_hash = hash16([inv.counts, inv.waves, triggers.fired, triggers.watch]);
+  return plan;
+}

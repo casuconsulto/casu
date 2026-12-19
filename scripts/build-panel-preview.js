@@ -5,7 +5,8 @@ import { join, resolve } from "node:path";
 import { collectPanelData, renderPanelHtml } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
 
-export const SERVER_ENDPOINTS = ["status", "structure", "processes", "stores", "logs"];
+export const SERVER_ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"];
+export const CLOUDZY_BASE = process.env.CASU_CLOUDZY_BASE || "https://casu-host.preview.casuconsulto.click";
 
 /** fetch all live server casu endpoints, fallback null. build-time bundle is fallback; preview server refreshes per request. */
 export async function fetchServerBundle(base = process.env.CASU_SERVER_BASE || "https://api.casuconsulto.click/casu") {
@@ -15,7 +16,7 @@ export async function fetchServerBundle(base = process.env.CASU_SERVER_BASE || "
       if (!r.ok) throw new Error(`${name} ${r.status}`);
       return [name, await r.json()];
     }));
-    return { ...Object.fromEntries(entries), endpoint: `${base}/status.json`, fetched_at: new Date().toISOString(), live: true };
+    return { ...Object.fromEntries(entries), label: base === CLOUDZY_BASE ? "cloudzy" : "ec2", endpoint: `${base}/status.json`, fetched_at: new Date().toISOString(), live: true };
   } catch { return null; }
 }
 /** legacy status-only fetch, kept for callers/tests. */
@@ -26,10 +27,10 @@ export async function fetchServerStatus(url = process.env.CASU_SERVER_STATUS_URL
 /** write preview files: index.html, api/panel.json, healthz.json. snapshot registry/doctor/kb/audit; live server section refreshed by preview server. */
 export function buildPanelPreview(outDir = join(ROOT, "preview-dist"), data = collectPanelData()) {
   mkdirSync(join(outDir, "api"), { recursive: true });
-  const enriched = { ...data, snapshot_generated_at: data.generated_at, live_server_fetched_at: data.server?.fetched_at || null, data_sources: { registry_doctor_kb_audit: "build snapshot", server: "live api.casuconsulto.click/casu/*.json fetched at preview request time, build bundle fallback" } };
+  const enriched = { ...data, snapshot_generated_at: data.generated_at, live_server_fetched_at: data.server?.fetched_at || null, data_sources: { registry_doctor_kb_audit: "build snapshot", server_ec2: "live api.casuconsulto.click/casu/*.json fetched at preview request time, build bundle fallback", server_cloudzy: "live casu-host.preview.casuconsulto.click/*.json fetched at preview request time, build bundle fallback" } };
   writeFileSync(join(outDir, "index.html"), renderPanelHtml(enriched, { preview: true }));
   writeFileSync(join(outDir, "api", "panel.json"), JSON.stringify(enriched, null, 2) + "\n");
   writeFileSync(join(outDir, "healthz.json"), JSON.stringify({ ok: true, service: "casu-admin-panel", mode: "read/audit v1 preview live-server", generated_at: data.generated_at }) + "\n");
   return { outDir, generated_at: data.generated_at, projects: data.status.projects };
 }
-if (import.meta.main) { const server = await fetchServerBundle(); console.log(JSON.stringify(buildPanelPreview(process.argv[2] ? resolve(process.argv[2]) : undefined, collectPanelData({ server })))); }
+if (import.meta.main) { const [server, serverCloudzy] = await Promise.all([fetchServerBundle(), fetchServerBundle(CLOUDZY_BASE)]); console.log(JSON.stringify(buildPanelPreview(process.argv[2] ? resolve(process.argv[2]) : undefined, collectPanelData({ server, serverCloudzy })))); }

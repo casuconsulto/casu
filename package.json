@@ -32,8 +32,9 @@
     "test": "bun test --timeout 20000",
     "problems": "bun run src/casu.js problems",
     "advisory": "bun run src/casu.js advisory",
-    "decide": "bun run src/casu.js decide"
+    "decide": "bun run src/casu.js decide",
+    "cloudzy": "bun run src/casu.js cloudzy"
   },
   "type": "module",
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

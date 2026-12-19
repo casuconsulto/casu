@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { AUDIT_LOG, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
 import { advisoryAssignments, collectProblems } from "./problems.js";
+import { migrationPlan } from "./migration.js";
 
 /** environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts. */
 export const ENVIRONMENTS = [
@@ -50,7 +51,10 @@ export function collectPanelData(opts = {}) {
     audit: readAudit(opts.auditLog || AUDIT_LOG, opts.auditLimit || 50),
     environments: ENVIRONMENTS,
     server: opts.server || null,
-    problems: (() => { const r = collectProblems({ doctorResult: doc, registry, serverBundle: opts.server || null, live: !!opts.server });
+    server_cloudzy: opts.serverCloudzy || null,
+    migration: migrationPlan(registry, { ec2: opts.server || null, cloudzy: opts.serverCloudzy || null }),
+    problems: (() => { const bundles = [opts.server, opts.serverCloudzy].filter(Boolean);
+      const r = collectProblems({ doctorResult: doc, registry, serverBundles: bundles, live: bundles.length > 0 });
       return { ...r, problems: r.problems.slice(0, 25), shown: Math.min(25, r.problems.length),
         advisory: advisoryAssignments(r, { limit: 10 }) }; })(),
   };
@@ -61,8 +65,8 @@ const counts = (obj) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).ma
 
 
 /** render detailed live server casu bundle. source/freshness labels, no secrets/log content/process args. */
-export function renderLiveServer(server) {
-  if (!server) return `<p class="muted">▲ live server casu unavailable at render; fallback snapshot only. source https://api.casuconsulto.click/casu/status.json</p>`;
+export function renderLiveServer(server, label = "ec2") {
+  if (!server) return `<p class="muted">▲ live server casu (${esc(label)}) unavailable at render; fallback snapshot only.</p>`;
   const st = server.status || server;
   const structure = server.structure?.items || [];
   const processes = Object.entries(server.processes?.by_name || {}).sort((a,b)=>b[1]-a[1]).slice(0,20);
@@ -70,7 +74,7 @@ export function renderLiveServer(server) {
   const logs = server.logs?.items || [];
   const fetched = server.fetched_at || st.generated_at || "";
   const host = st.host || {};
-  return `<p>● live fetched <strong>${esc(fetched)}</strong> from <code>${esc(server.endpoint || "https://api.casuconsulto.click/casu/status.json")}</code> · source ${esc(st.source || "server casu")} · server generated ${esc(st.generated_at || "")}</p>
+  return `<p>● live fetched <strong>${esc(fetched)}</strong> from <code>${esc(server.endpoint || "https://api.casuconsulto.click/casu/status.json")}</code> · source label <strong>${esc(st.host_label || server.label || label)}</strong> · ${esc(st.source || "server casu")} · server generated ${esc(st.generated_at || "")} · load/core ${esc(host.load_per_core ?? "")} · units running ${esc(st.units_running ?? "")} failed ${esc(JSON.stringify(st.units_failed || []))}</p>
 <div class="cards"><div class="card"><div class="big">${esc(st.structure_count ?? structure.length)}</div>hosted structure</div><div class="card"><div class="big">${esc(st.processes_total ?? server.processes?.total ?? "")}</div>processes</div><div class="card"><div class="big">${esc(st.stores_count ?? stores.length)}</div>state stores</div><div class="card"><div class="big">${esc(st.logs_count ?? logs.length)}</div>log files</div>
 <div class="card"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(host.disk_free ?? "")} / ${esc(host.disk_total ?? "")} bytes</span></div>
 <div class="card"><strong>memory</strong><br>${esc(Object.entries(host.memory||{}).map(([k,v])=>`${k}: ${v}`).join(" · "))}</div></div>
@@ -93,10 +97,23 @@ export function renderProblems(problems) {
 <details><summary>advisory assignments (top ${(problems.advisory?.assignments || []).length}, records only)</summary><ul>${adv}</ul></details>`;
 }
 
+/** render stage4 hosts/migration section. plan only, source labels, triggers/guardrails. */
+export function renderMigration(mig) {
+  if (!mig) return `<p class="muted">▲ migration plan unavailable in this snapshot</p>`;
+  const waves = mig.waves.map((w) => `<tr><td>${esc(w.wave)}</td><td><strong>${esc(w.name)}</strong></td><td>${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td>${esc(w.proof)}</td></tr>`).join("");
+  const te = mig.trigger_evaluation;
+  const guard = (te.ec2_guardrails?.checks || []).map((c) => `<li>${c.ok ? "●" : "▲"} ${esc(c.id)}: ${esc(c.detail)}</li>`).join("");
+  return `<p>hosting ${esc(counts(mig.inventory.counts))} · ${esc(mig.mode)}</p>
+<p><strong>trigger verdict:</strong> ${esc(te.verdict)} · fired ${esc(JSON.stringify(te.fired))} · watch ${esc(JSON.stringify(te.watch))}</p>
+<details open><summary>ec2 guardrails (2 core / 909MiB)</summary><ul>${guard || "<li>▲ live ec2 status unavailable in snapshot</li>"}</ul></details>
+<details open><summary>migration waves (plan only, execute on trigger/oz go)</summary><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></details>
+<p class="muted">rollback: ${esc(mig.rollback)}</p>`;
+}
+
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
 export function renderPanelHtml(data, opts = {}) {
   const debtRows = data.doctor.ledger.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("");
-  const projectRows = data.doctor.items.map((p) => `<tr data-search="${esc(`${p.name} ${p.type} ${p.tier} ${p.flags.map((f) => f.kind).join(" ")}`.toLowerCase())}"><td><strong>${esc(p.name)}</strong></td><td>${esc(p.type)}</td><td>${esc(p.tier)}</td><td>${esc(p.canonical_host || "—")}</td><td>${esc(p.preview_host || "—")}</td><td>${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
+  const projectRows = data.doctor.items.map((p) => `<tr data-search="${esc(`${p.name} ${p.type} ${p.tier} ${p.flags.map((f) => f.kind).join(" ")}`.toLowerCase())}"><td><strong>${esc(p.name)}</strong></td><td>${esc(p.type)}</td><td>${esc(p.tier)}</td><td>${esc(p.hosting || "")}</td><td>${esc(p.canonical_host || "—")}</td><td>${esc(p.preview_host || "—")}</td><td>${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
   const workpaths = data.workpaths.map((w) => `<details><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
   const kb = data.kb.map((k) => `<details><summary>▸ kb/${esc(k.topic)}.md</summary><pre>${esc(k.text)}</pre></details>`).join("");
   const auditRows = data.audit.entries.map((e) => `<tr><td>${esc(e.ts)}</td><td>${esc(e.agent || "")}</td><td>${esc(e.verb || "")}</td><td>${esc(e.projects ?? "")}</td><td>${esc(e.hash || "")}</td><td><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
@@ -125,9 +142,11 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000
 <section aria-label="git and discord enrollment"><h2>◆ git / discord enrollment flags</h2><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${gitRows}</tbody></table></section>
 <section aria-label="environments and gates"><h2>● environments / gates</h2><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></section>
 <section aria-label="projects"><h2>■ projects type/tier/flags</h2><label>filter projects <input id="filter" type="search" placeholder="name, type, tier, flag"></label>
-<table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></section>
+<table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></section>
 <section aria-label="problems and advisory"><h2>▲ problems / advisory — ranked</h2><!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end--></section>
-<section aria-label="server casu"><h2>◆ server casu — live</h2><!--casu-live-server:start-->${renderLiveServer(data.server)}<!--casu-live-server:end--></section>
+<section aria-label="server casu"><h2>◆ server casu — live (ec2)</h2><!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end--></section>
+<section aria-label="server casu cloudzy counterpart"><h2>◆ server casu — cloudzy counterpart live</h2><!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end--></section>
+<section aria-label="hosts and migration plan"><h2>◆ hosts / cloudzy-to-ec2 migration plan</h2>${renderMigration(data.migration)}</section>
 <section aria-label="workpaths"><h2>◆ workpaths</h2>${workpaths}</section>
 <section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>
 <section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>

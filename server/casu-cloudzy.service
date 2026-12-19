@@ -1,0 +1,16 @@
+[Unit]
+Description=casu server read-only cloudzy counterpart (stage4, preview property casu-host)
+After=network.target
+[Service]
+User=tacitus
+WorkingDirectory=/srv/projects/casu-host
+Environment=CASU_PORT=8097
+Environment=CASU_BASE=
+Environment=CASU_HOST_LABEL=cloudzy
+Environment=CASU_SCAN_ROOTS=/srv/preview:/srv/projects:/srv/vercel-shim:/srv/canonical-statics:/srv/canonical-shell:/srv/dev:/srv/hardchats-prod:/srv/player-prod:/srv/preview-host
+Environment=CASU_DEPLOY_TOKEN_FILE=/srv/projects/casu-host/.deploy-token
+ExecStart=/usr/bin/python3 /srv/projects/casu-host/app.py
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target
