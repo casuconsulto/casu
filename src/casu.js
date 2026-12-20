@@ -261,7 +261,6 @@ export async function main(argv = process.argv.slice(2)) {
     if (verb === "explain") out = explain(arg);
     else if (verb === "workpath") out = workpath(arg);
     else if (verb === "index") out = indexCheck(arg ? resolve(arg) : ROOT);
-  else if (verb === "canonical") { console.log(`casu canonical ${out.host}: flip_ready=${out.flip_ready} blockers=${out.blockers.join(",") || "none"} warnings=${out.warnings.join(",") || "none"}`); for (const i of out.items) console.log(`  ${i.status === "pass" ? "●" : i.status === "warn" ? "◆" : "▲"} ${i.id}: ${i.detail}`); console.log(`  verdict: ${out.verdict}`); }
   else if (verb === "status") out = status(loadRegistry());
     else if (verb === "doctor") { const r = doctor(loadRegistry(), { audit: true }); out = arg ? { ...r, items: r.items.filter((i) => i.name === arg) } : r; }
     else if (verb === "where") out = where(loadRegistry(), arg);
