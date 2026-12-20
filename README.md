@@ -8,7 +8,7 @@ bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read
 
 ## function
 
-bootstrap a blank-slate agent with current practice, inventory projects/type/tier, flag debt (index/docs/tests/plug-in/vercel residue/backend-name leak/git enrollment/gh/discord git logging), return workpaths with steps/prerequisites/route/verification/audit/rollback, and record audit.
+bootstrap a blank-slate agent with current practice, inventory projects/type/tier, flag debt (index/docs/tests/plug-in/embed-og metadata/vercel residue/backend-name leak/git enrollment/gh/discord git logging), return workpaths with steps/prerequisites/route/verification/audit/rollback, and record audit.
 
 git enrollment is handled through gh: repo creation, remote, push, discord git logging evaluation, branch/environment policy, scaffold committed.
 
@@ -18,6 +18,7 @@ tonight's failure class was local-context action: render on wrong box, perms bre
 
 ## use
 
+    bun run src/casu.js explain embed
     bun run src/casu.js explain git-enrollment
     bun run src/casu.js status
     bun run src/casu.js doctor --json

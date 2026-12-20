@@ -7,7 +7,8 @@
  * data comes from casu library functions: status, doctor, explain/kb, workpaths.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { AUDIT_LOG, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
+import { join, resolve, sep } from "node:path";
+import { AUDIT_LOG, ROOT, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
 import { advisoryAssignments, collectProblems } from "./problems.js";
 import { migrationPlan } from "./migration.js";
 
@@ -15,7 +16,7 @@ import { migrationPlan } from "./migration.js";
 export const ENVIRONMENTS = [
   { name: "development/dev", deploys: "unlimited", tests: "minor nag flag", docs: "minor nag flag", promotion: "dev to preview: oz approves" },
   { name: "preview", deploys: "candidate", tests: "flag, generous deadline", docs: "flag, generous deadline", promotion: "preview to prod: allowed, no blockers" },
-  { name: "production/prod", deploys: "canonical, strict", tests: "failing tests always block", docs: "missing/stale docs immediate block", promotion: "flipped preview is prod-facing" },
+  { name: "production/prod", deploys: "canonical, strict", tests: "failing tests always block", docs: "missing/stale docs + embed/og metadata immediate block", promotion: "flipped preview is prod-facing" },
 ];
 
 /** escape text for html rendering. registry/kb/audit are data, never markup. */
@@ -139,6 +140,25 @@ export function renderPanelHtml(data, opts = {}) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>casu admin panel — read/audit + gated private/actions</title>
+<meta name="description" content="casu admin panel: deterministic infrastructure front gate, doctor debt, live server structure, problems/advisory, environments and gates.">
+<link rel="canonical" href="https://infra.casuconsulto.click/">
+<meta property="og:title" content="casu admin panel">
+<meta property="og:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://infra.casuconsulto.click/">
+<meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
+<meta property="og:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="casu admin panel">
+<meta name="twitter:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
+<meta name="twitter:image" content="https://infra.casuconsulto.click/assets/og.png">
+<meta name="twitter:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="/assets/manifest.webmanifest">
 <style>
 :root{color-scheme:dark light}body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:#111;color:#eee;line-height:1.45}
 main{max-width:1180px;margin:auto;padding:24px}h1{font-size:28px;margin:0}h2{margin-top:32px;border-bottom:2px solid #0f8;padding-bottom:6px}
@@ -219,6 +239,15 @@ export function createPanelHandler(opts = {}) {
     if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit public (local panel; auth on hosted instances)" });
     if (url.pathname === "/api/panel.json") return Response.json(data());
     if (url.pathname === "/") return new Response(renderPanelHtml(data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname.startsWith("/assets/")) {
+      const assetsRoot = resolve(ROOT, "assets");
+      const file = resolve(assetsRoot, "." + url.pathname.slice("/assets".length));
+      const mime = { ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".json": "application/json", ".ico": "image/x-icon" };
+      const ext = Object.keys(mime).find((e) => file.endsWith(e));
+      if (file.startsWith(assetsRoot + sep) && ext && existsSync(file)) {
+        return new Response(readFileSync(file), { headers: { "content-type": mime[ext], "cache-control": "public, max-age=86400" } });
+      }
+    }
     return new Response("not found\n", { status: 404 });
   };
 }

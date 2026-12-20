@@ -6,7 +6,8 @@
 - canonical.test.js: stage5 criterion flip-ready vs dns/auth/plugin/live blockers, warnings named owed, vendored plugin/workpath/kb.
 - problems.test.js: stage3 ranking hard order + in-band cap, live adapter healthy/sick/unreachable, authority dev/preview/flipped, hard gates promotion/boundary/heavy/rollback, portable decide provenance, advisory records.
 - migration.test.js: stage4 hosting classification/waves, ec2 guardrails, trigger watch vs fired, plan/unregistered, problems dual-host source labels.
-- examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates, scaffold dry-run/copy proof.
+- examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates (incl. embed), scaffold dry-run/copy proof (binary assets).
+- embed.test.js: og/embed applicability by type/tier/declaration, metadata parse, asset/dimension proof, doctor flag, dev nag/preview flag/prod block gates, infra panel pass.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 
 run bun test, read counts.

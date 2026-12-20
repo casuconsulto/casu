@@ -645,6 +645,14 @@ def inject_environment(page, environment):
                         "canonical · live server data")
 
 
+STATIC_MIME = {".png": "image/png", ".jpg": "image/jpeg",
+               ".jpeg": "image/jpeg", ".gif": "image/gif",
+               ".webp": "image/webp", ".svg": "image/svg+xml",
+               ".ico": "image/x-icon",
+               ".webmanifest": "application/manifest+json",
+               ".json": "application/json", ".css": "text/css",
+               ".js": "text/javascript"}
+
 def make_handler(root, token, auth=None):
     auth = auth if auth is not None else Auth(root=root)
     class H(BaseHTTPRequestHandler):
@@ -759,6 +767,17 @@ def make_handler(root, token, auth=None):
                 merged["auth"] = auth.summary()
                 merged["environment"] = auth.environment
                 return self.send_bytes(200, (json.dumps(merged, indent=2) + "\n").encode(), "application/json", head)
+            if path.startswith("/assets/"):
+                # embed/static assets from the dist root only,
+                # traversal refused, known mime types only.
+                rel = path[len("/assets/"):]
+                target = (root / "assets" / rel).resolve()
+                assets_root = (root / "assets").resolve()
+                mime = STATIC_MIME.get(target.suffix.lower())
+                if (mime and str(target).startswith(str(assets_root) + "/")
+                        and target.is_file()):
+                    return self.send_file(target, mime, head)
+                return self.send_bytes(404, b"not found\n", "text/plain", head)
             if path == "/":
                 index = root / "index.html"
                 if not index.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)

@@ -7,7 +7,9 @@
  * template. fixtures live in the casu repo, not separate repos:
  * they inherit casu discord git logging, no separate enrollment,
  * no canonical hosts, no secrets. deployable types prove dev/
- * preview gates dry-run + local behavior; live host deployment
+ * preview gates dry-run + local behavior; web examples ship
+ * og/embed metadata + assets, non-web declare embed.exempt
+ * (oz 2026-12-19 18:37 cst); live host deployment
  * applies when a scaffolded project enrolls in the registry
  * (dev public dns *.dev wildcard still owed porkbun).
  */
@@ -15,6 +17,7 @@ import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, statSy
 import { join, dirname, resolve, relative } from "node:path";
 import { ROOT, inferTypeFromSignature, indexCheck, appendAudit } from "./casu.js";
 import { evaluateDeploy, runTests } from "./deploy.js";
+import { evaluateEmbed } from "./embed.js";
 
 export const EXAMPLES_DIR = join(ROOT, "examples");
 
@@ -72,6 +75,10 @@ export async function verifyExample(entry, opts = {}) {
   }
   const inferred = inferTypeFromSignature(dir);
   if (inferred !== entry.type) problems.push(`signature inference ${inferred} != ${entry.type}`);
+  const embed = evaluateEmbed({ name: manifest?.name, type: entry.type,
+    tier: manifest?.tier, sourceDir: dir });
+  if (!embed.declaration) problems.push("no embed declaration in casu.json (web metadata or exempt reason)");
+  for (const f of embed.flags) problems.push(`${f.kind}: ${f.detail}`);
   let plugin = null;
   try { plugin = (await import(join(dir, "casu-plugin.js"))).default; }
   catch (e) { problems.push(`plug-in import failed: ${e.message}`); }
@@ -100,6 +107,8 @@ export async function verifyExample(entry, opts = {}) {
     }
   }
   return { type: entry.type, slug: entry.slug, proof: entry.proof, dir,
+    embed: { applicable: embed.applicable, exempt: embed.exempt,
+      reason: embed.reason, entry: embed.entry, problems: embed.problems },
     inferred_type: inferred, manifest_type: manifest?.type || null,
     plugin_type: plugin?.type || null, index_present: idx.present.length,
     tests, gates, problems, ok: problems.length === 0 };
@@ -156,7 +165,8 @@ export function scaffold({ type, name, dir, dryRun = false, tier = "preview-only
     next: ["git enrollment via gh (casu workpath git-enrollment)",
       "registry entry + dev/preview hosts when deployable",
       "discord git logging evaluation (#git-misc/#git-projects public, #git-log registry)",
-      "casu doctor verify"] };
+      "review casu.json embed.identity (title/description/canonical/og/twitter/favicon/theme) — scaffold renamed template identity, rendered metadata must match",
+      "casu doctor verify (embed gate)"] };
   if (dryRun) return plan;
   if (existsSync(target) && readdirSync(target).length) {
     return { ok: false, error: `target ${target} exists and is not empty; refusing overwrite` };
@@ -164,7 +174,9 @@ export function scaffold({ type, name, dir, dryRun = false, tier = "preview-only
   for (const f of files) {
     const dest = join(target, f.to);
     mkdirSync(dirname(dest), { recursive: true });
-    let text = readFileSync(join(src, f.from), "utf8").split(placeholder).join(name);
+    const raw = readFileSync(join(src, f.from));
+    if (/\.(png|jpe?g|gif|webp|ico)$/i.test(f.from)) { writeFileSync(dest, raw); continue; }
+    let text = raw.toString("utf8").split(placeholder).join(name);
     if (f.to === "casu.json" || f.to === "package.json") {
       const data = JSON.parse(text);
       if (f.to === "casu.json") { data.tier = tier; data.discord_git_logging = "owed: evaluate at git enrollment"; }

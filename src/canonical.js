@@ -56,6 +56,11 @@ export function evaluateCanonical(facts = {}) {
   add("registry-doctor-source",
     facts.snapshotAgeSeconds != null && facts.snapshotAgeSeconds < 7 * 86400 ? "warn" : "block",
     `registry/doctor/kb/audit are build snapshot (age ${facts.snapshotAgeSeconds ?? "unknown"}s, labeled snapshot_generated_at, refresh on deploy); server/host/problems-live fetched at request time. live registry source owed, not faked`);
+  add("embed-metadata",
+    !(facts.infraFlags || []).some((k) => k.startsWith("embed-")) ? "pass" : "block",
+    (facts.infraFlags || []).some((k) => k.startsWith("embed-"))
+      ? "infra og/embed metadata missing/invalid; casu explain embed, fix panel metadata/assets, redeploy preview"
+      : "infra og/twitter/favicon/theme/manifest metadata + assets pass doctor embed gate");
   add("missing-plugin",
     !(facts.infraFlags || []).includes("missing-plugin") ? "pass" : "block",
     `infra doctor flags: ${(facts.infraFlags || []).join(",") || "clear"}`);

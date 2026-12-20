@@ -10,6 +10,7 @@ agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
 - scripts/: docgen. open scripts/index.md.
 - server/: server casu read-only api slice. open server/index.md.
 - audit/: append-only audit jsonl. open audit/index.md.
+- assets/: infra panel embed assets og/favicon/icons/manifest. open assets/index.md.
 - examples/: stage2 example templates every taxonomy type. open examples/index.md.
 
 verbs: explain, status, doctor, workpath, where, index, panel, deploy (stage1 routes), examples/new (stage2), problems/advisory/decide (stage3), cloudzy (stage4 plan only), canonical (stage5 flip criterion checklist; workpath canonical-flip, kb auth). --json structured. admin panel public read/audit + problems/advisory + hosts/migration + passcode/passkey-gated private/actions, preview infra.preview.casuconsulto.click live ec2+cloudzy at request time source-labeled + labeled registry/doctor snapshot; canonical infra.casuconsulto.click only when criterion flip_ready. casu-plugin.js vendored (own missing-plugin flag clear).

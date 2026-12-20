@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /** build preview shell/snapshot of casu admin panel. preview server refetches live server casu at request time. */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { collectPanelData, renderPanelHtml } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
@@ -24,9 +24,13 @@ export async function fetchServerStatus(url = process.env.CASU_SERVER_STATUS_URL
   const bundle = await fetchServerBundle(url.replace(/\/status\.json$/, ""));
   return bundle ? { ...bundle.status, endpoint: url, fetched_at: bundle.fetched_at } : null;
 }
-/** write preview files: index.html, api/panel.json, healthz.json. snapshot registry/doctor/kb/audit; live server section refreshed by preview server. */
+/** write preview files: index.html, api/panel.json, healthz.json, assets/ embed files. snapshot registry/doctor/kb/audit; live server section refreshed by preview server. */
 export function buildPanelPreview(outDir = join(ROOT, "preview-dist"), data = collectPanelData()) {
   mkdirSync(join(outDir, "api"), { recursive: true });
+  if (existsSync(join(ROOT, "assets"))) {
+    cpSync(join(ROOT, "assets"), join(outDir, "assets"), {
+      recursive: true, filter: (src) => !src.endsWith("index.md") });
+  }
   const enriched = { ...data, snapshot_generated_at: data.generated_at, live_server_fetched_at: data.server?.fetched_at || null, data_sources: { registry_doctor_kb_audit: "build snapshot", server_ec2: "live api.casuconsulto.click/casu/*.json fetched at preview request time, build bundle fallback", server_cloudzy: "live casu-host.preview.casuconsulto.click/*.json fetched at preview request time, build bundle fallback" } };
   writeFileSync(join(outDir, "index.html"), renderPanelHtml(enriched, { preview: true }));
   writeFileSync(join(outDir, "api", "panel.json"), JSON.stringify(enriched, null, 2) + "\n");

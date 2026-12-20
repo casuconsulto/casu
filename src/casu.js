@@ -9,6 +9,7 @@ import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { hostingFor } from "./migration.js";
+import { evaluateEmbed } from "./embed.js";
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
 export const KB_DIR = join(ROOT, "kb");
@@ -117,7 +118,7 @@ export function loadDiscordFeeds(dir = process.env.CASU_GITLOG_DIR || join(homed
   return { registry: new Set(registry || []), misc: new Set(misc || []) };
 }
 
-/** flag one project: index/docs/tests/plug-in/vercel residue/backend leak/git enrollment. */
+/** flag one project: index/docs/tests/plug-in/embed metadata/vercel residue/backend leak/git enrollment. */
 export function flagProject(name, p, opts = {}) {
   const flags = [];
   const dir = expandHome(p.source_dir || "");
@@ -135,6 +136,10 @@ export function flagProject(name, p, opts = {}) {
     if (!has("casu-plugin.js") && !has("casu/plugin.js") && !p.casu_plugin) flags.push({ kind: "missing-plugin", detail: "no vendored casu plug-in declared" });
     const sigType = inferTypeFromSignature(dir);
     if (p.type && sigType && sigType !== p.type) flags.push({ kind: "type-signature-mismatch", detail: `declared ${p.type}, signature infers ${sigType}; fix manifest or structure (casu explain examples)` });
+    if (opts.embed !== false) {
+      const embed = evaluateEmbed({ name, type: inferType(name, p), tier: inferTier(name, p), sourceDir: dir, entry: p, canonicalHost: p.canonical_host });
+      flags.push(...embed.flags);
+    }
   }
   let slug = opts.slug || null;
   if (opts.git !== false) {
@@ -184,6 +189,7 @@ export function doctor(registry, opts = {}) {
 /** casu policy deadline per flag kind. casu enforces, projects do not move goalposts. */
 export function deadlineFor(kind) {
   if (kind === "backend-name-leak" || kind === "not-in-git") return "prod: immediate block";
+  if (kind.startsWith("embed-")) return "dev: nag; preview: flag generous deadline; prod: immediate block (public web)";
   if (kind.startsWith("git-")) return "preview: generous; prod: strict";
   if (kind === "vercel-residue") return "core migration wave 0";
   return "preview: generous flag; prod: immediate block for docs/tests";
@@ -212,6 +218,7 @@ export const WORKPATHS = {
   "problems-advisory": { purpose: "stage3 problems service hybrid doctor debt + log/process live adapter, ranked live failure > prod/external debt > preview deadline > dev nag; advisory fix assignments records only (oz approved order 2026-12-19 17:29 cst)", prerequisites: ["registry readable", "doctor ledger current", "server casu endpoints reachable or labeled unavailable"], steps: ["casu problems (live adapter default; --no-live labels live unchecked)", "read ranked bands/counts, top problem first", "casu advisory --limit 25 (assignment records, authority per environment)", "execute assignment only as its own workpath under its gates", "proof + doctor/live re-check + audit outcome"], route: "vm casu core; live adapter reads api.casuconsulto.click/casu/*.json inventory only", verification: "ranking band order holds (score capped in-band), live failure first, assignment authority matches env/flipped/promotion rules", audit: "problems + advisory records (assignment ids)", rollback: "records only, nothing executed; assignment superseded by newer advisory run" },
   "decision-model": { purpose: "portable decision rules+scores: route/fix/defer/escalate from type/tier/env/live/debt/delegate/resource/authority/rollback/history, anywhere, no muse/antigravity/q dependency", prerequisites: ["input facts gathered by local adapter (registry/doctor/live/history)", "kb decision-model current"], steps: ["casu decide '<json input>' or flags (--kind --env --tier --type --live-failing --flipped --promotion --approved --resource --rollback-declared --attempts)", "read action/route/environment/proof + hard gates blocked/clear", "fix blocked gate first, then retry; escalate boundary to oz", "audit record carries inputs hash + rules version"], route: "pure rules in src/problems.js, DECISION_RULES data travels with kb/state, adapters per environment", verification: "same input same output; hard gates named; provenance hash present", audit: "decide record", rollback: "decision is record only; action rollback declared per its workpath" },
   "canonical-flip": { purpose: "stage5 canonical/auth flip infra.casuconsulto.click only when fully functional and working as supposed (oz criterion 2026-12-19, approved order 17:29 cst): live panel data, preview proof, passkey/passcode auth gating private/actions, rollback known, tests/docs, registry/doctor source labeled, missing-plugin clear, dev dns + cloudzy load assessed", prerequisites: ["casu canonical checklist flip_ready (no blockers)", "porkbun dns infra -> 172.86.85.253 + *.dev wildcard (saved-login browser task, tacitus job)", "registry infra service channel manifest (unit/caddy/auth env/token verify)", "tests counts read, docs current"], steps: ["casu canonical (criterion checklist, blockers named, audit)", "deploy preview proof auth: casu deploy infra preview --approved \"<oz words>\" then /api/auth configured, /api/private.json 401 unauth, login-options rp casuconsulto.click", "porkbun dns records via browser task, verify dig from box", "driver service channel deploy infra canonical instance (--force-target named while switch preview), token observed live https://infra.casuconsulto.click/.deploy-token + healthz + auth endpoints, then switch.py flip infra prod with reason + re-verify", "oz passcode login + enroll passkey on canonical (device act)", "audit + docs/spec/kb/index update, preview stays"], route: "casu canonical criterion + driver service channel manifest; dns porkbun browser; no vercel, no hand-copy", verification: "canonical token/health/auth live, private 401 unauth, preview still live, rollback declared", audit: "canonical-check + deploy records", rollback: "service redeploy previous bundle; or remove canonical caddy snippet + dns revert, preview unaffected, oz informed immediately" },
+  "embed-metadata": { purpose: "og/embed metadata is part of deployment (oz 2026-12-19 18:37 cst): public web surfaces ship og/twitter/favicon/theme/manifest + assets, missing/invalid flags and blocks prod", prerequisites: ["type/tier known (casu doctor)", "canonical host known or declared embed.web", "og image asset 1200x630 target in source"], steps: ["casu explain embed", "declare embed in casu.json or package.json casu.embed (web/entry/image_asset/pwa, or exempt reason for non-web)", "add title/description/canonical/og/twitter/favicon/theme-color (+manifest when pwa/client-app web) to html entry", "ship og image + favicon (+manifest/icons) assets in deploy set, verify reachable live after preview deploy", "casu doctor <project> embed flags clear; casu deploy <project> prod gate proof"], route: "vm casu doctor/deploy gates; assets through driver deploy set, no hand-copy", verification: "doctor embed flag clear, prod gate no embed blocker, preview og:image/favicon/manifest urls 200 live", audit: "doctor + deploy records", rollback: "metadata/assets revert with previous bundle; gate stays" },
   "git-enrollment": { purpose: "enroll project into git through gh, deterministic", prerequisites: ["gh auth status ok", "index/docs/tests scaffold present", "public/private decided (public default)"], steps: ["git init", "initial commit batched feature set", "gh repo create ozmos343/<name> --public --source=. --remote=origin", "git push -u origin main", "discord git logging: public non-registry -> #git-misc + #git-projects via casu-gitlog, registry -> #git-log", "branch/environment policy: main, dev/preview/prod gates", "casu doctor verify remote/unpushed/feed"], route: "gh cli, no manual web steps", verification: "gh repo view, git status clean, upstream set, doctor git flags clear", audit: "enrollment record", rollback: "gh repo delete only oz call; local repo retained" },
 };
 

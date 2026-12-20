@@ -32,7 +32,7 @@ test("collect panel data from casu core", () => {
 });
 test("render html markers, expandable, auth gate controls, no forms", () => {
   const html = renderPanelHtml(fixtureData());
-  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "read/audit public", "auth — private / actions gate", "unlock with passkey", "enroll passkey"]) expect(html).toContain(marker);
+  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "read/audit public", "auth — private / actions gate", "unlock with passkey", "enroll passkey", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
   expect(html).toContain("<details>");
   expect(html).not.toContain("<form");
   expect(html).toContain('id="auth-passcode-login"');
@@ -56,6 +56,11 @@ test("handler health, html, json, 404, read-only 405", async () => {
   const api = await handler(new Request("http://panel/api/panel.json"));
   expect((await api.json()).status.projects).toBe(2);
   expect((await handler(new Request("http://panel/nope"))).status).toBe(404);
+  const og = await handler(new Request("http://panel/assets/og.png"));
+  expect(og.status).toBe(200);
+  expect(og.headers.get("content-type")).toBe("image/png");
+  const traversal = await handler(new Request("http://panel/assets/../package.json"));
+  expect(traversal.status).toBe(404);
   const post = await handler(new Request("http://panel/", { method: "POST" }));
   expect(post.status).toBe(405);
   expect(post.headers.get("allow")).toContain("GET");
@@ -72,5 +77,7 @@ test("preview snapshot build pill markers no actions", () => {
   expect(html).not.toContain("<form");
   expect(JSON.parse(readFileSync(join(dir, "api/panel.json"), "utf8")).status.projects).toBe(2);
   expect(JSON.parse(readFileSync(join(dir, "healthz.json"), "utf8")).ok).toBe(true);
+  expect(existsSync(join(dir, "assets/og.png"))).toBe(true);
+  expect(existsSync(join(dir, "assets/manifest.webmanifest"))).toBe(true);
   expect(existsSync(join(ROOT, "scripts/preview-server.py"))).toBe(true);
 });

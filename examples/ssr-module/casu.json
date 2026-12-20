@@ -3,6 +3,25 @@
   "discord_git_logging": "inherits casu repo feed (maintained fixture, no separate repo)",
   "docgen": "scripts/docgen.js",
   "docs": "docs/",
+  "embed": {
+    "entry": "templates/page.html",
+    "favicon_asset": "assets/favicon.svg",
+    "identity": {
+      "canonical_url": "https://casu-example-ssr-module.casuconsulto.click/",
+      "description": "bare-minimum ssr-module example template with embed metadata.",
+      "favicon": "/assets/favicon.svg",
+      "image": "https://casu-example-ssr-module.casuconsulto.click/assets/og.png",
+      "image_alt": "casu-example-ssr-module embed card",
+      "manifest": "/assets/manifest.webmanifest",
+      "theme_color": "#0d1014",
+      "title": "casu-example-ssr-module",
+      "twitter_card": "summary_large_image"
+    },
+    "image_asset": "assets/og.png",
+    "manifest_asset": "assets/manifest.webmanifest",
+    "pwa": true,
+    "web": true
+  },
   "index": "index.md",
   "name": "casu-example-ssr-module",
   "plugin": "casu-plugin.js",

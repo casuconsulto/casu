@@ -1,7 +1,8 @@
 # src
 
 - casu.js: cli, registry load, type/tier + signature inference (type-signature-mismatch doctor flag), git/gh state, doctor flags/debt, kb explain, workpaths, where, index check, audit append.
-- deploy.js: stage1 deploy module, environment gates, driver routing dev/preview, prod block-proof, rollback redeploy, token/health verify public or labeled box-local, audit.
+- deploy.js: stage1 deploy module, environment gates (incl. embed/og prod block), driver routing dev/preview, prod block-proof, rollback redeploy, token/health verify public or labeled box-local, audit.
+- embed.js: og/twitter/favicon/theme/manifest gate (oz 2026-12-19 18:37 cst), applicability by type/tier/declaration, metadata parse, local asset + dimension proof, doctor flags embed-missing/embed-invalid. kb embed.
 - panel.js: admin panel render + local read/audit http server, casu core data, auth section controls (hosted gate in scripts/preview-server.py).
 - canonical.js: stage5 flip criterion pure evaluation + live gather (preview health/token, auth gate, dns-over-https, doctor flags, rollback audit, switch state); blockers stop flip, warnings named owed.
 - problems.js: stage3 problems/advisory/decide, hybrid doctor debt + live log/process adapter (server casu endpoints inventory only), ranking live>prod/external>preview>dev capped in-band, advisory assignment records, portable decision rules/scores/hard gates/provenance, no muse/antigravity/q dependency.

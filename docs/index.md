@@ -6,6 +6,7 @@
 - spec.md stage2 addendum: example templates every type + scaffold.
 - admin-panel.md: panel form/function/rationale/use, preview infra.preview live data, stage5 auth gate + canonical criterion.
 - ../kb/auth.md: passcode/passkey pattern, secrets, proof, enrollment owed.
+- ../kb/embed.md: og/twitter/favicon/theme/manifest gate, applicability/exemptions, asset proof, env gates.
 - spec.md stage3 addendum: problems/advisory hybrid ranking + portable decision model.
 - spec.md stage4 addendum: cloudzy counterpart + migration plan/trigger.
 - ../kb/cloudzy-migration.md: counterpart endpoints, capacity, guardrails, waves, triggers, decision rules.

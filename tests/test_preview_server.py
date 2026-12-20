@@ -279,3 +279,31 @@ class AuthHttpTest(unittest.TestCase):
         finally:
             server.shutdown()
             mod.fetch_live_bundles = orig
+
+class EmbedAssetsHttpTest(unittest.TestCase):
+    def test_assets_served_traversal_refused(self):
+        import tempfile, urllib.request, urllib.error
+        from http.server import ThreadingHTTPServer
+        from pathlib import Path as _P
+        with tempfile.TemporaryDirectory() as td:
+            root = _P(td); (root / "assets").mkdir()
+            (root / "assets" / "og.png").write_bytes(b"\x89PNG")
+            (root / "assets" / "manifest.webmanifest").write_text("{}")
+            (root / "index.html").write_text("panel")
+            token = root / ".deploy-token"; token.write_text("token=x")
+            server = ThreadingHTTPServer(("127.0.0.1", 0), mod.make_handler(root, token))
+            import threading; threading.Thread(target=server.serve_forever, daemon=True).start()
+            base = f"http://127.0.0.1:{server.server_address[1]}"
+            try:
+                with urllib.request.urlopen(base + "/assets/og.png") as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertEqual(r.headers.get_content_type(), "image/png")
+                with urllib.request.urlopen(base + "/assets/manifest.webmanifest") as r:
+                    self.assertEqual(r.headers.get_content_type(), "application/manifest+json")
+                for bad in ["/assets/../index.html", "/assets/nope.png", "/assets/og.txt"]:
+                    try:
+                        urllib.request.urlopen(base + bad); self.fail(bad)
+                    except urllib.error.HTTPError as e:
+                        self.assertEqual(e.code, 404)
+            finally:
+                server.shutdown()

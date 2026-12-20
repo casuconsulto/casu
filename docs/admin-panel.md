@@ -1,6 +1,6 @@
 # casu admin panel v1
 
-form: bun/js panel render in src/panel.js (local read/audit server + snapshot build), hosted by scripts/preview-server.py per environment. expandable sections, text/shape flag labels not color alone, project filter client-side, auth section passcode/passkey controls.
+form: bun/js panel render in src/panel.js (local read/audit server + snapshot build), hosted by scripts/preview-server.py per environment. expandable sections, text/shape flag labels not color alone, project filter client-side, auth section passcode/passkey controls. embed identity declared package.json casu.embed (title/description/canonical/og/twitter/favicon/theme/manifest), assets/og.png 1200x630 + favicon/icons/manifest copied to preview-dist/assets and served /assets/* hosted + local; doctor validates rendered preview-dist/index.html against identity (kb embed).
 
 function: public read/audit status, doctor debt, projects, workpaths, kb, audit, git/discord flags, environments/gates, problems/advisory, live hosts. hosted endpoints `/`, `/api/panel.json`, `/healthz` public; `/api/auth` + `/api/auth/passkey` session mint; `/api/private.json` + `/api/actions` session-gated 401 unauth.
 

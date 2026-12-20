@@ -4,7 +4,8 @@
  * driver transports, token observed live is success. stage1
  * (oz approved 2026-12-19 17:29 cst): dev unlimited + nag flags,
  * preview oz-approved promotion + generous-deadline flags, prod
- * strict block evaluation only — canonical flip withheld until
+ * strict block evaluation only (incl. embed/og metadata,
+ * oz 2026-12-19 18:37 cst) — canonical flip withheld until
  * casu canonical criterion flip_ready (stage5, oz fully-functional
  * criterion; flip = dns + driver service channel + switch prod),
  * rollback = redeploy previous
@@ -14,7 +15,8 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
-import { appendAudit, expandHome, flagProject } from "./casu.js";
+import { appendAudit, expandHome, flagProject, inferTier, inferType } from "./casu.js";
+import { evaluateEmbed, parseEmbedMetadata } from "./embed.js";
 
 export const ENVS = ["dev", "preview", "prod"];
 export const DRIVER = process.env.CASU_DRIVER ||
@@ -98,7 +100,7 @@ export function runTests(sourceDir, opts = {}) {
  * docs/index block immediately; no blockers still does not flip
  * canonical in stage1.
  */
-export function gateEvaluation({ env, entry, flags = [], tests, docs, approved = null, now = new Date() }) {
+export function gateEvaluation({ env, entry, flags = [], tests, docs, embed = null, approved = null, now = new Date() }) {
   const blockers = [], nags = [], deadlineFlags = [];
   const deadline = new Date(now.getTime() +
     PREVIEW_FLAG_DEADLINE_DAYS * 86400000).toISOString().slice(0, 10);
@@ -108,6 +110,9 @@ export function gateEvaluation({ env, entry, flags = [], tests, docs, approved =
   if (docs && !docs.index) problems.push({ kind: "missing-index", detail: "no index.md at project root" });
   if (docs && !docs.readme && !docs.docs) problems.push({ kind: "missing-docs", detail: "no README.md or docs/" });
   if (docs?.stale) problems.push({ kind: "stale-docs", detail: docs.staleDetail });
+  for (const f of embed?.flags || []) {
+    if (!problems.some((x) => x.kind === f.kind)) problems.push(f);
+  }
   for (const f of flags) {
     if (!problems.some((p) => p.kind === f.kind)) problems.push(f);
   }
@@ -123,7 +128,7 @@ export function gateEvaluation({ env, entry, flags = [], tests, docs, approved =
     deadlineFlags.push(...problems.map((p) => ({ ...p, severity: "flag", deadline })));
   } else if (env === "prod") {
     for (const p of problems) {
-      if (["failing-tests", "missing-tests", "missing-docs", "stale-docs", "missing-index", "backend-name-leak"].includes(p.kind)) {
+      if (["failing-tests", "missing-tests", "missing-docs", "stale-docs", "missing-index", "backend-name-leak"].includes(p.kind) || p.kind.startsWith("embed-")) {
         blockers.push({ ...p, severity: "block", fix: `fix ${p.kind}, then casu deploy <project> prod again` });
       } else deadlineFlags.push({ ...p, severity: "flag", deadline });
     }
@@ -148,11 +153,15 @@ export function evaluateDeploy(registry, project, env, opts = {}) {
     ? { ran: false, pass: 0, fail: 0, suites: [], skipped: true }
     : runTests(sourceDir, opts));
   const docs = opts.docs ?? docsState(sourceDir);
-  const gates = gateEvaluation({ env, entry, flags, tests, docs, approved: opts.approved, now: opts.now });
+  const embed = opts.embed ?? evaluateEmbed({
+    name: project, type: opts.type || (entry ? inferType(project, entry) : null),
+    tier: opts.tier || (entry ? inferTier(project, entry) : null),
+    sourceDir, entry: entry || {}, canonicalHost: entry?.canonical_host });
+  const gates = gateEvaluation({ env, entry, flags, tests, docs, embed, approved: opts.approved, now: opts.now });
   return {
     project, env, label, host: hostFor(entry || {}, label, env),
     url: `https://${hostFor(entry || {}, label, env)}/`,
-    source_dir: sourceDir, tests, docs, ...gates,
+    source_dir: sourceDir, tests, docs, embed, ...gates,
     blocked: gates.blockers.length > 0,
   };
 }
@@ -163,6 +172,40 @@ async function fetchText(url, fetchImpl) {
     const r = await (fetchImpl || fetch)(url, { signal: AbortSignal.timeout(10000), headers: { "cache-control": "no-cache" } });
     return { status: r.status, text: await r.text() };
   } catch (e) { return { status: null, text: null, error: String(e.cause?.code || e.message || e) }; }
+}
+
+/**
+ * rendered embed verification against the deployed surface:
+ * fetch home, parse og/twitter/favicon/theme/manifest from
+ * rendered html, fetch asset paths on the deployed origin
+ * (canonical absolute urls map by pathname, so preview proves
+ * assets before canonical carries them). labeled, never faked.
+ */
+export async function verifyRenderedEmbed(url, fetchImpl) {
+  const home = await fetchText(url, fetchImpl);
+  if (!home.text) return { ok: false, url, error: home.error || `status ${home.status}` };
+  const md = parseEmbedMetadata(home.text);
+  const problems = [];
+  for (const k of ["og:title", "og:description", "og:image", "og:image:alt",
+                   "twitter:card", "twitter:image", "theme-color", "description"]) {
+    if (!md.meta[k]) problems.push(`rendered missing ${k}`);
+  }
+  if (!md.links.icon) problems.push("rendered missing favicon");
+  const assets = {};
+  const check = async (label, ref) => {
+    if (!ref) return;
+    let target;
+    try { target = new URL(new URL(ref, url).pathname, url).href; }
+    catch { problems.push(`rendered ${label} unparseable: ${ref}`); return; }
+    const r = await fetchText(target, fetchImpl);
+    assets[label] = { url: target, status: r.status };
+    if (r.status !== 200) problems.push(`rendered ${label} asset ${target} status ${r.status}`);
+  };
+  await check("og:image", md.meta["og:image"]);
+  await check("favicon", md.links.icon);
+  await check("manifest", md.links.manifest);
+  return { ok: problems.length === 0, url, status: home.status,
+    title: md.title, og_image: md.meta["og:image"] || null, assets, problems };
 }
 
 /** box-local token/health proof when public dns is not there yet
@@ -224,6 +267,7 @@ export async function deployProject(registry, project, env, opts = {}) {
   const verified = opts.verified ||
     `casu gates: tests ${evaluation.tests.pass} pass/${evaluation.tests.fail} fail counts read, ` +
     `docs index=${evaluation.docs.index} stale=${evaluation.docs.stale}, ` +
+    `embed applicable=${evaluation.embed.applicable} problems=${evaluation.embed.problems.length}, ` +
     `nags=${evaluation.nags.length} flags=${evaluation.flags.length}` +
     (opts.approved ? `, oz approval: ${opts.approved}` : "");
   const driverArgs = [project, "--channel", env,
@@ -257,6 +301,13 @@ export async function deployProject(registry, project, env, opts = {}) {
     verification.owed = verification.local?.token_observed === driver?.deploy_token
       ? [`public ${evaluation.host} dns/cert owed (porkbun *.dev wildcard); token+health proven box-local only`]
       : [`token not observed public or box-local at ${evaluation.host}`];
+  }
+  if (evaluation.embed.applicable) {
+    verification.embed_rendered = await verifyRenderedEmbed(evaluation.url, opts.fetchImpl);
+    if (!verification.embed_rendered.ok) {
+      verification.owed = [...(verification.owed || []),
+        `rendered embed verification failed: ${(verification.embed_rendered.problems || [verification.embed_rendered.error]).join("; ")}`];
+    }
   }
   const tokenProven = verification.public.token_matches_driver ||
     verification.local?.token_observed === driver?.deploy_token;

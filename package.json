@@ -17,7 +17,30 @@
       "agent",
       "library/cli"
     ],
-    "type": "system"
+    "type": "system",
+    "embed": {
+      "web": true,
+      "entry": "src/panel.js",
+      "image_asset": "assets/og.png",
+      "favicon_asset": "assets/favicon.svg",
+      "manifest_asset": "assets/manifest.webmanifest",
+      "pwa": true,
+      "rendered_entry": "preview-dist/index.html",
+      "identity": {
+        "title": "casu admin panel",
+        "description": "deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.",
+        "canonical_url": "https://infra.casuconsulto.click/",
+        "image": "https://infra.casuconsulto.click/assets/og.png",
+        "image_alt": "casu admin panel wordmark on dark glitch-dot grid",
+        "twitter_card": "summary_large_image",
+        "theme_color": "#0d1014",
+        "favicon": "/assets/favicon.svg",
+        "manifest": "/assets/manifest.webmanifest"
+      },
+      "applies_to": [
+        "infra"
+      ]
+    }
   },
   "description": "deterministic front gate and librarian for casuconsulto infrastructure",
   "name": "casu",

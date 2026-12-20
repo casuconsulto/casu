@@ -52,7 +52,7 @@ load discord git-feed verification sources from casu-gitlog: registry
 allowlist seed (#git-log) + misc repos (#git-misc). local files only;
 returns null when neither source is readable (feed state unverified).
 
-flag one project: index/docs/tests/plug-in/vercel residue/backend leak/git enrollment.
+flag one project: index/docs/tests/plug-in/embed metadata/vercel residue/backend leak/git enrollment.
 
 build status summary from registry.
 
@@ -83,7 +83,8 @@ deployment driver (deploy-budget/driver/deploy.py). casu routes,
 driver transports, token observed live is success. stage1
 (oz approved 2026-12-19 17:29 cst): dev unlimited + nag flags,
 preview oz-approved promotion + generous-deadline flags, prod
-strict block evaluation only — canonical flip withheld until
+strict block evaluation only (incl. embed/og metadata,
+oz 2026-12-19 18:37 cst) — canonical flip withheld until
 casu canonical criterion flip_ready (stage5, oz fully-functional
 criterion; flip = dns + driver service channel + switch prod),
 rollback = redeploy previous
@@ -111,6 +112,12 @@ evaluate gates for a registry project (or --source fixture).
 
 fetch text with timeout; null on any failure.
 
+rendered embed verification against the deployed surface:
+fetch home, parse og/twitter/favicon/theme/manifest from
+rendered html, fetch asset paths on the deployed origin
+(canonical absolute urls map by pathname, so preview proves
+assets before canonical carries them). labeled, never faked.
+
 box-local token/health proof when public dns is not there yet
 (dev before *.dev wildcard): ssh to the manifest spec host,
 curl 127.0.0.1:<unit port>. labeled local, never public.
@@ -125,6 +132,79 @@ rollback proof: record current live token, redeploy previous
 known-good source through the driver (new token minted),
 verify token changed + health. autonomous dev/preview per
 spec; prod rollback is verification-failure only, not stage1.
+
+## src/embed.js
+
+casu embed metadata gate (oz 2026-12-19 18:37 cst): og image /
+embed information is part of deployment. public web surfaces
+declare og/twitter/favicon/theme/manifest metadata and the
+assets behind it; doctor flags missing/invalid, dev nags,
+preview flags with deadline, prod blocks. non-web types are
+exempt only explicitly or by type, never by silence where a
+web surface exists.
+
+applicability:
+- static, ssr-module, content: web by default.
+- service, system, agent, delegate-backed, client/app:
+  conditional — web only when declared (casu.json embed.web
+  or package.json casu.embed.web), because an api/daemon/
+  installed artifact is not an embed surface by itself.
+- library/cli, corpus: exempt by type unless declared web.
+- embed.exempt: "<reason>" in casu.json / package casu.embed
+  is an explicit exemption for any type. archived tier exempt.
+- embed.identity declares title/description/canonical_url/
+  image/image_alt/twitter_card/theme_color/favicon/manifest;
+  template/scaffold generates rendered metadata from it and
+  doctor/deploy validates rendered output against it.
+  embed.rendered_entry, when present on disk, is validated
+  instead of the source entry (rendered truth over template).
+
+required for applicable web: <title>, meta description,
+canonical link, og:title/description/type/url/image +
+og:image:alt/width/height, twitter:card/title/description/
+image, favicon link, theme-color. manifest link required
+when embed.pwa or type client/app declared web; when a
+manifest link exists it is always validated. og image must
+resolve to a declared local asset (embed.image_asset or a
+path under the source tree) with real dimensions >=600x315;
+an external url with no local asset is unverified, not proof.
+
+expand a leading ~/ in a path.
+
+read json file, null on absence/parse failure.
+
+embed declaration from source: casu.json embed wins, then
+package.json casu.embed. registry entry embed is accepted
+for fixtures/future schema, never required.
+
+applicability decision with reason. pure given type/tier/
+declaration. returns {applicable, exempt, reason}.
+
+decode the small entity set metadata values actually carry.
+
+parse attributes of one tag string into a lowercase map.
+
+parse embed metadata out of html (or html-in-js template
+source): title, meta name/property map, link rel map.
+first occurrence wins, matching crawler behavior closely
+enough for a gate.
+
+image dimensions from file bytes: png, jpeg, gif, webp
+(vp8x/vp8l/vp8), svg width/height or viewBox. null when
+unparseable — unparseable is invalid for the gate, not a pass.
+
+resolve a metadata asset reference to a source-tree path.
+absolute https urls map by pathname under the source tree
+(and common asset roots); root-relative and relative paths
+resolve against source root / entry dir. declared local
+asset (embed.image_asset) wins. null = no local proof.
+
+find the html entry: declared embed.entry, else candidates.
+
+evaluate embed metadata for one project. pure over the
+source tree. returns applicability, entry, parsed metadata,
+problems[] (missing/invalid facts), flags[] in doctor shape
+(at most one embed-missing or embed-invalid per project).
 
 ## src/migration.js
 
@@ -292,7 +372,9 @@ structure (copy + rename) instead of abstract manifesting a
 template. fixtures live in the casu repo, not separate repos:
 they inherit casu discord git logging, no separate enrollment,
 no canonical hosts, no secrets. deployable types prove dev/
-preview gates dry-run + local behavior; live host deployment
+preview gates dry-run + local behavior; web examples ship
+og/embed metadata + assets, non-web declare embed.exempt
+(oz 2026-12-19 18:37 cst); live host deployment
 applies when a scaffolded project enrolls in the registry
 (dev public dns *.dev wildcard still owed porkbun).
 
