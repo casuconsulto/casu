@@ -249,6 +249,70 @@ source tree. returns applicability, entry, parsed metadata,
 problems[] (missing/invalid facts), flags[] in doctor shape
 (at most one embed-missing or embed-invalid per project).
 
+## src/export.js
+
+export/import: portable map + rebuild strategy for the agentic
+knowledge store (oz 2026-12-20), NOT a data dump. `casu export`
+writes a manifest (json + human md summary): stores/corpora map
+(casu kb/docs/index/workpaths, registry projects, living wiki
+nodes/raw), sources (repo remotes, local paths, branch, HEAD),
+node schema, provenance rules, exact rebuild steps (clone, casu
+rag index, gemini-embedding-001 dim 256, chunking), per-file
+sha256 + node content hashes, counts. no node bodies, titles, or
+summaries anywhere in the manifest — hashes + pointers only, so
+restore verifies against the real sources in git.
+classification: default scope private — manifest carries private
+node ids + hashes, so it is marked private, written 0600 under
+~/.cache/casu/exports/<date>/, refused inside the public casu
+repo, never committed. --scope public strips private/internal
+material entirely (wiki store withheld: no ids, titles, or
+counts) and runs a leak check before writing.
+`casu import <manifest>` dry-run by default: verify hashes vs
+present sources, report missing/diverged/extra, plan rebuild.
+--apply clones missing repos, checks out manifest HEADs,
+reindexes rag, runs rag doctor. diverged private material is
+never overwritten without --force-diverged. private node content
+is never printed. kb export-import.
+
+portable ~/ form for paths under home, else as-is.
+
+normalize a git remote to https clone url (ssh git@github.com:o/r -> https).
+
+build the export manifest. opts: {scope: private|public, casuRoot,
+wikiDir, registryPath, workpaths, now}. pure read; writes nothing.
+
+digest over the stable part of the manifest (tamper evidence).
+
+public-scope leak check: structural (any non-public visibility,
+any wiki node id, classification) + forbidden strings (private
+titles/body tokens the caller knows). returns leaks[]; empty=clean.
+
+human md summary. counts + pointers + rebuild only; no private ids/titles.
+
+default export dir: ~/.cache/casu/exports/<yyyy-mm-dd>/ (private, local).
+
+write manifest json + md. opts: {out (file.json or dir), retain,
+exportsDir, now, ...buildExport opts}. private export refused
+inside the casu repo (public). retention prunes dated dirs.
+
+keep newest `retain` dated export dirs under base; never delete `keepDir`.
+
+verify a manifest against present sources. opts: {casuRoot,
+wikiDir, registryPath, workpaths}. report carries ids/paths and
+hash prefixes only — never private content.
+
+import: dry-run by default. opts: {apply, forceDiverged, embed,
+casuRoot, wikiDir, registryPath, workpaths, run (injectable),
+reindex (injectable async), ragDoctorFn (injectable)}.
+apply clones missing, checks out manifest HEADs (clean repos, or
+diverged only with forceDiverged — tracked local changes in that
+repo are discarded by checkout -f; untracked extras are left and
+reported), then reindexes + rag doctor.
+
+cli: export/import verbs. returns report object (summary only).
+
+human summary for export/import reports. ids/counts only.
+
 ## src/live.js
 
 live registry/doctor source (oz 2026-12-20 item 2).
