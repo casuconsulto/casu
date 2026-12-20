@@ -1,9 +1,10 @@
 import { test, expect } from "bun:test";
-import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
-  embedApplicability, evaluateEmbed, imageDimensions, parseEmbedMetadata,
+  embedApplicability, embedDeclaration, evaluateEmbed, imageDimensions,
+  parseEmbedMetadata, selectEmbedDeclaration,
 } from "../src/embed.js";
 import { gateEvaluation, verifyRenderedEmbed } from "../src/deploy.js";
 import { ROOT, deadlineFor, explain, flagProject, workpath } from "../src/casu.js";
@@ -97,6 +98,64 @@ test("complete web fixture passes, missing/invalid flag", () => {
     sourceDir: fixture(goodHtml.replaceAll(
       "https://x.casuconsulto.click/assets/og.png", "https://cdn.example/og.png")) });
   expect(external.problems.join(" ")).toContain("no declared local asset");
+});
+
+test("declarations[] selects per-property identity/exemption", () => {
+  // shared source tree: two web faces with different
+  // identities + one api exemption (docs/wiki, blog shape).
+  const dir = fixture(goodHtml);
+  const identity = JSON.parse(
+    readFileSync(join(dir, "casu.json"), "utf8")).embed.identity;
+  writeFileSync(join(dir, "wiki.html"),
+    goodHtml.replaceAll("x.casuconsulto.click", "wiki.casuconsulto.click")
+      .replaceAll('content="x"', 'content="wiki"')
+      .replace("<title>x</title>", "<title>wiki</title>"));
+  writeFileSync(join(dir, "casu.json"), JSON.stringify({ embed: {
+    declarations: [
+      { applies_to: ["x"], web: true, entry: "index.html", identity },
+      { applies_to: ["wiki"], web: true, entry: "wiki.html",
+        identity: { ...identity, title: "wiki",
+          canonical_url: "https://wiki.casuconsulto.click/",
+          image: "https://wiki.casuconsulto.click/assets/og.png" } },
+      { applies_to: ["x-api"], exempt: "api surface only" },
+    ] } }));
+  const x = evaluateEmbed({ name: "x", type: "content", sourceDir: dir,
+    canonicalHost: "x.casuconsulto.click" });
+  expect(x.problems).toEqual([]);
+  expect(x.entry).toBe("index.html");
+  const wiki = evaluateEmbed({ name: "wiki", type: "content",
+    sourceDir: dir, canonicalHost: "wiki.casuconsulto.click" });
+  expect(wiki.problems).toEqual([]);
+  expect(wiki.entry).toBe("wiki.html");
+  expect(wiki.metadata.title).toBe("wiki");
+  const api = evaluateEmbed({ name: "x-api", type: "content",
+    sourceDir: dir });
+  expect(api.applicable).toBe(false);
+  expect(api.reason).toContain("api surface only");
+  expect(api.flags).toEqual([]);
+  // unnamed property: no declaration names it, type rules
+  // apply and the reason names the scoped declarations.
+  const other = evaluateEmbed({ name: "other", type: "service",
+    sourceDir: dir });
+  expect(other.applicable).toBe(false);
+  expect(other.reason).toContain("scoped to x,wiki,x-api");
+  expect(embedDeclaration(dir, {}, "wiki").identity.title).toBe("wiki");
+  // unscoped declaration is the default for unnamed properties;
+  // a named declaration still beats it.
+  const sel = selectEmbedDeclaration({ declarations: [
+    { exempt: "default" },
+    { applies_to: ["a"], web: true },
+  ] }, "b");
+  expect(sel.declaration.exempt).toBe("default");
+  expect(selectEmbedDeclaration({ declarations: [
+    { exempt: "default" }, { applies_to: ["a"], web: true },
+  ] }, "a").declaration.web).toBe(true);
+});
+
+test("numeric entities in rendered metadata decode", () => {
+  const md = parseEmbedMetadata(
+    `<meta property="og:description" content="oz&#x27;s blog &#8212; tacitus&#39;s corner">`);
+  expect(md.meta["og:description"]).toBe("oz's blog — tacitus's corner");
 });
 
 test("infra panel itself passes declared-web gate", () => {

@@ -16,6 +16,14 @@
  * - library/cli, corpus: exempt by type unless declared web.
  * - embed.exempt: "<reason>" in casu.json / package casu.embed
  *   is an explicit exemption for any type. archived tier exempt.
+ * - shared source trees (one repo, several registry properties
+ *   with different identities/exemptions — docs+wiki, blog web
+ *   + blog api): embed.declarations is an array of declaration
+ *   objects, each scoped by applies_to [property names]; the
+ *   declaration naming the evaluated property wins, an unscoped
+ *   declaration is the default for unnamed properties, and a
+ *   property no declaration names falls back to type rules.
+ *   a single declaration object keeps working unchanged.
  * - embed.identity declares title/description/canonical_url/
  *   image/image_alt/twitter_card/theme_color/favicon/manifest;
  *   template/scaffold generates rendered metadata from it and
@@ -57,20 +65,51 @@ function readJson(path) {
   try { return JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
 }
 
-/**
- * embed declaration from source: casu.json embed wins, then
- * package.json casu.embed. registry entry embed is accepted
- * for fixtures/future schema, never required.
- */
-export function embedDeclaration(sourceDir, entry = {}) {
-  const dir = expandHome(sourceDir || "");
+/** raw embed block from source: registry entry (fixtures),
+ * then casu.json embed, then package.json casu.embed. */
+function rawEmbedBlock(sourceDir, entry = {}) {
   if (entry?.embed && typeof entry.embed === "object") return entry.embed;
+  const dir = expandHome(sourceDir || "");
   if (!dir || !existsSync(dir)) return null;
   const casuJson = readJson(join(dir, "casu.json"));
   if (casuJson?.embed && typeof casuJson.embed === "object") return casuJson.embed;
   const pkg = readJson(join(dir, "package.json"));
   if (pkg?.casu?.embed && typeof pkg.casu.embed === "object") return pkg.casu.embed;
   return null;
+}
+
+/**
+ * select the declaration for one property from a raw embed
+ * block. embed.declarations[] (shared source trees): first
+ * declaration whose applies_to names the property wins, else
+ * an unscoped declaration acts as default, else none applies
+ * (scopedOut names every property the block does declare).
+ * a single declaration object is returned as-is; its own
+ * applies_to scoping is the caller's existing check.
+ * returns {declaration, scopedOut}.
+ */
+export function selectEmbedDeclaration(raw, name) {
+  if (!raw || typeof raw !== "object") return { declaration: null, scopedOut: null };
+  if (!Array.isArray(raw.declarations)) return { declaration: raw, scopedOut: null };
+  const decls = raw.declarations.filter((d) => d && typeof d === "object");
+  const named = name && decls.find((d) =>
+    Array.isArray(d.applies_to) && d.applies_to.includes(name));
+  if (named) return { declaration: named, scopedOut: null };
+  const fallback = decls.find((d) => !Array.isArray(d.applies_to));
+  if (fallback) return { declaration: fallback, scopedOut: null };
+  const scopedOut = [...new Set(decls.flatMap((d) =>
+    Array.isArray(d.applies_to) ? d.applies_to : []))];
+  return { declaration: null, scopedOut };
+}
+
+/**
+ * embed declaration for one property from source: casu.json
+ * embed wins, then package.json casu.embed; declarations[]
+ * selects by property name. registry entry embed is accepted
+ * for fixtures/future schema, never required.
+ */
+export function embedDeclaration(sourceDir, entry = {}, name = null) {
+  return selectEmbedDeclaration(rawEmbedBlock(sourceDir, entry), name).declaration;
 }
 
 /**
@@ -100,12 +139,18 @@ export function embedApplicability({ type, tier, declaration } = {}) {
   return { applicable: false, exempt: true, reason: `unknown type ${type || "none"}: declare embed.web to gate` };
 }
 
-/** decode the small entity set metadata values actually carry. */
+/** decode the small entity set metadata values actually carry,
+ * including numeric references (python html.escape emits
+ * &#x27; for apostrophes in rendered og values). */
 function decodeEntities(s) {
   return String(s || "")
-    .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">").trim();
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
+      String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) =>
+      String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&").trim();
 }
 
 /** parse attributes of one tag string into a lowercase map. */
@@ -254,20 +299,25 @@ function findEntry(sourceDir, declaration) {
  * (at most one embed-missing or embed-invalid per project).
  */
 export function evaluateEmbed({ name, type, tier, sourceDir, entry = {}, canonicalHost } = {}) {
-  const rawDeclaration = embedDeclaration(sourceDir, entry);
-  // shared source tree, several registry properties: a scoped
-  // declaration (applies_to) gates only its named property;
-  // other properties fall back to type applicability.
-  const scopedOut = Array.isArray(rawDeclaration?.applies_to) &&
-    name && !rawDeclaration.applies_to.includes(name);
-  const declaration = scopedOut ? null : rawDeclaration;
+  const raw = rawEmbedBlock(sourceDir, entry);
+  // shared source tree, several registry properties:
+  // declarations[] selects the declaration naming this
+  // property (unscoped = default); a single scoped
+  // declaration (applies_to) gates only its named property.
+  // properties no declaration names fall back to type rules.
+  const selected = selectEmbedDeclaration(raw, name);
+  const singleScopedOut = Array.isArray(selected.declaration?.applies_to) &&
+    name && !selected.declaration.applies_to.includes(name);
+  const declaration = singleScopedOut ? null : selected.declaration;
+  const scopedNames = selected.scopedOut ||
+    (singleScopedOut ? selected.declaration.applies_to : null);
   const applicability = embedApplicability({ type, tier, declaration });
-  if (scopedOut && !applicability.applicable) {
-    applicability.reason += `; embed declaration scoped to ${rawDeclaration.applies_to.join(",")}`;
+  if (scopedNames?.length && !applicability.applicable) {
+    applicability.reason += `; embed declaration scoped to ${scopedNames.join(",")}`;
   }
   const base = {
     project: name || null, type: type || null, tier: tier || null,
-    declaration: rawDeclaration, ...applicability, entry: null, metadata: null,
+    declaration, ...applicability, entry: null, metadata: null,
     image: null, problems: [], flags: [],
   };
   if (!applicability.applicable) return base;
