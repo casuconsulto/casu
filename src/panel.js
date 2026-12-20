@@ -79,12 +79,12 @@ export function renderLiveServer(server, label = "ec2") {
   const host = st.host || {};
   return `<p>● live fetched <strong>${esc(fetched)}</strong> from <code>${esc(server.endpoint || "https://api.casuconsulto.click/casu/status.json")}</code> · source label <strong>${esc(st.host_label || server.label || label)}</strong> · ${esc(st.source || "server casu")} · server generated ${esc(st.generated_at || "")} · load/core ${esc(host.load_per_core ?? "")} · units running ${esc(st.units_running ?? "")} failed ${esc(JSON.stringify(st.units_failed || []))}</p>
 <div class="cards"><div class="card"><div class="big">${esc(st.structure_count ?? structure.length)}</div>hosted structure</div><div class="card"><div class="big">${esc(st.processes_total ?? server.processes?.total ?? "")}</div>processes</div><div class="card"><div class="big">${esc(st.stores_count ?? stores.length)}</div>state stores</div><div class="card"><div class="big">${esc(st.logs_count ?? logs.length)}</div>log files</div>
-<div class="card"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(host.disk_free ?? "")} / ${esc(host.disk_total ?? "")} bytes</span></div>
-<div class="card"><strong>memory</strong><br>${esc(Object.entries(host.memory||{}).map(([k,v])=>`${k}: ${v}`).join(" · "))}</div></div>
-<details open><summary>hosted structure (${structure.length})</summary><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr><td><strong>${esc(i.name)}</strong></td><td>${esc((i.markers||[]).join(", "))}</td><td>${esc((i.units||[]).join(", "))}</td><td>${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></details>
-<details><summary>processes by name (top ${processes.length})</summary><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</tbody></table></details>
-<details><summary>state stores (${stores.length})</summary><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${stores.map((i)=>`<tr><td>${esc(i.project)}</td><td>${esc(i.file)}</td><td>${esc(i.bytes)}</td><td>${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></details>
-<details><summary>log inventory (${logs.length}, content never shown)</summary><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${logs.map((i)=>`<tr><td>${esc(i.project)}</td><td>${esc(i.file)}</td><td>${esc(i.bytes)}</td><td>${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></details>
+<div class="card wide"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(host.disk_free ?? "")} / ${esc(host.disk_total ?? "")} bytes</span></div>
+<div class="card wide"><strong>memory</strong><br>${esc(Object.entries(host.memory||{}).map(([k,v])=>`${k}: ${v}`).join(" · "))}</div></div>
+<details open><summary>hosted structure (${structure.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr><td data-label="project"><strong>${esc(i.name)}</strong></td><td data-label="markers">${esc((i.markers||[]).join(", "))}</td><td data-label="units">${esc((i.units||[]).join(", "))}</td><td data-label="data">${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></div></details>
+<details><summary>processes by name (top ${processes.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr><td data-label="name">${esc(k)}</td><td data-label="count">${v}</td></tr>`).join("")}</tbody></table></div></details>
+<details><summary>state stores (${stores.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${stores.map((i)=>`<tr><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
+<details><summary>log inventory (${logs.length}, content never shown)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${logs.map((i)=>`<tr><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
 <p class="muted">${esc(st.auth || "")}</p>`;
 }
 
@@ -92,24 +92,24 @@ export function renderLiveServer(server, label = "ec2") {
 /** render ranked problems/advisory section. records only, no actions; shape+text labels. */
 export function renderProblems(problems) {
   if (!problems) return `<p class="muted">▲ problems unavailable in this snapshot</p>`;
-  const rows = (problems.problems || []).map((p) => `<tr><td>${p.band}</td><td>${esc(p.band_name)}</td><td>${p.score}</td><td><strong>${esc(p.project)}</strong></td><td>▲ ${esc(p.kind)}</td><td>${esc(p.action)}/${esc(p.route)}</td><td>${esc(p.authority?.mode || "")}</td><td>${esc(p.fix_workpath)}</td></tr>`).join("");
+  const rows = (problems.problems || []).map((p) => `<tr><td data-label="band">${p.band}</td><td data-label="band name">${esc(p.band_name)}</td><td data-label="score">${p.score}</td><td data-label="project"><strong>${esc(p.project)}</strong></td><td data-label="kind">▲ ${esc(p.kind)}</td><td data-label="action/route">${esc(p.action)}/${esc(p.route)}</td><td data-label="authority">${esc(p.authority?.mode || "")}</td><td data-label="fix workpath">${esc(p.fix_workpath)}</td></tr>`).join("");
   const adv = (problems.advisory?.assignments || []).map((a) => `<li>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
   return `<p>ranking <strong>${esc((problems.ranking || []).join(" > "))}</strong> · ${problems.counts.total} problems (doctor debt ${problems.counts.doctor_debt}, live ${problems.counts.live}) · bands ${esc(counts(problems.counts.by_band))} · rules ${esc(problems.rules_version)}</p>
 <p class="muted">sources: ${esc(problems.sources.doctor_debt)}; live: ${esc(problems.sources.live)}. advisory assignments are records only — no execution, canonical, dns, or secrets action.</p>
-<details open><summary>top ${problems.shown} ranked problems</summary><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></details>
+<details open><summary>top ${problems.shown} ranked problems</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div></details>
 <details><summary>advisory assignments (top ${(problems.advisory?.assignments || []).length}, records only)</summary><ul>${adv}</ul></details>`;
 }
 
 /** render stage4 hosts/migration section. plan only, source labels, triggers/guardrails. */
 export function renderMigration(mig) {
   if (!mig) return `<p class="muted">▲ migration plan unavailable in this snapshot</p>`;
-  const waves = mig.waves.map((w) => `<tr><td>${esc(w.wave)}</td><td><strong>${esc(w.name)}</strong></td><td>${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td>${esc(w.proof)}</td></tr>`).join("");
+  const waves = mig.waves.map((w) => `<tr><td data-label="wave">${esc(w.wave)}</td><td data-label="name"><strong>${esc(w.name)}</strong></td><td data-label="items">${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td data-label="proof">${esc(w.proof)}</td></tr>`).join("");
   const te = mig.trigger_evaluation;
   const guard = (te.ec2_guardrails?.checks || []).map((c) => `<li>${c.ok ? "●" : "▲"} ${esc(c.id)}: ${esc(c.detail)}</li>`).join("");
   return `<p>hosting ${esc(counts(mig.inventory.counts))} · ${esc(mig.mode)}</p>
 <p><strong>trigger verdict:</strong> ${esc(te.verdict)} · fired ${esc(JSON.stringify(te.fired))} · watch ${esc(JSON.stringify(te.watch))}</p>
 <details open><summary>ec2 guardrails (2 core / 909MiB)</summary><ul>${guard || "<li>▲ live ec2 status unavailable in snapshot</li>"}</ul></details>
-<details open><summary>migration waves (plan only, execute on trigger/oz go)</summary><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></details>
+<details open><summary>migration waves (plan only, execute on trigger/oz go)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></div></details>
 <p class="muted">rollback: ${esc(mig.rollback)}</p>`;
 }
 
@@ -148,13 +148,13 @@ export function renderAuthSection() {
 
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
 export function renderPanelHtml(data, opts = {}) {
-  const debtRows = data.doctor.ledger.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("");
-  const projectRows = data.doctor.items.map((p) => `<tr data-search="${esc(`${p.name} ${p.type} ${p.tier} ${p.flags.map((f) => f.kind).join(" ")}`.toLowerCase())}"><td><strong>${esc(p.name)}</strong></td><td>${esc(p.type)}</td><td>${esc(p.tier)}</td><td>${esc(p.hosting || "")}</td><td>${esc(p.canonical_host || "—")}</td><td>${esc(p.preview_host || "—")}</td><td>${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
+  const debtRows = data.doctor.ledger.map((l) => `<tr><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
+  const projectRows = data.doctor.items.map((p) => `<tr data-search="${esc(`${p.name} ${p.type} ${p.tier} ${p.flags.map((f) => f.kind).join(" ")}`.toLowerCase())}"><td data-label="project"><strong>${esc(p.name)}</strong></td><td data-label="type">${esc(p.type)}</td><td data-label="tier">${esc(p.tier)}</td><td data-label="hosting">${esc(p.hosting || "")}</td><td data-label="canonical">${esc(p.canonical_host || "—")}</td><td data-label="preview">${esc(p.preview_host || "—")}</td><td data-label="flags">${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
   const workpaths = data.workpaths.map((w) => `<details><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
   const kb = data.kb.map((k) => `<details><summary>▸ kb/${esc(k.topic)}.md</summary><pre>${esc(k.text)}</pre></details>`).join("");
-  const auditRows = data.audit.entries.map((e) => `<tr><td>${esc(e.ts)}</td><td>${esc(e.agent || "")}</td><td>${esc(e.verb || "")}</td><td>${esc(e.projects ?? "")}</td><td>${esc(e.hash || "")}</td><td><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
-  const envRows = data.environments.map((e) => `<tr><td><strong>${esc(e.name)}</strong></td><td>${esc(e.deploys)}</td><td>${esc(e.tests)}</td><td>${esc(e.docs)}</td><td>${esc(e.promotion)}</td></tr>`).join("");
-  const gitRows = data.gitDiscord.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("") || `<tr><td colspan="3">● clear</td></tr>`;
+  const auditRows = data.audit.entries.map((e) => `<tr><td data-label="time">${esc(e.ts)}</td><td data-label="agent">${esc(e.agent || "")}</td><td data-label="verb">${esc(e.verb || "")}</td><td data-label="projects">${esc(e.projects ?? "")}</td><td data-label="hash">${esc(e.hash || "")}</td><td data-label="debt"><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
+  const envRows = data.environments.map((e) => `<tr><td data-label="environment"><strong>${esc(e.name)}</strong></td><td data-label="deploys">${esc(e.deploys)}</td><td data-label="tests">${esc(e.tests)}</td><td data-label="docs">${esc(e.docs)}</td><td data-label="promotion">${esc(e.promotion)}</td></tr>`).join("");
+  const gitRows = data.gitDiscord.map((l) => `<tr><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("") || `<tr><td data-label="status" colspan="3">● clear</td></tr>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>casu admin panel — read/audit + gated private/actions</title>
@@ -178,24 +178,69 @@ export function renderPanelHtml(data, opts = {}) {
 <meta name="theme-color" content="#0d1014">
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <style>
-:root{color-scheme:dark light}body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:#111;color:#eee;line-height:1.45}
-main{max-width:1180px;margin:auto;padding:24px}h1{font-size:28px;margin:0}h2{margin-top:32px;border-bottom:2px solid #0f8;padding-bottom:6px}
-.muted{opacity:.75}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.card{border:1px solid #555;border-radius:10px;padding:14px;background:#1a1a1a}
-.big{font-size:30px;font-weight:700}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #444;padding:7px;text-align:left;vertical-align:top}th{background:#222}
-details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;background:#181818}summary{cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow:auto}
-input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
+*{box-sizing:border-box}
+:root{color-scheme:dark light}
+html,body{max-width:100%;overflow-x:hidden}
+body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:#111;color:#eee;line-height:1.45;overflow-wrap:anywhere}
+main{width:min(1180px,100%);max-width:1180px;margin:auto;padding:24px;min-width:0}
+section,header,footer,details,.card{min-width:0;max-width:100%}
+h1{font-size:clamp(24px,7vw,28px);margin:0;overflow-wrap:anywhere}
+h2{font-size:clamp(19px,5.5vw,24px);margin-top:32px;border-bottom:2px solid #0f8;padding-bottom:6px;overflow-wrap:anywhere}
+h4{overflow-wrap:anywhere}
+p,li,summary,td,th,code,strong,a{overflow-wrap:anywhere}
+ul,ol{padding-left:1.4em}
+.muted{opacity:.75}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+.card{border:1px solid #555;border-radius:10px;padding:14px;background:#1a1a1a}
+.big{font-size:30px;font-weight:700}
+.table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:12px 0}
+.table-scroll:focus-visible{outline:3px solid #ff0;outline-offset:2px}
+table{border-collapse:collapse;width:100%;margin:0}
+th,td{border:1px solid #444;padding:7px;text-align:left;vertical-align:top}
+th{background:#222}
+details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;background:#181818}
+summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;padding:6px 0;touch-action:manipulation}
+pre{max-width:100%;white-space:pre-wrap;overflow-x:auto;overflow-wrap:anywhere}
+code{white-space:pre-wrap}
+img{max-width:100%;height:auto}
+input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-size:16px;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
 .auth-label{display:block;font-weight:700;margin:18px 0 8px}
 #auth-passcode{min-height:58px;padding:14px 16px;font-size:18px;border-width:2px;border-radius:12px}
-.auth-actions{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0}
-.auth-actions button{display:block;width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation}
+.auth-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
+.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation;overflow-wrap:anywhere}
 .auth-actions button:active{transform:translateY(1px)}
 .auth-actions button:focus-visible,#auth-passcode:focus-visible{outline:3px solid #ff0;outline-offset:3px}
 .auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
 .auth-note{min-height:1.5em;font-weight:700}
+.under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:anywhere;z-index:10}
 [hidden]{display:none!important}
-@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
+@media(max-width:760px){
+  main{padding:16px 12px 76px}
+  h2{margin-top:26px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{padding:12px}
+  .card.wide{grid-column:1/-1}
+  .big{font-size:26px}
+  details{padding:8px 10px}
+  .table-scroll{overflow-x:visible}
+  table{position:relative}table,thead,tbody,tr,td{display:block;width:100%;max-width:100%}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  tbody{display:grid;gap:10px}
+  tr{border:1px solid #555;border-radius:10px;padding:10px 12px;background:#1a1a1a}
+  td{border:0;padding:5px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+  td::before{content:attr(data-label);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.72}
+  td:first-child{font-size:17px;padding-top:0}
+  td:first-child::before{font-size:11px}
+  pre{font-size:13px}
+  .under-dev{left:14px;right:14px;border-radius:16px}
+}
+@media(max-width:380px){
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .card.wide{grid-column:auto}
+}
+@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details,tr{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
-${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview · live server data</div>` : ""}
+${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview · live server data</div>` : ""}
 <header><h1>casu admin panel</h1><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p></header>
 <section aria-label="status"><h2>■ status</h2><div class="cards">
 <div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
@@ -204,11 +249,11 @@ ${opts.preview ? `<div aria-label="under development" style="position:fixed;righ
 <div class="card"><strong>gh</strong><br>${data.status.gh.authed ? "● authed" : "▲ not authed"}<br><span class="muted">available=${esc(data.status.gh.available)}</span></div>
 </div></section>
 ${renderAuthSection()}
-<section aria-label="doctor debt ledger"><h2>▲ doctor debt ledger</h2><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${debtRows}</tbody></table></section>
-<section aria-label="git and discord enrollment"><h2>◆ git / discord enrollment flags</h2><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${gitRows}</tbody></table></section>
-<section aria-label="environments and gates"><h2>● environments / gates</h2><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></section>
+<section aria-label="doctor debt ledger"><h2>▲ doctor debt ledger</h2><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${debtRows}</tbody></table></div></section>
+<section aria-label="git and discord enrollment"><h2>◆ git / discord enrollment flags</h2><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${gitRows}</tbody></table></div></section>
+<section aria-label="environments and gates"><h2>● environments / gates</h2><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></div></section>
 <section aria-label="projects"><h2>■ projects type/tier/flags</h2><label>filter projects <input id="filter" type="search" placeholder="name, type, tier, flag"></label>
-<table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></section>
+<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div></section>
 <section aria-label="problems and advisory"><h2>▲ problems / advisory — ranked</h2><!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end--></section>
 <section aria-label="server casu"><h2>◆ server casu — live (ec2)</h2><!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end--></section>
 <section aria-label="server casu cloudzy counterpart"><h2>◆ server casu — cloudzy counterpart live</h2><!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end--></section>
@@ -216,7 +261,7 @@ ${renderAuthSection()}
 <section aria-label="workpaths"><h2>◆ workpaths</h2>${workpaths}</section>
 <section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>
 <section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>
-<table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></section>
+<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></div></section>
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
 </main><script>
 const input=document.querySelector('#filter');

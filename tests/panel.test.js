@@ -37,8 +37,8 @@ test("render html markers, expandable, auth gate controls, no forms", () => {
   expect(html).not.toContain("<form");
   expect(html).toContain('id="auth-passcode-login"');
   expect(html).toContain('class="auth-actions"');
-  expect(html).toContain('.auth-actions{display:grid;grid-template-columns:1fr');
-  expect(html).toContain('.auth-actions button{display:block;width:100%;min-height:58px');
+  expect(html).toContain('.auth-actions{display:grid;grid-template-columns:minmax(0,1fr)');
+  expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
   expect(html).toContain('aria-live="polite"');
   expect(html).toContain('checking passcode');
   expect(html).toContain('unauthorized — passcode not accepted');
@@ -116,4 +116,48 @@ test("auth ui state matrix: only applicable controls, passcode field hidden when
   expect(script).toContain("authUiState");
   expect(script).toContain("$('#auth-passcode-field').hidden=!st.showPasscodeField");
   expect(() => new Function(script)).not.toThrow();
+});
+
+test("mobile viewport: page fits, tables stack labeled, scroll only contained", () => {
+  const data = fixtureData();
+  // long unbroken identifiers are the historical overflow source
+  data.doctor.items[0].name = "x".repeat(90);
+  data.doctor.items[0].canonical_host = "a".repeat(70) + ".casuconsulto.click";
+  const html = renderPanelHtml(data, { preview: true });
+  expect(html).toContain('<meta name="viewport" content="width=device-width,initial-scale=1">');
+  // body/page never scrolls sideways; main is viewport-capped
+  expect(html).toContain('html,body{max-width:100%;overflow-x:hidden}');
+  expect(html).toContain('main{width:min(1180px,100%)');
+  expect(html).toContain('*{box-sizing:border-box}');
+  expect(html).toContain('overflow-wrap:anywhere');
+  // cards shrink/stack instead of forcing min-content width
+  expect(html).toContain('grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))');
+  expect(html).toContain('@media(max-width:760px)');
+  expect(html).toContain('.cards{grid-template-columns:repeat(2,minmax(0,1fr))');
+  expect(html).toContain('@media(max-width:380px)');
+  // tables redesign first: labeled stacked cards on mobile
+  expect(html).toContain('table,thead,tbody,tr,td{display:block;width:100%;max-width:100%}');
+  expect(html).toContain('td::before{content:attr(data-label)');
+  expect(html).toContain('tbody{display:grid;gap:10px}');
+  // contained in-place scroll remains only as desktop/pre fallback
+  expect(html).toContain('.table-scroll{max-width:100%;overflow-x:auto');
+  expect(html).toContain('pre{max-width:100%;white-space:pre-wrap;overflow-x:auto');
+  // every rendered table is wrapped, every cell carries its mobile label
+  const tables = (html.match(/<table/g) || []).length;
+  const wraps = (html.match(/<div class="table-scroll"/g) || []).length;
+  expect(wraps).toBe(tables);
+  const cells = (html.match(/<td[ >]/g) || []).length;
+  const labeled = (html.match(/<td data-label=/g) || []).length;
+  expect(labeled).toBe(cells);
+  expect(cells).toBeGreaterThan(0);
+  // source audit: live/problems/migration templates not in fixture render also labeled + wrapped
+  const src = readFileSync(join(ROOT, "src/panel.js"), "utf8");
+  expect((src.match(/<td[ >]/g) || []).length).toBe((src.match(/<td data-label=/g) || []).length);
+  expect((src.match(/<table/g) || []).length).toBe((src.match(/<div class="table-scroll"/g) || []).length);
+  // tap targets + fixed pill cannot widen page; auth state controls preserved
+  expect(html).toContain('summary{cursor:pointer;font-weight:700;min-height:48px');
+  expect(html).toContain('input{width:100%;max-width:100%;min-height:52px');
+  expect(html).toContain('.under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px)');
+  expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
+  expect(html).toContain('<div id="auth-passcode-field" hidden>');
 });

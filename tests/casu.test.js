@@ -45,13 +45,13 @@ test("discord feed verification from casu-gitlog sources", () => {
   expect(repoSlug("git@github.com:ozmos343/casu.git")).toBe("ozmos343/casu");
   expect(repoSlug("https://github.com/ozmos343/casu")).toBe("ozmos343/casu");
   expect(repoSlug(null)).toBeNull();
-  const feeds = { registry: new Set(["ozmos343/blog"]), misc: new Set(["ozmos343/casu"]) };
+  const feeds = { registry: new Set(["ozmos343/blog"]), misc: new Set(["casuconsulto/casu"]) };
   const enrolled = flagProject("casu", { source_dir: ROOT }, { discordFeeds: feeds }).map((f) => f.kind);
   expect(enrolled).not.toContain("discord-git-logging-missing");
   expect(enrolled).not.toContain("discord-git-logging-unverified");
   const missing = flagProject("casu", { source_dir: ROOT }, { discordFeeds: { registry: new Set(), misc: new Set() } });
   expect(missing.map((f) => f.kind)).toContain("discord-git-logging-missing");
-  expect(missing.find((f) => f.kind === "discord-git-logging-missing").detail).toContain("ozmos343/casu");
+  expect(missing.find((f) => f.kind === "discord-git-logging-missing").detail).toContain("casuconsulto/casu");
   const noSources = flagProject("casu", { source_dir: ROOT }, { discordFeeds: null }).map((f) => f.kind);
   expect(noSources).toContain("discord-git-logging-unverified");
   expect(loadDiscordFeeds("/nonexistent-gitlog")).toBeNull();
