@@ -148,6 +148,7 @@ details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;b
 input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
+${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview · live server data</div>` : ""}
 <header><h1>casu admin panel</h1><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p></header>
 <section aria-label="status"><h2>■ status</h2><div class="cards">
 <div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
@@ -170,7 +171,6 @@ ${renderAuthSection()}
 <section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>
 <table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></section>
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
-${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview · live server data</div>` : ""}
 </main><script>
 const input=document.querySelector('#filter');
 input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});
