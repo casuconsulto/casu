@@ -1,9 +1,11 @@
 # casu rag + living wiki — base schema discussion spec
 
-status: discussion draft 2026-12-20. not a build authorization.
-oz decisions below dated 2026-12-20; everything else tacitus proposal
-until oz ratifies it. provenance: casu chat 2026-12-20 01:54-02:02 cst,
-living-wiki SPEC.md v0.1 (2026-12-17), casu spec/kb/index.
+status: discussion draft 2026-12-20, open calls resolved by oz
+2026-12-20 02:05-02:19 cst (§8). not a build authorization; ready
+for oz go. everything else tacitus proposal until oz ratifies it.
+provenance: casu chat 2026-12-20 01:54-02:19 cst, living-wiki
+SPEC.md v0.1 (2026-12-17), casu spec/kb/index, caps-negotiation
+seed 2026-12-12.
 
 ## 1. what this is
 
@@ -58,7 +60,14 @@ retrieval/provenance break.
 
 ### required fields (every node, both corpora)
 
-- `id` — stable, path-independent. slug vs opaque: open question.
+- `id` — slug id (oz, 2026-12-20): namespaced slug path, e.g.
+  `wiki:recovery/battery`, `casu:kb/deploy`. human/agent-guessable,
+  traversable. caps-api structure applies (oz, 2026-12-20): slug
+  tokens with verbs on them — relations are the verbs, query declares
+  tokens wanted rather than hardcoding paths, binding resolved at
+  query time. renames/moves keep old slug as alias with delta
+  recorded; superseded slug stays valid pointing at replacement,
+  never reused for a different node (caps no-path-reuse rule).
 - `corpus` — `casu` | `living-wiki` (extensible).
 - `kind` — corpus-defined vocabulary (casu: kb-topic, spec, workpath,
   decision, project, ...; wiki: topic, hypothesis, motif, note,
@@ -67,16 +76,25 @@ retrieval/provenance break.
   written for an agent deciding whether to open the node.
 - `visibility` — `public` | `internal` | `private`. defaults differ
   per corpus (casu public, wiki private); explicit always wins.
-- `status` — `current` | `superseded` | `draft` | `archived` |
-  `excluded`. superseded nodes stay, linked to what replaced them;
-  retrieval down-ranks, never silently deletes.
+- `status` — `ephemeral` | `current` | `superseded` | `draft` |
+  `archived` | `excluded`. ephemeral-first (oz, 2026-12-20): topics
+  and nodes may be provisionally created in ephemeral status —
+  real, searchable, retained, never deleted for being unpromoted.
+  promotion to actual structure happens at will by review; existence
+  first, status second, structure earned. superseded nodes stay,
+  linked to what replaced them; retrieval down-ranks, never silently
+  deletes. ranking weights current > ephemeral > superseded.
 - `provenance` — origin (`oz` | `tacitus` | `joint` | `external` |
   `legacy`), source pointer (chat + date, file + commit, url +
   accessed date), genesis note. synthesized nodes must point at raw
   input or dated conversation they were synthesized from. no orphan
   synthesis.
 - `topics[]` — topic entity ids (aliases/parents live on topic nodes,
-  not tags; tag-swamp lint).
+  not tags; tag-swamp lint). topic creation is ephemeral-first (oz,
+  2026-12-20): anyone/anything may provisionally create a topic,
+  retained and searchable; promotion to structural taxonomy by
+  review at will; doctor flags near-duplicates for merge. no gated
+  review blocking existence.
 - `relations[]` — typed edges declared once, reverse derived:
   `about`, `evidence-for`, `contradicts`, `supersedes`, `derived-from`,
   `contested-in`, ... vocabulary extensible, core set fixed.
@@ -98,8 +116,18 @@ retrieval/provenance break.
 files + git as truth, database/index disposable and rebuildable
 (settled 2026-12-17). any fact existing only in the index is a bug.
 casu corpus lives in casu + project repos (kb/docs/indexes where they
-already are); wiki corpus lives in living-wiki repo (private).
+already are); wiki corpus lives in living-wiki repo (private, oz
+2026-12-20; encrypted-content-in-public-repo considered and declined
+— same access control as private plus key management, kills diffs/
+search/traversal; schema/engine public in casu, nodes published
+deliberately one by one when oz wants them public).
 casu rag indexes both; it owns neither corpus's content.
+
+essay nodes (oz, 2026-12-20): essays are both — wiki nodes provide
+the substance, and an essay is itself a node kind, a meta-node
+composed of other nodes plus the relations between them.
+essay-builder renders the meta-node. one provenance system,
+composition explicit in relations[].
 
 ## 4. corpus privacy rules
 
@@ -125,6 +153,11 @@ casu rag indexes both; it owns neither corpus's content.
   surfacing is allowed (agent proposes), promotion is a reviewed act
   with oz: include / exclude / defer, recorded as decision/exclusion
   nodes with provenance.
+- candidate cadence (oz, 2026-12-20): daily + weekly + monthly
+  batches — some patterns need a week to show, some dissolve under
+  time but are real in compressed spans, monthly catches the slow
+  ones. in-the-moment surfacing also allowed, subordinate: never
+  devote more time to surfacing than to the work in progress.
 - casu corpus ingest is mechanical: kb/docs/specs/indexes/registry are
   already curated by being committed. rag indexes committed state;
   uncommitted work flagged as such in results.
@@ -150,15 +183,14 @@ casu rag indexes both; it owns neither corpus's content.
 
 ### embeddings
 
-- **local**: small embedding model on vm/box (ollama-class). offline,
-  private by construction, portable-workflow aligned. cost: quality
-  ceiling, index rebuild compute, model choice churn.
-- **api**: hosted embeddings. better quality, trivial compute. cost:
-  private wiki text leaves the machine — conflicts with private-by-
-  default unless wiki corpus is local-only and casu corpus uses api.
-- **hybrid (tacitus lean)**: local embeddings for wiki corpus always;
-  casu corpus local too unless quality proves insufficient, then api
-  for casu only. one engine, per-corpus embedder config.
+decided (oz, 2026-12-20): **api embeddings, both corpora, one
+pipeline.** local/hybrid declined: any local model is hefty for the
+servers we have (ec2 2 cores/909mb, cloudzy load-watched), and one
+pipeline avoids doing the same work twice. explicit consequence oz
+accepted with eyes open: wiki node text is sent to the embedding
+provider on index/reindex, including recovery/health/people material
+present in the corpus. provider choice + retention terms to verify
+at build time; chunk text sent is the minimum needed.
 - keyword/BM25 + graph edges always on, embeddings additive: exact
   terms, ids, and relations must work with no model at all. rag that
   only works semantically fails on identifiers.
@@ -198,20 +230,40 @@ casu rag indexes both; it owns neither corpus's content.
   relations, private-reachable-from-public, synthesized-without-source,
   stale last_verified — flags with deadlines like other doctor debt.
 
-## 8. open questions (oz decisions)
+## 8. open calls — resolved (oz, 2026-12-20 02:05-02:19 cst)
 
-1. id scheme: readable slug vs opaque id + slug alias.
-2. embeddings: local-only, hybrid per corpus, or api acceptable for
-   casu corpus.
-3. wiki repo visibility confirmed private, public face via rendering
-   only (SPEC v0.1 open question, still open).
-4. v1 corpus scope: casu kb/docs/specs + small curated wiki seed, or
-   wiki structure first and rag indexes whatever exists.
-5. candidate surfacing cadence: on-demand `propose`, or scheduled
-   review queue oz works through conversationally.
-6. topic entity creation gate: who/what may create topics, merge
-   aliases (tag-swamp control).
-7. content layer for wiki: later per oz; essay builder relationship —
-   rag serves builder manifests, or builder stays separate compiler.
-8. memory files relationship: rag indexes memory as candidate source
-   only, or memory eventually folds into wiki nodes and retires.
+1. id scheme: slug ids, namespaced paths; caps-api structure
+   relevant — tokens + verbs, binding at query time, alias/delta on
+   move, no slug reuse (§3).
+2. embeddings: api, both corpora, one pipeline. local declined
+   (server heft), hybrid declined (duplicated work). wiki text to
+   provider explicit and accepted (§6).
+3. wiki repo: private. encrypted-public declined. schema/engine
+   public in casu; nodes published deliberately (§3 storage).
+4. v1 scope: both corpora, small curated wiki seed — proves whole
+   shape including privacy boundary.
+5. candidate cadence: daily + weekly + monthly batches + subordinate
+   in-moment surfacing (§5).
+6. topic gate: ephemeral-first hybrid — provisional creation,
+   retained/searchable, promotion to structure at will (§3).
+7. essays: both — substance nodes + essay meta-node composed of
+   nodes/relations, rendered by essay-builder (§3).
+8. memory files: retained (how tacitus is built to work); wiki
+   absorbs and mirrors them; retirement into wiki only if it proves
+   itself, via experiment (§9).
+
+## 9. memory-vs-wiki experiment (oz, 2026-12-20)
+
+memory files stay. wiki absorbs + mirrors memory content. if wiki
+proves itself, test retiring memory into wiki with one devised task
+run under three configurations:
+
+1. wiki-only: memory content retained but temporarily blanked;
+   operate on wiki/rag alone.
+2. memory-only: memory restored, no wiki access.
+3. hybrid: both.
+
+same task, same success criteria, compare effectiveness (correctness,
+provenance quality, time/turns, missed context). blanking is
+temporary and reversible; no memory content destroyed. run only
+after v1 seed + mirror exist and oz calls it.
