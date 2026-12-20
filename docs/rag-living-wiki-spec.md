@@ -171,9 +171,9 @@ composition explicit in relations[].
   structural headings, mirrors/containers, and single-run logs are
   excluded with reasons recorded, never proposed as nodes.
   recovery/health routes wiki private and promotes only on oz's
-  explicit say-so (given 2026-12-20 14:32 cst for
-  wiki:topic/recovery-health-schedule, other people's
-  names/business minimized). borderline practices route by primary
+  explicit say-so (given 2026-12-20 14:32 cst for the recovery
+  node, other people's names/business minimized; private node
+  ids/titles are not named in this public spec). borderline practices route by primary
   kind: blog daily practice is casu operational, its autonomy-grant
   relationship aspect is provenance/cross-link.
 - legacy wiki migration in passes from legacy branch, editorial

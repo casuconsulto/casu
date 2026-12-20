@@ -101,10 +101,8 @@ semantic search + bootstrap + related + doctor proven on real corpora;
 public scope returns zero wiki private nodes/titles/counts.
 
 candidate batches 2026-12-20 first review: promoted casu:kb/vercel-exit +
-casu:kb/blog (casu), wiki:topic/hip-hop + wiki:method/confabulations-audit +
-wiki:topic/recovery-health-schedule (oz explicit 14:32 cst, private, other
-people minimized) + wiki:exclusion/candidate-batch-2026-12-20 (excludes
-recorded). candidate schedule proposal (parent/oz creates crons, not silent):
+casu:kb/blog (casu public) and four private wiki nodes (ids/titles stay in
+the private wiki; public corpus does not name them). candidate schedule proposal (parent/oz creates crons, not silent):
 daily `casu rag propose --cadence daily`, weekly
 `--cadence weekly`, monthly `--cadence monthly`; each surfaces
 candidate file for conversational review, proposes only.

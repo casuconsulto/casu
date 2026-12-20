@@ -744,7 +744,7 @@ export function routeCandidate(title, summary = "", source = "") {
       justification: "single private check-in: belongs in the battery api, not either corpus" };
   if (RECOVERY.test(t) && /recovery|health|sober|nicotine/i.test(t))
     return { ...base, corpus: "living-wiki", kind: "topic",
-      proposed_id: "wiki:topic/recovery-health-schedule", visibility: "private",
+      proposed_id: `wiki:topic/${s}`, visibility: "private",
       recommendation: "oz-explicit",
       justification: "oz's life/health material: living wiki (friend), private; promotion only on oz's explicit say-so, other people's names/business minimized" };
   if (/blog daily|blog-daily|lessons pass/i.test(t))
