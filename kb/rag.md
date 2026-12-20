@@ -47,10 +47,22 @@ usage:
 - `casu rag bootstrap [--topic X] [task words...] [--scope ...]` cold
   start: rules (kb process/rag + spec), active fronts (registry/node
   counts; doctor debt not recomputed), relevant nodes, open questions
-- `casu rag propose --cadence daily|weekly|monthly` candidates from
-  recent ~/memory daily files + MEMORY.md headings not already wiki
-  nodes; proposes only, candidate file ~/.cache/casu/candidates-* or
-  stdout with --json; never writes wiki
+- `casu rag propose --cadence daily|weekly|monthly` routed candidates
+  from recent ~/memory daily files + MEMORY.md headings not already
+  nodes in either corpus; proposes only, candidate file
+  ~/.cache/casu/candidates-* or stdout with --json; never writes
+  either corpus. routing (oz 2026-12-20 14:31 cst): casu corpus =
+  operational memory (work: infra/process/project state, public kb
+  nodes); living wiki = memory about oz + working relationship
+  (friend, private). every candidate carries corpus + justification
+  + recommendation (promote|exclude|oz-explicit); structural
+  headings/mirrors/containers and single-run logs are excluded with
+  reasons recorded in the candidate file, not proposed. recovery/
+  health candidates route wiki private, recommendation oz-explicit.
+  merged candidates dedupe by proposed_id (blog daily + lessons pass
+  -> casu:kb/blog, operational practice; relationship aspect is
+  provenance/cross-link). slug keeps hyphenated words whole
+  (hip-hop, not hip).
 - `casu rag doctor` flags: index-stale, orphan, dangling-relation,
   private-reachable-from-public (+ public-scope leak self-test),
   synthesized-without-source, near-duplicate-topic,
@@ -88,7 +100,11 @@ gemini-embedding-001 (chunked 25/batch, one 368-batch 429s quota).
 semantic search + bootstrap + related + doctor proven on real corpora;
 public scope returns zero wiki private nodes/titles/counts.
 
-candidate schedule proposal (parent/oz creates crons, not silent):
+candidate batches 2026-12-20 first review: promoted casu:kb/vercel-exit +
+casu:kb/blog (casu), wiki:topic/hip-hop + wiki:method/confabulations-audit +
+wiki:topic/recovery-health-schedule (oz explicit 14:32 cst, private, other
+people minimized) + wiki:exclusion/candidate-batch-2026-12-20 (excludes
+recorded). candidate schedule proposal (parent/oz creates crons, not silent):
 daily `casu rag propose --cadence daily`, weekly
 `--cadence weekly`, monthly `--cadence monthly`; each surfaces
 candidate file for conversational review, proposes only.

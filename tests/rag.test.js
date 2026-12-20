@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { normalizeNode, normalizeWikiId, mapStatus, parseFrontmatter, chunkNode,
-  buildIndex, search, related, getNode, propose, ragDoctor, bootstrap, hashText } from "../src/rag.js";
+  buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText } from "../src/rag.js";
 
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "casu-rag-"));
@@ -218,6 +218,39 @@ describe("casu rag propose/doctor/bootstrap", () => {
     const after = readdirSync(join(wiki, "wiki", "nodes")).sort()
       .map((f) => f + hashText(readFileSync(join(wiki, "wiki", "nodes", f), "utf8")));
     expect(after).toEqual(before);
+  });
+  test("corpus routing: casu=work, wiki=friend, noise excluded", () => {
+    expect(candidateSlug("hip-hop (2026-12-14-17; detail)")).toBe("hip-hop");
+    const v = routeCandidate("vercel billing-disabled, canonicals box-direct (dec 16)");
+    expect(v.corpus).toBe("casu"); expect(v.proposed_id).toBe("casu:kb/vercel-exit");
+    expect(v.visibility).toBe("public"); expect(v.justification).toContain("operational");
+    const b = routeCandidate("blog daily lessons pass — dec 15 entry");
+    expect(b.corpus).toBe("casu"); expect(b.proposed_id).toBe("casu:kb/blog");
+    expect(routeCandidate("blog daily — dec 14 entry published").proposed_id).toBe("casu:kb/blog");
+    const h = routeCandidate("hip-hop (2026-12-14-17)");
+    expect(h.corpus).toBe("living-wiki"); expect(h.proposed_id).toBe("wiki:topic/hip-hop");
+    const c = routeCandidate("confabulations audit — experiment-settled items");
+    expect(c.corpus).toBe("living-wiki"); expect(c.kind).toBe("method");
+    const r = routeCandidate("recovery, health, schedule — private");
+    expect(r.corpus).toBe("living-wiki"); expect(r.recommendation).toBe("oz-explicit");
+    expect(r.visibility).toBe("private");
+    for (const noise of ["people", "how we work", "detail files",
+      "Memory flush — 2026-12-13", "audio-ransom ingest watchdog — 01:06 CST",
+      "lyric-video timings ci (04:00 CST run)", "cad-pems evening follow-up — 22:12 CST"])
+      expect(routeCandidate(noise).recommendation).toBe("exclude");
+  });
+  test("propose records excludes, routes candidates, dedupes merged", async () => {
+    const { opts, memory, base } = fixture();
+    writeFileSync(join(memory, "2026-12-20.md"),
+      "# daily\n\n## vercel billing-disabled canonicals\n\nbox direct.\n\n## people\n\nindex.\n\n## blog daily — dec 14\n\nentry.\n\n## blog daily lessons pass — dec 15\n\nlesson.\n");
+    const out = propose({ ...opts, cadence: "daily", memoryDir: memory,
+      memoryFile: join(base, "MEMORY.md"), now: "2026-12-20T12:00:00Z", write: false });
+    const ids = out.candidates.map((c) => c.proposed_id);
+    expect(ids).toContain("casu:kb/vercel-exit");
+    expect(ids.filter((i) => i === "casu:kb/blog").length).toBe(1);
+    expect(out.candidates.every((c) => c.corpus && c.justification)).toBe(true);
+    expect(out.excluded.map((e) => e.title)).toContain("people");
+    expect(out.corpora_written).toBe(false);
   });
   test("doctor flags dangling, synthesized-without-source, private-reachable", async () => {
     const { opts, wiki } = fixture();

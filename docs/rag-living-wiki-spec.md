@@ -17,10 +17,12 @@ context instead of relying on memory files and vibes (oz, 2026-12-20).
 
 two corpora, one retrieval engine:
 
-- **casu corpus** — projects, infra, operational knowledge: kb, specs,
-  docs, indexes, registry, decisions, provenance. public by default,
-  only secrets private (casu doctrine).
-- **living wiki corpus** — oz's life, ideas, history, work. private by
+- **casu corpus** — operational memory (work): projects, infra,
+  processes, project state: kb, specs, docs, indexes, registry,
+  decisions, provenance. public by default, only secrets private
+  (casu doctrine).
+- **living wiki corpus** — memory about oz and the working
+  relationship (friend): oz's life, ideas, history. private by
   default. conversational curated ingest: oz + tacitus define what is
   in and what is out, together. primary reader is an agent navigating
   and operating, not a human browsing. slots for raw human input from
@@ -162,6 +164,18 @@ composition explicit in relations[].
 - casu corpus ingest is mechanical: kb/docs/specs/indexes/registry are
   already curated by being committed. rag indexes committed state;
   uncommitted work flagged as such in results.
+- corpus routing (oz, 2026-12-20 14:31 cst): casu = operational
+  memory (work), living wiki = oz + working relationship (friend).
+  `casu rag propose` routes every candidate to a corpus with
+  justification + recommendation (promote|exclude|oz-explicit);
+  structural headings, mirrors/containers, and single-run logs are
+  excluded with reasons recorded, never proposed as nodes.
+  recovery/health routes wiki private and promotes only on oz's
+  explicit say-so (given 2026-12-20 14:32 cst for
+  wiki:topic/recovery-health-schedule, other people's
+  names/business minimized). borderline practices route by primary
+  kind: blog daily practice is casu operational, its autonomy-grant
+  relationship aspect is provenance/cross-link.
 - legacy wiki migration in passes from legacy branch, editorial
   selection not completeness (settled 2026-12-17; night packets and
   topic queues excluded).

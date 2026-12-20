@@ -695,10 +695,85 @@ export function getNode(index, id, opts = {}) {
 }
 
 /**
- * propose: candidate wiki nodes from recent ~/memory daily files +
- * MEMORY.md headings not already wiki nodes. proposes only; never
- * writes the wiki. opts: {cadence, memoryDir, memoryFile, wikiDir,
- * index|nodes, write (default true unless json), outDir, now}
+ * corpus routing (oz 2026-12-20 14:31 cst): casu corpus = operational
+ * memory (work: infra, processes, project state); living wiki =
+ * memory about oz + the working relationship (friend). every
+ * candidate carries corpus + justification; structural headings,
+ * mirrors/containers, and single-run logs are excluded with reasons
+ * recorded, never silently dropped or proposed as nodes.
+ */
+const STRUCTURAL_HEADINGS = new Set(["people", "how-we-work", "detail-files",
+  "projects-map", "current-fronts", "preferences-open-loops", "oz",
+  "tacitus", "preferences", "open-loops", "current-fronts-verify-live-chronology-in-detail-files"]);
+const OPERATIONAL = /\b(vercel|deploy|canonical|infra|server|dns|registry|driver|caddy|pipeline|ci\/cd|panel|embed|doctor|blog daily|blog-daily|lessons pass|casu|preview|prod|hosting|ssh|secrets|environments?|workpath|migration|cloudzy|ec2)\b/i;
+const METHOD = /\b(confabulations?|proposal evaluation|token goblin|provenance|method|audit|experiment-settled)\b/i;
+const RECOVERY = /\b(recovery|health|schedule|sober|sobriety|nicotine|battery|cads?|check-in)\b/i;
+
+/** candidate slug: keep hyphenated words whole (hip-hop, not hip); drop parentheticals + trailing date segments. */
+export function candidateSlug(title) {
+  const head = String(title).replace(/\([^)]*\)/g, " ").split(/\s[—–]\s|:\s/)[0]
+    .replace(/\b(dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov)\s+\d{1,2}.*$/i, "")
+    .replace(/\b\d{4}-\d{2}-\d{2}.*$/, "").replace(/\b\d{1,2}:\d{2}.*$/, "");
+  return slug(head);
+}
+
+/**
+ * route one candidate heading to a corpus with justification.
+ * pure heuristic; promotion is still reviewed with oz.
+ * returns {corpus, kind, proposed_id, visibility, recommendation,
+ * justification} recommendation: promote|exclude|oz-explicit.
+ */
+export function routeCandidate(title, summary = "", source = "") {
+  const t = String(title), s = candidateSlug(t);
+  const text = `${t} ${summary}`;
+  const base = { slug: s };
+  if (/verified extraction|demoted from|run sirun/i.test(t) ||
+      /^memory flush/i.test(t) || /^mirror[: ]/i.test(t) ||
+      STRUCTURAL_HEADINGS.has(s) || /^current-fronts/.test(s) ||
+      /^(detail in|full pages\/index|open with)/i.test(String(summary).trim()))
+    return { ...base, corpus: null, kind: null, proposed_id: null, visibility: null,
+      recommendation: "exclude",
+      justification: "structural heading / mirror / container: contents already live in memory files or mirror nodes; a node would be a pointer to a pointer" };
+  if (/\bwatchdog\b|\bci\b.*\brun\b|evening follow-up|ingest watchdog|timings ci|follow-up —/i.test(t))
+    return { ...base, corpus: null, kind: null, proposed_id: null, visibility: null,
+      recommendation: "exclude",
+      justification: "single-run operational log: counts/state stale on arrival; project presence already in registry/kb" };
+  if (/cad-pems|cad\/pems|check-in/i.test(t))
+    return { ...base, corpus: null, kind: null, proposed_id: null, visibility: null,
+      recommendation: "exclude",
+      justification: "single private check-in: belongs in the battery api, not either corpus" };
+  if (RECOVERY.test(t) && /recovery|health|sober|nicotine/i.test(t))
+    return { ...base, corpus: "living-wiki", kind: "topic",
+      proposed_id: "wiki:topic/recovery-health-schedule", visibility: "private",
+      recommendation: "oz-explicit",
+      justification: "oz's life/health material: living wiki (friend), private; promotion only on oz's explicit say-so, other people's names/business minimized" };
+  if (/blog daily|blog-daily|lessons pass/i.test(t))
+    return { ...base, corpus: "casu", kind: "kb-topic", proposed_id: "casu:kb/blog",
+      visibility: "public", recommendation: "promote",
+      justification: "recurring operational practice (daily generation, lessons committed before publish, rider gate) = casu work memory; the autonomy-grant relationship aspect is provenance/cross-link to wiki identity, not the node's home" };
+  if (/vercel/i.test(t))
+    return { ...base, corpus: "casu", kind: "kb-topic", proposed_id: "casu:kb/vercel-exit",
+      visibility: "public", recommendation: "promote",
+      justification: "infra inflection / operational history: casu corpus (work); everything after it (driver process, casu) traces back here" };
+  if (METHOD.test(t))
+    return { ...base, corpus: "living-wiki", kind: "method",
+      proposed_id: `wiki:method/${s}`, visibility: "private", recommendation: "promote",
+      justification: "how oz+tacitus think/work together: living wiki method node (friend), not operational state" };
+  if (OPERATIONAL.test(t))
+    return { ...base, corpus: "casu", kind: "kb-topic", proposed_id: `casu:kb/${s}`,
+      visibility: "public", recommendation: "promote",
+      justification: "operational memory (infra/process/project state): casu corpus (work), public by default, no private material" };
+  return { ...base, corpus: "living-wiki", kind: "topic", proposed_id: `wiki:topic/${s}`,
+    visibility: "private", recommendation: "promote",
+    justification: "oz / life / working-relationship material: living wiki (friend), private by default" };
+}
+
+/**
+ * propose: routed candidates from recent ~/memory daily files +
+ * MEMORY.md headings not already nodes in either corpus. proposes
+ * only; never writes either corpus. excluded headings recorded with
+ * reasons. opts: {cadence, memoryDir, memoryFile, wikiDir, casuRoot,
+ * nodes, write, outDir, now}
  */
 export function propose(opts = {}) {
   const cadence = ["daily", "weekly", "monthly"].includes(opts.cadence) ? opts.cadence : "daily";
@@ -708,8 +783,10 @@ export function propose(opts = {}) {
   const now = opts.now ? new Date(opts.now) : new Date();
   const cutoff = new Date(now.getTime() - days * 86400000);
   const existing = new Set();
-  const wikiNodes = opts.nodes || collectWiki(opts).nodes;
-  for (const n of wikiNodes) { existing.add(slug(n.title)); existing.add(slug(n.id.split("/").pop()));
+  const existingNodes = opts.nodes || [...collectWiki(opts).nodes,
+    ...collectCasu({ ...opts, registry: false, workpaths: {} }).nodes];
+  for (const n of existingNodes) { existing.add(slug(n.title)); existing.add(slug(n.id.split("/").pop()));
+    existing.add(candidateSlug(n.title));
     for (const a of n.aliases) existing.add(slug(a)); }
   const sources = [];
   try {
@@ -719,34 +796,48 @@ export function propose(opts = {}) {
     }
   } catch { /* no memory dir: candidates from MEMORY.md only */ }
   if (existsSync(memoryFile)) sources.push(memoryFile);
-  const seen = new Set(); const candidates = [];
+  const seen = new Set(); const candidates = []; const excluded = [];
   for (const file of sources) {
     let text; try { text = readFileSync(file, "utf8"); } catch { continue; }
     const lines = text.split("\n");
     lines.forEach((line, i) => {
       const m = /^#{2,3}\s+(.+)$/.exec(line); if (!m) return;
       const title = m[1].trim().replace(/\s+/g, " ");
-      if (/verified extraction|memory-flush|demoted from|run sirun/i.test(title)) return;
-      const s = slug(title.split(/[—–-]/)[0]);
-      if (!s || s.length < 3 || seen.has(s) || existing.has(s) || existing.has(slug(title))) return;
-      seen.add(s);
       const excerpt = lines.slice(i + 1, i + 4).join(" ").replace(/\s+/g, " ").trim().slice(0, 240);
-      candidates.push({ proposed_id: `wiki:topic/${s}`, kind: "topic", title,
-        status: "ephemeral", visibility: "private", summary: excerpt,
+      const route = routeCandidate(title, excerpt, file);
+      const s = route.slug;
+      if (!s || s.length < 3 || seen.has(s)) return;
+      seen.add(s);
+      if (route.recommendation === "exclude") {
+        excluded.push({ title, source: file, recommendation: "exclude", justification: route.justification });
+        return;
+      }
+      if (seen.has(route.proposed_id)) return; // merged candidates (blog daily + lessons pass -> one node)
+      seen.add(route.proposed_id);
+      if (existing.has(s) || existing.has(slug(title)) ||
+          existingNodes.some((n) => n.id === route.proposed_id)) return;
+      candidates.push({ proposed_id: route.proposed_id, corpus: route.corpus, kind: route.kind,
+        title, status: "ephemeral", visibility: route.visibility, summary: excerpt,
+        recommendation: route.recommendation, justification: route.justification,
         provenance: { origin: "tacitus", source: file, genesis: "candidate-proposal" },
         cadence, action: "review with oz: include / exclude / defer (never auto-written)" });
     });
   }
   const date = now.toISOString().slice(0, 10);
   const out = { cadence, date, sources: sources.map((s) => basename(s)),
-    count: candidates.length, candidates, wiki_written: false };
+    count: candidates.length, candidates,
+    excluded_count: excluded.length, excluded,
+    wiki_written: false, corpora_written: false };
   if (opts.write) {
     const dir = resolve(expandHome(opts.outDir || join(homedir(), ".cache/casu")));
     mkdirSync(dir, { recursive: true });
     out.candidate_file = join(dir, `candidates-${cadence}-${date}.md`);
     writeFileSync(out.candidate_file,
-      `# rag candidates ${cadence} ${date}\n\nproposes only; promotion is reviewed with oz. wiki not written.\n\n` +
-      candidates.map((c) => `## ${c.title}\n\n- proposed_id: ${c.proposed_id}\n- source: ${c.provenance.source}\n- summary: ${c.summary}\n`).join("\n"));
+      `# rag candidates ${cadence} ${date}\n\nproposes only; promotion is reviewed with oz. neither corpus written.\n` +
+      `routing (oz 2026-12-20): casu = operational memory (work); living wiki = oz + working relationship (friend).\n\n` +
+      candidates.map((c) => `## ${c.title}\n\n- proposed_id: ${c.proposed_id}\n- corpus: ${c.corpus}\n- recommendation: ${c.recommendation}\n- justification: ${c.justification}\n- source: ${c.provenance.source}\n- summary: ${c.summary}\n`).join("\n") +
+      (excluded.length ? `\n## excluded (recorded, not proposed)\n\n` +
+        excluded.map((e) => `- ${e.title} — ${e.justification} (${basename(e.source)})`).join("\n") + "\n" : ""));
   }
   return out;
 }
@@ -880,7 +971,8 @@ export function formatRag(sub, out) {
     if (!out.open_questions.length) lines.push("  none in scope");
   } else if (sub === "propose") {
     lines.push(`casu rag propose ${out.cadence} ${out.date}: ${out.count} candidate(s) from ${out.sources.join(", ")}; wiki not written${out.candidate_file ? ` -> ${out.candidate_file}` : ""}`);
-    for (const c of out.candidates.slice(0, 30)) lines.push(`  ${c.proposed_id} — ${c.title} (${basename(c.provenance.source)})`);
+    for (const c of out.candidates.slice(0, 30)) lines.push(`  ${c.proposed_id} [${c.corpus}/${c.recommendation}] — ${c.title} (${basename(c.provenance.source)}): ${c.justification}`);
+    if (out.excluded?.length) lines.push(`  excluded ${out.excluded.length}: ${out.excluded.map((e) => e.title).join("; ")}`);
   } else if (sub === "doctor") {
     lines.push(`casu rag doctor: ${out.nodes} nodes indexed_at=${out.indexed_at} stale=${out.stale} flags=${JSON.stringify(out.counts)}`);
     for (const f of out.flags) lines.push(`  ${f.kind} ${f.node || ""}: ${f.detail} (${f.deadline})`);
