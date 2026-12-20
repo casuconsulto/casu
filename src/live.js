@@ -9,20 +9,24 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { doctor, loadRegistry, status } from "./casu.js";
 import { HOSTS } from "./migration.js";
+import { HATCH_SSH_DIR, KEYS, KNOWN_HOSTS_FILE, scpArgs } from "./ssh.js";
 
 export const REGISTRY_DOCTOR_STALE_S = 2 * 3600;
+/** identity paths pinned to /home/hatch/.ssh (ssh module registry),
+ * never homedir()/$HOME for ssh material: /root/.ssh does not survive
+ * vm replacement (2026-12-20 lane D). */
 export const PUBLISH_TARGETS = [
   { label: "cloudzy", host: "tacitus@cloud.casuconsulto.click",
-    key: join(homedir(), ".ssh/id_ed25519"), opts: ["-o", "ProxyCommand=none", "-P", "22"],  // scp port flag is -P, not -p,
+    identityFile: KEYS.ozmos343, proxyCommand: "none", port: 22,
     dir: "/srv/projects/casu-host" },
   { label: "ec2", host: "ubuntu@54.204.96.124",
-    key: join(homedir(), ".ssh/bouncer-aws.pem"), opts: [],
+    identityFile: join(HATCH_SSH_DIR, "bouncer-aws.pem"), port: 22,
     dir: "/home/ubuntu/casu" },
   { label: "ec2-preview", host: "ubuntu@54.204.96.124",
-    key: join(homedir(), ".ssh/bouncer-aws.pem"), opts: [],
+    identityFile: join(HATCH_SSH_DIR, "bouncer-aws.pem"), port: 22,
     dir: "/home/ubuntu/casu-preview" },
 ];
 
@@ -45,17 +49,21 @@ export function registryDoctorPayload(registry) {
 /** publish payload to both hosts over ssh/scp, then verify fetch-back
  * generated_at matches on cloudzy + ec2. no public write surface. */
 export async function publishDoctor({ registry = loadRegistry(), targets = PUBLISH_TARGETS,
-    runner = execFileSync, fetchFn = fetch } = {}) {
+    runner = execFileSync, fetchFn = fetch, knownHostsFile = KNOWN_HOSTS_FILE,
+    cacheDir = join(homedir(), ".cache/casu") } = {}) {
   const payload = registryDoctorPayload(registry);
-  const cacheDir = join(homedir(), ".cache/casu");
   mkdirSync(cacheDir, { recursive: true });
   const file = join(cacheDir, "registry-doctor.json");
   writeFileSync(file, JSON.stringify(payload, null, 2) + "\n");
+  // missing known_hosts (or its dir) must not fail the hourly run:
+  // ensure the dir exists so scp accept-new can create/seed the file.
+  try { mkdirSync(dirname(knownHostsFile), { recursive: true }); } catch { /* scp surfaces real errors */ }
   const results = [];
   for (const t of targets) {
     try {
-      runner("scp", ["-i", t.key, ...t.opts, "-o", "BatchMode=yes",
-        "-o", "ConnectTimeout=10", file, `${t.host}:${t.dir}/registry-doctor.json`],
+      runner("scp", scpArgs({ identityFile: t.identityFile, port: t.port,
+          proxyCommand: t.proxyCommand, knownHostsFile },
+          file, `${t.host}:${t.dir}/registry-doctor.json`),
         { encoding: "utf8", timeout: 30000 });
       results.push({ label: t.label, ok: true, dir: t.dir });
     } catch (e) {

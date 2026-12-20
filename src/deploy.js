@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { appendAudit, expandHome, flagProject, inferTier, inferType } from "./casu.js";
 import { evaluateEmbed, parseEmbedMetadata } from "./embed.js";
+import { KNOWN_HOSTS_FILE } from "./ssh.js";
 
 export const ENVS = ["dev", "preview", "prod"];
 export const DRIVER = process.env.CASU_DRIVER ||
@@ -219,6 +220,10 @@ export function localVerify(entry, env, opts = {}) {
   const run = opts.spawn || ((cmd, args) =>
     spawnSync(cmd, args, { encoding: "utf8", timeout: 30000 }));
   const sshArgs = [...(spec.ssh_options || ["-o", "ProxyCommand=none"]),
+    // durable known_hosts pin (ssh module): /root/.ssh evaporates on
+    // vm replacement; without this, host-key verify fails there.
+    "-o", `UserKnownHostsFile=${KNOWN_HOSTS_FILE}`,
+    "-o", "StrictHostKeyChecking=accept-new",
     ...(spec.ssh_key ? ["-i", expandHome(spec.ssh_key)] : []),
     spec.ssh_host,
     `curl -s -m 8 http://127.0.0.1:${port}/.deploy-token; echo ---; curl -s -m 8 http://127.0.0.1:${port}/healthz`];

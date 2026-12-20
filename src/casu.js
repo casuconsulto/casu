@@ -392,11 +392,11 @@ export async function main(argv = process.argv.slice(2)) {
       appendAudit(out.audit);
     }
     else if (verb === "ssh") {
-      const { listHosts, ensureRootConfig, sshDoctor, runSsh, gitSshCommand } = await import("./ssh.js");
+      const { listHosts, ensureSsh, sshDoctor, runSsh, gitSshCommand } = await import("./ssh.js");
       const dashdash = args.indexOf("--");
       const remote = dashdash >= 0 ? args.slice(dashdash + 1) : [];
       if (!arg || arg === "list") out = { hosts: listHosts(), usage: "casu ssh <host> [-- cmd] | casu ssh ensure | casu ssh doctor [--no-live] | casu ssh git-env" };
-      else if (arg === "ensure") { out = ensureRootConfig(); appendAudit({ verb: "ssh-ensure", file: out.file, changed: out.changed }); }
+      else if (arg === "ensure") { out = ensureSsh(); appendAudit({ verb: "ssh-ensure", file: out.file, changed: out.changed, known_hosts_seeded: out.knownHosts.seeded }); }
       else if (arg === "doctor") out = sshDoctor({ live: !args.includes("--no-live") });
       else if (arg === "git-env") out = { GIT_SSH_COMMAND: gitSshCommand(), note: "prefix git push/fetch; never core.sshCommand (hatch-git strips it)" };
       else { const r = runSsh(arg, remote); if (r.error) out = r; else return r.exit; }

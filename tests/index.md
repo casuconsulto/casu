@@ -9,6 +9,8 @@
 - examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates (incl. embed), scaffold dry-run/copy proof (binary assets).
 - rag.test.js: schema normalize/legacy map, frontmatter (legacy + seed nested), chunking, bm25, public-scope privacy leak, alias/delta, superseded replacement, incremental hash reuse fake embedder, embedding failure labeled, propose no wiki write, doctor dangling/synthesized/private-reachable, bootstrap.
 - audit.test.js: host audit collector ids/advice, registry-doctor payload, cloudzy watch tripwire levels/distances, panel audit render/spark.
+- ssh.test.js: host registry, explicit ssh/scp argv (durable known_hosts pin), root config ensure, known_hosts seeding idempotent/missing handled, doctor checks.
+- live.test.js: publish-doctor targets pin /home/hatch identity, scp argv explicit known-hosts/identity, missing known_hosts handled.
 - embed.test.js: og/embed applicability by type/tier/declaration, metadata parse, asset/dimension proof, doctor flag, dev nag/preview flag/prod block gates, infra panel pass.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 

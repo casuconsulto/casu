@@ -19,6 +19,15 @@
  * - github ssh pushes: GIT_SSH_COMMAND explicit key per invocation;
  *   hatch-git strips core.sshCommand from repo configs, never set it.
  * - proxy_connect.py:443 tunnel resets ssh handshake; plain ssh works.
+ * - known_hosts is state too (2026-12-20 lane D): vm replacement ate
+ *   /root/.ssh/config AND /root/.ssh/known_hosts, hourly publish-doctor
+ *   scp (BatchMode, no explicit known-hosts) failed host-key verify.
+ *   durable file is /home/hatch/.ssh/known_hosts (survives replacement,
+ *   root reads/writes it); every casu ssh/scp argv pins
+ *   UserKnownHostsFile to it + accept-new (first-seen host TOFU-seeds
+ *   the durable file, known host still verified, mismatch hard-fails).
+ *   `casu ssh ensure` also merges it into /root/.ssh/known_hosts for
+ *   non-casu ssh that still resolves ~ to /root.
  */
 import { existsSync, readFileSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -30,6 +39,8 @@ export const KEYS = {
   ozmos343: join(HATCH_SSH_DIR, "id_ed25519"),
   tacitus343: join(HATCH_SSH_DIR, "tacitus343_ed25519"),
 };
+/** durable known_hosts: /home/hatch survives vm replacement, /root does not. */
+export const KNOWN_HOSTS_FILE = join(HATCH_SSH_DIR, "known_hosts");
 
 /** host registry: name -> connection facts. survives vm replacement (repo). */
 export const HOSTS = {
@@ -62,18 +73,32 @@ export function resolveHost(name) {
   return null;
 }
 
-/** explicit ssh argv for a host — works with no config file at all. */
+/** explicit ssh argv for a host — works with no config file at all,
+ * and no /root/.ssh at all (identity + known_hosts pinned to hatch). */
 export function sshArgs(host, remoteCmd = []) {
   const args = ["-i", host.identityFile, "-o", "IdentitiesOnly=yes",
+    "-o", `UserKnownHostsFile=${KNOWN_HOSTS_FILE}`,
     "-o", "StrictHostKeyChecking=accept-new", "-p", String(host.port)];
   if (host.proxyCommand) args.push("-o", `ProxyCommand=${host.proxyCommand}`);
   args.push(`${host.user}@${host.hostname}`, ...remoteCmd);
   return args;
 }
 
+/** explicit scp argv — same zero-config pinning as sshArgs, scp port
+ * flag is -P. BatchMode: cron must fail, never prompt. */
+export function scpArgs({ identityFile, port = 22, proxyCommand,
+    knownHostsFile = KNOWN_HOSTS_FILE }, src, dest) {
+  return ["-i", identityFile, "-o", "IdentitiesOnly=yes",
+    "-o", `UserKnownHostsFile=${knownHostsFile}`,
+    "-o", "StrictHostKeyChecking=accept-new",
+    "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+    ...(proxyCommand ? ["-o", `ProxyCommand=${proxyCommand}`] : []),
+    "-P", String(port), src, dest];
+}
+
 /** GIT_SSH_COMMAND for github pushes as tacitus343. never core.sshCommand (hatch-git strips it). */
 export function gitSshCommand() {
-  return `ssh -i ${KEYS.tacitus343} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new`;
+  return `ssh -i ${KEYS.tacitus343} -o IdentitiesOnly=yes -o UserKnownHostsFile=${KNOWN_HOSTS_FILE} -o StrictHostKeyChecking=accept-new`;
 }
 
 const BEGIN = "# casu ssh module (managed) — regenerate: casu ssh ensure";
@@ -88,6 +113,7 @@ export function renderRootConfig() {
     `  Port ${h.port}`,
     `  IdentityFile ${h.identityFile}`,
     "  IdentitiesOnly yes",
+    `  UserKnownHostsFile ${KNOWN_HOSTS_FILE}`,
     "  StrictHostKeyChecking accept-new",
     ...(h.proxyCommand ? [`  ProxyCommand ${h.proxyCommand}`] : []),
   ].join("\n"));
@@ -110,8 +136,42 @@ export function ensureRootConfig({ dir = ROOT_SSH_DIR } = {}) {
   return { file, changed: true };
 }
 
+/** idempotent known_hosts seeding: merge durable hatch lines into
+ * <dir>/known_hosts (the /root copy vm replacement eats), exact-line
+ * dedupe, existing lines preserved verbatim. missing source is not an
+ * error — dest is still created so accept-new has somewhere to write;
+ * seeded counts lines actually added. */
+export function ensureKnownHosts({ dir = ROOT_SSH_DIR, source = KNOWN_HOSTS_FILE } = {}) {
+  const file = join(dir, "known_hosts");
+  let sourceText = null;
+  try { sourceText = readFileSync(source, "utf8"); } catch { /* absent */ }
+  let existing = null;
+  try { existing = readFileSync(file, "utf8"); } catch { /* absent */ }
+  const have = new Set((existing || "").split("\n").map((l) => l.trimEnd()).filter(Boolean));
+  const add = [];
+  for (const line of (sourceText || "").split("\n").map((l) => l.trimEnd()).filter(Boolean))
+    if (!have.has(line)) { have.add(line); add.push(line); }
+  if (existing !== null && add.length === 0)
+    return { file, source, changed: false, seeded: 0, source_missing: sourceText === null };
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const base = existing && !existing.endsWith("\n") ? existing + "\n" : (existing || "");
+  writeFileSync(file, base + add.map((l) => l + "\n").join(""), { mode: 0o600 });
+  try { chmodSync(dir, 0o700); chmodSync(file, 0o600); } catch { /* best effort */ }
+  return { file, source, changed: true, seeded: add.length, source_missing: sourceText === null };
+}
+
+/** full ensure: managed /root config + known_hosts seeding. the
+ * post-vm-replacement repair, idempotent; casu ssh/scp argv pinning
+ * means hourly publish-doctor does not depend on this having run. */
+export function ensureSsh({ dir = ROOT_SSH_DIR, knownHostsSource = KNOWN_HOSTS_FILE } = {}) {
+  const config = ensureRootConfig({ dir });
+  const knownHosts = ensureKnownHosts({ dir, source: knownHostsSource });
+  return { file: config.file, changed: config.changed || knownHosts.changed, config, knownHosts };
+}
+
 /** doctor: config presence, key paths exist (never read), identity verify. */
-export function sshDoctor({ dir = ROOT_SSH_DIR, live = true, run = spawnSync } = {}) {
+export function sshDoctor({ dir = ROOT_SSH_DIR, live = true, run = spawnSync,
+    knownHostsFile = KNOWN_HOSTS_FILE } = {}) {
   const checks = [];
   const cfg = join(dir, "config");
   const cfgText = existsSync(cfg) ? readFileSync(cfg, "utf8") : "";
@@ -120,6 +180,10 @@ export function sshDoctor({ dir = ROOT_SSH_DIR, live = true, run = spawnSync } =
       : `${cfg} missing managed block (vm replacement eats /root) — fix: casu ssh ensure` });
   for (const [who, path] of Object.entries(KEYS))
     checks.push({ id: `key-${who}`, ok: existsSync(path), detail: `${path} ${existsSync(path) ? "present" : "MISSING"}` });
+  checks.push({ id: "known-hosts", ok: existsSync(knownHostsFile),
+    detail: existsSync(knownHostsFile)
+      ? `${knownHostsFile} present (durable; casu ssh/scp pin UserKnownHostsFile here, /root copy seeded by casu ssh ensure)`
+      : `${knownHostsFile} MISSING — first casu ssh/scp accept-new reseeds it (TOFU); casu ssh ensure seeds the /root copy` });
   checks.push({ id: "hatch-config-unread", ok: true,
     detail: "/home/hatch/.ssh/config is never read (agent root, passwd home /root); changes there are not fixes" });
   if (live) {
