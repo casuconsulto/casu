@@ -148,7 +148,7 @@ export function flagProject(name, p, opts = {}) {
     if (g.exists && !g.isRepo) flags.push({ kind: "not-in-git", detail: "source dir is not a git repo; enroll via casu workpath git-enrollment (gh)" });
     if (g.isRepo && !g.remote) flags.push({ kind: "git-no-remote", detail: "git repo without origin remote; gh repo create / remote add via casu" });
     if (g.unpushed > 0) flags.push({ kind: "git-unpushed", detail: `${g.unpushed} unpushed commit(s)` });
-    if (g.remote && !/github\.com[:/]ozmos343\//.test(g.remote) && !/github\.com[:/]tacitus343\//.test(g.remote)) flags.push({ kind: "git-remote-mismatch", detail: `origin not ozmos343/tacitus343: ${g.remote}` });
+    if (g.remote && !/github\.com[:/]ozmos343\//.test(g.remote) && !/github\.com[:/]tacitus343\//.test(g.remote) && !/github\.com[:/]casuconsulto\//.test(g.remote)) flags.push({ kind: "git-remote-mismatch", detail: `origin not ozmos343/tacitus343/casuconsulto: ${g.remote}` });
   }
   const feeds = opts.discordFeeds !== undefined ? opts.discordFeeds : loadDiscordFeeds();
   if (!feeds) flags.push({ kind: "discord-git-logging-unverified", detail: "casu-gitlog feed sources unreadable; verify #git-log/#git-misc enrollment" });

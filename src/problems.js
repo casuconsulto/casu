@@ -90,7 +90,7 @@ export const FIX_WORKPATHS = {
   "not-in-git": "git-enrollment workpath via gh",
   "git-no-remote": "git-enrollment workpath via gh (remote add / repo create)",
   "git-unpushed": "push batched feature set; local-only history is not done",
-  "git-remote-mismatch": "verify origin owner ozmos343/tacitus343, fix remote through git-enrollment",
+  "git-remote-mismatch": "verify origin owner ozmos343/tacitus343/casuconsulto, fix remote through git-enrollment",
   "discord-git-logging-missing": "discord git feed evaluation: #git-log registry vs #git-misc public, register + verify",
   "discord-git-logging-unverified": "verify casu-gitlog feed sources readable, then enrollment state",
 };
