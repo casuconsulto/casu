@@ -13,3 +13,5 @@ server casu: panel preview fetches all server casu endpoints live per request; b
 property name infra (oz 2026-12-19): preview infra.preview.casuconsulto.click, canonical infra.casuconsulto.click live (switch prod), casu.preview alias/redirect during transition.
 
 auth ui fix 2026-12-19 19:01 cst oz device: inline script invalid regex (`/+/g` after template-literal escape collapse) killed all panel js — status stuck checking, buttons unbound. fixed replaceAll b64url, script-parse test, full-width stacked 58px auth buttons, visible checking/unauthorized/session/error feedback, enroll/logout disabled until session, passkey login disabled until enrolled.
+
+auth state-aware controls 2026-12-19 19:28 cst oz device (session active, passkey enrolled, all buttons shown): only applicable controls render — logged in + passkey enrolled = log out only; logged in + no passkey = enroll + log out; logged out + passkey = passkey + passcode fallback; logged out + none = passcode only. passcode field hidden entirely when logged in (and until status known, no wrong-state flash). concise status text. matrix pinned in tests/panel.test.js authUiState.

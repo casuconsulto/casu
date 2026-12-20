@@ -114,19 +114,34 @@ export function renderMigration(mig) {
 }
 
 
-/** auth section: passcode fallback + passkey (rp casuconsulto.click).
- * public read/audit stays open; /api/private.json + /api/actions need
- * the session these controls mint. enrollment needs a session first. */
+/** auth ui state matrix (oz 2026-12-19 19:28 cst): show only the
+ * controls that apply. logged in: passcode field hidden entirely;
+ * +passkey enrolled -> log out only; no passkey -> enroll + log out.
+ * logged out: passcode field shown; +passkey enrolled -> passkey +
+ * passcode fallback; none enrolled -> passcode only, no passkey offer.
+ * self-contained: source is inlined into the panel script verbatim. */
+export function authUiState(authed, enrolled, configured) {
+  if (configured === false) return { showPasscodeField: false, buttons: [], status: "▲ auth not configured" };
+  if (authed && enrolled > 0) return { showPasscodeField: false, buttons: ["logout"], status: "● logged in" };
+  if (authed) return { showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · no passkey enrolled" };
+  if (enrolled > 0) return { showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" };
+  return { showPasscodeField: true, buttons: ["passcode"], status: "▲ locked" };
+}
+
+/** auth section: state-aware controls, all hidden until status known
+ * so no wrong-state flash. public read/audit stays open. */
 export function renderAuthSection() {
   return `<section aria-label="auth"><h2>◆ auth — private / actions gate</h2>
-<p class="muted">public read/audit above needs no login. private/actions require a session: passcode (fallback + enrollment bootstrap) or passkey (rp casuconsulto.click). status: <strong id="auth-status">checking…</strong></p>
+<p class="muted">public read/audit needs no login. status: <strong id="auth-status">checking…</strong></p>
+<div id="auth-passcode-field" hidden>
 <label class="auth-label" for="auth-passcode">passcode</label>
 <input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode" enterkeyhint="go">
+</div>
 <div class="auth-actions">
-<button id="auth-passcode-login" type="button">◆ unlock with passcode</button>
-<button id="auth-passkey-login" type="button">◆ unlock with passkey</button>
-<button id="auth-passkey-enroll" type="button" disabled>◆ enroll passkey (unlock first)</button>
-<button id="auth-logout" type="button" disabled>◆ log out</button>
+<button id="auth-passkey-login" type="button" hidden>◆ unlock with passkey</button>
+<button id="auth-passcode-login" type="button" hidden>◆ unlock with passcode</button>
+<button id="auth-passkey-enroll" type="button" hidden>◆ enroll passkey</button>
+<button id="auth-logout" type="button" hidden>◆ log out</button>
 </div>
 <p class="auth-note" id="auth-note" role="status" aria-live="polite"></p></section>`;
 }
@@ -177,6 +192,7 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000
 .auth-actions button:focus-visible,#auth-passcode:focus-visible{outline:3px solid #ff0;outline-offset:3px}
 .auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
 .auth-note{min-height:1.5em;font-weight:700}
+[hidden]{display:none!important}
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
 ${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview · live server data</div>` : ""}
@@ -207,18 +223,18 @@ const input=document.querySelector('#filter');
 if(input)input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
-const authButtons=['#auth-passcode-login','#auth-passkey-login','#auth-passkey-enroll','#auth-logout'].map($);
-let authed=false,enrolled=0;
+const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};
+let authed=false,enrolled=0,configured=true,statusKnown=false;
+const authUiState=${authUiState.toString()};
 const b64uToBuf=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
 const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 function setAuthButtons(busy=false){
-  $('#auth-passcode-login').disabled=busy;
-  $('#auth-passkey-login').disabled=busy||enrolled===0;
-  $('#auth-passkey-login').textContent=enrolled===0?'◆ unlock with passkey (none enrolled yet)':'◆ unlock with passkey';
-  $('#auth-passkey-enroll').disabled=busy||!authed;
-  $('#auth-passkey-enroll').textContent=authed?'◆ enroll passkey':'◆ enroll passkey (unlock first)';
-  $('#auth-logout').disabled=busy||!authed;
-  for(const b of authButtons)b.setAttribute('aria-busy',busy?'true':'false');
+  const st=statusKnown?authUiState(authed,enrolled,configured):{showPasscodeField:false,buttons:[]};
+  $('#auth-passcode-field').hidden=!st.showPasscodeField;
+  for(const name of Object.keys(authButtons)){
+    const b=authButtons[name],show=st.buttons.includes(name);
+    b.hidden=!show;b.disabled=busy||!show;b.setAttribute('aria-busy',busy?'true':'false');
+  }
 }
 async function fetchJson(url,opts={},timeoutMs=10000){
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
@@ -228,9 +244,9 @@ async function fetchJson(url,opts={},timeoutMs=10000){
 async function authStatus(){
   try{const {r,d}=await fetchJson('/api/auth');
     if(!r.ok)throw new Error('auth status HTTP '+r.status);
-    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled||0);
-    authStatusEl.textContent=authed?'● session active':(d.auth&&d.auth.configured?'▲ locked (auth configured, enrolled passkeys: '+enrolled+')':'▲ auth not configured on this instance');
-  }catch(e){authed=false;authStatusEl.textContent='▲ auth status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
+    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
+    authStatusEl.textContent=authUiState(authed,enrolled,configured).status;
+  }catch(e){authed=false;configured=true;statusKnown=true;authStatusEl.textContent='▲ status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
   setAuthButtons(false);
 }
 async function passkeyCall(action,extra={}){const {r,d}=await fetchJson('/api/auth/passkey',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...extra})});
@@ -240,7 +256,7 @@ async function passcodeLogin(){
   if(!code){authNote.textContent='▲ enter passcode first';$('#auth-passcode').focus();return;}
   setAuthButtons(true);authNote.textContent='◆ checking passcode…';
   try{const {r,d}=await fetchJson('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
-    if(r.ok){authNote.textContent='● session minted (24h) — now enroll passkey below';$('#auth-passcode').value='';}
+    if(r.ok){authNote.textContent='● logged in';$('#auth-passcode').value='';}
     else authNote.textContent='▲ unauthorized — passcode not accepted (HTTP '+r.status+(d.error?': '+d.error:'')+')';
   }catch(e){authNote.textContent='▲ passcode request failed: '+(e.name==='AbortError'?'request timed out':e.message);}
   await authStatus();
@@ -252,7 +268,7 @@ $('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true)
   o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
   const cred=await navigator.credentials.get({publicKey:o});
   await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
-  authNote.textContent='● passkey session minted (24h)';
+  authNote.textContent='● logged in';
 }catch(e){authNote.textContent='▲ passkey login failed: '+e.message;}await authStatus();});
 $('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting to enroll passkey…';try{
   const d=await passkeyCall('register-options');const o=d.options;
@@ -260,7 +276,7 @@ $('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true
   o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
   const cred=await navigator.credentials.create({publicKey:o});
   const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
-  authNote.textContent='● passkey enrolled ('+out.count+' total)';
+  authNote.textContent='● passkey enrolled';
 }catch(e){authNote.textContent='▲ enroll failed: '+e.message;}await authStatus();});
 $('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
   const {r}=await fetchJson('/api/auth',{method:'DELETE'});

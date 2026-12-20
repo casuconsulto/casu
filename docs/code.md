@@ -276,9 +276,15 @@ render ranked problems/advisory section. records only, no actions; shape+text la
 
 render stage4 hosts/migration section. plan only, source labels, triggers/guardrails.
 
-auth section: passcode fallback + passkey (rp casuconsulto.click).
-public read/audit stays open; /api/private.json + /api/actions need
-the session these controls mint. enrollment needs a session first.
+auth ui state matrix (oz 2026-12-19 19:28 cst): show only the
+controls that apply. logged in: passcode field hidden entirely;
++passkey enrolled -> log out only; no passkey -> enroll + log out.
+logged out: passcode field shown; +passkey enrolled -> passkey +
+passcode fallback; none enrolled -> passcode only, no passkey offer.
+self-contained: source is inlined into the panel script verbatim.
+
+auth section: state-aware controls, all hidden until status known
+so no wrong-state flash. public read/audit stays open.
 
 render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions.
 

@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { collectPanelData, createPanelHandler, esc, readAudit, renderPanelHtml, ENVIRONMENTS } from "../src/panel.js";
+import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, renderPanelHtml, ENVIRONMENTS } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
 import { buildPanelPreview } from "../scripts/build-panel-preview.js";
 import { readFileSync, existsSync } from "node:fs";
@@ -89,4 +89,31 @@ test("preview snapshot build pill markers no actions", () => {
   expect(existsSync(join(dir, "assets/og.png"))).toBe(true);
   expect(existsSync(join(dir, "assets/manifest.webmanifest"))).toBe(true);
   expect(existsSync(join(ROOT, "scripts/preview-server.py"))).toBe(true);
+});
+
+test("auth ui state matrix: only applicable controls, passcode field hidden when logged in", () => {
+  // logged in + passkey enrolled: log out only, field hidden entirely
+  expect(authUiState(true, 1, true)).toEqual({ showPasscodeField: false, buttons: ["logout"], status: "● logged in" });
+  expect(authUiState(true, 3, true).buttons).toEqual(["logout"]);
+  // logged in + no passkey: enroll + log out, field hidden entirely
+  expect(authUiState(true, 0, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · no passkey enrolled" });
+  // logged out + passkey enrolled: passkey + passcode fallback, field shown
+  expect(authUiState(false, 1, true)).toEqual({ showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" });
+  // logged out + none enrolled: passcode only, no passkey offer
+  expect(authUiState(false, 0, true)).toEqual({ showPasscodeField: true, buttons: ["passcode"], status: "▲ locked" });
+  // unconfigured: nothing offered
+  expect(authUiState(false, 0, false)).toEqual({ showPasscodeField: false, buttons: [], status: "▲ auth not configured" });
+  const html = renderPanelHtml(fixtureData());
+  // initial render: field + every button hidden until status known (no wrong-state flash)
+  expect(html).toContain('<div id="auth-passcode-field" hidden>');
+  for (const id of ["auth-passkey-login", "auth-passcode-login", "auth-passkey-enroll", "auth-logout"])
+    expect(html).toContain(`id="${id}" type="button" hidden`);
+  expect(html).toContain("[hidden]{display:none!important}");
+  expect(html).not.toContain("none enrolled yet");
+  expect(html).not.toContain("unlock first");
+  // inline script carries the same state function and applies field visibility
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  expect(script).toContain("authUiState");
+  expect(script).toContain("$('#auth-passcode-field').hidden=!st.showPasscodeField");
+  expect(() => new Function(script)).not.toThrow();
 });

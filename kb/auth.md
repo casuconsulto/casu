@@ -10,4 +10,4 @@ proof: synthetic ES256 authenticator tests register->login + wrong-origin/bad-si
 
 canonical criterion: `casu canonical`, workpath canonical-flip. flip only when fully functional (oz 2026-12-19); blockers stop it, warnings named owed.
 
-ui: auth buttons full-width stacked large tap targets; status/feedback aria-live; enroll/logout require session, passkey login requires enrolled credential. inline panel script must parse as rendered (test extracts + parses it) — template-literal escape collapse once produced invalid regex and dead controls.
+ui: auth buttons full-width stacked large tap targets; status/feedback aria-live; state-aware visibility (oz 2026-12-19): logged in + passkey = log out only, logged in + no passkey = enroll + log out, logged out + passkey = passkey + passcode fallback, logged out + none = passcode only; passcode field hidden entirely when logged in. inline panel script must parse as rendered (test extracts + parses it) — template-literal escape collapse once produced invalid regex and dead controls.
