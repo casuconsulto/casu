@@ -14,4 +14,6 @@ triggers (any fires execution planning with oz; none = parked): cloudzy payment 
 
 decision rules `casu-migration-v1` in `src/migration.js`: static first, preview counterpart before canonical, stateful store restore proof before switch, shim set together, heavy delegate, unregistered reconcile first, dns/canonical/secrets oz-authority never advisory-autonomous. casu delegate routing/registry decides route; piece delegation implements execution.
 
-use: `casu cloudzy [--no-live] [--json]`, `casu workpath cloudzy-to-ec2`, `casu explain delegates`.
+watch (oz 2026-12-20): `casu cloudzy watch` tripwire report, levels ok/watch/near/fired, distance-to-threshold per signal: payment-failure (no billing api; signal = suspension symptoms/unreachable + oz notice, named honestly), unreachable, load sustained (audit load series fraction >2 over 24h + failed units = fired; spike alone = watch), storage (free <20% watch/<15% near/<10% fired + days-to-fired projection from audit storage series), memory (<25/15/10%), failed units. hourly maintenance cron runs watch + publish-doctor + rag reindex fallback, surfaces near/fired only. watch reports only; migration execution oz go named wave, never automatic.
+
+use: `casu cloudzy [--no-live] [--json]`, `casu cloudzy watch [--json]`, `casu workpath cloudzy-to-ec2`, `casu explain delegates`.

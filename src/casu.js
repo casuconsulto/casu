@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
- * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion + rag v1 (two corpora one engine, kb rag): explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh, rag.
+ * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion + rag v1 (two corpora one engine, kb rag): explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh, rag, host audit, live registry/doctor publish, cloudzy watch.
  */
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -219,6 +219,8 @@ export const WORKPATHS = {
   "decision-model": { purpose: "portable decision rules+scores: route/fix/defer/escalate from type/tier/env/live/debt/delegate/resource/authority/rollback/history, anywhere, no muse/antigravity/q dependency", prerequisites: ["input facts gathered by local adapter (registry/doctor/live/history)", "kb decision-model current"], steps: ["casu decide '<json input>' or flags (--kind --env --tier --type --live-failing --flipped --promotion --approved --resource --rollback-declared --attempts)", "read action/route/environment/proof + hard gates blocked/clear", "fix blocked gate first, then retry; escalate boundary to oz", "audit record carries inputs hash + rules version"], route: "pure rules in src/problems.js, DECISION_RULES data travels with kb/state, adapters per environment", verification: "same input same output; hard gates named; provenance hash present", audit: "decide record", rollback: "decision is record only; action rollback declared per its workpath" },
   "canonical-flip": { purpose: "stage5 canonical/auth flip infra.casuconsulto.click only when fully functional and working as supposed (oz criterion 2026-12-19, approved order 17:29 cst): live panel data, preview proof, passkey/passcode auth gating private/actions, rollback known, tests/docs, registry/doctor source labeled, missing-plugin clear, dev dns + cloudzy load assessed", prerequisites: ["casu canonical checklist flip_ready (no blockers)", "porkbun dns infra -> 172.86.85.253 + *.dev wildcard (saved-login browser task, tacitus job)", "registry infra service channel manifest (unit/caddy/auth env/token verify)", "tests counts read, docs current"], steps: ["casu canonical (criterion checklist, blockers named, audit)", "deploy preview proof auth: casu deploy infra preview --approved \"<oz words>\" then /api/auth configured, /api/private.json 401 unauth, login-options rp casuconsulto.click", "porkbun dns records via browser task, verify dig from box", "driver service channel deploy infra canonical instance (--force-target named while switch preview), token observed live https://infra.casuconsulto.click/.deploy-token + healthz + auth endpoints, then switch.py flip infra prod with reason + re-verify", "oz passcode login + enroll passkey on canonical (device act)", "audit + docs/spec/kb/index update, preview stays"], route: "casu canonical criterion + driver service channel manifest; dns porkbun browser; no vercel, no hand-copy", verification: "canonical token/health/auth live, private 401 unauth, preview still live, rollback declared", audit: "canonical-check + deploy records", rollback: "service redeploy previous bundle; or remove canonical caddy snippet + dns revert, preview unaffected, oz informed immediately" },
   "embed-metadata": { purpose: "og/embed metadata is part of deployment (oz 2026-12-19 18:37 cst): public web surfaces ship og/twitter/favicon/theme/manifest + assets, missing/invalid flags and blocks prod", prerequisites: ["type/tier known (casu doctor)", "canonical host known or declared embed.web", "og image asset 1200x630 target in source"], steps: ["casu explain embed", "declare embed in casu.json or package.json casu.embed (web/entry/image_asset/pwa, or exempt reason for non-web)", "add title/description/canonical/og/twitter/favicon/theme-color (+manifest when pwa/client-app web) to html entry", "ship og image + favicon (+manifest/icons) assets in deploy set, verify reachable live after preview deploy", "casu doctor <project> embed flags clear; casu deploy <project> prod gate proof"], route: "vm casu doctor/deploy gates; assets through driver deploy set, no hand-copy", verification: "doctor embed flag clear, prod gate no embed blocker, preview og:image/favicon/manifest urls 200 live", audit: "doctor + deploy records", rollback: "metadata/assets revert with previous bundle; gate stays" },
+  "host-audit": { purpose: "host audit collectors ec2+cloudzy (oz 2026-12-20, docs/audit-spec.md): specs/memory/cpu/load/uptime/storage/storage-audit/historical, independent subset or full battery, partial preferred ad hoc, storage-audit daily cached", prerequisites: ["server casu audit endpoints live both hosts", "panel auth session for full battery / ad hoc storage-audit"], steps: ["casu audit (cached latest, no run)", "casu audit cloudzy load,memory,storage (partial run, preferred)", "casu audit both full only incident/migration, advised against routine", "panel host audit section: per-collector run, last-run, trends", "storage-audit daily scheduled cached; check last-run age before ad hoc"], route: "vm casu audit verb + panel -> server casu collectors; cooldown/single-flight/budget host-side", verification: "collector last-run timestamps + trends labeled, cached labeled cached, storage-audit daily record present", audit: "host audit records on host store; casu audit verb record", rollback: "read-only measurement; disable scheduler env CASU_AUDIT_SCHEDULER=0" },
+  "cloudzy-watch": { purpose: "cloudzy migration tripwire watch (oz 2026-12-20): load/storage/memory/failed-units/payment-failure signal vs thresholds, audit history sustained/trend, report when trigger nears; no migration execution", prerequisites: ["cloudzy counterpart + audit history sampling", "kb cloudzy-migration plan current"], steps: ["casu cloudzy watch", "read overall level + per-signal distance-to-threshold", "near/fired: report oz same turn, prepare named wave, execute only oz go", "hourly maintenance cron runs watch, surfaces near/fired only"], route: "casu migration watch + audit series; plan kb cloudzy-migration", verification: "signals carry value/threshold/distance, sustained load from series not spike, payment signal honesty named", audit: "cloudzy-watch record", rollback: "report only, nothing to roll back" },
   "git-enrollment": { purpose: "enroll project into git through gh, deterministic", prerequisites: ["gh auth status ok", "index/docs/tests scaffold present", "public/private decided (public default)"], steps: ["git init", "initial commit batched feature set", "gh repo create ozmos343/<name> --public --source=. --remote=origin", "git push -u origin main", "discord git logging: public non-registry -> #git-misc + #git-projects via casu-gitlog, registry -> #git-log", "branch/environment policy: main, dev/preview/prod gates", "casu doctor verify remote/unpushed/feed"], route: "gh cli, no manual web steps", verification: "gh repo view, git status clean, upstream set, doctor git flags clear", audit: "enrollment record", rollback: "gh repo delete only oz call; local repo retained" },
 };
 
@@ -313,6 +315,40 @@ export async function main(argv = process.argv.slice(2)) {
         appendAudit({ verb: "problems", counts: result.counts, top: result.problems.slice(0, 5).map((p) => p.id), rules_version: result.rules_version, live_checked: live });
       }
     }
+    else if (verb === "audit") {
+      const { auditReport, formatAudit, COLLECTOR_IDS } = await import("./audit.js");
+      const hostArg = ["ec2", "cloudzy", "both"].includes(arg) ? arg : "both";
+      const collArg = ["ec2", "cloudzy", "both"].includes(arg) ? args[2] : arg;
+      const collectors = !collArg ? null : collArg === "full" ? "full"
+        : collArg.split(",").map((c) => c.trim()).filter(Boolean);
+      if (collectors && collectors !== "full" && collectors.some((c) => !COLLECTOR_IDS.includes(c)))
+        out = { error: `unknown collector; ids: ${COLLECTOR_IDS.join(",")} or full (advised against)` };
+      else {
+        if (collectors === "full") console.error("▲ full battery advised against: heavy storage-audit + full sample set, incident/migration use; partial preferred ad hoc");
+        out = await auditReport({ hosts: hostArg === "both" ? ["ec2", "cloudzy"] : [hostArg], collectors });
+        appendAudit({ verb: "host-audit", mode: out.mode, hosts: Object.fromEntries(
+          Object.entries(out.hosts).map(([k, v]) => [k, v.live])) });
+        if (!json) { console.log(formatAudit(out)); return 0; }
+      }
+    }
+    else if (verb === "publish-doctor") {
+      const { publishDoctor } = await import("./live.js");
+      out = await publishDoctor();
+      appendAudit({ verb: "publish-doctor", ok: out.ok, generated_at: out.generated_at,
+        projects: out.projects, debt: out.debt });
+    }
+    else if ((verb === "cloudzy" || verb === "migration" || verb === "hosts") && arg === "watch") {
+      const { cloudzyWatch } = await import("./migration.js");
+      out = await cloudzyWatch();
+      appendAudit({ verb: "cloudzy-watch", overall: out.overall, tripwire: out.tripwire,
+        signals: out.signals.map((x) => `${x.id}:${x.level}`) });
+      if (!json) {
+        console.log(`casu cloudzy watch: overall=${out.overall} tripwire=${out.tripwire}`);
+        for (const x of out.signals) console.log(`  ${x.level === "ok" ? "●" : x.level === "watch" ? "◆" : "▲"} ${x.id} [${x.level}] value=${JSON.stringify(x.value)} threshold=${x.threshold} distance=${x.distance ?? "-"} — ${x.detail}`);
+        console.log(`  ${out.verdict}`);
+        return out.overall === "fired" ? 1 : 0;
+      }
+    }
     else if (verb === "cloudzy" || verb === "migration" || verb === "hosts") {
       const { fetchHostBundle, migrationPlan } = await import("./migration.js");
       const live = !args.includes("--no-live");
@@ -366,7 +402,7 @@ export async function main(argv = process.argv.slice(2)) {
       out = await ragCli(args.slice(1), { workpaths: WORKPATHS, json });
       if (!json) { console.log(formatRag(arg, out)); return out.error ? 1 : 0; }
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag"] };
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "audit", "publish-doctor"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }

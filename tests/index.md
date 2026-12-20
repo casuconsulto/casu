@@ -8,10 +8,11 @@
 - migration.test.js: stage4 hosting classification/waves, ec2 guardrails, trigger watch vs fired, plan/unregistered, problems dual-host source labels.
 - examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates (incl. embed), scaffold dry-run/copy proof (binary assets).
 - rag.test.js: schema normalize/legacy map, frontmatter (legacy + seed nested), chunking, bm25, public-scope privacy leak, alias/delta, superseded replacement, incremental hash reuse fake embedder, embedding failure labeled, propose no wiki write, doctor dangling/synthesized/private-reachable, bootstrap.
+- audit.test.js: host audit collector ids/advice, registry-doctor payload, cloudzy watch tripwire levels/distances, panel audit render/spark.
 - embed.test.js: og/embed applicability by type/tier/declaration, metadata parse, asset/dimension proof, doctor flag, dev nag/preview flag/prod block gates, infra panel pass.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 
 run bun test, read counts.
-- test_server.py: server structure/stores/logs no-content, status auth note.
-- test_preview_server.py: live bundle render/inject/merge/health/fallback + problems banner + stage5 auth synthetic ES256 register/login/refusals, passcode/session/rate-limit, http gate flow, prod pill strip.
+- test_server.py: server structure/stores/logs no-content, status auth note, host audit collectors/cooldown/storage-audit budget/trends, registry-doctor stale labeling.
+- test_preview_server.py: live bundle render/inject/merge/health/fallback + problems banner + stage5 auth synthetic ES256 register/login/refusals, passcode/session/rate-limit, http gate flow, prod pill strip, live registry/doctor injection + stale fallback, audit render/advice/buttons.
 run python3 -m unittest discover -s tests -p 'test_*.py', read counts.

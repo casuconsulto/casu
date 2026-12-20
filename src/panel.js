@@ -68,6 +68,8 @@ export function collectPanelData(opts = {}) {
           model: idx.meta?.embeddings?.model || idx.embeddings?.model || null };
       } catch { return { indexed_at: null, casu_nodes: null, embeddings: "unavailable", model: null }; }
     })(),
+    hostAudit: opts.hostAudit || null,
+    registryDoctor: opts.registryDoctor || null,
     server: opts.server || null,
     server_cloudzy: opts.serverCloudzy || null,
     migration: migrationPlan(registry, { ec2: opts.server || null, cloudzy: opts.serverCloudzy || null }),
@@ -128,6 +130,50 @@ export function renderMigration(mig) {
 <p class="muted">rollback: ${esc(mig.rollback)}</p>`;
 }
 
+
+
+/** sparkline text bars + numeric range; shape/text, never color alone. */
+export function sparkText(points) {
+  const pts = (points || []).filter((v) => typeof v === "number");
+  if (!pts.length) return "no points yet";
+  const bars = "▁▂▃▄▅▆▇█", min = Math.min(...pts), max = Math.max(...pts);
+  const spark = pts.map((v) => bars[max === min ? 3 : Math.round((v - min) / (max - min) * 7)]).join("");
+  return `${spark} min=${min} max=${max} points=${pts.length}`;
+}
+
+/** host audit section (docs/audit-spec.md): per host/collector cards,
+ * last-run + trend, per-collector run buttons, partial preferred,
+ * full/storage-audit advised against + login-gated in hosted panel. */
+export function renderAuditSection(audit) {
+  const advice = `<p>◆ partial audits preferred ad hoc — run one collector, not everything. ▲ full battery + ad hoc storage-audit are heavy (storage walk), daily-cached, incident/migration use; interface advises against routine full runs. heavy runs require login (passcode/passkey session).</p>
+<p class="muted" id="audit-status" role="status" aria-live="polite">● audit results cached per collector; cooldown returns cached labeled, never faked fresh</p>`;
+  if (!audit) return advice + `<p class="muted">▲ host audit unavailable in this snapshot; hosted panel fetches live audit at request time.</p>`;
+  const hostHtml = (label, a) => {
+    if (!a || a.live === false) return `<h3>▲ ${esc(label)} host audit unavailable (${esc(a?.error || "no data")})</h3>
+<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${esc(label)}">◆ run partial (load, memory, storage) on ${esc(label)}</button></div>`;
+    const cards = Object.values(a.collectors || {}).map((c) => {
+      const t = c.trend || {};
+      const delta = t.delta_previous == null ? "no previous point" :
+        `${t.delta_previous > 0 ? "▲" : t.delta_previous < 0 ? "▼" : "●"} ${t.delta_previous >= 0 ? "+" : ""}${t.delta_previous} vs previous`;
+      const heavy = c.cost === "heavy";
+      const headline = Object.entries(c.values || {}).slice(0, 5)
+        .map(([k, v]) => `${k}=${v}`).join(" · ");
+      const topDirs = (c.detail?.top_dirs || []).slice(0, 5)
+        .map((d) => `${d.path}: ${d.bytes} bytes`).join("; ");
+      return `<div class="card wide" ${searchAttrs(`audit ${label} ${c.collector} ${c.cost} ${c.description || ""} ${headline}`)}>
+<strong>${c.ok === false ? "▲" : "●"} ${esc(c.collector)}</strong> [${heavy ? "▲ heavy" : "● cheap"}] ${esc(c.description || "")}<br>
+last run <strong>${esc(c.last_run || "never")}</strong> · age ${esc(c.age_seconds ?? "?")}s · trigger ${esc(c.trigger || "-")} · duration ${esc(c.duration_ms ?? "?")}ms<br>
+${esc(headline || "no values yet")}<br>
+trend ${esc(t.key || "")}: last=${esc(t.last ?? "?")} · ${esc(delta)} · ${esc(sparkText(t.spark))}${topDirs ? `<br>top dirs: ${esc(topDirs)}` : ""}${c.detail?.partial ? `<br>▲ partial walk (${esc(c.detail.partial_reason || "budget")})` : ""}
+<div class="search-actions"><button type="button" data-audit-run="${esc(c.collector)}" data-audit-host="${esc(label)}">◆ run ${esc(c.collector)} on ${esc(label)}${heavy ? " (heavy, login required, daily-cached — advised against ad hoc)" : ""}</button></div></div>`;
+    }).join("");
+    return `<h3>${a.live ? "●" : "▲"} ${esc(label)} host audit · fetched ${esc(a.fetched_at || a.generated_at || "")}</h3>
+<div class="cards">${cards}</div>
+<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${esc(label)}">◆ run partial (load, memory, storage) on ${esc(label)} — preferred</button>
+<button type="button" data-audit-run="full" data-audit-host="${esc(label)}">▲ run full battery on ${esc(label)} (login required — advised against, heavy)</button></div>`;
+  };
+  return advice + hostHtml("ec2", audit.ec2) + hostHtml("cloudzy", audit.cloudzy);
+}
 
 /** auth ui state matrix (oz 2026-12-19 19:28 cst): show only the
  * controls that apply. logged in: passcode field hidden entirely;
@@ -280,27 +326,29 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details,tr,.global-search{background:#fff}.search-actions button{background:#eee;color:#111}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
 ${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview · live server data</div>` : ""}
-<header><h1>casu admin panel</h1><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p></header>
-<section aria-label="status"><h2>■ status</h2><div class="cards">
+<header><h1>casu admin panel</h1><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
+<p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor: build snapshot ${esc(data.snapshot_generated_at || data.generated_at)} (hosted panel fetches live registry/doctor at request time; snapshot is fallback only, labeled stale)<!--casu-registry-doctor-source:end--></p></header>
+<section aria-label="status"><h2>■ status</h2><!--casu-status:start--><div class="cards">
 <div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
 <div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
 <div class="card"><strong>tiers</strong><br>${esc(counts(data.status.byTier))}</div>
 <div class="card"><strong>gh</strong><br>${data.status.gh.authed ? "● authed" : "▲ not authed"}<br><span class="muted">available=${esc(data.status.gh.available)}</span></div>
-</div></section>
+</div><!--casu-status:end--></section>
 ${renderAuthSection()}
 <section class="global-search" aria-label="search and filter panel"><h2>▸ search / filter</h2>
 <label>search everything <input id="global-search" type="search" placeholder="project, flag, workpath, kb, problem, log, store, process"></label>
 <p id="search-status" role="status" aria-live="polite">● all sections collapsed; search opens matching sections</p>
 <div class="search-actions"><button id="search-clear" type="button">◆ clear search</button><button id="expand-all" type="button">▸ expand all sections</button><button id="collapse-all" type="button">▸ collapse all sections</button></div>
 <p class="no-results" id="global-no-results" hidden>▲ no results anywhere for current search</p></section>
-${panelSection("doctor", "▲ doctor debt ledger", `${data.doctor.ledger.length} flags`, table("<th>flag</th><th>count</th><th>deadline / gate</th>", debtRows), "flags")}
-${panelSection("git-discord", "◆ git / discord enrollment flags", `${data.gitDiscord.length} flags`, table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows), "git and discord flags")}
+${panelSection("doctor", "▲ doctor debt ledger", `${data.doctor.ledger.length} flags`, `<!--casu-doctor:start-->` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", debtRows) + `<!--casu-doctor:end-->`, "flags")}
+${panelSection("git-discord", "◆ git / discord enrollment flags", `${data.gitDiscord.length} flags`, `<!--casu-git-discord:start-->` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows) + `<!--casu-git-discord:end-->`, "git and discord flags")}
 ${envSection}
-${panelSection("projects", "■ projects type/tier/flags", `${data.doctor.items.length} projects`, `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div>`, "projects")}
+${panelSection("projects", "■ projects type/tier/flags", `${data.doctor.items.length} projects`, `<!--casu-projects:start--><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div><!--casu-projects:end-->`, "projects")}
 ${panelSection("problems", "▲ problems / advisory — ranked", `${data.problems?.counts?.total ?? 0} problems`, `<!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end-->`, "problems")}
 ${panelSection("server-ec2", "◆ server casu — live (ec2)", "live", `<!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end-->`, "ec2 structure, processes, stores, logs")}
 ${panelSection("server-cloudzy", "◆ server casu — cloudzy counterpart live", "live", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`, "cloudzy structure, processes, stores, logs")}
 ${panelSection("migration", "◆ hosts / cloudzy-to-ec2 migration plan", "plan only", renderMigration(data.migration), "migration waves and guardrails")}
+${panelSection("host-audit", "◆ host audit — ec2 + cloudzy collectors", "8 collectors × 2 hosts", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit)}</div><!--casu-audit:end-->`, "audit collectors load memory cpu storage uptime specs historical")}
 ${panelSection("workpaths", "◆ workpaths", `${data.workpaths.length} workpaths`, workpaths, "workpaths")}
 ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "index unavailable", `<ul>
 <li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
@@ -346,6 +394,24 @@ for(const f of sectionFilters)f.addEventListener('input',applySearch);
 document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';for(const f of sectionFilters)f.value='';for(const d of document.querySelectorAll('details'))d.open=false;applySearch();globalSearch.focus();});
 document.querySelector('#expand-all').addEventListener('click',()=>{for(const sec of panelSections)sec.open=true;});
 document.querySelector('#collapse-all').addEventListener('click',()=>{for(const d of document.querySelectorAll('details'))d.open=false;});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-audit-run]');if(!b)return;
+  const status=document.querySelector('#audit-status');
+  const collectors=b.dataset.auditRun,host=b.dataset.auditHost;
+  b.disabled=true;if(status)status.textContent='◆ running '+collectors+' on '+host+'…';
+  try{
+    const r=await fetch('/api/audit/run',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({host,collectors:collectors==='full'?'full':collectors.split(',')})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+    if(d.html){const el=document.querySelector('#audit-live');if(el)el.innerHTML=d.html;}
+    const st2=document.querySelector('#audit-status');
+    if(st2)st2.textContent='● audit run complete: '+collectors+' on '+host+(d.cached?' (cached within cooldown, labeled)':'');
+    applySearch();
+  }catch(err){const st2=document.querySelector('#audit-status');
+    if(st2)st2.textContent='▲ audit run failed: '+err.message;}
+  b.disabled=false;
+});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};

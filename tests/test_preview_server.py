@@ -318,3 +318,61 @@ class CollapsedSearchableLiveTest(unittest.TestCase):
             self.assertIn(marker, h)
         self.assertEqual(h.count("<table"), h.count('class="table-scroll"'))
         self.assertEqual(h.count("<td"), h.count("<td data-label="))
+
+RD_LIVE = {"live": True, "stale": False, "generated_at": "2026-12-20T20:00:00Z",
+ "age_seconds": 60, "stale_after_seconds": 7200, "fetched_from": "cloudzy",
+ "status": {"projects": 67, "manifest_version": 1, "byType": {"static": 40},
+            "byTier": {"personal-canonical": 50}, "gh": {"authed": True, "available": True}},
+ "doctor": {"ledger": [{"kind": "missing-index", "count": 62, "deadline": "preview: generous"}],
+            "items": [{"name": "casu", "type": "system", "tier": "external", "hosting": "cloudzy",
+                       "canonical_host": "infra.casuconsulto.click", "preview_host": None,
+                       "flags": [{"kind": "missing-index"}]}]},
+ "gitDiscord": [{"kind": "git-unpushed", "count": 3, "deadline": "preview: generous"}]}
+AUDIT_FIXTURE = {"ec2": {"live": True, "fetched_at": "t", "collectors": {
+  "load": {"collector": "load", "cost": "cheap", "ok": True, "description": "loadavg",
+           "last_run": "2026-12-20T20:00:00Z", "age_seconds": 30, "trigger": "scheduled",
+           "duration_ms": 2, "values": {"load_per_core": 0.5},
+           "trend": {"key": "load_per_core", "last": 0.5, "previous": 0.4,
+                     "delta_previous": 0.1, "spark": [0.4, 0.5]}, "detail": {}},
+  "storage-audit": {"collector": "storage-audit", "cost": "heavy", "ok": True,
+           "description": "where usage sits", "last_run": "2026-12-20T00:00:00Z",
+           "age_seconds": 3600, "trigger": "scheduled", "duration_ms": 900,
+           "values": {"scanned_bytes": 123}, "detail": {"top_dirs": [{"path": "/srv/projects", "bytes": 100}]},
+           "trend": {"key": "scanned_bytes", "last": 123, "spark": [100, 123]}}}},
+ "cloudzy": {"live": False, "error": "Timeout", "collectors": {}}}
+class LiveRegistryDoctorAuditTest(unittest.TestCase):
+    def test_live_injection_replaces_snapshot_sections(self):
+        page = ("<!--casu-registry-doctor-source:start-->snap<!--casu-registry-doctor-source:end-->"
+                "<!--casu-status:start-->oldstatus<!--casu-status:end-->"
+                "<!--casu-doctor:start-->olddoctor<!--casu-doctor:end-->"
+                "<!--casu-projects:start-->oldprojects<!--casu-projects:end-->"
+                "<!--casu-git-discord:start-->oldgit<!--casu-git-discord:end-->")
+        out = mod.inject_registry_doctor(page, RD_LIVE, "2026-12-20T00:00:00Z")
+        self.assertIn("registry/doctor live", out); self.assertIn("67 projects", out)
+        self.assertIn("missing-index", out); self.assertIn("casu", out)
+        self.assertNotIn("oldstatus", out); self.assertNotIn("olddoctor", out)
+    def test_stale_keeps_snapshot_labeled_not_current(self):
+        page = ("<!--casu-registry-doctor-source:start-->snap<!--casu-registry-doctor-source:end-->"
+                "<!--casu-doctor:start-->snapshotdoctor<!--casu-doctor:end-->")
+        rd = dict(RD_LIVE, live=False, stale=True, age_seconds=99999)
+        out = mod.inject_registry_doctor(page, rd, "2026-12-20T00:00:00Z")
+        self.assertIn("stale fallback, not current", out); self.assertIn("snapshotdoctor", out)
+        out2 = mod.inject_registry_doctor(page, {"live": False, "error": "Timeout"}, "snap")
+        self.assertIn("unavailable", out2); self.assertIn("snapshotdoctor", out2)
+    def test_audit_render_advice_buttons_trends(self):
+        h = mod.render_audit_html(AUDIT_FIXTURE)
+        for marker in ["partial audits preferred", "advises against", "data-audit-run=\"load\"",
+                       "data-audit-run=\"full\"", "last run", "2026-12-20T20:00:00Z",
+                       "▲ +0.1 vs previous", "heavy, login required", "/srv/projects",
+                       "cloudzy host audit unavailable"]:
+            self.assertIn(marker, h)
+    def test_merge_and_health_carry_live_sources(self):
+        bundles = {"ec2": BUNDLE, "cloudzy": BUNDLE, "registry_doctor": RD_LIVE, "audit": AUDIT_FIXTURE}
+        merged = mod.merge_panel_json({"generated_at": "snap", "status": {"projects": 1},
+                                       "doctor": {"ledger": []}}, BUNDLE, bundles)
+        self.assertEqual(merged["status"]["projects"], 67)
+        self.assertIn("live vm-computed", merged["data_sources"]["registry_doctor"])
+        h = mod.health_payload(BUNDLE, bundles)
+        self.assertTrue(h["registry_doctor"]["live"]); self.assertEqual(h["registry_doctor"]["projects"], 67)
+        self.assertEqual(h["audit"]["ec2"]["collectors_with_data"], 2)
+        self.assertEqual(h["audit"]["ec2"]["storage_audit_last_run"], "2026-12-20T00:00:00Z")

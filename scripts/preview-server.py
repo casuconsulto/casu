@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """casu panel preview server: live server-casu data at request time.
 
-registry/doctor/kb/audit come from build snapshot, labeled snapshot_generated_at.
+registry/doctor fetched live at request time from server casu
+/registry-doctor.json (vm-computed, publish-doctor hourly, age/stale
+labeled; build snapshot fallback only, labeled stale/unavailable).
+host audit collectors (docs/audit-spec.md) fetched live both hosts,
+per-collector run via /api/audit/run (partial public, full +
+storage-audit session-gated, advised against).
 server structure/process/store/log/host/unit data is fetched per request
 (5s cache) from both hosts, source-labeled: ec2
 api.casuconsulto.click/casu/*.json + cloudzy counterpart
@@ -44,13 +49,48 @@ def _fetch_bundle(label, base):
         bundle = {"label": label, "endpoint": f"{base}/status.json", "fetched_at": now_iso(), "live": False, "error": type(e).__name__}
     return bundle
 
+def _fetch_json_url(url, timeout=4):
+    req = urllib.request.Request(url, headers={"cache-control": "no-cache", "user-agent": "casu-panel-preview"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+def fetch_audit(label):
+    base = HOST_BASES[label]
+    try:
+        data = _fetch_json_url(f"{base}/audit.json")
+        return {"label": label, "live": True, "fetched_at": now_iso(), **data}
+    except Exception as e:
+        return {"label": label, "live": False, "fetched_at": now_iso(),
+                "error": type(e).__name__, "collectors": {}}
+
+def fetch_registry_doctor():
+    """cloudzy first (panel host), ec2 fallback. live only when the
+    payload itself says live (age <= stale threshold); stale payload
+    returned labeled, never presented current."""
+    errors = []
+    for label in ("cloudzy", "ec2"):
+        try:
+            data = _fetch_json_url(f"{HOST_BASES[label]}/registry-doctor.json")
+            data["fetched_from"] = label
+            data["fetched_at"] = now_iso()
+            return data
+        except Exception as e:
+            errors.append(f"{label}:{type(e).__name__}")
+    return {"ok": False, "live": False, "stale": True, "generated_at": None,
+            "age_seconds": None, "error": ",".join(errors), "fetched_at": now_iso()}
+
 def fetch_live_bundles(cache_seconds=5):
-    """fetch both host bundles source-labeled, short cache."""
+    """fetch both host bundles + audit + registry/doctor, short cache."""
     now = time.time()
     if _cache["bundles"] and now - _cache["at"] < cache_seconds:
         return _cache["bundles"]
-    with ThreadPoolExecutor(max_workers=2) as ex:
-        bundles = dict(zip(HOST_BASES, ex.map(lambda kv: _fetch_bundle(*kv), HOST_BASES.items())))
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        futs = {label: ex.submit(_fetch_bundle, label, base) for label, base in HOST_BASES.items()}
+        futs["audit_ec2"] = ex.submit(fetch_audit, "ec2")
+        futs["audit_cloudzy"] = ex.submit(fetch_audit, "cloudzy")
+        futs["registry_doctor"] = ex.submit(fetch_registry_doctor)
+        bundles = {k: f.result() for k, f in futs.items()}
+    bundles["audit"] = {"ec2": bundles.pop("audit_ec2"), "cloudzy": bundles.pop("audit_cloudzy")}
     _cache.update({"at": now, "bundles": bundles, "bundle": bundles["ec2"]})
     return bundles
 
@@ -86,7 +126,7 @@ def render_live_html(bundle, label="ec2"):
 
 def inject_problems_banner(page, bundle, bundles=None):
     """live failure at request time outranks snapshot problems: banner first in section."""
-    down = [b for b in (bundles or {}).values() if not b.get("live")] if bundles else ([] if bundle and bundle.get("live") else [bundle or {}])
+    down = [bundles[k] for k in ("ec2", "cloudzy") if k in (bundles or {}) and not bundles[k].get("live")] if bundles else ([] if bundle and bundle.get("live") else [bundle or {}])
     if not down:
         return page
     who = ", ".join(f'{esc(b.get("label", "ec2"))} ({esc(b.get("error", "unknown"))}, attempted {esc(b.get("fetched_at", ""))})' for b in down)
@@ -108,15 +148,164 @@ def inject_live_html(page, bundle, bundles=None):
                       "<!--casu-live-cloudzy:start-->" + render_live_html(cloudzy, "cloudzy") + "<!--casu-live-cloudzy:end-->", page, flags=re.S)
     return page
 
+def _spark(points):
+    pts = [v for v in (points or []) if isinstance(v, (int, float))]
+    if not pts: return "no points yet"
+    bars = "▁▂▃▄▅▆▇█"; lo, hi = min(pts), max(pts)
+    spark = "".join(bars[3 if hi == lo else round((v-lo)/(hi-lo)*7)] for v in pts)
+    return f"{spark} min={lo} max={hi} points={len(pts)}"
+
+def render_audit_html(audit):
+    """host audit section live render, mirrors src/panel.js shape."""
+    advice = ('<p>◆ partial audits preferred ad hoc — run one collector, not everything. '
+      '▲ full battery + ad hoc storage-audit are heavy (storage walk), daily-cached, '
+      'incident/migration use; interface advises against routine full runs. '
+      'heavy runs require login (passcode/passkey session).</p>'
+      '<p class="muted" id="audit-status" role="status" aria-live="polite">'
+      '● audit results cached per collector; cooldown returns cached labeled, never faked fresh</p>')
+    if not audit:
+        return advice + '<p class="muted">▲ host audit unavailable at request time.</p>'
+    out = [advice]
+    for label in ("ec2", "cloudzy"):
+        a = audit.get(label) or {}
+        if not a.get("live"):
+            out.append(f'<h3>▲ {esc(label)} host audit unavailable ({esc(a.get("error", "no data"))})</h3>'
+              f'<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="{label}">◆ run partial (load, memory, storage) on {label}</button></div>')
+            continue
+        cards = []
+        for c in (a.get("collectors") or {}).values():
+            t = c.get("trend") or {}
+            if t.get("delta_previous") is None:
+                delta = "no previous point"
+            else:
+                d = t["delta_previous"]
+                shape = "▲" if d > 0 else "▼" if d < 0 else "●"
+                delta = f'{shape} {"+" if d >= 0 else ""}{d} vs previous'
+            heavy = c.get("cost") == "heavy"
+            headline = " · ".join(f"{k}={v}" for k, v in list((c.get("values") or {}).items())[:5])
+            top = "; ".join(f'{d.get("path")}: {d.get("bytes")} bytes'
+                            for d in (c.get("detail") or {}).get("top_dirs", [])[:5])
+            search = esc(f'audit {label} {c.get("collector")} {c.get("cost")} {c.get("description","")} {headline}').lower()
+            partial = ""
+            if (c.get("detail") or {}).get("partial"):
+                partial = "<br>▲ partial walk (" + esc((c.get("detail") or {}).get("partial_reason") or "budget") + ")"
+            cards.append(
+              f'<div class="card wide" data-search-item data-search="{search}">'
+              f'<strong>{"▲" if c.get("ok") is False else "●"} {esc(c.get("collector"))}</strong> '
+              f'[{"▲ heavy" if heavy else "● cheap"}] {esc(c.get("description",""))}<br>'
+              f'last run <strong>{esc(c.get("last_run") or "never")}</strong> · age {esc(c.get("age_seconds"))}s · '
+              f'trigger {esc(c.get("trigger") or "-")} · duration {esc(c.get("duration_ms"))}ms<br>'
+              f'{esc(headline or "no values yet")}<br>'
+              f'trend {esc(t.get("key",""))}: last={esc(t.get("last"))} · {esc(delta)} · {esc(_spark(t.get("spark")))}'
+              + (("<br>top dirs: " + esc(top)) if top else "") + partial +
+              f'<div class="search-actions"><button type="button" data-audit-run="{esc(c.get("collector"))}" '
+              f'data-audit-host="{label}">◆ run {esc(c.get("collector"))} on {label}'
+              f'{" (heavy, login required, daily-cached — advised against ad hoc)" if heavy else ""}</button></div></div>')
+        out.append(f'<h3>● {label} host audit · fetched {esc(a.get("fetched_at") or a.get("generated_at") or "")}</h3>'
+          f'<div class="cards">{"".join(cards)}</div>'
+          f'<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="{label}">◆ run partial (load, memory, storage) on {label} — preferred</button>'
+          f'<button type="button" data-audit-run="full" data-audit-host="{label}">▲ run full battery on {label} (login required — advised against, heavy)</button></div>')
+    return "".join(out)
+
+def _table(head, rows):
+    return ('<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0">'
+            f'<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>')
+
+def render_registry_doctor_html(rd):
+    """status/doctor/git-discord/projects fragments from live payload."""
+    st, doc = rd.get("status") or {}, rd.get("doctor") or {}
+    counts = lambda o: " · ".join(f"{k}: {v}" for k, v in sorted((o or {}).items(), key=lambda kv: -kv[1])) or "none"
+    gh = st.get("gh") or {}
+    status_html = (
+      '<div class="cards">'
+      f'<div class="card"><div class="big">{esc(st.get("projects"))}</div>projects<br>'
+      f'<span class="muted">manifest v{esc(st.get("manifest_version"))}</span></div>'
+      f'<div class="card"><strong>types</strong><br>{esc(counts(st.get("byType")))}</div>'
+      f'<div class="card"><strong>tiers</strong><br>{esc(counts(st.get("byTier")))}</div>'
+      f'<div class="card"><strong>gh</strong><br>{"● authed" if gh.get("authed") else "▲ not authed"}<br>'
+      f'<span class="muted">available={esc(gh.get("available"))}</span></div></div>')
+    debt_rows = "".join(
+        f'<tr data-search-item data-search="{esc("flag " + str(l.get("kind")) + " " + str(l.get("deadline"))).lower()}">'
+        f'<td data-label="flag">▲ {esc(l.get("kind"))}</td><td data-label="count">{esc(l.get("count"))}</td>'
+        f'<td data-label="deadline / gate">{esc(l.get("deadline"))}</td></tr>'
+        for l in doc.get("ledger") or [])
+    git_rows = "".join(
+        f'<tr data-search-item data-search="{esc("git discord flag " + str(l.get("kind"))).lower()}">'
+        f'<td data-label="flag">▲ {esc(l.get("kind"))}</td><td data-label="count">{esc(l.get("count"))}</td>'
+        f'<td data-label="deadline / gate">{esc(l.get("deadline"))}</td></tr>'
+        for l in rd.get("gitDiscord") or []) or '<tr><td data-label="status" colspan="3">● clear</td></tr>'
+    proj_rows = ""
+    for p in doc.get("items") or []:
+        flags = "<br>".join("▲ " + esc(f.get("kind")) for f in p.get("flags") or []) or "● clear"
+        search = esc("project " + str(p.get("name")) + " " + str(p.get("type")) + " " +
+                     str(p.get("tier")) + " " + str(p.get("hosting") or "") + " " +
+                     " ".join(f.get("kind", "") for f in p.get("flags") or [])).lower()
+        proj_rows += (
+          f'<tr data-search-item data-search="{search}">'
+          f'<td data-label="project"><strong>{esc(p.get("name"))}</strong></td>'
+          f'<td data-label="type">{esc(p.get("type"))}</td>'
+          f'<td data-label="tier">{esc(p.get("tier"))}</td>'
+          f'<td data-label="hosting">{esc(p.get("hosting") or "")}</td>'
+          f'<td data-label="canonical">{esc(p.get("canonical_host") or "—")}</td>'
+          f'<td data-label="preview">{esc(p.get("preview_host") or "—")}</td>'
+          f'<td data-label="flags">{flags}</td></tr>')
+    return {
+        "status": status_html,
+        "doctor": _table("<th>flag</th><th>count</th><th>deadline / gate</th>", debt_rows),
+        "git-discord": _table("<th>flag</th><th>count</th><th>deadline / gate</th>", git_rows),
+        "projects": _table("<th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th>", proj_rows),
+    }
+
+def _replace_marker(page, name, inner):
+    pat = f"<!--casu-{name}:start-->.*?<!--casu-{name}:end-->"
+    if re.search(pat, page, flags=re.S):
+        return re.sub(pat, lambda m: f"<!--casu-{name}:start-->{inner}<!--casu-{name}:end-->",
+                      page, count=1, flags=re.S)
+    return page
+
+def inject_registry_doctor(page, rd, snapshot_generated_at=None):
+    """live registry/doctor replaces snapshot sections; stale or
+    unavailable keeps snapshot, labeled stale, never current."""
+    if rd and rd.get("live") and rd.get("doctor"):
+        for name, inner in render_registry_doctor_html(rd).items():
+            page = _replace_marker(page, name, inner)
+        source = (f'● registry/doctor live: vm-computed {esc(rd.get("generated_at"))} '
+                  f'(age {esc(rd.get("age_seconds"))}s, stale after {esc(rd.get("stale_after_seconds"))}s), '
+                  f'fetched at request time from server casu ({esc(rd.get("fetched_from"))}) · '
+                  f'{esc((rd.get("status") or {}).get("projects"))} projects')
+    else:
+        if rd and rd.get("generated_at"):
+            why = f'stale: generated {esc(rd.get("generated_at"))} age {esc(rd.get("age_seconds"))}s'
+        else:
+            why = f'unavailable ({esc((rd or {}).get("error", "no payload"))})'
+        source = (f'▲ registry/doctor live source {why}; showing build snapshot '
+                  f'{esc(snapshot_generated_at or "unknown")} — stale fallback, not current')
+    return _replace_marker(page, "registry-doctor-source", source)
+
+def inject_audit(page, audit):
+    return _replace_marker(page, "audit", f'<div id="audit-live">{render_audit_html(audit)}</div>')
+
 def merge_panel_json(snapshot, bundle, bundles=None):
     out = dict(snapshot)
+    rd = (bundles or {}).get("registry_doctor") or {}
+    if rd.get("live") and rd.get("doctor"):
+        out["status"] = rd["status"]; out["doctor"] = rd["doctor"]
+        out["gitDiscord"] = rd.get("gitDiscord") or []
+    out["registry_doctor"] = {k: rd.get(k) for k in
+        ("live", "stale", "generated_at", "age_seconds", "stale_after_seconds",
+         "fetched_from", "fetched_at", "error", "source")}
+    out["audit"] = (bundles or {}).get("audit")
     out["snapshot_generated_at"] = snapshot.get("snapshot_generated_at") or snapshot.get("generated_at")
     out["live_server_fetched_at"] = bundle.get("fetched_at")
     out["server"] = bundle
     if bundles:
         out["server_cloudzy"] = bundles.get("cloudzy")
     out["data_sources"] = {
-        "registry_doctor_kb_audit_migration": f"build snapshot {out['snapshot_generated_at']}",
+        "registry_doctor": (f"live vm-computed {rd.get('generated_at')} age {rd.get('age_seconds')}s fetched at request time from server casu ({rd.get('fetched_from')})"
+                            if rd.get("live") else
+                            f"▲ stale/unavailable live source ({rd.get('error') or 'stale'}); build snapshot {out['snapshot_generated_at']} fallback, not current"),
+        "kb_audit_migration_problems": f"build snapshot {out['snapshot_generated_at']}",
+        "host_audit": "live collectors both hosts fetched at request time; cached per collector, last-run labeled",
         "server": f"live {BASE}/*.json fetched at request time {bundle.get('fetched_at')}, live={bundle.get('live')}",
         "server_ec2": f"live {BASE}/*.json fetched at request time {bundle.get('fetched_at')}, live={bundle.get('live')}",
         "server_cloudzy": f"live cloudzy {CLOUDZY_BASE}/*.json fetched at request time {(bundles or {}).get('cloudzy', {}).get('fetched_at')}, live={(bundles or {}).get('cloudzy', {}).get('live')}",
@@ -143,6 +332,13 @@ def health_payload(bundle, bundles=None, auth=None, snapshot_generated_at=None):
             "structure_count": st.get("structure_count"), "processes_total": st.get("processes_total"),
             "stores_count": st.get("stores_count"), "logs_count": st.get("logs_count"),
             "server_generated_at": st.get("generated_at"), "source": f"{BASE}/status.json",
+            "registry_doctor": {k: ((bundles or {}).get("registry_doctor") or {}).get(k) for k in
+                ("live", "stale", "generated_at", "age_seconds", "fetched_from", "error")} | {
+                "projects": (((bundles or {}).get("registry_doctor") or {}).get("status") or {}).get("projects")},
+            "audit": {label: {"live": ((bundles or {}).get("audit") or {}).get(label, {}).get("live", False),
+                "collectors_with_data": sum(1 for c in (((bundles or {}).get("audit") or {}).get(label, {}).get("collectors") or {}).values() if c.get("last_run")),
+                "storage_audit_last_run": (((bundles or {}).get("audit") or {}).get(label, {}).get("collectors") or {}).get("storage-audit", {}).get("last_run")}
+                for label in ("ec2", "cloudzy")},
             "cloudzy": {"live": cz.get("live", False), "fetched_at": cz.get("fetched_at"),
                         "structure_count": czst.get("structure_count"),
                         "processes_total": czst.get("processes_total"),
@@ -757,6 +953,35 @@ def make_handler(root, token, auth=None):
                     return self.send_json(400, {"ok": False,
                         "error": "no executable actions yet; gated surface only"})
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
+            if path == "/api/audit.json" and method in ("GET", "HEAD"):
+                bundles = fetch_live_bundles()
+                return self.send_json(200, {"ok": True, "audit": bundles.get("audit"),
+                    "registry_doctor": {k: (bundles.get("registry_doctor") or {}).get(k) for k in
+                        ("live", "stale", "generated_at", "age_seconds", "fetched_from", "error")}}, head)
+            if path == "/api/audit/run":
+                if method != "POST":
+                    return self.send_json(405, {"ok": False, "error": "POST {host, collectors} partial preferred; full/storage-audit login-gated, advised against"})
+                try:
+                    body = self.read_json()
+                except Exception:
+                    return self.send_json(400, {"ok": False, "error": "invalid json"})
+                host = body.get("host"); collectors = body.get("collectors")
+                if host not in HOST_BASES or not collectors:
+                    return self.send_json(400, {"ok": False, "error": "host ec2|cloudzy and collectors list or full required; partial preferred"})
+                heavy = collectors == "full" or "storage-audit" in (collectors or [])
+                if heavy and not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "▲ full battery / storage-audit are heavy, daily-cached, advised against ad hoc; login (passcode/passkey) required. partial cheap collectors run without login."})
+                coll = "full" if collectors == "full" else ",".join(str(c) for c in collectors)
+                try:
+                    run = _fetch_json_url(f"{HOST_BASES[host]}/audit/run.json?collectors={coll}&trigger=panel", timeout=60)
+                except Exception as e:
+                    return self.send_json(502, {"ok": False, "error": f"audit run on {host} failed: {type(e).__name__}"})
+                _cache["at"] = 0.0
+                bundles = fetch_live_bundles()
+                cached = bool(run.get("results")) and all(
+                    r.get("cached") for r in run["results"].values())
+                return self.send_json(200, {"ok": True, "host": host, "run": run,
+                    "cached": cached, "html": render_audit_html(bundles.get("audit"))})
             if method not in ("GET", "HEAD"):
                 return self.send_bytes(405, b"public read/audit; private/actions gated at /api/auth\n",
                                        "text/plain")
@@ -782,8 +1007,13 @@ def make_handler(root, token, auth=None):
                 index = root / "index.html"
                 if not index.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
                 bundles = fetch_live_bundles(); bundle = bundles["ec2"]
+                snap_file = root / "api" / "panel.json"
+                snap = (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(snap_file.stat().st_mtime))
+                        if snap_file.is_file() else None)
                 page = inject_environment(
-                    inject_problems_banner(inject_live_html(index.read_text(), bundle, bundles), bundle, bundles),
+                    inject_audit(inject_registry_doctor(
+                        inject_problems_banner(inject_live_html(index.read_text(), bundle, bundles), bundle, bundles),
+                        bundles.get("registry_doctor"), snap), bundles.get("audit")),
                     auth.environment)
                 return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
             return self.send_bytes(404, b"not found\n", "text/plain", head)

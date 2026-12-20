@@ -1,0 +1,9 @@
+#!/bin/sh
+# casu rag rebuild-on-commit (oz 2026-12-20): incremental reindex,
+# embeddings only changed chunks. background so commits never block
+# on embedding api; log ~/.cache/casu/rag-hook.log. hourly maintenance
+# cron is the scheduled fallback if a hook misses.
+CASU_ROOT="${CASU_ROOT:-$HOME/workspace/casu}"
+mkdir -p "$HOME/.cache/casu"
+nohup bun run "$CASU_ROOT/src/casu.js" rag index >>"$HOME/.cache/casu/rag-hook.log" 2>&1 &
+exit 0

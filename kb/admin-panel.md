@@ -6,7 +6,7 @@ shows status, doctor debt ledger/flags, projects type/tier, workpaths, kb topics
 
 run: `bun run panel` or `bun run src/casu.js panel` (local read/audit only). hosted instances (scripts/preview-server.py): `/`, `/api/panel.json`, `/healthz`, `/api/auth`, `/api/auth/passkey`, `/api/private.json` + `/api/actions` session-gated. no deploy/dns/secrets actions.
 
-preview host infra.preview.casuconsulto.click, registry manifest preview_service, live server casu data fetched at request time + labeled registry/doctor build snapshot (age in healthz), under-dev pill. canonical infra.casuconsulto.click service spec ready, switch preview at birth; flip only when `casu canonical` flip_ready (dns + service deploy + switch prod), oz passkey enrollment device act after.
+preview infra.preview + canonical infra.casuconsulto.click (live, switch prod). registry/doctor live at request time from server casu /registry-doctor.json (vm-computed publish-doctor hourly, age/stale labeled, snapshot fallback only labeled stale); host audit section per-collector run/last-run/trends (partial public, full+storage-audit login-gated advised against, kb host-audit); live server data both hosts fetched at request time.
 
 mobile: viewport-width page, no body horizontal scroll; tables stack as labeled cards <=760px, cards shrink/stack, long identifiers wrap; contained table/pre scroll only fallback. auth state-aware controls unchanged.
 

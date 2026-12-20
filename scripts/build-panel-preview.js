@@ -24,17 +24,31 @@ export async function fetchServerStatus(url = process.env.CASU_SERVER_STATUS_URL
   const bundle = await fetchServerBundle(url.replace(/\/status\.json$/, ""));
   return bundle ? { ...bundle.status, endpoint: url, fetched_at: bundle.fetched_at } : null;
 }
-/** write preview files: index.html, api/panel.json, healthz.json, assets/ embed files. snapshot registry/doctor/kb/audit; live server section refreshed by preview server. */
+/** fetch host audit latest both hosts, fallback labeled unavailable. build bundle is fallback; preview server refreshes per request. */
+export async function fetchAuditBundle() {
+  const one = async (label, base) => {
+    try {
+      const r = await fetch(`${base}/audit.json`, { signal: AbortSignal.timeout(8000), headers: { "cache-control": "no-cache" } });
+      if (!r.ok) throw new Error(`audit ${r.status}`);
+      return { label, live: true, fetched_at: new Date().toISOString(), ...(await r.json()) };
+    } catch (e) { return { label, live: false, fetched_at: new Date().toISOString(), error: String(e?.message || e), collectors: {} }; }
+  };
+  const [ec2, cloudzy] = await Promise.all([
+    one("ec2", process.env.CASU_SERVER_BASE || "https://api.casuconsulto.click/casu"),
+    one("cloudzy", CLOUDZY_BASE)]);
+  return { ec2, cloudzy };
+}
+/** write preview files: index.html, api/panel.json, healthz.json, assets/ embed files. snapshot fallback registry/doctor/kb; hosted panel fetches live registry/doctor + audit + server at request time. */
 export function buildPanelPreview(outDir = join(ROOT, "preview-dist"), data = collectPanelData()) {
   mkdirSync(join(outDir, "api"), { recursive: true });
   if (existsSync(join(ROOT, "assets"))) {
     cpSync(join(ROOT, "assets"), join(outDir, "assets"), {
       recursive: true, filter: (src) => !src.endsWith("index.md") });
   }
-  const enriched = { ...data, snapshot_generated_at: data.generated_at, live_server_fetched_at: data.server?.fetched_at || null, data_sources: { registry_doctor_kb_audit: "build snapshot", server_ec2: "live api.casuconsulto.click/casu/*.json fetched at preview request time, build bundle fallback", server_cloudzy: "live casu-host.preview.casuconsulto.click/*.json fetched at preview request time, build bundle fallback" } };
+  const enriched = { ...data, snapshot_generated_at: data.generated_at, live_server_fetched_at: data.server?.fetched_at || null, data_sources: { registry_doctor: "build snapshot fallback, labeled stale; hosted panel fetches live /registry-doctor.json at request time", host_audit: "build bundle fallback; hosted panel fetches live audit at request time", kb_audit_migration_problems: "build snapshot", server_ec2: "live api.casuconsulto.click/casu/*.json fetched at preview request time, build bundle fallback", server_cloudzy: "live casu-host.preview.casuconsulto.click/*.json fetched at preview request time, build bundle fallback" } };
   writeFileSync(join(outDir, "index.html"), renderPanelHtml(enriched, { preview: true }));
   writeFileSync(join(outDir, "api", "panel.json"), JSON.stringify(enriched, null, 2) + "\n");
   writeFileSync(join(outDir, "healthz.json"), JSON.stringify({ ok: true, service: "casu-admin-panel", mode: "read/audit v1 preview live-server", generated_at: data.generated_at }) + "\n");
   return { outDir, generated_at: data.generated_at, projects: data.status.projects };
 }
-if (import.meta.main) { const [server, serverCloudzy] = await Promise.all([fetchServerBundle(), fetchServerBundle(CLOUDZY_BASE)]); console.log(JSON.stringify(buildPanelPreview(process.argv[2] ? resolve(process.argv[2]) : undefined, collectPanelData({ server, serverCloudzy })))); }
+if (import.meta.main) { const [server, serverCloudzy, audit] = await Promise.all([fetchServerBundle(), fetchServerBundle(CLOUDZY_BASE), fetchAuditBundle()]); console.log(JSON.stringify(buildPanelPreview(process.argv[2] ? resolve(process.argv[2]) : undefined, collectPanelData({ server, serverCloudzy, hostAudit: audit })))); }

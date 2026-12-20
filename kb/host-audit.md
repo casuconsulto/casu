@@ -1,0 +1,38 @@
+# host audit
+
+provenance: oz 2026-12-20 15:33 cst spec+build approved. spec:
+docs/audit-spec.md. workpath: host-audit.
+
+collectors on server casu both hosts (ec2 api.casuconsulto.click/casu,
+cloudzy casu-host.preview.casuconsulto.click), same server/app.py:
+specs, memory, cpu, load, uptime, storage, storage-audit (where usage
+sits: top dirs/largest files under scan roots), historical (series/
+trends from stored results). independent: subset or full battery, one
+failing never poisons others. partial preferred ad hoc (oz explicit);
+full battery requestable but interface advises against; storage-audit
+heavy, scheduled daily in-process, cached, ad hoc panel run
+login-gated. cooldown + single-flight + walk budget host-side; cached
+results labeled cached with age, never faked fresh.
+
+store: per-host append-only audit-history.jsonl beside app.py
+(CASU_AUDIT_STORE), 90d retention prune past size cap. cheap sample
+set every 15m, specs + storage-audit daily; scheduler checks last-run
+on start, missed day catches up once. endpoints: /audit.json (cached
+latest + trends, never runs), /audit/run.json?collectors=load,memory
+(or full), /audit/history.json?collector=load.
+
+use: `casu audit` cached latest both hosts; `casu audit cloudzy
+load,memory,storage` partial run preferred; `casu audit both full`
+advised against. panel host audit section: per-collector cards,
+last-run/age/trigger, trend delta shape+number + sparkline, run
+buttons (heavy login-gated), collapsed/search/mobile stacked cards.
+
+live registry/doctor (same lane): doctor facts are vm-local, so
+`casu publish-doctor` computes status+doctor on vm, publishes over ssh
+to both hosts, server casu serves /registry-doctor.json, panel
+fetches at request time. generated_at/age labeled, stale after 2h,
+build snapshot fallback only labeled stale/unavailable. hourly
+maintenance cron publishes + rag reindex fallback + cloudzy watch.
+
+pitfall: host audit ≠ casu audit log (audit/audit.jsonl, casu
+actions). names stay distinct in code and panel.

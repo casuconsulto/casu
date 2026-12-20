@@ -232,3 +232,92 @@ export function migrationPlan(registry, bundles = {}) {
   plan.inputs_hash = hash16([inv.counts, inv.waves, triggers.fired, triggers.watch]);
   return plan;
 }
+
+/** cloudzy watch thresholds (item 4, oz 2026-12-20): tripwire levels
+ * ok/watch/near/fired with distance-to-threshold. audit history feeds
+ * sustained-load + disk projection; payment failure has no billing
+ * api, signal = suspension symptoms (unreachable) + oz notice. */
+export const WATCH_THRESHOLDS = {
+  load_per_core: { near: 1.5, watch: 2.0, fired: "load/core >2 sustained 24h with failures" },
+  disk_free_ratio: { watch: 0.20, near: 0.15, fired: 0.10 },
+  mem_available_ratio: { watch: 0.25, near: 0.15, fired: 0.10 },
+};
+const LEVEL_RANK = { ok: 0, watch: 1, near: 2, fired: 3 };
+
+/** pure watch evaluation. bundles = host bundles, audit = cloudzy
+ * audit payload, loadSeries/storageSeries = [{ts, values}] records. */
+export function evaluateWatch({ ec2, cloudzy, audit, loadSeries = [], storageSeries = [] } = {}) {
+  const signals = [];
+  const cz = cloudzy?.status, h = cz?.host || {};
+  const czLive = cloudzy?.live === true, ecLive = ec2?.live === true;
+  signals.push({ id: "payment-failure",
+    level: !czLive && ecLive ? "fired" : !czLive ? "near" : "ok",
+    value: czLive ? "cloudzy reachable" : "cloudzy unreachable",
+    threshold: "payment failure / suspension notice",
+    detail: "no billing api exists; observable signal is suspension symptoms (unreachable) + oz notice. reachable now = no symptom, not proof payment is fine" });
+  signals.push({ id: "cloudzy-unreachable",
+    level: !czLive && ecLive ? "fired" : !czLive ? "near" : "ok",
+    value: cloudzy ? `live=${czLive}` : "unchecked",
+    threshold: "unreachable >1h with ec2 healthy",
+    detail: czLive ? "counterpart bundle live" : `bundle error ${cloudzy?.error || "unknown"}; confirm duration >1h before execution planning` });
+  const load = h.load_per_core ?? audit?.collectors?.load?.values?.load_per_core ?? null;
+  const dayAgo = Date.now() - 86400e3;
+  const recentLoad = loadSeries.filter((r) => Date.parse(r.ts) >= dayAgo)
+    .map((r) => r.values?.load_per_core).filter((v) => v != null);
+  const fracOver2 = recentLoad.length
+    ? recentLoad.filter((v) => v > 2).length / recentLoad.length : null;
+  const failed = cz?.units_failed || [];
+  signals.push({ id: "load-sustained",
+    level: load == null ? "watch"
+      : load > 2 && fracOver2 !== null && fracOver2 >= 0.8 && failed.length ? "fired"
+      : load > 2 ? "watch" : load > WATCH_THRESHOLDS.load_per_core.near ? "near" : "ok",
+    value: load, threshold: WATCH_THRESHOLDS.load_per_core.fired,
+    distance: load == null ? null : Number((2 - load).toFixed(3)),
+    detail: `load/core=${load} audit points 24h=${recentLoad.length} fraction>2=${fracOver2 == null ? "unknown (history building)" : fracOver2.toFixed(2)} failed_units=${JSON.stringify(failed)}` });
+  const disk = h.disk_free_ratio ?? audit?.collectors?.storage?.values?.disk_free_ratio ?? null;
+  let projection = null;
+  const diskPts = storageSeries.map((r) => [Date.parse(r.ts), r.values?.disk_free_ratio])
+    .filter(([t, v]) => t && v != null);
+  if (disk != null && diskPts.length >= 2) {
+    const [t0, v0] = diskPts[0], [t1, v1] = diskPts[diskPts.length - 1];
+    const slopePerDay = t1 > t0 ? (v1 - v0) / ((t1 - t0) / 86400e3) : 0;
+    projection = slopePerDay < 0
+      ? { days_to_fired: Number(((disk - 0.10) / -slopePerDay).toFixed(1)), slope_per_day: Number(slopePerDay.toFixed(5)) }
+      : { days_to_fired: null, slope_per_day: Number(slopePerDay.toFixed(5)), note: "not declining in window" };
+  }
+  signals.push({ id: "storage",
+    level: disk == null ? "watch" : disk < 0.10 ? "fired" : disk < 0.15 ? "near" : disk < 0.20 ? "watch" : "ok",
+    value: disk, threshold: "disk_free_ratio <0.10 fired, <0.15 near, <0.20 watch",
+    distance: disk == null ? null : Number((disk - 0.10).toFixed(4)),
+    projection,
+    detail: `disk_free_ratio=${disk} storage-audit last=${audit?.collectors?.["storage-audit"]?.last_run || "never"}` });
+  const mem = h.mem_available_ratio ?? audit?.collectors?.memory?.values?.mem_available_ratio ?? null;
+  signals.push({ id: "memory",
+    level: mem == null ? "watch" : mem < 0.10 ? "fired" : mem < 0.15 ? "near" : mem < 0.25 ? "watch" : "ok",
+    value: mem, threshold: "mem_available_ratio <0.10 fired, <0.15 near, <0.25 watch",
+    distance: mem == null ? null : Number((mem - 0.10).toFixed(4)),
+    detail: `mem_available_ratio=${mem}` });
+  signals.push({ id: "failed-units",
+    level: failed.length ? "fired" : "ok", value: failed,
+    threshold: "any failed unit", detail: `units_failed=${JSON.stringify(failed)}` });
+  const overall = signals.reduce((a, s) => LEVEL_RANK[s.level] > LEVEL_RANK[a] ? s.level : a, "ok");
+  return { generated_at: new Date().toISOString(), overall,
+    tripwire: overall === "near" || overall === "fired",
+    signals, thresholds: WATCH_THRESHOLDS,
+    verdict: overall === "fired" ? "▲ trigger fired: execution planning with oz, named wave only, no auto-migration"
+      : overall === "near" ? "▲ tripwire near: report to oz, prepare next wave, no migration execution"
+      : overall === "watch" ? "◆ watch conditions present; plan parked, keep sampling"
+      : "● all signals ok; plan parked until trigger or oz go",
+    mode: "watch/report only; no migration execution, canonical, dns, or secrets action" };
+}
+
+/** gather live watch inputs: bundles + cloudzy audit + history series. */
+export async function cloudzyWatch() {
+  const { fetchAudit, fetchAuditHistory } = await import("./audit.js");
+  const [ec2, cloudzy, audit, loadHist, storageHist] = await Promise.all([
+    fetchHostBundle("ec2"), fetchHostBundle("cloudzy"), fetchAudit("cloudzy"),
+    fetchAuditHistory("cloudzy", "load", 200), fetchAuditHistory("cloudzy", "storage", 200)]);
+  return { ...evaluateWatch({ ec2, cloudzy, audit,
+      loadSeries: loadHist.records || [], storageSeries: storageHist.records || [] }),
+    live: { ec2: ec2.live, cloudzy: cloudzy.live, audit: audit.live } };
+}

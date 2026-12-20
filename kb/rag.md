@@ -106,9 +106,16 @@ the private wiki; public corpus does not name them). candidate schedule proposal
 daily `casu rag propose --cadence daily`, weekly
 `--cadence weekly`, monthly `--cadence monthly`; each surfaces
 candidate file for conversational review, proposes only.
-rebuild-on-commit: run `casu rag index` after casu/wiki commits
-(incremental hash reuse); hook/ci wiring owed.
+rebuild-on-commit (oz 2026-12-20): muse hook
+casu-rag-rebuild-on-commit polls casu + living-wiki HEAD every 60s,
+wakes worker to `casu rag index` + doctor on change (incremental,
+embeddings only changed chunks). repo git hooks in hooks/ +
+scripts/install-rag-hooks.sh for non-vm machines; on this vm
+hatch-git core.hooksPath=/dev/null means repo hooks never run, named
+blocker, muse hook is the vm mechanism. scheduled fallback: hourly
+casu maintenance cron reindexes (also publish-doctor + cloudzy
+watch), so a missed hook self-heals within the hour.
 
-owed: rebuild-on-commit hook/ci; doctor debt inside bootstrap
+owed: doctor debt inside bootstrap
 (currently counts + pointer); content layer / essay-builder
 rendering later; living-wiki tools/build.py pre-v1 schema update.

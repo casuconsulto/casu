@@ -57,7 +57,10 @@
     "advisory": "bun run src/casu.js advisory",
     "decide": "bun run src/casu.js decide",
     "cloudzy": "bun run src/casu.js cloudzy",
-    "canonical": "bun run src/casu.js canonical"
+    "canonical": "bun run src/casu.js canonical",
+    "audit": "bun run src/casu.js audit",
+    "publish-doctor": "bun run src/casu.js publish-doctor",
+    "cloudzy-watch": "bun run src/casu.js cloudzy watch"
   },
   "type": "module",
   "version": "0.6.0"

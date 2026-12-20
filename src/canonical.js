@@ -53,9 +53,13 @@ export function evaluateCanonical(facts = {}) {
   add("tests-docs",
     t.ran && t.fail === 0 && facts.docs?.index && !facts.docs?.stale ? "pass" : "block",
     `tests ran=${!!t.ran} pass=${t.pass ?? "?"} fail=${t.fail ?? "?"} index=${!!facts.docs?.index} docs stale=${!!facts.docs?.stale}`);
+  const rd = facts.registryDoctor || {};
   add("registry-doctor-source",
-    facts.snapshotAgeSeconds != null && facts.snapshotAgeSeconds < 7 * 86400 ? "warn" : "block",
-    `registry/doctor/kb/audit are build snapshot (age ${facts.snapshotAgeSeconds ?? "unknown"}s, labeled snapshot_generated_at, refresh on deploy); server/host/problems-live fetched at request time. live registry source owed, not faked`);
+    rd.live ? "pass"
+      : facts.snapshotAgeSeconds != null && facts.snapshotAgeSeconds < 7 * 86400 ? "warn" : "block",
+    rd.live
+      ? `registry/doctor live: vm-computed ${rd.generated_at} age ${rd.age_seconds}s fetched at request time from server casu; kb/problems/migration build snapshot labeled`
+      : `▲ registry/doctor live source stale/unavailable (${rd.error || "stale"}, generated ${rd.generated_at ?? "unknown"} age ${rd.age_seconds ?? "unknown"}s); panel shows build snapshot age ${facts.snapshotAgeSeconds ?? "unknown"}s labeled stale fallback, never current; fix casu publish-doctor hourly cron`);
   add("embed-metadata",
     !(facts.infraFlags || []).some((k) => k.startsWith("embed-")) ? "pass" : "block",
     (facts.infraFlags || []).some((k) => k.startsWith("embed-"))
@@ -181,6 +185,7 @@ export async function gatherCanonical(opts = {}) {
     tests: opts.tests || { ran: false, pass: 0, fail: 0 },
     docs: docsState(entry.source_dir),
     snapshotAgeSeconds: health.body?.snapshot_age_seconds ?? null,
+    registryDoctor: health.body?.registry_doctor || null,
     infraFlags: (infra?.flags || []).map((f) => f.kind),
     devDns, canonicalDns,
     serviceManifest: !!(entry.service && (entry.channels || []).includes("service")),
