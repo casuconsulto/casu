@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
- * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion + rag v1 (two corpora one engine, kb rag): explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh, rag, host audit, live registry/doctor publish, cloudzy watch.
+ * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion + rag v1 (two corpora one engine, kb rag): explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh, rag, host audit, live registry/doctor publish, cloudzy watch, per-property store inventory (g2).
  */
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { hostingFor } from "./migration.js";
 import { evaluateEmbed } from "./embed.js";
+import { tabulaStale } from "./automation.js";
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
 export const KB_DIR = join(ROOT, "kb");
@@ -181,10 +182,13 @@ export function doctor(registry, opts = {}) {
     for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
     projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), hosting: hostingFor(name, p), canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, source_dir: p.source_dir || null, flags });
   }
+  const tabula = opts.tabula === false ? { flags: [], registry_projects: Object.keys(registry.projects).length, doc_counts: [], env_classes: [], host_classes: [] }
+    : tabulaStale(registry, { docText: opts.tabulaDoc, docPath: opts.tabulaDocPath });
+  for (const f of tabula.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
-  const result = { projects: projects.length, gh, hosting, debt, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, deadline: deadlineFor(kind) })), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, tabula_stale: tabula, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, deadline: deadlineFor(kind) })), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed });
   return result;
 }
@@ -195,6 +199,7 @@ export function deadlineFor(kind) {
   if (kind.startsWith("embed-")) return "dev: nag; preview: flag generous deadline; prod: immediate block (public web)";
   if (kind.startsWith("git-")) return "preview: generous; prod: strict";
   if (kind === "vercel-residue") return "core migration wave 0";
+  if (kind === "tabula-stale") return "doc drift: update docs/tabula-rasa.md same feature set; no prod block";
   return "preview: generous flag; prod: immediate block for docs/tests";
 }
 
@@ -225,6 +230,8 @@ export const WORKPATHS = {
   "host-audit": { purpose: "host audit collectors ec2+cloudzy (oz 2026-12-20, docs/audit-spec.md): specs/memory/cpu/load/uptime/storage/storage-audit/historical, independent subset or full battery, partial preferred ad hoc, storage-audit daily cached", prerequisites: ["server casu audit endpoints live both hosts", "panel auth session for full battery / ad hoc storage-audit"], steps: ["casu audit (cached latest, no run)", "casu audit cloudzy load,memory,storage (partial run, preferred)", "casu audit both full only incident/migration, advised against routine", "panel host audit section: per-collector run, last-run, trends", "storage-audit daily scheduled cached; check last-run age before ad hoc"], route: "vm casu audit verb + panel -> server casu collectors; cooldown/single-flight/budget host-side", verification: "collector last-run timestamps + trends labeled, cached labeled cached, storage-audit daily record present", audit: "host audit records on host store; casu audit verb record", rollback: "read-only measurement; disable scheduler env CASU_AUDIT_SCHEDULER=0" },
   "cloudzy-watch": { purpose: "cloudzy migration tripwire watch (oz 2026-12-20): load/storage/memory/failed-units/payment-failure signal vs thresholds, audit history sustained/trend, report when trigger nears; no migration execution", prerequisites: ["cloudzy counterpart + audit history sampling", "kb cloudzy-migration plan current"], steps: ["casu cloudzy watch", "read overall level + per-signal distance-to-threshold", "near/fired: report oz same turn, prepare named wave, execute only oz go", "hourly maintenance cron runs watch, surfaces near/fired only"], route: "casu migration watch + audit series; plan kb cloudzy-migration", verification: "signals carry value/threshold/distance, sustained load from series not spike, payment signal honesty named", audit: "cloudzy-watch record", rollback: "report only, nothing to roll back" },
   "export-import": { purpose: "portable map + rebuild strategy backup of agentic knowledge store (casu kb/docs/workpaths, registry, living wiki), not a data dump (oz 2026-12-20)", prerequisites: ["casu + living-wiki + deploy-budget checkouts present", "gh/ssh access to private living-wiki for restore clone", "embeddings route optional (BM25-only without)"], steps: ["casu export (private manifest ~/.cache/casu/exports/<date>/, ids+hashes+pointers only; --scope public strips private, leak-checked)", "casu import <manifest> (dry-run verify hashes, missing/diverged/extra, plan)", "casu import <manifest> --apply (clone missing, checkout manifest HEADs, casu rag index, rag doctor; diverged private refused without --force-diverged)", "weekly cron casu-export-weekly: casu export --retain 8, silent on success"], route: "vm local; manifest private/local, never committed to public casu repo", verification: "import dry-run clean + digest ok after restore; public-scope leak check empty", audit: "export/import records (counts only)", rollback: "manifest is read-only map; restore checkout returns repos to manifest HEAD, untracked extras untouched" },
+  "snapshots": { purpose: "periodic git-side snapshots closing tabula-rasa g3 dns zone / g5 caddy / g6 switch positions (oz 2026-12-20)", prerequisites: ["registry readable", "casu ssh hosts cloudzy+ec2 reachable for caddy", "deploy-budget switch.py for live switch positions"], steps: ["casu snapshot all (dns derived+DoH-observed, caddy live fetch scrubbed, switches positions only)", "read residuals: dns non-derivable records need porkbun api/browser; caddy acme state undocumented; switches derived-labeled if ledger api down", "git diff snapshots/ — write-if-changed, diff means real change; commit batched with feature set", "hourly casu-maintenance cron runs casu snapshot all, surfaces failures only"], route: "vm casu snapshots module; caddy via casu ssh explicit key, switches via driver/switch.py, dns derived+DoH", verification: "snapshot files carry generated_at/source/residual; caddy header date fresh; grep outputs for token/password/key values empty", audit: "snapshot record (parts, counts, changed, live)", rollback: "snapshots are read-only exports; revert file in git, live systems untouched" },
+  "store-inventory": { purpose: "per-property store inventory (gap g2): kind/location/backup/restore/verification per property, honest unknowns, no secret values", prerequisites: ["registry readable", "server casu stores endpoints reachable or labeled unreachable"], steps: ["casu stores (live both hosts; --no-live labels live unchecked)", "read counts by backup status + stateful unknowns list", "casu stores --write refreshes snapshots/stores.json", "close unknowns one property at a time: document backup/restore or record not-backed-up with evidence, never guess"], route: "vm casu core; live adapter reads api.casuconsulto.click/casu/stores.json + casu-host.preview.casuconsulto.click/stores.json names/sizes only", verification: "every registry entry + unregistered live entries named, counts sum to entries, stateful unknowns listed, snapshot regenerated", audit: "none (read-only; snapshot is the record)", rollback: "read-only inventory; snapshot revert via git" },
   "git-enrollment": { purpose: "enroll project into git through gh, deterministic", prerequisites: ["gh auth status ok", "index/docs/tests scaffold present", "public/private decided (public default)"], steps: ["git init", "initial commit batched feature set", "gh repo create ozmos343/<name> --public --source=. --remote=origin", "git push -u origin main", "discord git logging: public non-registry -> #git-misc + #git-projects via casu-gitlog, registry -> #git-log", "branch/environment policy: main, dev/preview/prod gates", "casu doctor verify remote/unpushed/feed"], route: "gh cli, no manual web steps", verification: "gh repo view, git status clean, upstream set, doctor git flags clear", audit: "enrollment record", rollback: "gh repo delete only oz call; local repo retained" },
 };
 
@@ -335,6 +342,11 @@ export async function main(argv = process.argv.slice(2)) {
         if (!json) { console.log(formatAudit(out)); return 0; }
       }
     }
+    else if (verb === "automation") {
+      const { automationReport, formatAutomation } = await import("./automation.js");
+      out = automationReport();
+      if (!json) { console.log(formatAutomation(out)); return out.schema_errors.length ? 1 : 0; }
+    }
     else if (verb === "publish-doctor") {
       const { publishDoctor } = await import("./live.js");
       out = await publishDoctor();
@@ -401,6 +413,21 @@ export async function main(argv = process.argv.slice(2)) {
       else if (arg === "git-env") out = { GIT_SSH_COMMAND: gitSshCommand(), note: "prefix git push/fetch; never core.sshCommand (hatch-git strips it)" };
       else { const r = runSsh(arg, remote); if (r.error) out = r; else return r.exit; }
     }
+    else if (verb === "snapshot" || verb === "snapshots") {
+      const { snapshotAll, formatSnapshot } = await import("./snapshots.js");
+      const which = ["dns", "caddy", "switches", "all"].includes(arg) ? arg : "all";
+      if (arg && which === "all" && arg !== "all") out = { error: `usage: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]` };
+      else {
+        const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+        out = await snapshotAll({ which, registry: loadRegistry(),
+          outDir: flag("--out") ? resolve(flag("--out")) : undefined,
+          resolve: !args.includes("--no-resolve") });
+        appendAudit({ verb: "snapshot", which, ok: out.ok,
+          parts: Object.fromEntries(Object.entries(out.parts).map(([k, v]) =>
+            [k, v.ok ? { changed: v.changed ?? v.hosts?.map((h) => h.changed), counts: v.counts || null, live: v.live ?? null } : { error: v.error }])) });
+        if (!json) { console.log(formatSnapshot(out)); return out.ok ? 0 : 1; }
+      }
+    }
     else if (verb === "export" || verb === "import") {
       const { exportCli, formatExport } = await import("./export.js");
       out = await exportCli(args, { workpaths: WORKPATHS });
@@ -413,7 +440,17 @@ export async function main(argv = process.argv.slice(2)) {
       out = await ragCli(args.slice(1), { workpaths: WORKPATHS, json });
       if (!json) { console.log(formatRag(arg, out)); return out.error ? 1 : 0; }
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor"] };
+    else if (verb === "stores") {
+      const { buildInventory, fetchLiveStores, formatStores, writeSnapshot, SNAPSHOT_REL } = await import("./stores.js");
+      const live = args.includes("--no-live") ? { liveByHost: {}, liveErrors: {}, liveChecked: false }
+        : await fetchLiveStores();
+      out = buildInventory(loadRegistry(), live);
+      if (args.includes("--write")) out.snapshot = writeSnapshot(out, join(ROOT, SNAPSHOT_REL));
+      const proj = (args.indexOf("--project") >= 0) ? args[args.indexOf("--project") + 1] : null;
+      if (proj) out = { ...out, entries: out.entries.filter((e) => e.property === proj) };
+      if (!json) { console.log(formatStores(out)); if (out.snapshot) console.log(`  snapshot: ${out.snapshot}`); return 0; }
+    }
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }

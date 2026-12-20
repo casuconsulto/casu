@@ -1,0 +1,2461 @@
+{
+  "generated_at": "2026-12-20T23:45:24.314Z",
+  "generator": "casu stores (src/stores.js)",
+  "sources": {
+    "registry": "/home/hatch/workspace/deploy-budget/registry.json",
+    "registry_properties": 69,
+    "live_checked": true,
+    "live": {
+      "cloudzy": {
+        "endpoint": "https://casu-host.preview.casuconsulto.click/stores.json",
+        "count": 10,
+        "bytes_total": 728212975,
+        "generated_at": "2026-12-20T23:45:24Z"
+      },
+      "ec2": {
+        "endpoint": "https://api.casuconsulto.click/casu/stores.json",
+        "count": 19,
+        "bytes_total": 9680838,
+        "generated_at": "2026-12-20T23:45:25Z"
+      }
+    },
+    "live_errors": {},
+    "documented": "deploy-budget docs/backup.md (ledger backed up, preview dists rebuildable); casu-gitlog not backed up (g2 brief)",
+    "note": "env-var names only, store file names/sizes only; no secret values, no store content. live collector sees only .db/.sqlite/.sqlite3/.jsonl, so live absence proves nothing."
+  },
+  "counts": {
+    "entries": 74,
+    "registered": 69,
+    "unregistered_live": 5,
+    "by_backup_status": {
+      "unknown": 41,
+      "rebuildable": 31,
+      "not-backed-up": 1,
+      "backed-up": 1
+    },
+    "by_store_kind": {
+      "files": 4,
+      "none-known": 31,
+      "sqlite": 23,
+      "jsonl": 4,
+      "json": 3,
+      "unknown": 9
+    },
+    "stateful": 43
+  },
+  "stateful_unknowns": [
+    "agenda",
+    "aohell",
+    "bidipoqo",
+    "blog-api",
+    "blog-api-preview",
+    "bownser",
+    "cads",
+    "cads-preview",
+    "casu-api",
+    "casu-api-preview",
+    "casu-clown",
+    "casu-host-cloudzy",
+    "daily",
+    "dashboard",
+    "digest-api",
+    "discourse",
+    "discourse-preview",
+    "essays-reader",
+    "gigglebitch-data",
+    "hardchats-relay",
+    "infra",
+    "journal-reader",
+    "kinesys",
+    "markus-mirror",
+    "music",
+    "player-api",
+    "player-api-preview",
+    "preview-host",
+    "projects-hub",
+    "ransom",
+    "ransom-preview",
+    "registry",
+    "registry-preview",
+    "retention-pond",
+    "rng",
+    "ssr-host",
+    "tasks",
+    "tasks-preview",
+    "tcpbot",
+    "themes",
+    "up"
+  ],
+  "entries": [
+    {
+      "property": "agenda",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/agenda-api",
+      "store_kind": "files",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/agenda"
+      ],
+      "env_names": [
+        "AGENDA_READ_TOKEN",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes: oauth refresh token file in box data/, never in sync set (file name withheld)"
+      ]
+    },
+    {
+      "property": "agent-onboarding",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/agent-onboarding/site",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "ai-or-nah",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/ai-or-nah",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "aohell",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "service",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/aohell",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/projects/aohell",
+        "/srv/projects/aohell-preview"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "cloudzy",
+          "project": "aohell",
+          "file": "data/aohell.db",
+          "bytes": 4096,
+          "mtime": "2026-12-13T09:44:04Z"
+        },
+        {
+          "host": "cloudzy",
+          "project": "aohell-preview",
+          "file": "data/aohell.db",
+          "bytes": 4096,
+          "mtime": "2026-12-13T09:38:48Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name sqlite",
+        "live cloudzy stores.json: aohell/data/aohell.db 4096 bytes, mtime 2026-12-13T09:44:04Z",
+        "live cloudzy stores.json: aohell-preview/data/aohell.db 4096 bytes, mtime 2026-12-13T09:38:48Z"
+      ]
+    },
+    {
+      "property": "aohell-shell",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/deploy-budget",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/canonical-shell/aohell"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "canonical-shell switch proxy; state lives in the origin services it proxies to"
+      ]
+    },
+    {
+      "property": "art-plates",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/art-plates",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "bidipoqo",
+      "registered": false,
+      "type": null,
+      "traits": null,
+      "preview_mode": null,
+      "channels": [],
+      "source_dir": null,
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: live store with no registry manifest, so no documented backup/restore route",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "bidipoqo",
+          "file": "data/bidipoqo.db",
+          "bytes": 208896,
+          "mtime": "2026-12-18T20:14:45Z"
+        }
+      ],
+      "evidence": [
+        "live ec2 stores.json: bidipoqo/data/bidipoqo.db 208896 bytes, mtime 2026-12-18T20:14:45Z",
+        "no registry property matches this live project name or any service remote_dir basename"
+      ]
+    },
+    {
+      "property": "blog",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "service",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/blog",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/projects/blog",
+        "/srv/projects/blog-preview"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes: serves/proxies a store owned by another property, no store of its own"
+      ]
+    },
+    {
+      "property": "blog-api",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/blog",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/blog"
+      ],
+      "env_names": [
+        "BLOG_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "blog",
+          "file": "data/blog.db",
+          "bytes": 655360,
+          "mtime": "2026-12-20T11:32:06Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name box db data/blog.db",
+        "live ec2 stores.json: blog/data/blog.db 655360 bytes, mtime 2026-12-20T11:32:06Z"
+      ]
+    },
+    {
+      "property": "blog-api-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/blog",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/blog-preview"
+      ],
+      "env_names": [
+        "BLOG_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": true,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "blog-preview",
+          "file": "data/blog.db",
+          "bytes": 53248,
+          "mtime": "2026-12-14T09:52:43Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name box db data/blog.db",
+        "live ec2 stores.json: blog-preview/data/blog.db 53248 bytes, mtime 2026-12-14T09:52:43Z"
+      ]
+    },
+    {
+      "property": "blog-shell",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/deploy-budget",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/canonical-shell/blog"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "canonical-shell switch proxy; state lives in the origin services it proxies to"
+      ]
+    },
+    {
+      "property": "bownser",
+      "registered": false,
+      "type": null,
+      "traits": null,
+      "preview_mode": null,
+      "channels": [],
+      "source_dir": null,
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: live store with no registry manifest, so no documented backup/restore route",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "cloudzy",
+          "project": "bownser",
+          "file": "archive/archive.db",
+          "bytes": 18944000,
+          "mtime": "2026-12-16T19:25:12Z"
+        }
+      ],
+      "evidence": [
+        "live cloudzy stores.json: bownser/archive/archive.db 18944000 bytes, mtime 2026-12-16T19:25:12Z",
+        "no registry property matches this live project name or any service remote_dir basename"
+      ]
+    },
+    {
+      "property": "cads",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/cads-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/cads"
+      ],
+      "env_names": [
+        "CADS_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "cads",
+          "file": "data/cads.db",
+          "bytes": 126976,
+          "mtime": "2026-12-20T20:35:54Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name sqlite",
+        "live ec2 stores.json: cads/data/cads.db 126976 bytes, mtime 2026-12-20T20:35:54Z"
+      ]
+    },
+    {
+      "property": "cads-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/cads-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/cads-preview"
+      ],
+      "env_names": [
+        "CADS_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": true,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "cads-preview",
+          "file": "data/cads.db",
+          "bytes": 28672,
+          "mtime": "2026-12-14T22:50:56Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name a separate preview store, kind not stated",
+        "live ec2 stores.json: cads-preview/data/cads.db 28672 bytes, mtime 2026-12-14T22:50:56Z"
+      ]
+    },
+    {
+      "property": "casu-api",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/casu",
+      "store_kind": "jsonl",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/casu"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "casu",
+          "file": "audit-history.jsonl",
+          "bytes": 28989,
+          "mtime": "2026-12-20T23:45:03Z"
+        }
+      ],
+      "evidence": [
+        "live ec2 stores.json: casu/audit-history.jsonl 28989 bytes, mtime 2026-12-20T23:45:03Z"
+      ]
+    },
+    {
+      "property": "casu-api-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/casu",
+      "store_kind": "jsonl",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/casu-preview"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": true,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "casu-preview",
+          "file": "audit-history.jsonl",
+          "bytes": 26143,
+          "mtime": "2026-12-20T23:30:38Z"
+        }
+      ],
+      "evidence": [
+        "live ec2 stores.json: casu-preview/audit-history.jsonl 26143 bytes, mtime 2026-12-20T23:30:38Z"
+      ]
+    },
+    {
+      "property": "casu-clown",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/casu-clown",
+      "store_kind": "files",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/gigglebitch-api"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name shared clown-state in the service tree"
+      ]
+    },
+    {
+      "property": "casu-gitlog",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/casu-gitlog",
+      "store_kind": "jsonl",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/casu-gitlog"
+      ],
+      "env_names": [],
+      "backup_status": "not-backed-up",
+      "restore_route": "none documented; gitlog-events.jsonl is host-local only, loss = event history gone (discord feed config itself is in git)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "casu-gitlog",
+          "file": "gitlog-events.jsonl",
+          "bytes": 962666,
+          "mtime": "2026-12-20T23:13:14Z"
+        }
+      ],
+      "evidence": [
+        "live ec2 stores.json: casu-gitlog/gitlog-events.jsonl 962666 bytes, mtime 2026-12-20T23:13:14Z",
+        "documented: casu-gitlog event store has no backup route (g2 brief); live file observed on ec2"
+      ]
+    },
+    {
+      "property": "casu-host-cloudzy",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/casu",
+      "store_kind": "jsonl",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/projects/casu-host"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "cloudzy",
+          "project": "casu-host",
+          "file": "audit-history.jsonl",
+          "bytes": 30191,
+          "mtime": "2026-12-20T23:44:36Z"
+        }
+      ],
+      "evidence": [
+        "live cloudzy stores.json: casu-host/audit-history.jsonl 30191 bytes, mtime 2026-12-20T23:44:36Z"
+      ]
+    },
+    {
+      "property": "cybergnosis",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/cybergnosis",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "daily",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/daily",
+      "store_kind": "json",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/vercel-shim/daily"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name data.json on box, not synced"
+      ]
+    },
+    {
+      "property": "dashboard",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/dashboard",
+      "store_kind": "json",
+      "stateful": true,
+      "location_class": "external-kv+box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/vercel-shim/dashboard"
+      ],
+      "env_names": [
+        "AGENDA_READ_TOKEN",
+        "DASHBOARD_REFRESH_TOKEN",
+        "DASHBOARD_STORE_FILE",
+        "DASHBOARD_TRAVEL_CONFIG",
+        "DASHBOARD_UI_PASSCODE_HASH",
+        "DASHBOARD_UI_SECRET",
+        "KV_REST_API_TOKEN",
+        "KV_REST_API_URL",
+        "TASKS_BRIDGE_TOKEN",
+        "TASKS_READ_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "env names KV_REST_API_*: external kv store (names only)",
+        "env name *_STORE_FILE: file-backed store (name only)"
+      ]
+    },
+    {
+      "property": "deploy-budget",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/deploy-budget",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/deploy-budget"
+      ],
+      "env_names": [
+        "BACKUP_R2_ACCESS_KEY_ID",
+        "BACKUP_R2_BUCKET",
+        "BACKUP_R2_ENDPOINT",
+        "BACKUP_R2_SECRET_ACCESS_KEY",
+        "BACKUP_S3_ACCESS_KEY_ID",
+        "BACKUP_S3_BUCKET",
+        "BACKUP_S3_SECRET_ACCESS_KEY",
+        "BUDGET_TOKEN",
+        "INGEST_CI_SECRET",
+        "VERCEL_TEAM_ID",
+        "VERCEL_TOKEN"
+      ],
+      "backup_status": "backed-up",
+      "restore_route": "deploy-budget driver/backup.py drill --dest s3|r2 (restore + verify), then boot against restored data; credentials are not in the backup and must be re-supplied",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "deploy-budget",
+          "file": "data/budget.db",
+          "bytes": 5050368,
+          "mtime": "2026-12-20T23:33:11Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name a box db, never in a sync set",
+        "live ec2 stores.json: deploy-budget/data/budget.db 5050368 bytes, mtime 2026-12-20T23:33:11Z",
+        "documented: deploy-budget docs/backup.md — ledger sqlite + ingest bundles + switch state backed up hourly (budget-backup.timer) to s3 + cloudflare r2, either sufficient"
+      ]
+    },
+    {
+      "property": "digest-api",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/digest-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/digest"
+      ],
+      "env_names": [
+        "DIGEST_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "digest",
+          "file": "data/digest.db",
+          "bytes": 172032,
+          "mtime": "2026-12-20T13:08:27Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name box db data/digest.db",
+        "live ec2 stores.json: digest/data/digest.db 172032 bytes, mtime 2026-12-20T13:08:27Z"
+      ]
+    },
+    {
+      "property": "discourse",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/discourse-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/discourse"
+      ],
+      "env_names": [
+        "DISCOURSE_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "discourse",
+          "file": "data/discourse.db",
+          "bytes": 61440,
+          "mtime": "2026-12-13T11:48:18Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name box db data/discourse.db",
+        "live ec2 stores.json: discourse/data/discourse.db 61440 bytes, mtime 2026-12-13T11:48:18Z"
+      ]
+    },
+    {
+      "property": "discourse-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/discourse-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/discourse-preview"
+      ],
+      "env_names": [
+        "DISCOURSE_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": true,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "discourse-preview",
+          "file": "data/discourse.db",
+          "bytes": 61440,
+          "mtime": "2026-12-13T11:24:57Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name a box db, never in a sync set",
+        "live ec2 stores.json: discourse-preview/data/discourse.db 61440 bytes, mtime 2026-12-13T11:24:57Z"
+      ]
+    },
+    {
+      "property": "docs",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "service",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/docs-site",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/preview/docs"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "preview/dev service stages content from source; dist rebuildable"
+      ]
+    },
+    {
+      "property": "essays-reader",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/essays-reader",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "unknown",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: manifest does not describe this surface's state, so no restore route can be stated",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview plus api/ in deploy/preview set; api state not described in manifest"
+      ]
+    },
+    {
+      "property": "euthymia",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/euthymia",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "game",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/incremental-game",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "gigglebitch",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/gigglebitch",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "gigglebitch-data",
+      "registered": false,
+      "type": null,
+      "traits": null,
+      "preview_mode": null,
+      "channels": [],
+      "source_dir": null,
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: live store with no registry manifest, so no documented backup/restore route",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "gigglebitch-data",
+          "file": "giggle.db",
+          "bytes": 180224,
+          "mtime": "2026-12-19T06:39:43Z"
+        }
+      ],
+      "evidence": [
+        "live ec2 stores.json: gigglebitch-data/giggle.db 180224 bytes, mtime 2026-12-19T06:39:43Z",
+        "no registry property matches this live project name or any service remote_dir basename"
+      ]
+    },
+    {
+      "property": "hardchats",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/hardchats",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/hardchats-prod/www"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "service syncs statics only; api state, if any, is a separate property"
+      ]
+    },
+    {
+      "property": "hardchats-relay",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/hardchats",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/hardchats-relay"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "hardchats-relay",
+          "file": "store.sqlite",
+          "bytes": 524288,
+          "mtime": "2026-12-20T23:34:35Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name kv.json on box, never in sync set",
+        "live ec2 stores.json: hardchats-relay/store.sqlite 524288 bytes, mtime 2026-12-20T23:34:35Z"
+      ]
+    },
+    {
+      "property": "infra",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "service",
+      "channels": [
+        "dev",
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/casu",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/projects/infra",
+        "/srv/preview/infra",
+        "/srv/dev/infra"
+      ],
+      "env_names": [
+        "CASU_UI_PASSCODE_HASH",
+        "CASU_UI_SECRET"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name passkey auth; passkey registry location not in manifest"
+      ]
+    },
+    {
+      "property": "ipa-playground",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/ipa-playground",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "journal-reader",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/journal-reader",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "unknown",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: manifest does not describe this surface's state, so no restore route can be stated",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview plus api/ in deploy/preview set; api state not described in manifest"
+      ]
+    },
+    {
+      "property": "kinesys",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/kinesys",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "kinesys",
+          "file": "data/transcriptions.db",
+          "bytes": 1134592,
+          "mtime": "2026-12-19T04:38:34Z"
+        }
+      ],
+      "evidence": [
+        "live ec2 stores.json: kinesys/data/transcriptions.db 1134592 bytes, mtime 2026-12-19T04:38:34Z"
+      ]
+    },
+    {
+      "property": "living-wiki-explorer",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/living-wiki-explorer",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "lyrics-database",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/lyrics-database",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "markus-mirror",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/markus-mirror",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "unknown",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: manifest does not describe this surface's state, so no restore route can be stated",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview plus api/ in deploy/preview set; api state not described in manifest"
+      ]
+    },
+    {
+      "property": "music",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/music",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/vercel-shim/music"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name passkey auth; passkey registry location not in manifest"
+      ]
+    },
+    {
+      "property": "orchestration",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/orchestration",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "ozmos-343",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/343-reactivity-header",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "player",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "service",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/player",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/preview/player"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "preview/dev service stages content from source; dist rebuildable"
+      ]
+    },
+    {
+      "property": "player-api",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/player",
+      "store_kind": "files",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/player-api"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name a file store"
+      ]
+    },
+    {
+      "property": "player-api-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/player",
+      "store_kind": "files",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/player-api-preview"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": true,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name a file store"
+      ]
+    },
+    {
+      "property": "player-prod",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/player",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/player-prod"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes: serves/proxies a store owned by another property, no store of its own"
+      ]
+    },
+    {
+      "property": "poop-structures",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/poop-structures",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "preview-host",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/preview-host",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/preview-host"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: manifest does not describe this surface's state, so no restore route can be stated",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview vhost server; caddy blocks managed separately, not in manifest"
+      ]
+    },
+    {
+      "property": "projects-hub",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/projects-hub",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/vercel-shim/hub"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: manifest does not describe this surface's state, so no restore route can be stated",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "vercel-shim api tenant; manifest describes no store for its handlers"
+      ]
+    },
+    {
+      "property": "ransom",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/audio-ransom-note",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/projects/ransom"
+      ],
+      "env_names": [
+        "RANSOM_GUEST2_PASSCODE_HASH",
+        "RANSOM_GUEST_PASSCODE_HASH",
+        "RANSOM_PASSCODE_HASH",
+        "RANSOM_SERVICE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "cloudzy",
+          "project": "ransom",
+          "file": "flags.db",
+          "bytes": 16384,
+          "mtime": "2026-12-13T21:46:24Z"
+        },
+        {
+          "host": "cloudzy",
+          "project": "ransom",
+          "file": "ransom.db",
+          "bytes": 318078976,
+          "mtime": "2026-12-19T13:42:03Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name blob corpus as box data outside sync sets",
+        "live cloudzy stores.json: ransom/flags.db 16384 bytes, mtime 2026-12-13T21:46:24Z",
+        "live cloudzy stores.json: ransom/ransom.db 318078976 bytes, mtime 2026-12-19T13:42:03Z"
+      ]
+    },
+    {
+      "property": "ransom-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/audio-ransom-note",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/projects/ransom-preview"
+      ],
+      "env_names": [
+        "RANSOM_GUEST2_PASSCODE_HASH",
+        "RANSOM_GUEST_PASSCODE_HASH",
+        "RANSOM_PASSCODE_HASH",
+        "RANSOM_SERVICE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": true,
+      "live_files": [
+        {
+          "host": "cloudzy",
+          "project": "ransom-preview",
+          "file": "ransom.db",
+          "bytes": 318078976,
+          "mtime": "2026-12-19T13:42:03Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name box db ransom.db",
+        "manifest notes name blob corpus as box data outside sync sets",
+        "live cloudzy stores.json: ransom-preview/ransom.db 318078976 bytes, mtime 2026-12-19T13:42:03Z"
+      ]
+    },
+    {
+      "property": "recomp-launcher",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/recomp-launcher",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "registry",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/registry-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/registry"
+      ],
+      "env_names": [
+        "REGISTRY_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "registry",
+          "file": "data/registry.db",
+          "bytes": 126976,
+          "mtime": "2026-12-20T22:35:14Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name box db data/registry.db",
+        "live ec2 stores.json: registry/data/registry.db 126976 bytes, mtime 2026-12-20T22:35:14Z"
+      ]
+    },
+    {
+      "property": "registry-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/registry-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/registry-preview"
+      ],
+      "env_names": [
+        "REGISTRY_WRITE_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": true,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "registry-preview",
+          "file": "data/registry.db",
+          "bytes": 126976,
+          "mtime": "2026-12-19T21:27:15Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name a box db, never in a sync set",
+        "live ec2 stores.json: registry-preview/data/registry.db 126976 bytes, mtime 2026-12-19T21:27:15Z"
+      ]
+    },
+    {
+      "property": "renoise-tracker",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "service",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/trackist-themes-build/renoise-tracker",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/preview/trackist"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "preview/dev service stages content from source; dist rebuildable"
+      ]
+    },
+    {
+      "property": "retention-pond",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/retention-pond",
+      "store_kind": "json",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/tunes-add"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name state jsons as box data, never in sync sets"
+      ]
+    },
+    {
+      "property": "retention-pond-page",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/media-downloader/retention-pond-page",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "rhymecrafter",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/rhymecrafter",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "rng",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/vercel-apps/rng",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/vercel-shim/rng"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: manifest does not describe this surface's state, so no restore route can be stated",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "vercel-shim api tenant; manifest describes no store for its handlers"
+      ]
+    },
+    {
+      "property": "roland-rack",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/roland-in-the-deep/rack",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "sigsegv",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/sigsegv",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/preview/sigsegv"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "preview/dev service stages content from source; dist rebuildable"
+      ]
+    },
+    {
+      "property": "ssr-host",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/ssr-host",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/ssr-host"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "manifest notes name box db modules/explorer/data/ozmos.db"
+      ]
+    },
+    {
+      "property": "suno-explorer",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/suno-explorer",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "tacitus",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/tacitus/site",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    },
+    {
+      "property": "tasks",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/tasks-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/tasks"
+      ],
+      "env_names": [
+        "TASKS_BRIDGE_TOKEN",
+        "TASKS_READ_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "tasks",
+          "file": "data/tasks.db",
+          "bytes": 131072,
+          "mtime": "2026-12-19T19:42:32Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name sqlite",
+        "manifest notes name shared passkeys.json registry on box",
+        "live ec2 stores.json: tasks/data/tasks.db 131072 bytes, mtime 2026-12-19T19:42:32Z"
+      ]
+    },
+    {
+      "property": "tasks-preview",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/tasks-api",
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "ec2-box",
+      "hosts": [
+        "ec2"
+      ],
+      "remote_dirs": [
+        "/home/ubuntu/tasks-preview"
+      ],
+      "env_names": [
+        "TASKS_BRIDGE_TOKEN",
+        "TASKS_READ_TOKEN"
+      ],
+      "backup_status": "unknown",
+      "restore_route": "unknown: no documented backup/restore route; redeploy restores code, not box data (never in sync sets where the manifest says so)",
+      "verification_status": "live-observed",
+      "preview_instance": true,
+      "live_files": [
+        {
+          "host": "ec2",
+          "project": "tasks-preview",
+          "file": "data/tasks.db",
+          "bytes": 20480,
+          "mtime": "2026-12-13T23:28:03Z"
+        }
+      ],
+      "evidence": [
+        "manifest notes name shared passkeys.json registry on box",
+        "live ec2 stores.json: tasks-preview/data/tasks.db 20480 bytes, mtime 2026-12-13T23:28:03Z"
+      ]
+    },
+    {
+      "property": "tcpbot",
+      "registered": false,
+      "type": null,
+      "traits": null,
+      "preview_mode": null,
+      "channels": [],
+      "source_dir": null,
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: live store with no registry manifest, so no documented backup/restore route",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "cloudzy",
+          "project": "tcpbot",
+          "file": "etc/art.sqlite3",
+          "bytes": 68968448,
+          "mtime": "2026-12-02T22:20:57Z"
+        },
+        {
+          "host": "cloudzy",
+          "project": "tcpbot",
+          "file": "etc/extendobot.sqlite3",
+          "bytes": 4050944,
+          "mtime": "2026-12-16T19:46:05Z"
+        }
+      ],
+      "evidence": [
+        "live cloudzy stores.json: tcpbot/etc/art.sqlite3 68968448 bytes, mtime 2026-12-02T22:20:57Z",
+        "no registry property matches this live project name or any service remote_dir basename",
+        "live cloudzy stores.json: tcpbot/etc/extendobot.sqlite3 4050944 bytes, mtime 2026-12-16T19:46:05Z"
+      ]
+    },
+    {
+      "property": "themes",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview",
+        "service"
+      ],
+      "source_dir": "~/workspace/themes",
+      "store_kind": "unknown",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/vercel-shim/themes"
+      ],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: manifest does not describe this surface's state, so no restore route can be stated",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "vercel-shim api tenant; manifest describes no store for its handlers"
+      ]
+    },
+    {
+      "property": "tunes-shell",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "manual",
+      "channels": [
+        "service"
+      ],
+      "source_dir": "~/workspace/deploy-budget",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/canonical-shell/tunes"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "canonical-shell switch proxy; state lives in the origin services it proxies to"
+      ]
+    },
+    {
+      "property": "up",
+      "registered": false,
+      "type": null,
+      "traits": null,
+      "preview_mode": null,
+      "channels": [],
+      "source_dir": null,
+      "store_kind": "sqlite",
+      "stateful": true,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "unknown",
+      "restore_route": "unknown: live store with no registry manifest, so no documented backup/restore route",
+      "verification_status": "live-observed",
+      "preview_instance": false,
+      "live_files": [
+        {
+          "host": "cloudzy",
+          "project": "up",
+          "file": "screenshots.db",
+          "bytes": 36864,
+          "mtime": "2026-12-17T03:48:46Z"
+        }
+      ],
+      "evidence": [
+        "live cloudzy stores.json: up/screenshots.db 36864 bytes, mtime 2026-12-17T03:48:46Z",
+        "no registry property matches this live project name or any service remote_dir basename"
+      ]
+    },
+    {
+      "property": "wiki",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "service",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/docs-site",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-box",
+      "hosts": [
+        "cloudzy"
+      ],
+      "remote_dirs": [
+        "/srv/preview/wiki"
+      ],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "preview/dev service stages content from source; dist rebuildable"
+      ]
+    },
+    {
+      "property": "wordspace",
+      "registered": true,
+      "type": null,
+      "traits": null,
+      "preview_mode": "generic",
+      "channels": [
+        "preview"
+      ],
+      "source_dir": "~/workspace/vercel-apps/wordspace",
+      "store_kind": "none-known",
+      "stateful": false,
+      "location_class": "cloudzy-preview-dist",
+      "hosts": [],
+      "remote_dirs": [],
+      "env_names": [],
+      "backup_status": "rebuildable",
+      "restore_route": "redeploy from source/git through the driver; preview dists and staged statics are rebuildable, no state to restore",
+      "verification_status": "manifest-derived",
+      "preview_instance": false,
+      "live_files": [],
+      "evidence": [
+        "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)"
+      ]
+    }
+  ]
+}

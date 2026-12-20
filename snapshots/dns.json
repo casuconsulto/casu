@@ -1,0 +1,1062 @@
+{
+  "kind": "casu-snapshot-dns",
+  "gap": "g3",
+  "zone": "casuconsulto.click",
+  "generated_at": "2026-12-20T23:45:49Z",
+  "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
+  "registry": "/home/hatch/workspace/deploy-budget/registry.json",
+  "manifest_version": 1,
+  "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
+  "counts": {
+    "records": 44,
+    "wildcard_covered": 70,
+    "observed_mismatch": 1,
+    "unobserved": 0
+  },
+  "observed_mismatches": [
+    "euthymia.casuconsulto.click"
+  ],
+  "unobserved": [],
+  "records": [
+    {
+      "name": "*.dev.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "wildcard": true,
+      "provenance": "porkbun 2026-12-19 with infra flip (docs/spec.md stage5): *.dev a 172.86.85.253 ttl600",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_via": "casu-snapshot-probe.dev.casuconsulto.click",
+      "observed_matches_derived": true
+    },
+    {
+      "name": "*.preview.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "wildcard": true,
+      "provenance": "tabula stage4: preview wildcard, every preview label resolves with no per-project dns step",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_via": "casu-snapshot-probe.preview.casuconsulto.click",
+      "observed_matches_derived": true
+    },
+    {
+      "name": "343.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of ozmos-343; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "add.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of retention-pond; manifest service ssh_host is ec2",
+      "observed": {
+        "a": [
+          "54.204.96.124"
+        ],
+        "cname": [
+          "audio.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "agent.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of agent-onboarding; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "ai-or-nah.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of ai-or-nah; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "aohell.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of aohell; manifest service ssh_host is cloudzy; also registry canonical_host of aohell-shell",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "api.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "tabula stage4: api -> ec2 box; also registry canonical_host of deploy-budget; also registry canonical_host of digest-api; also registry canonical_host of agenda; also registry canonical_host of discourse; also registry canonical_host of discourse-preview; also registry canonical_host of tasks; also registry canonical_host of tasks-preview; also registry canonical_host of registry; also registry canonical_host of registry-preview; also registry canonical_host of player-api; also registry canonical_host of player-api-preview; also registry canonical_host of blog-api; also registry canonical_host of blog-api-preview; also registry canonical_host of cads; also registry canonical_host of cads-preview; also registry canonical_host of ssr-host; also registry canonical_host of casu-api-preview; also registry canonical_host of casu-api; also registry canonical_host of casu-clown; also registry canonical_host of casu-gitlog",
+      "observed": {
+        "a": [
+          "54.204.96.124"
+        ],
+        "cname": [
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "barback.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of rhymecrafter; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "blog.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of blog; manifest service ssh_host is cloudzy; also registry canonical_host of blog-shell",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of projects-hub; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "cloud.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "tabula stage4: cloud -> cloudzy box",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "cybergnosis.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of cybergnosis; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "daily.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of daily; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "dashboard.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of dashboard; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "docs.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of docs; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "essays.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of essays-reader; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "euthymia.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of euthymia; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
+    },
+    {
+      "name": "game.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of game; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "glitch.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of gigglebitch; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "hardchats.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of hardchats; manifest service ssh_host is cloudzy; also registry canonical_host of hardchats-relay",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "infra.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "porkbun 2026-12-19 (docs/spec.md stage5): infra a 172.86.85.253 ttl600; also registry canonical_host of infra",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "ipa.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of ipa-playground; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "journal.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of journal-reader; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "kinesys.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of kinesys; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "lyrics.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of lyrics-database; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "markus.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of markus-mirror; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "music.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of music; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "orchestration.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of orchestration; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "plates.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of art-plates; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "preview.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "tabula stage4: preview -> cloudzy box; also registry canonical_host of preview-host",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "ransom.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of ransom; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "ransom.preview.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of ransom-preview; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "recomp.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of recomp-launcher; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "rng.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of rng; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "roland-rack.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of roland-rack; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "sigsegv.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of sigsegv; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "suno.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of suno-explorer; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "tacitus.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of tacitus; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "themes.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of themes; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "trackist.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of renoise-tracker; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "tunes.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of player; manifest service ssh_host is cloudzy; also registry canonical_host of tunes-shell; also registry canonical_host of player-prod",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "wiki.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of wiki; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "wordspace.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of wordspace; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": [
+          "cloud.casuconsulto.click"
+        ]
+      },
+      "observed_matches_derived": true
+    }
+  ],
+  "wildcard_covered": [
+    {
+      "name": "343.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of ozmos-343"
+    },
+    {
+      "name": "add.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of retention-pond"
+    },
+    {
+      "name": "agenda.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of agenda"
+    },
+    {
+      "name": "agent.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of agent-onboarding"
+    },
+    {
+      "name": "ai-or-nah.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of ai-or-nah"
+    },
+    {
+      "name": "aohell-shell.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of aohell-shell"
+    },
+    {
+      "name": "aohell.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of aohell"
+    },
+    {
+      "name": "api.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of player-api-preview"
+    },
+    {
+      "name": "api.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of casu-api-preview"
+    },
+    {
+      "name": "api.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of casu-api"
+    },
+    {
+      "name": "api.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of casu-gitlog"
+    },
+    {
+      "name": "barback.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of rhymecrafter"
+    },
+    {
+      "name": "blog-api-preview.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of blog-api-preview"
+    },
+    {
+      "name": "blog-api.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of blog-api"
+    },
+    {
+      "name": "blog-shell.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of blog-shell"
+    },
+    {
+      "name": "blog.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of blog"
+    },
+    {
+      "name": "budget.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of deploy-budget"
+    },
+    {
+      "name": "cads.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of cads"
+    },
+    {
+      "name": "cads.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of cads-preview"
+    },
+    {
+      "name": "casu-clown.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of casu-clown"
+    },
+    {
+      "name": "casu-host.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of casu-host-cloudzy"
+    },
+    {
+      "name": "cybergnosis.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of cybergnosis"
+    },
+    {
+      "name": "daily.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of daily"
+    },
+    {
+      "name": "dashboard.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of dashboard"
+    },
+    {
+      "name": "digest.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of digest-api"
+    },
+    {
+      "name": "discourse-preview.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of discourse-preview"
+    },
+    {
+      "name": "discourse.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of discourse"
+    },
+    {
+      "name": "docs.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of docs"
+    },
+    {
+      "name": "essays.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of essays-reader"
+    },
+    {
+      "name": "euthymia.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of euthymia"
+    },
+    {
+      "name": "explorer.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of living-wiki-explorer"
+    },
+    {
+      "name": "game.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of game"
+    },
+    {
+      "name": "glitch.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of gigglebitch"
+    },
+    {
+      "name": "hardchats.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of hardchats"
+    },
+    {
+      "name": "hardchats.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of hardchats-relay"
+    },
+    {
+      "name": "hub.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of projects-hub"
+    },
+    {
+      "name": "infra.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry dev_host of infra"
+    },
+    {
+      "name": "infra.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of infra"
+    },
+    {
+      "name": "ipa.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of ipa-playground"
+    },
+    {
+      "name": "journal.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of journal-reader"
+    },
+    {
+      "name": "kinesys.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of kinesys"
+    },
+    {
+      "name": "lyrics.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of lyrics-database"
+    },
+    {
+      "name": "markus.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of markus-mirror"
+    },
+    {
+      "name": "music.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of music"
+    },
+    {
+      "name": "orchestration.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of orchestration"
+    },
+    {
+      "name": "plates.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of art-plates"
+    },
+    {
+      "name": "player.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of player-api"
+    },
+    {
+      "name": "poop-structures.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of poop-structures"
+    },
+    {
+      "name": "preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of preview-host"
+    },
+    {
+      "name": "ransom.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of ransom"
+    },
+    {
+      "name": "ransom.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of ransom-preview"
+    },
+    {
+      "name": "recomp.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of recomp-launcher"
+    },
+    {
+      "name": "registry-preview.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of registry-preview"
+    },
+    {
+      "name": "registry.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of registry"
+    },
+    {
+      "name": "retention-pond-page.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of retention-pond-page"
+    },
+    {
+      "name": "rng.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of rng"
+    },
+    {
+      "name": "roland-rack.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of roland-rack"
+    },
+    {
+      "name": "sigsegv.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of sigsegv"
+    },
+    {
+      "name": "ssr-host.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of ssr-host"
+    },
+    {
+      "name": "suno.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of suno-explorer"
+    },
+    {
+      "name": "tacitus.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of tacitus"
+    },
+    {
+      "name": "tasks.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of tasks"
+    },
+    {
+      "name": "tasks.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of tasks-preview"
+    },
+    {
+      "name": "themes.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of themes"
+    },
+    {
+      "name": "trackist.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of renoise-tracker"
+    },
+    {
+      "name": "tunes-prod.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of player-prod"
+    },
+    {
+      "name": "tunes-shell.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of tunes-shell"
+    },
+    {
+      "name": "tunes.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of player"
+    },
+    {
+      "name": "wiki.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of wiki"
+    },
+    {
+      "name": "wordspace.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of wordspace"
+    }
+  ]
+}

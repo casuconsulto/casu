@@ -1,0 +1,222 @@
+{
+  "kind": "casu-snapshot-switches",
+  "gap": "g6",
+  "generated_at": "2026-12-20T23:45:05Z",
+  "live": true,
+  "source": "deploy-budget driver/switch.py status -> GET api.casuconsulto.click/budget/switch (bearer inside switch.py, never read by casu); positions only, flip reasons/by omitted",
+  "counts": {
+    "switches": 35,
+    "prod": 30,
+    "preview": 5
+  },
+  "switches": [
+    {
+      "slug": "agent-onboarding",
+      "mode": "prod",
+      "updated_at": "2026-12-14T09:08:06Z"
+    },
+    {
+      "slug": "ai-or-nah",
+      "mode": "prod",
+      "updated_at": "2026-12-17T02:15:18Z"
+    },
+    {
+      "slug": "aohell",
+      "mode": "preview",
+      "updated_at": "2026-12-13T09:56:41Z"
+    },
+    {
+      "slug": "barback",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:26:34Z"
+    },
+    {
+      "slug": "blog",
+      "mode": "prod",
+      "updated_at": "2026-12-14T16:33:55Z"
+    },
+    {
+      "slug": "casu",
+      "mode": "preview",
+      "updated_at": "2026-12-19T17:44:36Z"
+    },
+    {
+      "slug": "cybergnosis",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:29:07Z"
+    },
+    {
+      "slug": "dashboard",
+      "mode": "prod",
+      "updated_at": "2026-12-17T02:20:42Z"
+    },
+    {
+      "slug": "docs",
+      "mode": "prod",
+      "updated_at": "2026-12-13T08:26:17Z"
+    },
+    {
+      "slug": "essays",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:21:07Z"
+    },
+    {
+      "slug": "euthymia",
+      "mode": "preview",
+      "updated_at": "2026-12-16T06:47:38Z"
+    },
+    {
+      "slug": "glitch",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:15:19Z"
+    },
+    {
+      "slug": "hardchats",
+      "mode": "prod",
+      "updated_at": "2026-12-18T17:36:44Z"
+    },
+    {
+      "slug": "infra",
+      "mode": "prod",
+      "updated_at": "2026-12-20T00:25:43Z"
+    },
+    {
+      "slug": "ipa",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:28:07Z"
+    },
+    {
+      "slug": "journal",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:20:07Z"
+    },
+    {
+      "slug": "kinesys",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:30:27Z"
+    },
+    {
+      "slug": "lyrics",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:17:33Z"
+    },
+    {
+      "slug": "markus",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:29:44Z"
+    },
+    {
+      "slug": "music",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:18:16Z"
+    },
+    {
+      "slug": "orchestration",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:28:38Z"
+    },
+    {
+      "slug": "plates",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:27:07Z"
+    },
+    {
+      "slug": "poop-structures",
+      "mode": "preview",
+      "updated_at": "2026-12-17T07:01:14Z"
+    },
+    {
+      "slug": "projects-hub",
+      "mode": "prod",
+      "updated_at": "2026-12-17T02:20:43Z"
+    },
+    {
+      "slug": "ransom",
+      "mode": "prod",
+      "updated_at": "2026-12-17T02:15:22Z"
+    },
+    {
+      "slug": "recomp",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:27:38Z"
+    },
+    {
+      "slug": "rng",
+      "mode": "prod",
+      "updated_at": "2026-12-12T20:54:43Z"
+    },
+    {
+      "slug": "roland-rack",
+      "mode": "prod",
+      "updated_at": "2026-12-17T02:14:20Z"
+    },
+    {
+      "slug": "sigsegv",
+      "mode": "prod",
+      "updated_at": "2026-12-19T21:44:01Z"
+    },
+    {
+      "slug": "suno",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:16:54Z"
+    },
+    {
+      "slug": "tacitus",
+      "mode": "prod",
+      "updated_at": "2026-12-14T09:48:02Z"
+    },
+    {
+      "slug": "themes",
+      "mode": "prod",
+      "updated_at": "2026-12-13T10:19:05Z"
+    },
+    {
+      "slug": "trackist",
+      "mode": "prod",
+      "updated_at": "2026-12-17T02:14:22Z"
+    },
+    {
+      "slug": "tunes",
+      "mode": "preview",
+      "updated_at": "2026-12-13T22:03:36Z"
+    },
+    {
+      "slug": "wordspace",
+      "mode": "prod",
+      "updated_at": "2026-12-13T07:59:28Z"
+    }
+  ],
+  "ssr_projects": [
+    "agent-onboarding",
+    "ai-or-nah",
+    "aohell",
+    "barback",
+    "blog",
+    "cybergnosis",
+    "dashboard",
+    "docs",
+    "essays",
+    "game",
+    "glitch",
+    "hardchats",
+    "ipa",
+    "journal",
+    "kinesys",
+    "lyrics",
+    "markus",
+    "music",
+    "orchestration",
+    "plates",
+    "projects-hub",
+    "recomp",
+    "rng",
+    "roland-rack",
+    "sigsegv",
+    "suno",
+    "tacitus",
+    "themes",
+    "trackist",
+    "tunes",
+    "wordspace"
+  ]
+}

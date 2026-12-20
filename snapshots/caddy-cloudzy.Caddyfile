@@ -1,0 +1,821 @@
+# casu snapshot caddy-cloudzy fetched 2026-12-20T23:45:51Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# toys tier (dec 15 2026): on-demand tls for *.toys, gated by
+# toys-host /ask so only real toys mint certs.
+{
+	on_demand_tls {
+		ask http://127.0.0.1:8016/ask
+	}
+}
+
+# The Caddyfile is an easy way to configure your Caddy web server.
+#
+# Unless the file starts with a global options block, the first
+# uncommented line is always the address of your site.
+#
+# To use your own domain name (with automatic HTTPS), first make
+# sure your domain's A/AAAA DNS records are properly pointed to
+# this machine's public IP, then replace ":80" below with your
+# domain name.
+
+:80 {
+	# Set this path to your site's directory.
+	root * /usr/share/caddy
+
+	# Enable the static file server.
+	file_server
+
+	# Another common task is to set up a reverse proxy:
+	# reverse_proxy localhost:8080
+
+	# Or serve a PHP site through php-fpm:
+	# php_fastcgi localhost:9000
+}
+
+# Refer to the Caddy docs for more information:
+# https://caddyserver.com/docs/caddyfile
+
+# up — image/file uploads for hardchats. caddy holds 443 now (sshd
+# moved to 22-only dec 9, 2026), so public urls carry no port.
+# ransom — audio ransom note say-driver (dec 12, 2026). one service,
+# ransom — audio ransom note say-driver (dec 12, 2026). prod
+# instance; preview is ransom-preview.service on :8086 (dec 13).
+ransom.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8077
+}
+
+
+# ransom preview instance (dec 13, 2026) - second service,
+# shared corpus via symlinks, own renders.
+ransom.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8086
+}
+
+# aohell preview (dec 13, 2026)
+aohell.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8079
+}
+
+# aohell prod origin (dec 13, 2026)
+aohell-prod.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8078
+}
+
+
+# blog preview (dec 13, 2026)
+blog.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8088
+}
+
+# blog prod origin (dec 13, 2026)
+blog-prod.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8087
+}
+
+# tunes prod origin (dec 18 2026)
+tunes-prod.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8094
+}
+
+# casu preview alias transition to infra (dec 19, 2026).
+casu.preview.casuconsulto.click {
+	redir https://infra.preview.casuconsulto.click{uri} permanent
+}
+
+
+# sigsegv canonical (dec 19 2026, oz prod flip): ssr router switch, prod=ingest bundle
+sigsegv.casuconsulto.click {
+	rewrite * /ssr/sigsegv{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+# infra admin panel preview (dec 19, 2026) - read/audit live server data, no actions, auth owed before canonical.
+infra.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8095
+}
+
+# infra admin panel dev (dec 19, 2026 casu stage1) - read/audit, unlimited nag route, dns *.dev owed porkbun.
+infra.dev.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8096
+}
+
+# casu-host cloudzy counterpart read-only inventory (stage4 dec 19 2026), preview only, no actions/secrets.
+casu-host.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8097
+}
+
+# infra admin panel canonical (casu stage5, flip only when fully functional per casu canonical) - read/audit public, private/actions passcode/passkey gated.
+infra.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8098
+}
+
+up.casuconsulto.click {
+	# casu-deck edge mirror (dec 16 2026): oz machine dies
+	# mid-download from github assets; box serves zip+range.
+	handle /deck/* {
+		uri strip_prefix /deck
+		root * /srv/deck-edge
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8005
+	}
+}
+
+# dev preview environment (oz, dec 11 2026): /preview/<project>/
+# on the box until preview.casuconsulto.click dns exists.
+# docs: renoise-tracker/docs/preview-environment.md
+cloud.casuconsulto.click {
+	# casu-deck prompt -> 343-harness (dec 16 2026): the api
+	# host relay is the only caller (auth + caps live there);
+	# everyone else gets 404. handle_path strips /harness.
+	handle_path /harness* {
+		@apihost remote_ip 54.204.96.124
+		handle @apihost {
+			reverse_proxy 127.0.0.1:8085
+		}
+		respond 404
+	}
+
+	# preview-docs legacy (docs-site handbook preview)
+	@previewdocs path /preview/docs /preview/docs/*
+	handle @previewdocs {
+		reverse_proxy 127.0.0.1:8011
+	}
+	@preview path /preview/*
+	handle @preview {
+		reverse_proxy 127.0.0.1:8010
+	}
+	# hardchats archive (dec 11, 2026): sqlite scrollback/search over the
+	# bouncer ndjson logs. api.casuconsulto.click is the ec2 box, so the
+	# archive lives here. bearer-token auth in the service itself.
+	@archive path /archive /archive/*
+	handle @archive {
+		reverse_proxy 127.0.0.1:8014
+	}
+	# bownser api (f20, dec 14 2026): daemon api listener, auth in app.
+	handle_path /bownser* {
+		reverse_proxy 127.0.0.1:8015
+	}
+	handle {
+		respond "not found" 404
+	}
+}
+
+# dev preview environment canonical host (oz, dec 11 2026):
+# preview.casuconsulto.click/<project>/, legacy cloud path kept.
+preview.casuconsulto.click {
+	# preview-host token+agent handles v2 (dec 14 2026)
+	handle /.deploy-token {
+		reverse_proxy 127.0.0.1:8013
+	}
+	handle /agent {
+		reverse_proxy 127.0.0.1:8013
+	}
+	handle /agent/* {
+		reverse_proxy 127.0.0.1:8013
+	}
+	# preview-docs (docs-site handbook preview)
+	@docs path /docs /docs/*
+	handle @docs {
+		reverse_proxy 127.0.0.1:8011
+	}
+	@trackist path /trackist /trackist/*
+	handle @trackist {
+		reverse_proxy 127.0.0.1:8010
+	}
+	# la.playa preview: prefix redirects to the root-shaped vhost
+	@tunes path /tunes /tunes/*
+	handle @tunes {
+		redir https://tunes.preview.casuconsulto.click{uri} 302
+	}
+	# generic preview-host labels (oz, dec 11 2026): every project
+	# vhost ready up front; static from /srv/preview/<label>/dist/
+	@dashboard path /dashboard /dashboard/*
+	handle @dashboard {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@wordspace path /wordspace /wordspace/*
+	handle @wordspace {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@hub path /hub /hub/*
+	handle @hub {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@glitch path /glitch /glitch/*
+	handle @glitch {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@rng path /rng /rng/*
+	handle @rng {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@barback path /barback /barback/*
+	handle @barback {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@themes path /themes /themes/*
+	handle @themes {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@music path /music /music/*
+	handle @music {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@markus path /markus /markus/*
+	handle @markus {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@daily path /daily /daily/*
+	handle @daily {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@wiki path /wiki /wiki/*
+	handle @wiki {
+		reverse_proxy 127.0.0.1:8014
+	}
+	@343 path /343 /343/*
+	handle @343 {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@suno path /suno /suno/*
+	handle @suno {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@kinesys path /kinesys /kinesys/*
+	handle @kinesys {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@plates path /plates /plates/*
+	handle @plates {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@lyrics path /lyrics /lyrics/*
+	handle @lyrics {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@journal path /journal /journal/*
+	handle @journal {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@recomp path /recomp /recomp/*
+	handle @recomp {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@essays path /essays /essays/*
+	handle @essays {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@ipa path /ipa /ipa/*
+	handle @ipa {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@orchestration path /orchestration /orchestration/*
+	handle @orchestration {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@cybergnosis path /cybergnosis /cybergnosis/*
+	handle @cybergnosis {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@retention_pond_page path /retention-pond-page /retention-pond-page/*
+	handle @retention_pond_page {
+		reverse_proxy 127.0.0.1:8013
+	}
+	@baph path /baph /baph/*
+	handle @baph {
+		reverse_proxy 127.0.0.1:8013
+	}
+	handle {
+		respond "not found" 404
+	}
+}
+
+# per-project preview vhost (oz, dec 11 2026): wildcard dns
+# *.preview.casuconsulto.click -> box; explicit site block per
+# project, root-shaped staging. docs:
+# renoise-tracker/docs/preview-environment.md
+trackist.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8010
+}
+
+# la.playa per-project preview vhost (oz, dec 11 2026): label matches
+# root subdomain (tunes), root-shaped staging on port 8012.
+# docs: renoise-tracker/docs/preview-environment.md
+tunes.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8012
+}
+
+# generic preview vhosts for every project (oz, dec 11 2026):
+# created up front so each project is ready to deploy a preview.
+# labels match root subdomains; hub = apex exception;
+# retention-pond-page/baph have no canonical subdomain yet.
+# all proxy to preview-host (8013) serving
+# /srv/preview/<label>/dist/, placeholder until first deploy.
+# docs: renoise-tracker/docs/preview-environment.md
+dashboard.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+wordspace.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+hub.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+glitch.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+rng.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+barback.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+themes.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+music.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+markus.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+daily.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+wiki.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8014
+}
+
+# living-wiki-explorer own label (dec 20 2026)
+explorer.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+343.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+suno.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+kinesys.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+plates.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+lyrics.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+journal.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+recomp.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+essays.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+ipa.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+orchestration.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+cybergnosis.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+retention-pond-page.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+baph.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+# docs preview vhost: existing preview-docs service (8011)
+docs.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8011
+}
+
+game.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+hardchats.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+roland-rack.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+agent.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+tacitus.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+ai-or-nah.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+# toys — rapid-prototype tier (dec 15 2026). public directory
+# at the apex; every toy at <name>.toys.casuconsulto.click,
+# static from /srv/toys/<name>/ via toys-host. not part of the
+# deployment architecture; promotion path in ozmos343/toys.
+toys.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8016
+}
+
+*.toys.casuconsulto.click {
+	tls {
+		on_demand
+	}
+	reverse_proxy 127.0.0.1:8016
+}
+
+euthymia.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+# hardchats prod (dec 16 2026, vercel exit step 1): static ui on
+# cloudzy, /api/bouncer/* same-origin proxy to api host relay (ec2).
+# dns cname flip pending oz porkbun; cert issues on first hit after.
+hardchats.casuconsulto.click {
+	handle /api/bouncer* {
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+	handle {
+		root * /srv/hardchats-prod/www
+		@fonts path /fonts/*
+		header @fonts Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+		@sw path /sw.js
+		header @sw Cache-Control "no-store"
+		@rest not path /fonts/* /sw.js
+		header @rest Cache-Control "public, max-age=0, must-revalidate"
+		file_server
+	}
+}
+
+
+343.casuconsulto.click {
+	root * /srv/343-prod/www
+	@images path /images/*
+	header @images Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+	@rest not path /images/*
+	header @rest Cache-Control "public, max-age=0, must-revalidate"
+	file_server
+}
+
+
+# canonical box-direct (dec 16 2026 ~22:50 cst, vercel billing-disabled
+# 402 domain-wide): canonical vhosts proxy the ssr router on the api
+# host, preserving per-project switch state exactly as the vercel
+# shell did. dns: canonical cname -> cloud.casuconsulto.click.
+# rollback: point dns back at the vercel-dns cname, remove blocks.
+
+rng.casuconsulto.click {
+	@fn path /api/* /s/*
+	handle @fn {
+		reverse_proxy 127.0.0.1:8090
+	}
+	handle {
+		rewrite * /ssr/rng{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+trackist.casuconsulto.click {
+	rewrite * /ssr/trackist{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+dashboard.casuconsulto.click {
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8090
+	}
+	handle /assets/* {
+		root * /srv/canonical-statics/dashboard
+		file_server
+	}
+	handle {
+		rewrite * /ssr/dashboard{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+wordspace.casuconsulto.click {
+	rewrite * /ssr/wordspace{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+glitch.casuconsulto.click {
+	rewrite * /ssr/glitch{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+barback.casuconsulto.click {
+	rewrite * /ssr/barback{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+suno.casuconsulto.click {
+	rewrite * /ssr/suno{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+plates.casuconsulto.click {
+	rewrite * /ssr/plates{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+lyrics.casuconsulto.click {
+	rewrite * /ssr/lyrics{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+recomp.casuconsulto.click {
+	rewrite * /ssr/recomp{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+ipa.casuconsulto.click {
+	rewrite * /ssr/ipa{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+orchestration.casuconsulto.click {
+	rewrite * /ssr/orchestration{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+cybergnosis.casuconsulto.click {
+	rewrite * /ssr/cybergnosis{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+music.casuconsulto.click {
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8090
+	}
+	handle {
+		rewrite * /ssr/music{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+markus.casuconsulto.click {
+	rewrite * /ssr/markus{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+kinesys.casuconsulto.click {
+	rewrite * /ssr/kinesys{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+roland-rack.casuconsulto.click {
+	rewrite * /ssr/roland-rack{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+agent.casuconsulto.click {
+	rewrite * /ssr/agent-onboarding{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+tacitus.casuconsulto.click {
+	rewrite * /ssr/tacitus{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+ai-or-nah.casuconsulto.click {
+	rewrite * /ssr/ai-or-nah{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+casuconsulto.click {
+	handle /api/bouncer* {
+		header Cache-Control no-store
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+	handle /hardchats* {
+		redir https://hardchats.casuconsulto.click{uri} 307
+	}
+	handle /assets/fonts/* {
+		root * /srv/canonical-statics/hub
+		header Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+		file_server
+	}
+	@cadstatics path /cad-pems/assets/* /cad-pems/data.json /cad-pems/lifelog.json
+	handle @cadstatics {
+		root * /srv/canonical-statics/hub
+		file_server
+	}
+	@fn path /api/iop/* /api/hub-runtime* /cad-pems /cad-pems/*
+	handle @fn {
+		reverse_proxy 127.0.0.1:8090
+	}
+	handle {
+		rewrite * /ssr/projects-hub{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+www.casuconsulto.click {
+	redir https://casuconsulto.click{uri} 308
+}
+
+iop.casuconsulto.click {
+	handle / {
+		rewrite * /ssr/projects-hub/iop/
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+	handle /remote {
+		redir /iop/remote/ 308
+	}
+	handle {
+		rewrite * /ssr/projects-hub{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+# blog canonical shell (dec 18 2026): caddy -> switch proxy :8091, prod :8087 / preview :8088
+blog.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8091
+}
+
+
+# aohell canonical shell (dec 18 2026): caddy -> switch proxy :8092, prod :8078 / preview :8079
+aohell.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8092
+}
+
+
+# canonical box-direct part 2 (dec 16 2026): middleware/static
+# tunes canonical shell (dec 18 2026): caddy -> switch proxy :8093, prod :8094 / preview :8012
+tunes.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8093
+}
+
+
+docs.casuconsulto.click {
+	# preview-docs service serves under /docs prefix (fixed 2026-12-18: canonical 404)
+	rewrite * /docs{uri}
+	reverse_proxy 127.0.0.1:8011 {
+		header_down -X-Robots-Tag
+	}
+}
+
+themes.casuconsulto.click {
+	@fn path /selector.js /selector.css /catalogue.json /boot-snippet.txt /material.css /living-background.js /living-background.css /healthz /v1/* /v2/*
+	handle @fn {
+		reverse_proxy 127.0.0.1:8090
+	}
+	handle {
+		root * /srv/preview/themes/dist
+		file_server
+	}
+}
+
+journal.casuconsulto.click {
+	root * /srv/preview/journal/dist
+	file_server
+}
+
+essays.casuconsulto.click {
+	root * /srv/preview/essays/dist
+	file_server
+}
+
+game.casuconsulto.click {
+	root * /srv/preview/game/dist
+	file_server
+}
+
+wiki.casuconsulto.click {
+	# wiki face service (dec 20 2026): was file_server on
+	# /srv/preview/wiki/dist (explorer tree, staged perms 404)
+	reverse_proxy 127.0.0.1:8014 {
+		header_down -X-Robots-Tag
+	}
+}
+
+daily.casuconsulto.click {
+	# driver deploy token (dec 18 2026); @fn rewrite would eat pathname
+	handle /cad-pems/.deploy-token {
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	@fn path / /cad-pems /cad-pems/*
+	handle @fn {
+		rewrite * /?route=cad-pems
+		reverse_proxy 127.0.0.1:8090
+	}
+	handle {
+		root * /srv/daily-prod/www
+		file_server
+	}
+}
+
+approve.casuconsulto.click {
+	root * /srv/approve-prod/www
+	header /sw.js Cache-Control no-store
+	file_server
+}
+
+poop-structures.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+sigsegv.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}
+
+# vercel exit dec 18 2026: tracker alias of trackist, queue dormant
+tracker.casuconsulto.click {
+	rewrite * /ssr/trackist{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+queue.casuconsulto.click {
+	respond "queue retired" 404
+}

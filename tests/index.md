@@ -11,7 +11,10 @@
 - audit.test.js: host audit collector ids/advice, registry-doctor payload, cloudzy watch tripwire levels/distances, panel audit render/spark.
 - ssh.test.js: host registry, explicit ssh/scp argv (durable known_hosts pin), root config ensure, known_hosts seeding idempotent/missing handled, doctor checks.
 - live.test.js: publish-doctor targets pin /home/hatch identity, scp argv explicit known-hosts/identity, missing known_hosts handled.
+- snapshots.test.js: dns derivation/wildcard coverage/observed mismatch+unobserved, caddy scrub/import-follow/fail-loud-no-write, switches live positions-only/derived fallback, write-if-changed, all-parts partial failure.
+- automation.test.js: snapshot schema (entries/discord ids null/env names only/exact muse cron schedules), drift mentions, tabula-stale clean+drift fixtures, doctor debt/ledger.
 - embed.test.js: og/embed applicability by type/tier/declaration, metadata parse, asset/dimension proof, doctor flag, dev nag/preview flag/prod block gates, infra panel pass.
+- stores.test.js: store derivation/classification (env names only, kind/hints, rebuildable vs unknown api surfaces, documented backup), live remote_dir matching vs shell-label collision, unregistered live entries, counts/enums, unreachable labeled, snapshot round-trip.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 
 run bun test, read counts.

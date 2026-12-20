@@ -59,11 +59,11 @@ this table is the map.
 |---|---|---|
 | source | github org `casuconsulto` (~87 repos transferred 2026-12-19; new repos are born there), plus `ozmos343/ozmos343` profile repo | github; kb git-enrollment |
 | casu cli/kb/panel/server/rag/audit | repo `casuconsulto/casu`, run from `~/workspace/casu` on the vm (bun) | this repo; README, kb/index.md |
-| deploy driver + registry | repo `casuconsulto/deploy-budget`; `registry.json` holds 68 property manifests (2026-12-20 count), driver `driver/deploy.py` is the only deploy path | deploy-budget docs/driver.md |
+| deploy driver + registry | repo `casuconsulto/deploy-budget`; `registry.json` holds 69 property manifests (2026-12-20 count), driver `driver/deploy.py` is the only deploy path | deploy-budget docs/driver.md |
 | ec2 box | api host: `api.casuconsulto.click`, ubuntu user, caddy in front; budget/ingest/ssr service, server casu `/casu` + `/casu-preview`, casu-gitlog, service-channel properties | registry `service.ssh_host` entries; kb server, kb cloudzy-migration |
 | cloudzy box | preview/toys/infra host: `cloud.casuconsulto.click`, tacitus user (passwordless sudo), caddy; `*.preview`, `*.dev`, canonical statics/shim tenants, infra panel canonical + preview, casu-host counterpart | registry; kb cloudzy-migration |
 | vm | Muse vm, agent runs as root, checkouts under `~/workspace/<repo>`, secrets under `~/.config/<project>/`, keys in `/home/hatch/.ssh` | kb ssh |
-| dns | porkbun, zone `casuconsulto.click` | stage 4; no zone export in git (gap g3) |
+| dns | porkbun, zone `casuconsulto.click` | stage 4; derived zone snapshot `snapshots/dns.json` (g3, residual in gaps) |
 | panel | canonical `infra.casuconsulto.click` (cloudzy, switch prod), preview `infra.preview.casuconsulto.click`, dev `infra.dev.casuconsulto.click` | kb admin-panel, kb auth |
 | rag | two corpora one engine: casu corpus (public, mechanical from committed files) + living wiki (private repo `casuconsulto/living-wiki`); index disposable at `~/.cache/casu/rag-index.json`; embeddings gemini `gemini-embedding-001`, 256 dims | kb rag |
 | host audit | collectors in server casu on both hosts, per-host `audit-history.jsonl`, 90d retention | kb host-audit, docs/audit-spec.md |
@@ -99,7 +99,7 @@ exists, oz is never the deploy step.
 - **discord**: the casuconsulto.click discord server, a bot account
   for casu-gitlog (`DISCORD_BOT_TOKEN`, appendix), channels
   #git-log (forum), #git-misc, #git-projects (forum), #blog,
-  #welcome. recreating the server/channels from nothing is
+  #welcome, #devlog. recreating the server/channels from nothing is
   **unverified** — no channel-id inventory exists in git beyond env
   var names in casu-gitlog (gap g4).
 - **embedding provider**: gemini api access, either through the
@@ -130,10 +130,8 @@ run there. on a blank linux machine:
    kb git-enrollment), rsync + ssh client (driver transport).
 2. recreate the workspace layout the registry assumes:
    `~/workspace/<repo>` per project, because registry `source_dir`
-   values point there (68 entries; a handful use absolute
-   `/home/hatch/workspace/...` paths — on a non-hatch machine those
-   entries need their `source_dir` edited or the path recreated,
-   gap g7).
+   values point there (69 entries, all `~/workspace/...` since
+   g7 normalization 2026-12-20).
 3. clone the load-bearing repos first, in this order:
    `casuconsulto/casu`, `casuconsulto/deploy-budget`,
    `casuconsulto/living-wiki` (private), `casuconsulto/preview-host`,
@@ -147,7 +145,7 @@ run there. on a blank linux machine:
 
 verify: `ls ~/workspace/casu/src/casu.js
 ~/workspace/deploy-budget/registry.json` both present; registry
-parses (`python3 -c` json load, 68 projects at last count — count
+parses (`python3 -c` json load, 69 projects at last count — count
 may have grown, growth is fine, shrinkage is a finding).
 
 ## stage 2 — identity: ssh keys, github auth, casu ssh
@@ -463,7 +461,9 @@ not a verify step.
 
 scheduled/background work lives in four places. only the first two
 are in git; muse-side definitions are platform state and must be
-recreated by hand from this inventory (gap g4 — exact muse cron
+recreated by hand from this inventory + `snapshots/automation.json`
+(kb automation, g4; includes `casu-export-weekly` sundays
+14:59 cst retain 8) — exact muse cron
 schedules beyond "hourly" are **unverified** from casu docs).
 
 in git / on boxes:
@@ -794,63 +794,62 @@ back, and a restore report must say so instead of papering over:
 - living-wiki content if repo + clones are gone.
 - muse memory/cron/hook state beyond what the platform restores.
 
-## gaps — where documentation is insufficient to restore
+## gaps — closed 2026-12-20, residuals named
 
-found while writing this doc, verified against kb/docs/registry
-2026-12-20. each gap: what is missing, what it blocks, disposition.
+oz 2026-12-20 17:42 cst "fix the gaps". each: fix landed +
+residual that honestly remains. doctor `tabula-stale` now flags
+drift between registry facts and this doc (count, env classes,
+host classes) in debt/ledger.
 
-- **g1. box provisioning + key backup undocumented.** no record of
-  how ec2/cloudzy were provisioned, provider account recovery,
-  instance identity, or where ssh key backups live. blocks: stage 0/2
-  on total loss. disposition: named here; needs oz's account facts,
-  cannot be derived from repos. a kb topic (hosts) with provider,
-  plan, recovery route, key-backup location (names/places, never
-  values) closes it.
-- **g2. per-property store inventory + backup status missing.**
-  spec wants store owner/type/location/backup/restore-verification
-  per property; today only deploy-budget's backup is documented
-  and verified. blocks: appendix completeness for every stateful
-  property. disposition: named; `casu export`/`casu import` lane
-  plus a store inventory pass (server casu `stores.json` is the
-  seed) closes it. until then stage 7 step 4's honesty rule holds.
-- **g3. no dns zone export in git.** stage 4 derives records from
-  the registry; non-derivable records are invisible to restore.
-  disposition: named; a periodic zone snapshot (names/types/targets,
-  no secrets exist in dns) committed to deploy-budget or casu
-  closes it. owed, code/process lane.
-- **g4. muse-side + discord-side definitions not in git.** cron/
-  hook exact schedules, discord channel/guild ids, server
-  structure. stage 11/12 inventories are partial by construction.
-  disposition: named; spec §12 cron/process registry through casu
-  is the designed fix, unbuilt. interim: this doc's inventory,
-  updated whenever a cron/hook/channel is created.
-- **g5. caddy snapshots stale/absent; cert state undocumented.**
-  `Caddyfile.cloudzy` is a 2026-12-12 snapshot; ec2 has no verified
-  snapshot; acme account/email nowhere recorded. disposition:
-  named; manifest re-apply covers routes, snapshot refresh +
-  acme note closes the rest. owed, small.
-- **g6. switch positions only in the ledger.** no git-side record
-  of prod/preview flips; backup covers it hourly, total loss
-  re-decides with oz. disposition: accepted risk, named in
-  appendix; backup drill is the mitigation.
-- **g7. toolchain/layout pins implicit.** bun version unpinned;
-  four registry `source_dir`s are absolute `/home/hatch/...` paths;
-  workspace layout assumed, not declared. disposition: named;
-  normalizing source_dirs to `~/workspace/...` is a registry edit
-  for the registry's lane, not this doc's.
-- **g8. stale docs found and fixed in this lane** (2026-12-20):
-  kb git-enrollment still created repos under `ozmos343/` — new
-  repos are born in the `casuconsulto` org since the 2026-12-19
-  transfer; kb deploy / environments / examples still called
-  `*.dev` dns owed — it landed 2026-12-19 with the infra flip
-  (docs/spec.md stage5 finish). fixed in the same commit as this
-  doc. stale docs elsewhere, named not fixed (other repos/lanes):
-  deploy-budget docs/backup.md still says clone
-  `ozmos343/preview-host` and frames canonicals as vercel shell
-  rewrites; preview-host README still frames `deploy.sh` as the
-  bootstrap despite the registry entry existing; casu-gitlog
-  README deploy-budget registry entry still owed (its own named
-  owed). each is a small edit in its repo's lane.
+- **g1 box provisioning + key backup — closed, oz residuals.**
+  kb hosts: boxes, roles, provider recovery routes, key
+  regeneration per key (github re-register, cloudzy console
+  append, ec2 instance-connect append; aws cannot re-download
+  .pem). residuals owed oz: confirm aws/cloudzy account guard
+  place, second cloudzy authorized key, ec2 console access,
+  encrypted key copies in oz vault + entry titles recorded.
+- **g2 store inventory — closed as inventory, backup debt
+  named.** `casu stores` + `snapshots/stores.json` + kb stores:
+  74 entries (69 registry + 5 unregistered-live), backed-up=1
+  (deploy-budget), rebuildable=31, not-backed-up=1
+  (casu-gitlog), unknown=41 stateful. residual: 41 unknowns
+  need per-property backup routes; inventory is the checklist,
+  absence of documented backup stays `unknown`, never invented.
+- **g3 dns zone export — closed derived, porkbun residual.**
+  `casu snapshot dns` → `snapshots/dns.json`: 44 derived records
+  + live DoH observation, hourly via casu-maintenance. residual:
+  txt/mx/ns/caa/srv + non-registry names + exact form/ttl need
+  porkbun api key route or saved-login zone export (none exists
+  in docs/env names). euthymia canonical has no live record
+  (reserved, matches stage 4).
+- **g4 muse/discord definitions — closed inventory, id
+  residual.** `snapshots/automation.json` + kb automation +
+  `casu automation` drift check: 14 verified entries exact
+  schedules (casu-maintenance-hourly, casu-export-weekly,
+  wiki-candidates daily/weekly/monthly, timers/pollers/hooks),
+  discord channels incl #devlog. residual: guild/channel ids
+  are box env data, recorded null; muse cron definitions remain
+  platform state, recreate by hand from inventory.
+- **g5 caddy snapshots — closed, acme residual.** `casu
+  snapshot caddy` → live scrubbed `snapshots/caddy-cloudzy.
+  Caddyfile` (821 lines) + `caddy-ec2.Caddyfile` (226), hourly,
+  fail-loud no stale write. residual: acme account/email
+  undocumented; certs reissue from dns + site blocks.
+- **g6 switch ledger — closed.** `casu snapshot switches` →
+  `snapshots/switches.json` live positions (35: prod 30,
+  preview 5), hourly, derived-labeled fallback if api down.
+  ledger backup remains hourly s3/r2.
+- **g7 toolchain/layout pins — closed.** bun 1.4.4 pinned
+  `engines` + `.bun-version`; all 69 registry `source_dir`s
+  normalized `~/workspace/...` (driver + casu expandHome
+  verified, driver tests 54 pass).
+- **g8 stale docs — closed.** deploy-budget backup.md
+  (casuconsulto/preview-host, box-direct canonicals, vercel
+  token dropped), preview-host README (registry entry exists),
+  casu-gitlog README + actual registry entry `casu-gitlog`
+  service channel encoded + driver dry-run validated.
+  commits deploy-budget 1f0e87e, preview-host b316940,
+  casu-gitlog 2b8d9df.
 
 ## maintenance — keeping this doc alive
 
@@ -883,11 +882,9 @@ this doc rots the moment the system changes without it. rules:
   (4) `casu doctor` discord/source kinds still match stage 3
   targets. four greps and a doctor run; cheap enough to actually
   happen.
-- **doctor check idea (owed, code lane)**: a `casu doctor` flag
-  `tabula-stale` comparing registry facts (project count, env
-  name classes, canonical/preview host classes, cron specs in
-  manifests) against this doc's mentions, flagging drift with the
-  section to update. spec only here; implementation belongs to
-  the doctor/code lane, not this doc. until it exists, the manual
-  checklist above is the mechanism, and its failures are doc bugs
-  to fix in the open, like g8.
+- **doctor check (built 2026-12-20)**: `casu doctor` flag
+  `tabula-stale` compares registry project count, env name
+  classes, and host classes against this doc, flagging drift
+  with the section to update; `casu automation` checks
+  cron/channel mentions. manual checklist above remains for
+  what code cannot see.

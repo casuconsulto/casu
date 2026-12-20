@@ -1,0 +1,77 @@
+# hosts — provisioning, recovery, key backup
+
+provenance: gap g1, docs/tabula-rasa.md; oz 2026-12-20 17:42 cst
+"fix the gaps". facts below verified from kb/registry/dec 19-20
+records; account facts only oz holds are named owed, never guessed.
+names/places/routes only — no secret values, ever.
+
+## the boxes
+
+- **ec2** — aws ec2, api host `api.casuconsulto.click`, user
+  `ubuntu`, 2 core / ~909MiB / 30GB (verified 2026-12-19).
+  login key file `/home/hatch/.ssh/bouncer-aws.pem` (registry
+  service specs reference it; casu ssh flags verify-before-relying
+  for the ec2 entry). role: api/mcp/bidipoqo/audio/add/bownser/
+  archive/tcpbot/relay/gigglebitch/kinesys/tunes + server casu.
+- **cloudzy** — cloudzy vps, `cloud.casuconsulto.click`, user
+  `tacitus` (passwordless sudo) + `oz` checkout owner, 1 core /
+  ~1GB / 25GB. login key `/home/hatch/.ssh/id_ed25519`. role:
+  preview/dev/canonical statics, infra panel, casu-host counterpart.
+  payment unreliable (oz 2026-12-19) — migration plan + watch in
+  kb cloudzy-migration; execution is oz's call, never automatic.
+- **vm** — muse vm, agent runs as root, checkouts
+  `~/workspace/<repo>`, keys `/home/hatch/.ssh/` (survives vm
+  replacement; `/root/.ssh` does not — kb ssh).
+
+any ubuntu box with caddy + python3 + systemd satisfies the
+manifests; registry only cares about `ssh_host`/`ssh_key` per
+service spec. replacement box procedure: tabula-rasa stages 0-7.
+
+## provider account recovery (oz's hands)
+
+- aws console account recovery is oz's: root email + mfa. instance
+  identity/region are visible in the console; they are not recorded
+  in git because the console is the record and a copied id rots.
+  **owed oz confirmation**: which email/mfa guards the aws account
+  (name the place, e.g. password manager entry title — not values).
+- cloudzy panel account recovery is oz's, same shape. payment
+  failure is a named migration trigger, not a surprise.
+- porkbun (dns), github org, discord server: stage 0 of
+  tabula-rasa. org owners ozmos343 + tacitus343.
+
+## ssh key backup + regeneration
+
+key files (paths only): `id_ed25519` (ozmos343 github + cloudzy
+tacitus login), `tacitus343_ed25519` (tacitus343 github),
+`bouncer-aws.pem` (ec2 ubuntu). fingerprints verifiable against
+github api / `casu ssh doctor`; material never read or printed.
+
+- github keys are regenerable: generate new pair on the vm,
+  register public half on the github account (ozmos343 via https/gh
+  account switch, tacitus343 via its own login), delete the old
+  registration. identity routing: ssh signs tacitus343 (kb ssh).
+- cloudzy login key is replaceable: cloudzy panel console / rescue
+  access as oz, append new public key to
+  `~tacitus/.ssh/authorized_keys`, verify `casu ssh cloudzy`,
+  remove old line. a second authorized key held by oz is the
+  break-glass; **owed oz**: confirm one exists or add one.
+- ec2 `.pem` is an aws key pair: aws cannot re-download it. loss
+  route is ec2 instance connect / console access as oz to append a
+  new public key to `~ubuntu/.ssh/authorized_keys`, then update
+  registry `ssh_key` paths if the file name changes. **owed oz**:
+  confirm console/instance-connect access works before it is needed.
+- backup location: **owed oz** — encrypted copies of the three key
+  files in oz's password manager (or equivalent oz-held vault),
+  entry titles recorded here once they exist. until oz confirms,
+  the vm copy + regeneration routes above are the recovery story,
+  stated honestly rather than assumed backed up.
+- known_hosts durability is solved in code (kb ssh lane D):
+  `/home/hatch/.ssh/known_hosts` pinned everywhere, survives vm
+  replacement, mismatch hard-fails.
+
+## verify
+
+`casu ssh list`, `casu ssh doctor`, `casu cloudzy watch`.
+after any key rotation: doctor green, github identity
+"Hi tacitus343!", both boxes answer, registry `ssh_key` paths
+still resolve.

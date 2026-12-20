@@ -1,0 +1,226 @@
+# casu snapshot caddy-ec2 fetched 2026-12-20T23:45:54Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# tasks api preview (dec 13, 2026) - empty store, backend on :8016.
+# ssr host preview (dec 18, 2026) - explorer module #1, backend on :8032.
+ssr-host.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8032
+}
+
+tasks.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8016
+}
+
+# player api preview (dec 13 2026) - separate store, backend :8020.
+player.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8020
+}
+
+# the battery api preview (dec 14, 2026) - empty store, backend on :8026.
+cads.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8026
+}
+
+api.casuconsulto.click {
+	# casu server read-only /casu ec2 :8034 no prefix strip
+	handle /casu* {
+		reverse_proxy 127.0.0.1:8034
+	}
+
+	# casu server read-only /casu-preview ec2 :8033 no prefix strip
+	handle /casu-preview* {
+		reverse_proxy 127.0.0.1:8033
+	}
+
+	# casu-deck prompt -> 343-harness (dec 16 2026): relay
+	# does auth/caps/caller headers, then proxies to the
+	# cloud box harness leg. no prefix strip here.
+	handle /harness* {
+		reverse_proxy 127.0.0.1:8027
+	}
+
+	# blog api (dec 13, 2026) - posts/topics/skips, backend on :8021. no prefix strip.
+
+	# gitlog receiver (dec 14, 2026) - github push webhooks for #gitlog, backend :8024. no prefix strip.
+
+	# discord control interactions (dec 14, 2026) - signed by discord, verified in-service, backend :8023.
+	handle /discord/interactions {
+		uri strip_prefix /discord
+		reverse_proxy 127.0.0.1:8023
+	}
+
+	# ssr host preview verification handle (dec 18, 2026) - token/health only until preview dns lands.
+	handle /ssr-host* {
+		uri strip_prefix /ssr-host
+		reverse_proxy 127.0.0.1:8032
+	}
+
+	# casu-clown deploy token v2 (dec 20 2026; v1 root inside gigglebitch-api tree was 403, dir not caddy-traversable) - public proof-of-deploy nonce only, file written by driver into gigglebitch-api tree.
+	handle /clown/.deploy-token {
+		root * /home/ubuntu
+		rewrite * /clown-deploy-token.txt
+		file_server
+	}
+
+	handle /gitlog* {
+		reverse_proxy 127.0.0.1:8024
+	}
+
+	handle /blog* {
+		reverse_proxy 127.0.0.1:8021
+	}
+
+	# blog api (dec 13, 2026) - posts/topics/skips, backend on :8022. no prefix strip.
+	handle /blog-preview* {
+		reverse_proxy 127.0.0.1:8022
+	}
+
+	# la.playa api (dec 13 2026) - player api on api box, backend :8019. no prefix strip.
+	handle /player* {
+		reverse_proxy 127.0.0.1:8019
+	}
+
+	# la.playa api preview (dec 13 2026) - separate store, backend :8020. no prefix strip.
+	handle /player-preview* {
+		reverse_proxy 127.0.0.1:8020
+	}
+
+	# registry api (dec 13, 2026) - site-wide project registry, backend on :8017. no prefix strip.
+	handle /registry* {
+		reverse_proxy 127.0.0.1:8017
+	}
+
+	# registry api preview (dec 13, 2026) - site-wide project registry, backend on :8018. no prefix strip.
+	handle /registry-preview* {
+		reverse_proxy 127.0.0.1:8018
+	}
+
+	# discourse api (dec 13, 2026) - living summaries + dialectic turns, backend on :8010. no prefix strip.
+	handle /discourse* {
+		reverse_proxy 127.0.0.1:8010
+	}
+
+	# discourse api preview (dec 13, 2026) - backend on :8015. no prefix strip.
+	handle /discourse-preview* {
+		reverse_proxy 127.0.0.1:8015
+	}
+
+	# agenda api (dec 12, 2026) - calendar extras, backend on :8012. no prefix strip.
+	handle /agenda* {
+		reverse_proxy 127.0.0.1:8012
+	}
+
+	# digest api (dec 12, 2026) - daily tech digest editions, backend on :8009. no prefix strip.
+	handle /digest* {
+		reverse_proxy 127.0.0.1:8009
+	}
+
+	# ssr toggle router (dec 12, 2026) - same service, :8008. canonical shell rewrites land here; switch decides prod/preview per request. no prefix strip.
+	handle /ssr* {
+		reverse_proxy 127.0.0.1:8008
+	}
+
+	# deployment budget api (dec 11, 2026) - backend
+	# on :8008. no prefix strip.
+	handle /budget* {
+		reverse_proxy 127.0.0.1:8008
+	}
+
+	# ingest channel (dec 11, 2026) - same service,
+	# :8008. no prefix strip.
+	handle /ingest* {
+		reverse_proxy 127.0.0.1:8008
+	}
+
+	# cads/pems api (Dec 11, 2026) — recovery measurements,
+	# backend on :8006. no prefix strip.
+	handle /cads* {
+		reverse_proxy 127.0.0.1:8006
+	}
+
+	# tasks api (Dec 9, 2026) — durable task store for the muse
+	# dash, backend on :8005. no prefix strip.
+	handle /tasks* {
+		reverse_proxy 127.0.0.1:8005
+	}
+
+	# ransom api (dec 13, 2026) - audio ransom note content served
+	# via the api host; backend is the cloudzy ransom service.
+	# prefix stripped; passcode gate lives in the app.
+	handle_path /ransom-preview* {
+		reverse_proxy https://ransom.preview.casuconsulto.click {
+			header_up Host ransom.preview.casuconsulto.click
+		}
+	}
+
+	handle_path /ransom* {
+		reverse_proxy https://ransom.casuconsulto.click {
+			header_up Host ransom.casuconsulto.click
+		}
+	}
+
+	# bownser api (dec 16 2026): daemon on ec2 (oz ruling), loopback
+	# 8031 (8015 is discourse-preview here); strip /bownser prefix.
+	handle_path /bownser* {
+		reverse_proxy 127.0.0.1:8031
+	}
+
+	# bidipoqo is mounted under /bidipoqo on the general-purpose
+	# api router (Dec 9, 2026): strip the prefix and proxy to the
+	# bidipoqo backend on :8004. everything else still goes to
+	# the gigglebitch api on :8000.
+	# hardchats bouncer relay (dec 16 2026, vercel exit step 1):
+	# ui session/daemon/mcp relay on loopback :8027, prefix kept.
+	handle /api/bouncer* {
+		reverse_proxy 127.0.0.1:8027
+	}
+
+	handle_path /bidipoqo* {
+		reverse_proxy 127.0.0.1:8004
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}
+
+audio.casuconsulto.click {
+	# CORS for the la.playa visualizer (Dec 10, 2026): the player's
+	# <audio crossorigin="anonymous"> needs ACAO so a MediaElementSource
+	# can feed an analyser. audio is public, no credentials — echo the
+	# origin only for the player + its vercel preview deploys.
+	@cors {
+		header_regexp Origin ^https://(tunes\.casuconsulto\.click|tunes\.preview\.casuconsulto\.click|[a-z0-9-]+\.vercel\.app)$
+	}
+	header @cors Access-Control-Allow-Origin {http.request.header.Origin}
+	header @cors Vary Origin
+
+	root * /home/ubuntu/music-audio
+	file_server
+}
+
+https://api.casuconsulto.click:8001 {
+	# flush_interval -1 (Dec 7, 2026): the /events SSE stream
+	# must not sit behind Caddy's proxy buffer or events stall.
+	reverse_proxy 127.0.0.1:8002 {
+		flush_interval -1
+	}
+}
+
+https://api.casuconsulto.click:8003 {
+	reverse_proxy 127.0.0.1:8004
+}
+
+add.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8471
+}
+
+bidipoqo.casuconsulto.click {
+	# the submission page (Dec 9, 2026) — static files in
+	# /home/ubuntu/bidipoqo-page. the api lives under /bidipoqo
+	# on api.casuconsulto.click.
+	root * /home/ubuntu/bidipoqo-page
+	file_server
+}
+
+# casu-mcp (Dec 11, 2026) — shared MCP server, per-property
+# endpoints, backend on :8007. no prefix strip.
+mcp.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8007
+}
