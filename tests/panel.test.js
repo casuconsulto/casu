@@ -155,7 +155,7 @@ test("mobile viewport: page fits, tables stack labeled, scroll only contained", 
   expect((src.match(/<td[ >]/g) || []).length).toBe((src.match(/<td data-label=/g) || []).length);
   expect((src.match(/<table/g) || []).length).toBe((src.match(/<div class="table-scroll"/g) || []).length);
   // tap targets + fixed pill cannot widen page; auth state controls preserved
-  expect(html).toContain('summary{cursor:pointer;font-weight:700;min-height:48px');
+  expect(html).toContain('summary{cursor:pointer;font-weight:700;font-size:16px;line-height:1.3;min-height:48px');
   expect(html).toContain('input{width:100%;max-width:100%;min-height:52px');
   expect(html).toContain('.under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px)');
   expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
@@ -204,4 +204,37 @@ test("collapsed sections, env/gates split, global + section search", () => {
   expect(html).toContain('html,body{max-width:100%;overflow-x:hidden}');
   expect(html).toContain('<div id="auth-passcode-field" hidden>');
   expect(html).toContain(".panel-section>summary");
+});
+
+test("typography: headings wrap at word boundaries, badges never split (oz 2026-12-20)", () => {
+  const html = renderPanelHtml(fixtureData(), { preview: true });
+  const css = html.match(/<style>([\s\S]*)<\/style>/)[1];
+  const rule = (sel) => css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}"))?.[1] || "";
+  // the historical bug: overflow-wrap:anywhere on body/summary squeezed
+  // flex headings/badges into mid-word breaks ("liv/e", "problem/s")
+  expect(rule("\nbody")).not.toContain("overflow-wrap:anywhere");
+  expect(rule("\nbody")).toContain("word-break:normal");
+  expect(css).toContain("h1,h2,h3,h4,summary,button,label{overflow-wrap:normal;word-break:normal;hyphens:none}");
+  // anywhere survives only where unbroken identifiers must not widen page
+  expect(css).toContain("td,code{overflow-wrap:anywhere}");
+  expect(css).toContain("pre{max-width:100%;white-space:pre-wrap;overflow-x:auto;overflow-wrap:anywhere}");
+  // sensible type scale, smaller than the old 5.5vw section headings
+  expect(rule("h1")).toContain("font-size:clamp(22px,6vw,28px)");
+  expect(rule("h2")).toContain("font-size:clamp(18px,5vw,22px)");
+  expect(rule(".panel-section>summary")).toContain("font-size:clamp(17px,4.8vw,22px)");
+  // badge: nowrap + unshrinkable; title keeps a floor, badge stacks below
+  // (flex-wrap) instead of either splitting mid-word on narrow screens
+  expect(rule(".panel-section>summary")).toContain("flex-wrap:wrap");
+  expect(rule(".section-count")).toContain("white-space:nowrap");
+  expect(rule(".section-count")).toContain("flex:0 0 auto");
+  expect(rule(".section-count")).not.toContain("anywhere");
+  expect(rule(".section-title")).toContain("min-width:min(14ch,100%)");
+  expect(html).toContain('<span class="section-title">');
+  // labels/buttons/pill never split either; mobile actions stack full-width
+  expect(rule(".auth-actions button")).not.toContain("anywhere");
+  expect(rule(".under-dev")).not.toContain("anywhere");
+  expect(css).toContain(".search-actions{flex-direction:column}");
+  expect(css).toContain(".section-title{flex-basis:100%}");
+  expect(css).toContain("td::before{content:attr(data-label)");
+  expect(css).toContain("overflow-wrap:normal;word-break:normal}");
 });

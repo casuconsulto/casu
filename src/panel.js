@@ -28,7 +28,7 @@ export function esc(value) {
 /** searchable item attrs: global + section filter match on data-search text. */
 export const searchAttrs = (text) => `data-search-item data-search="${esc(String(text).toLowerCase())}"`;
 /** collapsed major section: expandable heading, count badge, no-results line. */
-export const panelSection = (id, title, count, body, filterLabel = "") => `<details class="panel-section" data-panel-section="${id}"><summary><span>${title}</span><span class="section-count" data-section-count>${count}</span></summary>${filterLabel ? `<label class="section-filter">filter ${filterLabel} <input type="search" data-section-filter="${id}" placeholder="filter ${filterLabel}"></label>` : ""}${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></details>`;
+export const panelSection = (id, title, count, body, filterLabel = "") => `<details class="panel-section" data-panel-section="${id}"><summary><span class="section-title">${title}</span><span class="section-count" data-section-count>${count}</span></summary>${filterLabel ? `<label class="section-filter">filter ${filterLabel} <input type="search" data-section-filter="${id}" placeholder="filter ${filterLabel}"></label>` : ""}${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></details>`;
 
 /** read last audit records from append-only jsonl. malformed lines skipped, counted. */
 export function readAudit(log = AUDIT_LOG, limit = 50) {
@@ -257,18 +257,27 @@ export function renderPanelHtml(data, opts = {}) {
 *{box-sizing:border-box}
 :root{color-scheme:dark light}
 html,body{max-width:100%;overflow-x:hidden}
-body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:#111;color:#eee;line-height:1.45;overflow-wrap:anywhere}
+body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;margin:0;background:#111;color:#eee;line-height:1.45;word-break:normal;overflow-wrap:normal}
 main{width:min(1180px,100%);max-width:1180px;margin:auto;padding:24px;min-width:0}
 section,header,footer,details,.card{min-width:0;max-width:100%}
-h1{font-size:clamp(24px,7vw,28px);margin:0;overflow-wrap:anywhere}
-h2{font-size:clamp(19px,5.5vw,24px);margin-top:32px;border-bottom:2px solid #0f8;padding-bottom:6px;overflow-wrap:anywhere}
-h4{overflow-wrap:anywhere}
-p,li,summary,td,th,code,strong,a{overflow-wrap:anywhere}
+/* type scale (kb visual-standards; oz 2026-12-20): headings wrap at
+   word boundaries only, never mid-word; badges/labels never split.
+   overflow-wrap:anywhere is reserved for code + table-cell
+   identifiers, the one place unbroken strings must not widen page. */
+h1{font-size:clamp(22px,6vw,28px);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:clamp(18px,5vw,22px);line-height:1.2;margin-top:32px;border-bottom:2px solid #0f8;padding-bottom:6px;text-wrap:balance}
+h3{font-size:clamp(16px,4.5vw,19px);line-height:1.25;text-wrap:balance}
+h4{font-size:15px;line-height:1.3}
+h1,h2,h3,h4,summary,button,label{overflow-wrap:normal;word-break:normal;hyphens:none}
+p,li,a{overflow-wrap:break-word}
+td,code{overflow-wrap:anywhere}
+th{white-space:nowrap;overflow-wrap:normal;word-break:normal}
 ul,ol{padding-left:1.4em}
 .muted{opacity:.75}
 .panel-section{padding:0 14px}
-.panel-section>summary{font-size:clamp(19px,5.5vw,24px);border-bottom:2px solid #0f8;padding:10px 0;justify-content:space-between;gap:12px}
-.section-count{font-size:13px;font-weight:400;opacity:.8;text-align:right}
+.panel-section>summary{font-size:clamp(17px,4.8vw,22px);line-height:1.25;border-bottom:2px solid #0f8;padding:10px 0;justify-content:space-between;flex-wrap:wrap;column-gap:12px;row-gap:4px}
+.section-title{flex:1 1 14ch;min-width:min(14ch,100%);overflow-wrap:normal;word-break:normal}
+.section-count{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:13px;font-weight:400;opacity:.85;border:1px solid #666;border-radius:999px;padding:2px 10px;line-height:1.5}
 .section-filter,.global-search label{display:block;font-weight:700;margin:12px 0}
 .global-search{border:1px solid #444;border-radius:10px;padding:12px 14px;margin-top:24px;background:#181818}
 .search-actions{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
@@ -284,7 +293,7 @@ table{border-collapse:collapse;width:100%;margin:0}
 th,td{border:1px solid #444;padding:7px;text-align:left;vertical-align:top}
 th{background:#222}
 details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;background:#181818}
-summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;padding:6px 0;touch-action:manipulation}
+summary{cursor:pointer;font-weight:700;font-size:16px;line-height:1.3;min-height:48px;display:flex;align-items:center;gap:8px;padding:6px 0;touch-action:manipulation}
 pre{max-width:100%;white-space:pre-wrap;overflow-x:auto;overflow-wrap:anywhere}
 code{white-space:pre-wrap}
 img{max-width:100%;height:auto}
@@ -292,12 +301,12 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .auth-label{display:block;font-weight:700;margin:18px 0 8px}
 #auth-passcode{min-height:58px;padding:14px 16px;font-size:18px;border-width:2px;border-radius:12px}
 .auth-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
-.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation;overflow-wrap:anywhere}
+.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
 .auth-actions button:active{transform:translateY(1px)}
 .auth-actions button:focus-visible,#auth-passcode:focus-visible{outline:3px solid #ff0;outline-offset:3px}
 .auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
 .auth-note{min-height:1.5em;font-weight:700}
-.under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:anywhere;z-index:10}
+.under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:normal;word-break:normal;z-index:10}
 [hidden]{display:none!important}
 @media(max-width:760px){
   main{padding:16px 12px 76px}
@@ -313,7 +322,12 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
   tbody{display:grid;gap:10px}
   tr{border:1px solid #555;border-radius:10px;padding:10px 12px;background:#1a1a1a}
   td{border:0;padding:5px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
-  td::before{content:attr(data-label);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.72}
+  td::before{content:attr(data-label);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.72;overflow-wrap:normal;word-break:normal}
+  /* narrow: title takes the full row, badge stacks below it whole */
+  .section-title{flex-basis:100%}
+  .section-count{margin-top:2px}
+  .search-actions{flex-direction:column}
+  .search-actions button{display:block;width:100%;max-width:100%;text-align:left;overflow-wrap:normal;word-break:normal}
   td:first-child{font-size:17px;padding-top:0}
   td:first-child::before{font-size:11px}
   pre{font-size:13px}
