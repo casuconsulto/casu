@@ -12,3 +12,4 @@
 - ../kb/cloudzy-migration.md: counterpart endpoints, capacity, guardrails, waves, triggers, decision rules.
 - audit-spec.md: host audit collectors spec+build (oz 2026-12-20), kb host-audit.
 - rag-living-wiki-spec.md: casu rag + living wiki base schema spec 2026-12-20, two corpora one engine; built v1 src/rag.js, kb rag.
+- tabula-rasa.md: living restore procedure blank slate to current state + data-acquisition appendix, gaps, maintenance (oz 2026-12-20), kb tabula-rasa.
