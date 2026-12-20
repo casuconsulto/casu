@@ -4,7 +4,7 @@ casu (latin: by chance) is the deterministic front gate and librarian for casuco
 
 ## form
 
-bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read from existing deploy-budget manifests, audit append-only jsonl, index.md every traversable folder. doctor-core plus admin panel read/audit plus stage1 deploy routes plus stage2 example templates/scaffold plus stage3 problems/advisory/decision rules plus stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical.
+bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read from existing deploy-budget manifests, audit append-only jsonl, index.md every traversable folder. doctor-core plus admin panel read/audit plus stage1 deploy routes plus stage2 example templates/scaffold plus stage3 problems/advisory/decision rules plus stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh.
 
 ## function
 
@@ -38,6 +38,8 @@ tonight's failure class was local-context action: render on wrong box, perms bre
     bun run src/casu.js decide --kind missing-docs --env preview
     bun run src/casu.js cloudzy
     bun run src/casu.js canonical
+    bun run src/casu.js ssh doctor
+    bun run src/casu.js ssh cloudzy -- uptime
     bun test
     bun run docgen
 
