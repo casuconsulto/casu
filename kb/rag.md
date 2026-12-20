@@ -1,33 +1,100 @@
 # rag — casu rag + living wiki
 
 provenance: oz 2026-12-20 01:54-02:19 cst, discussion spec
-docs/rag-living-wiki-spec.md, open calls resolved §8. not built yet;
-ready for oz go.
+docs/rag-living-wiki-spec.md, open calls resolved §8, oz go
+2026-12-20. built v1: src/rag.js + `casu rag` cli verb +
+scripts/embed-gemini.py + tests/rag.test.js.
 
-current practice: casu kb/explain + index.md traversal is keyword/topic
-lookup. living wiki scaffold exists (files+git truth, disposable index,
-private repo). no retrieval layer over either corpus yet.
+built: two corpora one engine. casu corpus mechanical from committed
+files (kb/*.md, docs/*.md, index.md files, workpaths from src/casu.js,
+registry projects as casu:project/* nodes), public by default. living
+wiki corpus from ~/workspace/living-wiki/wiki/nodes/*.md (yaml
+frontmatter, legacy ids topic:provenance -> wiki:topic/provenance with
+legacy_id + alias preserved, legacy status mapped
+verified/settled/active/recorded->current, proposed/unresolved->
+ephemeral) + raw/ if present (README skipped), private by default.
+overrides: CASU_WIKI_DIR, CASU_ROOT, CASU_REGISTRY, CASU_RAG_INDEX,
+CASU_MEMORY_DIR.
 
-decisions: two corpora one engine — casu corpus public-by-default
-(projects/infra), living wiki private-by-default (oz life/ideas),
-conversational curated ingest with oz, agent-primary reader, raw human
-input slots, majority synthesized with provenance to source. casu is
-primary agentic consumption/interaction mechanism; each corpus owns its
-content. schema first: small required core (id/corpus/kind/title/summary/
-visibility/status/provenance/topics/relations/dates) + freeform fields.
-content layers later, prior art panel/docs.
+core schema every node: id slug namespaced (casu:kb/deploy,
+wiki:topic/provenance), corpus, kind, title, summary, visibility,
+status, provenance{origin,source,genesis}, topics[], relations
+[{verb,to}] caps verbs, aliases[], created/updated, fields{}, body,
+source_path, source_commit, content_hash. chunking: summary chunk +
+heading sections. BM25 keyword + graph neighbors always on; exact
+id/alias match boosted (identifiers work model-free).
 
-resolved 2026-12-20: slug ids with caps-api token/verb structure,
-alias/delta on move, no slug reuse. api embeddings both corpora one
-pipeline (local declined server heft; wiki text to provider explicit).
-wiki repo private, encrypted-public declined, nodes published
-deliberately. v1 both corpora small wiki seed. candidates daily+weekly+
-monthly batches + subordinate in-moment surfacing. topics/nodes
-ephemeral-first: provisional, retained, searchable, promote at will.
-essays both substance nodes and essay meta-node rendered by
-essay-builder. memory files retained, wiki absorbs+mirrors; future
-experiment wiki-only vs memory-only vs hybrid on one task (spec §9).
+embeddings: api both corpora one pipeline, gemini
+gemini-embedding-001 outputDimensionality 256. route:
+scripts/embed-gemini.py (stdin {texts} stdout {vectors,model},
+dynamic_credentials surrogate provider custom.gemini,
+batchEmbedContents else sequential embedContent), or direct fetch
+when GEMINI_API_KEY/CASU_EMBED_API_KEY set. no secret printed ever.
+embedding failure => index still builds BM25-only, meta labeled
+embeddings:unavailable + reason, never faked. wiki text to provider
+explicit + accepted (spec §6).
 
-pitfall: rag returning superseded process confidently is worse than no
-rag — ranking weights provenance/freshness, superseded only with
+index: disposable json ~/.cache/casu/rag-index.json, incremental by
+chunk content hash (vectors reused), meta indexed_at + casu/wiki
+source commits; query warns when index lags HEAD. uncommitted source
+files flagged in results. files+git truth; index-only fact = bug.
+
+usage:
+- `casu rag index [--no-embed]`
+- `casu rag search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]`
+- `casu rag related <id>` graph + semantic neighbors
+- `casu rag node <id>` full node, alias resolution + delta note
+- `casu rag bootstrap [--topic X] [task words...] [--scope ...]` cold
+  start: rules (kb process/rag + spec), active fronts (registry/node
+  counts; doctor debt not recomputed), relevant nodes, open questions
+- `casu rag propose --cadence daily|weekly|monthly` candidates from
+  recent ~/memory daily files + MEMORY.md headings not already wiki
+  nodes; proposes only, candidate file ~/.cache/casu/candidates-* or
+  stdout with --json; never writes wiki
+- `casu rag doctor` flags: index-stale, orphan, dangling-relation,
+  private-reachable-from-public (+ public-scope leak self-test),
+  synthesized-without-source, near-duplicate-topic,
+  embeddings-unavailable
+- `--json` everywhere, human summary default
+
+privacy: scope default private (local cli/agent use). --scope public
+returns zero private/internal nodes and no titles/counts of them
+(counts only of returned); bootstrap --scope public strips wiki
+private entirely incl. counts. node/related outside scope answer as
+unknown (no existence leak). tested.
+
+ranking: relevance (bm25 + semantic + graph) x status weight
+current>ephemeral>draft>superseded>archived>excluded x provenance
+oz>joint>external>legacy>tacitus. superseded returned only with
+replacement attached + labeled, dropped if replacement out of scope.
+results carry id/corpus/kind/visibility/status/provenance/why-matched/
+indexed_at/source_commit/stale warning.
+
+decisions (spec §8): slug ids caps token/verb structure, alias/delta
+on move, no slug reuse. api embeddings both corpora, local declined
+(server heft). wiki repo private, encrypted-public declined, nodes
+published deliberately. v1 both corpora small wiki seed. candidates
+daily+weekly+monthly + subordinate in-moment surfacing. topics/nodes
+ephemeral-first, promote at will. essays substance nodes + essay
+meta-node. memory files retained, wiki absorbs+mirrors, experiment
+spec §9 later.
+
+pitfall: rag returning superseded process confidently is worse than
+no rag — ranking weights provenance/freshness, superseded only with
 replacement attached, index staleness visible in results.
+
+embeddings verified 2026-12-20: 368 chunks embedded
+gemini-embedding-001 (chunked 25/batch, one 368-batch 429s quota).
+semantic search + bootstrap + related + doctor proven on real corpora;
+public scope returns zero wiki private nodes/titles/counts.
+
+candidate schedule proposal (parent/oz creates crons, not silent):
+daily `casu rag propose --cadence daily`, weekly
+`--cadence weekly`, monthly `--cadence monthly`; each surfaces
+candidate file for conversational review, proposes only.
+rebuild-on-commit: run `casu rag index` after casu/wiki commits
+(incremental hash reuse); hook/ci wiring owed.
+
+owed: rebuild-on-commit hook/ci; doctor debt inside bootstrap
+(currently counts + pointer); content layer / essay-builder
+rendering later; living-wiki tools/build.py pre-v1 schema update.

@@ -1,8 +1,9 @@
 # casu rag + living wiki — base schema discussion spec
 
-status: discussion draft 2026-12-20, open calls resolved by oz
-2026-12-20 02:05-02:19 cst (§8). not a build authorization; ready
-for oz go. everything else tacitus proposal until oz ratifies it.
+status: v1 built 2026-12-20, oz go 02:20 cst. open calls resolved
+by oz 2026-12-20 02:05-02:19 cst (§8). implementation: src/rag.js,
+kb/rag.md current practice. everything else tacitus proposal until
+oz ratifies it.
 provenance: casu chat 2026-12-20 01:54-02:19 cst, living-wiki
 SPEC.md v0.1 (2026-12-17), casu spec/kb/index, caps-negotiation
 seed 2026-12-12.

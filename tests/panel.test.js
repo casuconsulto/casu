@@ -177,7 +177,10 @@ test("collapsed sections, env/gates split, global + section search", () => {
   expect(html).toContain("no results in this section");
   // every major section is a collapsed expandable with count badge + own filter
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
-  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "server-ec2", "server-cloudzy", "migration", "workpaths", "kb", "audit"]);
+  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "server-ec2", "server-cloudzy", "migration", "workpaths", "rag", "kb", "audit"]);
+  // rag section public-safe: casu counts/verbs only, no wiki titles/counts
+  expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
+  expect(html).not.toContain("mirror: MEMORY.md");
   expect((html.match(/data-section-count>/g) || []).length).toBe(sections.length);
   expect((html.match(/data-section-filter=/g) || []).length).toBe(sections.length);
   // env/gates split into logical collapsed subsections

@@ -27,7 +27,7 @@ gather + evaluate. tests fact injected by caller (counts read).
 ## src/casu.js
 
 casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
-doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical.
+doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion + rag v1 (two corpora one engine, kb rag): explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh, rag.
 
 expand a leading ~/ in a path.
 
@@ -152,6 +152,14 @@ applicability:
 - library/cli, corpus: exempt by type unless declared web.
 - embed.exempt: "<reason>" in casu.json / package casu.embed
   is an explicit exemption for any type. archived tier exempt.
+- shared source trees (one repo, several registry properties
+  with different identities/exemptions — docs+wiki, blog web
+  + blog api): embed.declarations is an array of declaration
+  objects, each scoped by applies_to [property names]; the
+  declaration naming the evaluated property wins, an unscoped
+  declaration is the default for unnamed properties, and a
+  property no declaration names falls back to type rules.
+  a single declaration object keeps working unchanged.
 - embed.identity declares title/description/canonical_url/
   image/image_alt/twitter_card/theme_color/favicon/manifest;
   template/scaffold generates rendered metadata from it and
@@ -173,14 +181,29 @@ expand a leading ~/ in a path.
 
 read json file, null on absence/parse failure.
 
-embed declaration from source: casu.json embed wins, then
-package.json casu.embed. registry entry embed is accepted
+raw embed block from source: registry entry (fixtures),
+then casu.json embed, then package.json casu.embed.
+
+select the declaration for one property from a raw embed
+block. embed.declarations[] (shared source trees): first
+declaration whose applies_to names the property wins, else
+an unscoped declaration acts as default, else none applies
+(scopedOut names every property the block does declare).
+a single declaration object is returned as-is; its own
+applies_to scoping is the caller's existing check.
+returns {declaration, scopedOut}.
+
+embed declaration for one property from source: casu.json
+embed wins, then package.json casu.embed; declarations[]
+selects by property name. registry entry embed is accepted
 for fixtures/future schema, never required.
 
 applicability decision with reason. pure given type/tier/
 declaration. returns {applicable, exempt, reason}.
 
-decode the small entity set metadata values actually carry.
+decode the small entity set metadata values actually carry,
+including numeric references (python html.escape emits
+&#x27; for apostrophes in rendered og values).
 
 parse attributes of one tag string into a lowercase map.
 
@@ -264,6 +287,10 @@ data comes from casu library functions: status, doctor, explain/kb, workpaths.
 environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts.
 
 escape text for html rendering. registry/kb/audit are data, never markup.
+
+searchable item attrs: global + section filter match on data-search text.
+
+collapsed major section: expandable heading, count badge, no-results line.
 
 read last audit records from append-only jsonl. malformed lines skipped, counted.
 
@@ -368,6 +395,104 @@ status assigned-record-only. executing an assignment is a
 separate workpath run under its own gates; advisory itself
 performs no action beyond the audit record the caller appends.
 
+## src/rag.js
+
+rag: casu rag v1 (oz go 2026-12-20, docs/rag-living-wiki-spec.md).
+two corpora one engine: casu corpus mechanical from committed files
+(kb/docs/index.md/workpaths/registry projects, public by default) +
+living wiki corpus (wiki/nodes/*.md yaml frontmatter + raw/, private
+by default). core schema normalize, chunking (summary + heading
+sections), BM25 + graph neighbors always, api embeddings additive
+(gemini gemini-embedding-001 via scripts/embed-gemini.py surrogate or
+GEMINI_API_KEY/CASU_EMBED_API_KEY direct). disposable json index,
+incremental by content hash, staleness vs HEAD warned in results.
+verbs: index|search|related|node|bootstrap|propose|doctor.
+scope: default private (local cli/agent use); --scope public returns
+zero private/internal nodes, no titles/counts of them.
+
+slugify a token for ids/aliases.
+
+sha256 hex of a string.
+
+expand leading ~/ .
+
+map legacy wiki status to core status.
+
+normalize a legacy wiki id (topic:provenance) to namespaced slug (wiki:topic/provenance).
+
+yaml-subset frontmatter parser: scalars, inline [lists]/{maps}, block lists/maps nested by indent (seed schema).
+
+normalize any raw node into the core schema. pure, exported for tests.
+raw: {id, corpus, kind/type, title, summary, visibility, status,
+provenance, topics, relations, aliases, created, updated, fields,
+body, source_path, source_commit, legacy_id}
+
+chunk a node: summary chunk + heading sections (fixed-window fallback for long raw).
+
+tokenize for BM25: lowercase alnum tokens, ids kept whole too.
+
+BM25 score chunks against query. returns Map chunkIndex -> {score, terms}.
+
+cosine similarity, 0 on shape mismatch.
+
+git HEAD + dirty path set for a repo dir; nulls when not a repo.
+
+collect casu corpus nodes mechanically from committed files:
+kb/*.md, docs/*.md, index.md files, workpaths (opts.workpaths),
+registry projects (opts.registryPath / CASU_REGISTRY).
+
+collect living wiki corpus: <wikiDir>/wiki/nodes/*.md (yaml
+frontmatter) + raw/ (wikiDir/raw or wikiDir/wiki/raw) if present.
+wikiDir override: opts.wikiDir / CASU_WIKI_DIR.
+
+default index path: CASU_RAG_INDEX or ~/.cache/casu/rag-index.json.
+
+default embedder: env GEMINI_API_KEY/CASU_EMBED_API_KEY direct fetch,
+else scripts/embed-gemini.py (dynamic_credentials surrogate). throws
+with a secret-free reason on failure; caller labels unavailable.
+
+build index over both corpora. incremental: chunk vectors reused by
+chunk content hash from previous index. embedding failure never
+blocks: index builds BM25-only, meta.embeddings labeled unavailable.
+opts: {casuRoot, wikiDir, registryPath, workpaths, indexPath,
+embed:false, embedder: async texts->{vectors,model}, write:true}
+
+load index from disk; null when absent/corrupt.
+
+staleness vs current HEADs. returns {stale, warnings[]}.
+
+scope gate: public sees public only, internal +internal, private all.
+
+alias/legacy resolution map: id, legacy_id, aliases (+slug forms) -> node.
+
+replacement node for a superseded node, or null.
+
+search: BM25 + graph-neighbor boost + semantic (when vectors +
+embedder available). ranking relevance x status x provenance.
+superseded only with replacement attached (and in scope).
+
+related: graph neighbors (out/in/shared topics) + semantic/BM25 neighbors.
+
+node: full node + relations resolved + provenance; alias delta note.
+
+propose: candidate wiki nodes from recent ~/memory daily files +
+MEMORY.md headings not already wiki nodes. proposes only; never
+writes the wiki. opts: {cadence, memoryDir, memoryFile, wikiDir,
+index|nodes, write (default true unless json), outDir, now}
+
+doctor: rag flags — index-stale, orphan, dangling-relation,
+private-reachable-from-public, synthesized-without-source,
+near-duplicate topics. scope private (local audit view).
+
+bootstrap: new-chat cold start — current rules, active fronts,
+relevant nodes for task/topic, open questions. concise, agent-facing.
+default scope private; --scope public strips wiki private entirely.
+
+human summary rendering for cli verbs.
+
+cli dispatch for `casu rag <sub> ...`. opts carry workpaths +
+test overrides. returns plain object; casu.js renders json/human.
+
 ## src/scaffold.js
 
 casu examples/scaffold module — stage2 (oz approved order
@@ -405,3 +530,40 @@ and file names, set tier in casu.json/package.json. dry-run
 returns the plan and writes nothing. refuses a non-empty
 target. git enrollment/registry/hosts are the next workpath
 steps (casu workpath new-project), not done silently here.
+
+## src/ssh.js
+
+casu ssh module — one place that knows our hosts, keys, and traps.
+oz 2026-12-20 00:46 cst: "have an ssh module in casu that knows our
+properties and hosts and use that for all ssh negotiation if possible".
+
+encoded knowledge (kb/ssh.md has provenance):
+- agent runs as root; openssh resolves ~ from passwd to /root, HOME
+  ignored. /home/hatch/.ssh/config is NEVER read. /root/.ssh does not
+  survive vm replacement — `casu ssh ensure` rewrites it idempotently.
+- keys live in /home/hatch/.ssh: id_ed25519 = ozmos343 (also cloudzy
+  tacitus login), tacitus343_ed25519 = tacitus343. both registered on
+  github, fingerprints verified 2026-12-19. key material never read,
+  printed, or copied by this module — paths only.
+- identity routing: ssh signs as tacitus343; ozmos343 goes via https
+  (gh account switch), oz 2026-12-20.
+- cloudzy: tacitus@cloud.casuconsulto.click:22 direct, ProxyCommand
+  none. port 443 is a trap (egress proxy resets non-tls); bare
+  `cloudbox` dns-resolves to the proxy, not the box.
+- github ssh pushes: GIT_SSH_COMMAND explicit key per invocation;
+  hatch-git strips core.sshCommand from repo configs, never set it.
+- proxy_connect.py:443 tunnel resets ssh handshake; plain ssh works.
+
+host registry: name -> connection facts. survives vm replacement (repo).
+
+explicit ssh argv for a host — works with no config file at all.
+
+GIT_SSH_COMMAND for github pushes as tacitus343. never core.sshCommand (hatch-git strips it).
+
+render the managed /root/.ssh/config block from the registry.
+
+idempotent ensure: replace managed block, preserve anything outside it.
+
+doctor: config presence, key paths exist (never read), identity verify.
+
+run ssh to a registered host, inheriting stdio. returns exit code.

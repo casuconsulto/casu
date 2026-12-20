@@ -8,6 +8,7 @@
 - problems.js: stage3 problems/advisory/decide, hybrid doctor debt + live log/process adapter (server casu endpoints inventory only), ranking live>prod/external>preview>dev capped in-band, advisory assignment records, portable decision rules/scores/hard gates/provenance, no muse/antigravity/q dependency.
 - migration.js: stage4 cloudzy counterpart/host inventory, registry hosting classification, ec2 guardrails (2core/909MiB), migration waves/triggers/decision rules, plan only no execution.
 - ssh.js: casu ssh module (oz 2026-12-20), host registry github/cloudzy/ec2, explicit-key ssh, idempotent /root/.ssh/config ensure, doctor identity verify, git-env GIT_SSH_COMMAND. kb ssh.
+- rag.js: rag v1 two corpora one engine (casu mechanical kb/docs/index/workpaths/registry + living wiki nodes/raw), core schema normalize, chunking, BM25+graph always, gemini embeddings additive (scripts/embed-gemini.py), disposable incremental index ~/.cache/casu/rag-index.json, scope privacy, search/related/node/bootstrap/propose/doctor. kb rag.
 - scaffold.js: stage2 examples/templates every type, verify (manifest/plug-in/index/signature inference/tests/gates), casu new copy+rename scaffold from base structure.
 
 tips: read-only except audit append on doctor/deploy/problems/advisory/decide/canonical (records only, no execution); deploy routes through driver; canonical flip only casu canonical flip_ready + dns + service channel + switch prod. registry path CASU_REGISTRY override for tests.

@@ -7,6 +7,7 @@
 - problems.test.js: stage3 ranking hard order + in-band cap, live adapter healthy/sick/unreachable, authority dev/preview/flipped, hard gates promotion/boundary/heavy/rollback, portable decide provenance, advisory records.
 - migration.test.js: stage4 hosting classification/waves, ec2 guardrails, trigger watch vs fired, plan/unregistered, problems dual-host source labels.
 - examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates (incl. embed), scaffold dry-run/copy proof (binary assets).
+- rag.test.js: schema normalize/legacy map, frontmatter (legacy + seed nested), chunking, bm25, public-scope privacy leak, alias/delta, superseded replacement, incremental hash reuse fake embedder, embedding failure labeled, propose no wiki write, doctor dangling/synthesized/private-reachable, bootstrap.
 - embed.test.js: og/embed applicability by type/tier/declaration, metadata parse, asset/dimension proof, doctor flag, dev nag/preview flag/prod block gates, infra panel pass.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 

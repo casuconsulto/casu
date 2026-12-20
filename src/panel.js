@@ -7,6 +7,7 @@
  * data comes from casu library functions: status, doctor, explain/kb, workpaths.
  */
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { AUDIT_LOG, ROOT, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
 import { advisoryAssignments, collectProblems } from "./problems.js";
@@ -58,6 +59,15 @@ export function collectPanelData(opts = {}) {
     kb: kbTopics().map((topic) => ({ topic, text: explain(topic).text || "" })),
     audit: readAudit(opts.auditLog || AUDIT_LOG, opts.auditLimit || 50),
     environments: ENVIRONMENTS,
+    rag: (() => { // public-safe: casu corpus counts only, never wiki titles/counts
+      try {
+        const idx = JSON.parse(readFileSync(opts.ragIndex || process.env.CASU_RAG_INDEX || join(homedir(), ".cache/casu/rag-index.json"), "utf8"));
+        return { indexed_at: idx.meta?.indexed_at || idx.indexed_at || null,
+          casu_nodes: idx.meta?.counts?.casu ?? idx.counts?.casu ?? null,
+          embeddings: idx.meta?.embeddings?.status || idx.embeddings?.status || "unknown",
+          model: idx.meta?.embeddings?.model || idx.embeddings?.model || null };
+      } catch { return { indexed_at: null, casu_nodes: null, embeddings: "unavailable", model: null }; }
+    })(),
     server: opts.server || null,
     server_cloudzy: opts.serverCloudzy || null,
     migration: migrationPlan(registry, { ec2: opts.server || null, cloudzy: opts.serverCloudzy || null }),
@@ -292,6 +302,13 @@ ${panelSection("server-ec2", "◆ server casu — live (ec2)", "live", `<!--casu
 ${panelSection("server-cloudzy", "◆ server casu — cloudzy counterpart live", "live", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`, "cloudzy structure, processes, stores, logs")}
 ${panelSection("migration", "◆ hosts / cloudzy-to-ec2 migration plan", "plan only", renderMigration(data.migration), "migration waves and guardrails")}
 ${panelSection("workpaths", "◆ workpaths", `${data.workpaths.length} workpaths`, workpaths, "workpaths")}
+${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "index unavailable", `<ul>
+<li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
+<li ${searchAttrs("rag embeddings bm25 graph semantic")}>● retrieval: BM25 + graph always, api embeddings additive (${esc(data.rag?.embeddings || "unknown")}${data.rag?.model ? `, ${esc(data.rag.model)}` : ""})</li>
+<li ${searchAttrs("rag indexed staleness source commit")}>● casu corpus indexed_at: ${esc(data.rag?.indexed_at || "unavailable")} · staleness vs HEAD warned in results</li>
+<li ${searchAttrs("rag privacy scope public private wiki")}>▲ privacy: public scope returns no private nodes, titles, or counts; wiki corpus is private by default and not rendered here</li>
+<li ${searchAttrs("rag candidates daily weekly monthly propose")}>◆ candidates: daily + weekly + monthly propose batches, reviewed promotion only, never bulk scrape</li>
+</ul>`, "rag")}
 ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
