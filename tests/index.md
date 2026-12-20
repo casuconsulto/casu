@@ -2,7 +2,8 @@
 
 - casu.test.js: cli/doctor/explain/workpath/where/index/audit/git-enrollment flags.
 - deploy.test.js: host naming, dev nag/preview approval+deadline/prod strict gates, driver routing token/health, dev box-local fallback, rollback token change.
-- panel.test.js: panel data/render/handler/read-only/audit parsing.
+- panel.test.js: panel data/render/handler/read-only/audit parsing, auth gate controls.
+- canonical.test.js: stage5 criterion flip-ready vs dns/auth/plugin/live blockers, warnings named owed, vendored plugin/workpath/kb.
 - problems.test.js: stage3 ranking hard order + in-band cap, live adapter healthy/sick/unreachable, authority dev/preview/flipped, hard gates promotion/boundary/heavy/rollback, portable decide provenance, advisory records.
 - migration.test.js: stage4 hosting classification/waves, ec2 guardrails, trigger watch vs fired, plan/unregistered, problems dual-host source labels.
 - examples.test.js: stage2 every-type examples, signature inference/mismatch, verify counts+gates, scaffold dry-run/copy proof.
@@ -10,5 +11,5 @@
 
 run bun test, read counts.
 - test_server.py: server structure/stores/logs no-content, status auth note.
-- test_preview_server.py: live bundle render/inject/merge/health/fallback labeling + problems live-failure banner.
+- test_preview_server.py: live bundle render/inject/merge/health/fallback + problems banner + stage5 auth synthetic ES256 register/login/refusals, passcode/session/rate-limit, http gate flow, prod pill strip.
 run python3 -m unittest discover -s tests -p 'test_*.py', read counts.

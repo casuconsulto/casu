@@ -30,12 +30,12 @@ test("collect panel data from casu core", () => {
   expect(d.audit.malformed).toBe(1);
   expect(d.environments).toEqual(ENVIRONMENTS);
 });
-test("render html markers, expandable, no action forms", () => {
+test("render html markers, expandable, auth gate controls, no forms", () => {
   const html = renderPanelHtml(fixtureData());
-  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "read/audit v1"]) expect(html).toContain(marker);
+  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "read/audit public", "auth — private / actions gate", "unlock with passkey", "enroll passkey"]) expect(html).toContain(marker);
   expect(html).toContain("<details>");
   expect(html).not.toContain("<form");
-  expect(html).not.toContain("<button");
+  expect(html).toContain('id="auth-passcode-login"');
 });
 test("escape data, never markup", () => {
   expect(esc('<script>"x"</script>')).toBe("&lt;script&gt;&quot;x&quot;&lt;/script&gt;");

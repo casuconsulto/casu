@@ -58,3 +58,224 @@ class Stage4DualHostTest(unittest.TestCase):
         out = mod.inject_problems_banner(page, BUNDLE,
             {"ec2": BUNDLE, "cloudzy": {"live": False, "label": "cloudzy", "error": "Timeout", "fetched_at": "t"}})
         self.assertIn("cloudzy (Timeout", out)
+
+# stage5 auth: synthetic ES256 authenticator, dashboard pattern.
+import hashlib, json as _json, os, tempfile
+from pathlib import Path as _Path
+
+def _cbor(v):
+    if isinstance(v, int):
+        if v >= 0:
+            return _cbor_head(0, v)
+        return _cbor_head(1, -1 - v)
+    if isinstance(v, bytes):
+        return _cbor_head(2, len(v)) + v
+    if isinstance(v, str):
+        b = v.encode(); return _cbor_head(3, len(b)) + b
+    if isinstance(v, dict):
+        out = _cbor_head(5, len(v))
+        for k, val in v.items():
+            out += _cbor(k) + _cbor(val)
+        return out
+    raise TypeError(v)
+
+def _cbor_head(major, arg):
+    mt = major << 5
+    if arg < 24: return bytes([mt | arg])
+    if arg < 256: return bytes([mt | 24, arg])
+    if arg < 65536: return bytes([mt | 25]) + arg.to_bytes(2, "big")
+    return bytes([mt | 26]) + arg.to_bytes(4, "big")
+
+class SyntheticAuthenticator:
+    """ES256 passkey: register + login assertions, counter monotonic."""
+    def __init__(self, rp_id="casuconsulto.click", origin="https://infra.preview.casuconsulto.click"):
+        prime, a, _b, gx, gy, n = mod._P256
+        self.prime, self.a, self.n = prime, a, n
+        self.d = 0xC0FFEE1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF12345678 % n
+        self.q = mod._ec_mul(self.d, (gx, gy), prime, a)
+        self.cred_id = b"casu-test-credential-0001"
+        self.counter = 0
+        self.rp_id, self.origin = rp_id, origin
+    def _auth_data(self, flags, attested=False):
+        out = hashlib.sha256(self.rp_id.encode()).digest() + bytes([flags]) \
+            + self.counter.to_bytes(4, "big")
+        if attested:
+            cose = {1: 2, 3: -7, -1: 1,
+                    -2: self.q[0].to_bytes(32, "big"),
+                    -3: self.q[1].to_bytes(32, "big")}
+            out += b"\x00" * 16 + len(self.cred_id).to_bytes(2, "big") \
+                + self.cred_id + _cbor(cose)
+        return out
+    def _client_data(self, typ, challenge, origin=None):
+        return _json.dumps({"type": typ, "challenge": challenge,
+                            "origin": origin or self.origin,
+                            "crossOrigin": False}).encode()
+    def register_credential(self, challenge, origin=None):
+        self.counter += 1
+        att = _cbor({"fmt": "none", "attStmt": {},
+                     "authData": self._auth_data(0x41, attested=True)})
+        return {"id": mod.b64u(self.cred_id), "response": {
+            "clientDataJSON": mod.b64u(self._client_data("webauthn.create", challenge, origin)),
+            "attestationObject": mod.b64u(att)}}
+    def login_credential(self, challenge, origin=None, bad_sig=False):
+        self.counter += 1
+        auth_data = self._auth_data(0x01)
+        client = self._client_data("webauthn.get", challenge, origin)
+        signed = auth_data + hashlib.sha256(client).digest()
+        z = int.from_bytes(hashlib.sha256(signed).digest(), "big")
+        k = 0xABCDEF1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890 % self.n
+        prime, a, _b, gx, gy, n = mod._P256
+        r = mod._ec_mul(k, (gx, gy), prime, a)[0] % n
+        s = pow(k, -1, n) * (z + r * self.d) % n
+        if bad_sig:
+            s = (s + 1) % n
+        def der_int(x):
+            b = x.to_bytes((x.bit_length() + 7) // 8 or 1, "big")
+            if b[0] & 0x80: b = b"\x00" + b
+            return b"\x02" + bytes([len(b)]) + b
+        body = der_int(r) + der_int(s)
+        sig = b"\x30" + bytes([len(body)]) + body
+        return {"id": mod.b64u(self.cred_id), "response": {
+            "clientDataJSON": mod.b64u(client),
+            "authenticatorData": mod.b64u(auth_data),
+            "signature": mod.b64u(sig)}}
+
+def make_auth(tmp, passcode="test-passcode-123"):
+    env = {"CASU_UI_PASSCODE_HASH": hashlib.sha256(passcode.encode()).hexdigest(),
+           "CASU_UI_SECRET": "test-secret-not-real",
+           "CASU_AUTH_STORE": str(_Path(tmp) / "passkeys.json"),
+           "CASU_PANEL_ENV": "preview"}
+    return mod.Auth(env=env)
+
+class AuthTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.auth = make_auth(self.tmp)
+    def test_not_configured_fails_closed(self):
+        a = mod.Auth(env={})
+        self.assertFalse(a.configured)
+        self.assertFalse(a.passcode_matches("anything"))
+        self.assertEqual(a.passkey_action({"action": "login-options"}, False)[0], 503)
+    def test_passcode_and_session(self):
+        self.assertTrue(self.auth.passcode_matches(" test-passcode-123 "))
+        self.assertFalse(self.auth.passcode_matches("wrong"))
+        token, _exp = self.auth.sign_session()
+        self.assertTrue(self.auth.verify_session(token))
+        self.assertFalse(self.auth.verify_session(token + "x"))
+        self.assertTrue(self.auth.authed({"cookie": f"infra_session={token}"}))
+        self.assertFalse(self.auth.authed({"cookie": "infra_session=nope"}))
+    def test_rate_limit_brake(self):
+        for _ in range(10):
+            self.auth.note_fail("1.2.3.4")
+        self.assertTrue(self.auth.rate_limited("1.2.3.4"))
+        self.auth.note_success("1.2.3.4")
+        self.assertFalse(self.auth.rate_limited("1.2.3.4"))
+    def test_passkey_register_login_flow(self):
+        authn = SyntheticAuthenticator()
+        # enrollment requires session
+        code, _ = self.auth.passkey_action({"action": "register-options"}, authed=False)
+        self.assertEqual(code, 401)
+        code, opts = self.auth.passkey_action({"action": "register-options"}, authed=True)
+        self.assertEqual(code, 200)
+        self.assertEqual(opts["options"]["rp"]["id"], "casuconsulto.click")
+        cred = authn.register_credential(opts["options"]["challenge"])
+        code, out = self.auth.passkey_action(
+            {"action": "register", "token": opts["token"], "credential": cred,
+             "label": "test"}, authed=True)
+        self.assertEqual((code, out["count"]), (200, 1), out)
+        # login public, mints session flag for handler
+        code, opts = self.auth.passkey_action({"action": "login-options"}, authed=False)
+        self.assertEqual(code, 200)
+        self.assertEqual(len(opts["options"]["allowCredentials"]), 1)
+        cred = authn.login_credential(opts["options"]["challenge"])
+        code, out = self.auth.passkey_action(
+            {"action": "login", "token": opts["token"], "credential": cred}, authed=False)
+        self.assertEqual(code, 200, out)
+        self.assertTrue(out["login"])
+        # list/remove session-gated
+        self.assertEqual(self.auth.passkey_action({"action": "list"}, False)[0], 401)
+        code, out = self.auth.passkey_action({"action": "list"}, True)
+        self.assertEqual(out["credentials"][0]["label"], "test")
+        code, out = self.auth.passkey_action(
+            {"action": "remove", "id": out["credentials"][0]["id"]}, True)
+        self.assertEqual(out["count"], 0)
+    def test_passkey_refusals(self):
+        authn = SyntheticAuthenticator()
+        code, opts = self.auth.passkey_action({"action": "register-options"}, True)
+        cred = authn.register_credential(opts["options"]["challenge"],
+                                         origin="https://evil.example")
+        code, out = self.auth.passkey_action(
+            {"action": "register", "token": opts["token"], "credential": cred}, True)
+        self.assertEqual(code, 400)
+        self.assertIn("origin", out["error"])
+        code, opts = self.auth.passkey_action({"action": "register-options"}, True)
+        cred = authn.register_credential(opts["options"]["challenge"])
+        self.auth.passkey_action({"action": "register", "token": opts["token"],
+                                  "credential": cred}, True)
+        code, opts = self.auth.passkey_action({"action": "login-options"}, False)
+        cred = authn.login_credential(opts["options"]["challenge"], bad_sig=True)
+        code, out = self.auth.passkey_action(
+            {"action": "login", "token": opts["token"], "credential": cred}, False)
+        self.assertEqual(code, 401)
+        # unknown credential
+        code, opts = self.auth.passkey_action({"action": "login-options"}, False)
+        cred = authn.login_credential(opts["options"]["challenge"])
+        cred["id"] = mod.b64u(b"unknown-credential")
+        code, out = self.auth.passkey_action(
+            {"action": "login", "token": opts["token"], "credential": cred}, False)
+        self.assertEqual((code, out["error"]), (401, "unknown passkey"))
+    def test_prod_pill_strip(self):
+        page = 'x<div aria-label="under development" style="p">◆ under development · preview · live server data</div>y'
+        self.assertNotIn("under development", mod.inject_environment(page, "prod"))
+        self.assertIn("under development", mod.inject_environment(page, "preview"))
+
+class AuthHttpTest(unittest.TestCase):
+    def test_http_gate_flow(self):
+        import threading, urllib.request, urllib.error
+        from http.server import ThreadingHTTPServer
+        tmp = _Path(tempfile.mkdtemp())
+        root = tmp / "dist" / "preview-dist"
+        (root / "api").mkdir(parents=True)
+        (root / "index.html").write_text("<main>casu admin panel</main>")
+        (root / "api" / "panel.json").write_text('{"generated_at":"2026-12-19T00:00:00Z"}')
+        token = tmp / ".deploy-token"; token.write_text("token=test\n")
+        auth = make_auth(str(tmp))
+        orig = mod.fetch_live_bundles
+        mod.fetch_live_bundles = lambda cache_seconds=5: {"ec2": BUNDLE, "cloudzy": BUNDLE}
+        server = ThreadingHTTPServer(("127.0.0.1", 0), mod.make_handler(root, token, auth=auth))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        def call(path, method="GET", body=None, cookie=None):
+            req = urllib.request.Request(base + path, method=method,
+                data=_json.dumps(body).encode() if body is not None else None,
+                headers={"content-type": "application/json",
+                         **({"cookie": cookie} if cookie else {})})
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, _json.loads(r.read() or b"{}"), r.headers.get("set-cookie")
+            except urllib.error.HTTPError as e:
+                return e.code, _json.loads(e.read() or b"{}"), e.headers.get("set-cookie")
+        try:
+            self.assertEqual(call("/api/private.json")[0], 401)
+            self.assertEqual(call("/api/actions", "POST", {})[0], 401)
+            code, out, _ = call("/api/auth")
+            self.assertEqual((code, out["authed"], out["auth"]["configured"]), (200, False, True))
+            self.assertEqual(call("/api/auth", "POST", {"passcode": "wrong"})[0], 401)
+            code, out, cookie = call("/api/auth", "POST", {"passcode": "test-passcode-123"})
+            self.assertEqual(code, 200)
+            self.assertIn("infra_session=", cookie)
+            self.assertIn("HttpOnly", cookie)
+            session = cookie.split(";")[0]
+            code, out, _ = call("/api/private.json", cookie=session)
+            self.assertEqual((code, out["mode"]), (200, "private (session)"))
+            code, out, _ = call("/api/actions", "POST", {"action": "deploy"}, cookie=session)
+            self.assertEqual(code, 400)  # gated surface, no executable actions
+            code, out, _ = call("/api/auth/passkey", "POST", {"action": "login-options"})
+            self.assertEqual((code, out["options"]["rpId"]), (200, "casuconsulto.click"))
+            self.assertEqual(call("/api/auth/passkey", "POST",
+                                  {"action": "register-options"})[0], 401)
+            code, out, _ = call("/healthz")
+            self.assertTrue(out["auth_configured"])
+        finally:
+            server.shutdown()
+            mod.fetch_live_bundles = orig

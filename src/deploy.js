@@ -5,7 +5,9 @@
  * (oz approved 2026-12-19 17:29 cst): dev unlimited + nag flags,
  * preview oz-approved promotion + generous-deadline flags, prod
  * strict block evaluation only — canonical flip withheld until
- * fully functional (later stage), rollback = redeploy previous
+ * casu canonical criterion flip_ready (stage5, oz fully-functional
+ * criterion; flip = dns + driver service channel + switch prod),
+ * rollback = redeploy previous
  * known-good through the driver. no vercel, no bypass.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -203,8 +205,8 @@ export async function deployProject(registry, project, env, opts = {}) {
   if (env === "prod") {
     const result = {
       ok: false, deployed: false, ...evaluation,
-      canonical_flip: "withheld: stage1 prod is block-proof only; flip when fully functional + oz call (auth before actions/private)",
-      verdict: evaluation.blocked ? "prod blocked" : "prod gates clear, flip withheld",
+      canonical_flip: "withheld here: prod verb is gate evaluation; flip via casu canonical criterion (flip_ready) + porkbun dns + driver service channel + switch flip prod, auth gating private/actions",
+      verdict: evaluation.blocked ? "prod blocked" : "prod gates clear, flip via casu canonical criterion",
     };
     audit({ blocked: evaluation.blocked, blockers: evaluation.blockers.map((b) => b.kind),
       tests: evaluation.tests, verdict: result.verdict });
@@ -298,7 +300,7 @@ export async function deployProject(registry, project, env, opts = {}) {
  */
 export async function rollbackProject(registry, project, env = "preview", opts = {}) {
   if (env === "prod") {
-    return { ok: false, project, env, error: "prod rollback stage1: verification-failure only, canonical flip withheld; use preview rollback proof" };
+    return { ok: false, project, env, error: "prod rollback: verification-failure only; canonical rollback = service redeploy previous bundle or caddy/dns revert + switch preview (workpath canonical-flip)" };
   }
   const entry = opts.entry || registry.projects[project];
   const label = entry?.label || entry?.preview_label || project;

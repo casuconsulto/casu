@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 /**
- * casu admin panel v1 — read/audit web representation interfacing casu core.
- * no actions, deploy, canonical, dns, or secrets. v2 actions after v1 proven.
+ * casu admin panel — read/audit web representation interfacing casu core.
+ * public read/audit; private/actions gated by passcode+passkey auth
+ * (stage5, server scripts/preview-server.py; local bun panel is
+ * read/audit only and says so). no deploy/dns/secrets actions.
  * data comes from casu library functions: status, doctor, explain/kb, workpaths.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -42,7 +44,7 @@ export function collectPanelData(opts = {}) {
   const gitDiscordKinds = ["not-in-git", "git-no-remote", "git-unpushed", "git-remote-mismatch", "discord-git-logging-unverified", "discord-git-logging-missing"];
   return {
     generated_at: new Date().toISOString(),
-    mode: "read/audit v1, no actions",
+    mode: "read/audit public + gated private/actions (passcode/passkey, stage5)",
     status: status(registry),
     doctor: doc,
     gitDiscord: doc.ledger.filter((l) => gitDiscordKinds.includes(l.kind)),
@@ -110,6 +112,21 @@ export function renderMigration(mig) {
 <p class="muted">rollback: ${esc(mig.rollback)}</p>`;
 }
 
+
+/** auth section: passcode fallback + passkey (rp casuconsulto.click).
+ * public read/audit stays open; /api/private.json + /api/actions need
+ * the session these controls mint. enrollment needs a session first. */
+export function renderAuthSection() {
+  return `<section aria-label="auth"><h2>◆ auth — private / actions gate</h2>
+<p class="muted">public read/audit above needs no login. private/actions require a session: passcode (fallback + enrollment bootstrap) or passkey (rp casuconsulto.click). status: <strong id="auth-status">checking…</strong></p>
+<label>passcode <input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode"></label>
+<p><button id="auth-passcode-login" type="button">◆ unlock with passcode</button>
+<button id="auth-passkey-login" type="button">◆ unlock with passkey</button>
+<button id="auth-passkey-enroll" type="button">◆ enroll passkey (needs session)</button>
+<button id="auth-logout" type="button">◆ log out</button></p>
+<p class="muted" id="auth-note"></p></section>`;
+}
+
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
 export function renderPanelHtml(data, opts = {}) {
   const debtRows = data.doctor.ledger.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("");
@@ -121,7 +138,7 @@ export function renderPanelHtml(data, opts = {}) {
   const gitRows = data.gitDiscord.map((l) => `<tr><td>▲ ${esc(l.kind)}</td><td>${l.count}</td><td>${esc(l.deadline)}</td></tr>`).join("") || `<tr><td colspan="3">● clear</td></tr>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>casu admin panel — read/audit v1</title>
+<title>casu admin panel — read/audit + gated private/actions</title>
 <style>
 :root{color-scheme:dark light}body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;background:#111;color:#eee;line-height:1.45}
 main{max-width:1180px;margin:auto;padding:24px}h1{font-size:28px;margin:0}h2{margin-top:32px;border-bottom:2px solid #0f8;padding-bottom:6px}
@@ -131,13 +148,14 @@ details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;b
 input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
-<header><h1>casu admin panel</h1><p class="muted">read/audit v1 · no actions · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p></header>
+<header><h1>casu admin panel</h1><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p></header>
 <section aria-label="status"><h2>■ status</h2><div class="cards">
 <div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
 <div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
 <div class="card"><strong>tiers</strong><br>${esc(counts(data.status.byTier))}</div>
 <div class="card"><strong>gh</strong><br>${data.status.gh.authed ? "● authed" : "▲ not authed"}<br><span class="muted">available=${esc(data.status.gh.available)}</span></div>
 </div></section>
+${renderAuthSection()}
 <section aria-label="doctor debt ledger"><h2>▲ doctor debt ledger</h2><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${debtRows}</tbody></table></section>
 <section aria-label="git and discord enrollment"><h2>◆ git / discord enrollment flags</h2><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${gitRows}</tbody></table></section>
 <section aria-label="environments and gates"><h2>● environments / gates</h2><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></section>
@@ -151,11 +169,39 @@ input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000
 <section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>
 <section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>
 <table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></section>
-<footer class="muted">casu admin panel v1 read/audit only. actions are v2 after v1 proven. secrets never rendered.</footer>
+<footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
 ${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview · live server data</div>` : ""}
 </main><script>
 const input=document.querySelector('#filter');
 input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});
+const $=id=>document.querySelector(id);
+const b64uToBuf=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
+const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function authStatus(){try{const r=await fetch('/api/auth');const d=await r.json();
+  $('#auth-status').textContent=d.authed?'● session active':(d.auth&&d.auth.configured?'▲ locked (auth configured, enrolled passkeys: '+d.auth.enrolled+')':'▲ auth not configured on this instance');
+}catch(e){$('#auth-status').textContent='▲ auth endpoint unavailable (local read/audit panel)';}}
+async function passkeyCall(action,extra={}){const r=await fetch('/api/auth/passkey',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);return d;}
+$('#auth-passcode-login').addEventListener('click',async()=>{const code=$('#auth-passcode').value.trim();
+  const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
+  $('#auth-note').textContent=r.ok?'● session minted (24h)':'▲ unauthorized';$('#auth-passcode').value='';authStatus();});
+$('#auth-passkey-login').addEventListener('click',async()=>{try{
+  const d=await passkeyCall('login-options');const o=d.options;
+  o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
+  const cred=await navigator.credentials.get({publicKey:o});
+  await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
+  $('#auth-note').textContent='● passkey session minted (24h)';
+}catch(e){$('#auth-note').textContent='▲ passkey login failed: '+e.message;}authStatus();});
+$('#auth-passkey-enroll').addEventListener('click',async()=>{try{
+  const d=await passkeyCall('register-options');const o=d.options;
+  o.challenge=b64uToBuf(o.challenge);o.user.id=b64uToBuf(o.user.id);
+  o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
+  const cred=await navigator.credentials.create({publicKey:o});
+  const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
+  $('#auth-note').textContent='● passkey enrolled ('+out.count+' total)';
+}catch(e){$('#auth-note').textContent='▲ enroll failed: '+e.message;}authStatus();});
+$('#auth-logout').addEventListener('click',async()=>{await fetch('/api/auth',{method:'DELETE'});$('#auth-note').textContent='◆ logged out';authStatus();});
+authStatus();
+
 </script></body></html>`;
 }
 
@@ -169,8 +215,8 @@ export function createPanelHandler(opts = {}) {
   };
   return async (req) => {
     const url = new URL(req.url);
-    if (req.method !== "GET" && req.method !== "HEAD") return new Response("read/audit v1: method not allowed\n", { status: 405, headers: { allow: "GET, HEAD" } });
-    if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit v1" });
+    if (req.method !== "GET" && req.method !== "HEAD") return new Response("local panel read/audit only; auth/private/actions on hosted instance\n", { status: 405, headers: { allow: "GET, HEAD" } });
+    if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit public (local panel; auth on hosted instances)" });
     if (url.pathname === "/api/panel.json") return Response.json(data());
     if (url.pathname === "/") return new Response(renderPanelHtml(data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     return new Response("not found\n", { status: 404 });
@@ -182,7 +228,7 @@ export function startPanel(opts = {}) {
   const port = Number(opts.port || process.env.CASU_PANEL_PORT || 4317);
   const hostname = opts.hostname || process.env.CASU_PANEL_HOST || "127.0.0.1";
   const server = Bun.serve({ port, hostname, fetch: createPanelHandler(opts) });
-  console.log(`casu admin panel read/audit v1 http://${hostname}:${server.port}/`);
+  console.log(`casu admin panel read/audit http://${hostname}:${server.port}/`);
   return server;
 }
 

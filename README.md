@@ -4,7 +4,7 @@ casu (latin: by chance) is the deterministic front gate and librarian for casuco
 
 ## form
 
-bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read from existing deploy-budget manifests, audit append-only jsonl, index.md every traversable folder. doctor-core plus admin panel read/audit plus stage1 deploy routes plus stage2 example templates/scaffold plus stage3 problems/advisory/decision rules plus stage4 cloudzy counterpart/migration plan: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy.
+bun/js cli, core modules plus project plug-ins, kb markdown truth, registry read from existing deploy-budget manifests, audit append-only jsonl, index.md every traversable folder. doctor-core plus admin panel read/audit plus stage1 deploy routes plus stage2 example templates/scaffold plus stage3 problems/advisory/decision rules plus stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion: explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical.
 
 ## function
 
@@ -36,9 +36,10 @@ tonight's failure class was local-context action: render on wrong box, perms bre
     bun run src/casu.js advisory --limit 10
     bun run src/casu.js decide --kind missing-docs --env preview
     bun run src/casu.js cloudzy
+    bun run src/casu.js canonical
     bun test
     bun run docgen
 
-admin panel: docs/admin-panel.md, local http://127.0.0.1:4317/, preview https://infra.preview.casuconsulto.click/ (bun-built snapshot + live ec2/cloudzy bundles at request time, under-dev pill, read/audit only, auth owed before canonical). cloudzy counterpart https://casu-host.preview.casuconsulto.click/status.json read-only source-labeled. registry entry in deploy-budget manifests, switch preview at birth, canonical flip oz call.
+admin panel: docs/admin-panel.md, local http://127.0.0.1:4317/ (read/audit), preview https://infra.preview.casuconsulto.click/ (bun-built snapshot labeled + live ec2/cloudzy bundles at request time, under-dev pill, public read/audit + passcode/passkey-gated private/actions stage5). cloudzy counterpart https://casu-host.preview.casuconsulto.click/status.json read-only source-labeled. canonical https://infra.casuconsulto.click/ flips only when `casu canonical` criterion flip_ready (oz fully-functional criterion); dns + switch flip are part of the flip sequence, workpath canonical-flip, kb auth.
 
 spec: docs/spec.md. discussion provenance: docs/discussion-log.md. open source, docs public, only secrets private.

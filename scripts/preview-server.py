@@ -7,9 +7,15 @@ server structure/process/store/log/host/unit data is fetched per request
 api.casuconsulto.click/casu/*.json + cloudzy counterpart
 casu-host.preview.casuconsulto.click/*.json (stage4), injected into
 html/api/healthz.
-read/audit only, GET/HEAD, no actions/secrets/log content/process args.
+public read/audit; private/actions gated by passcode+passkey auth
+(stage5, dashboard pattern: sha256 passcode hash, hmac session cookie,
+webauthn rp casuconsulto.click, attestation none, ES256/EdDSA/RS256
+verified stdlib-only). no secrets/log content/process args rendered;
+auth fails closed when hash/secret env is absent. same server serves
+dev/preview/canonical instances; CASU_PANEL_ENV=prod strips the
+under-development pill.
 """
-import argparse, html, json, mimetypes, os, re, time, urllib.request
+import argparse, base64, calendar, hashlib, hmac, html, json, os, re, secrets, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -117,11 +123,22 @@ def merge_panel_json(snapshot, bundle, bundles=None):
     }
     return out
 
-def health_payload(bundle, bundles=None):
+def health_payload(bundle, bundles=None, auth=None, snapshot_generated_at=None):
     st = bundle.get("status", {}) if bundle.get("live") else {}
     cz = (bundles or {}).get("cloudzy", {})
     czst = cz.get("status", {}) if cz.get("live") else {}
-    return {"ok": bool(bundle.get("live")), "service": "casu-admin-panel", "mode": "read/audit v1 preview live-server",
+    env = (auth or {}).get("environment") or os.environ.get("CASU_PANEL_ENV", "preview")
+    snap_age = None
+    if snapshot_generated_at:
+        try:
+            snap_age = max(0, int(time.time() - calendar.timegm(time.strptime(snapshot_generated_at, "%Y-%m-%dT%H:%M:%SZ"))))
+        except Exception:
+            snap_age = None
+    return {"ok": bool(bundle.get("live")), "service": "casu-admin-panel",
+            "mode": f"read/audit public + gated private/actions ({env}) live-server",
+            "environment": env,
+            "auth_configured": bool((auth or {}).get("configured")) if auth is not None else None,
+            "snapshot_generated_at": snapshot_generated_at, "snapshot_age_seconds": snap_age,
             "live_server_fetched_at": bundle.get("fetched_at"), "live": bundle.get("live", False),
             "structure_count": st.get("structure_count"), "processes_total": st.get("processes_total"),
             "stores_count": st.get("stores_count"), "logs_count": st.get("logs_count"),
@@ -134,26 +151,621 @@ def health_payload(bundle, bundles=None):
                         "load_per_core": czst.get("host", {}).get("load_per_core"),
                         "source": f"{CLOUDZY_BASE}/status.json"}}
 
-def make_handler(root, token):
+# ------------------------------------------------------------------ auth --
+# stage5 passcode+passkey, dashboard pattern (api/dashboard/_auth.js +
+# _passkey.js, dec 17 2026): passcode checked against sha256 hex hash env,
+# session is hmac-signed {v,exp} cookie 24h, passkey enrollment only from
+# a session (passcode is bootstrap + fallback forever), login mints the
+# identical session. rp id casuconsulto.click (dashboard apex choice, so
+# one authenticator can enroll per property; credential stores stay
+# per-property files, public keys only). origins allowlisted per property.
+# python stdlib has no ecdsa/ed25519 verify, so ES256/EdDSA/RS256
+# verification is implemented here directly; synthetic-authenticator
+# tests in tests/test_preview_server.py prove register->login + refusals.
+SESSION_COOKIE = "infra_session"
+SESSION_TTL = 24 * 60 * 60
+CHALLENGE_TTL = 5 * 60
+PASSKEY_ALGS = [-7, -8, -257]
+DEFAULT_ORIGINS = ["https://infra.casuconsulto.click",
+                   "https://infra.preview.casuconsulto.click",
+                   "https://infra.dev.casuconsulto.click"]
+
+def b64u(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+def unb64u(s):
+    if not isinstance(s, str) or len(s) > 16384 or not re.fullmatch(r"[A-Za-z0-9_-]+={0,2}", s or ""):
+        raise ValueError("bad base64url")
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+class Auth:
+    """passcode+passkey gate. configured only when passcode hash env set;
+    secret falls back to the hash (dashboard pattern), never a placeholder."""
+    def __init__(self, root=None, env=None):
+        e = os.environ if env is None else env
+        self.passcode_hash = (e.get("CASU_UI_PASSCODE_HASH") or "").strip().lower()
+        self.secret = e.get("CASU_UI_SECRET") or self.passcode_hash
+        self.configured = bool(self.passcode_hash and self.secret)
+        self.environment = e.get("CASU_PANEL_ENV", "preview")
+        self.rp_id = e.get("CASU_RP_ID", "casuconsulto.click")
+        origins = (e.get("CASU_PASSKEY_ORIGINS") or "").strip()
+        self.origins = [o.strip() for o in origins.split(",") if o.strip()] or list(DEFAULT_ORIGINS)
+        store = e.get("CASU_AUTH_STORE")
+        if not store and root is not None:
+            store = str(Path(root).resolve().parent.parent / "passkeys.json")
+        self.store = Path(store) if store else None
+        self._fails = {}  # ip -> [timestamps], passcode brute-force brake
+
+    def summary(self):
+        return {"configured": self.configured, "environment": self.environment,
+                "rp_id": self.rp_id, "origins": self.origins,
+                "enrolled": len(self.load_creds()) if self.configured else None,
+                "passcode": "sha256-hash env, fallback + enrollment bootstrap",
+                "session": f"{SESSION_COOKIE} hmac cookie {SESSION_TTL // 3600}h"}
+
+    # session ------------------------------------------------------------
+    def sign_session(self, exp=None):
+        exp = exp or int(time.time()) + SESSION_TTL
+        payload = b64u(json.dumps({"v": 1, "exp": exp}, separators=(",", ":")).encode())
+        sig = b64u(hmac.new(self.secret.encode(), payload.encode(), hashlib.sha256).digest())
+        return f"{payload}.{sig}", exp
+
+    def verify_session(self, token):
+        if not token or not self.configured:
+            return False
+        try:
+            payload, sig = str(token).split(".", 1)
+        except ValueError:
+            return False
+        want = b64u(hmac.new(self.secret.encode(), payload.encode(), hashlib.sha256).digest())
+        if not hmac.compare_digest(sig, want):
+            return False
+        try:
+            d = json.loads(unb64u(payload))
+            return d.get("v") == 1 and isinstance(d.get("exp"), (int, float)) and d["exp"] > time.time()
+        except Exception:
+            return False
+
+    def cookie(self, token, https):
+        return (f"{SESSION_COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; "
+                f"Max-Age={SESSION_TTL}" + ("; Secure" if https else ""))
+
+    def clear_cookie(self, https):
+        return (f"{SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+                + ("; Secure" if https else ""))
+
+    def authed(self, headers):
+        cookies = {}
+        for part in (headers.get("cookie") or "").split(";"):
+            if "=" in part:
+                k, v = part.split("=", 1)
+                cookies[k.strip()] = v.strip()
+        if self.verify_session(cookies.get(SESSION_COOKIE)):
+            return True
+        auth = headers.get("authorization") or ""
+        return auth.startswith("Bearer ") and self.verify_session(auth[7:].strip())
+
+    # passcode -----------------------------------------------------------
+    def passcode_matches(self, passcode):
+        if not self.configured or not isinstance(passcode, str):
+            return False
+        code = passcode.strip()  # dashboard copy-paste hardening
+        if not code:
+            return False
+        digest = hashlib.sha256(code.encode()).hexdigest()
+        return hmac.compare_digest(digest, self.passcode_hash)
+
+    def rate_limited(self, ip):
+        now = time.time()
+        self._fails[ip] = [t for t in self._fails.get(ip, []) if now - t < 300]
+        return len(self._fails[ip]) >= 10
+
+    def note_fail(self, ip):
+        self._fails.setdefault(ip, []).append(time.time())
+
+    def note_success(self, ip):
+        self._fails.pop(ip, None)
+
+    # credential store (public keys only) --------------------------------
+    def load_creds(self):
+        if not self.store or not self.store.is_file():
+            return []
+        try:
+            arr = json.loads(self.store.read_text())
+            return arr if isinstance(arr, list) else []
+        except Exception:
+            return []
+
+    def save_creds(self, creds):
+        if not self.store:
+            raise ValueError("auth store not configured")
+        self.store.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.store.with_suffix(".tmp")
+        tmp.write_text(json.dumps(creds, indent=2) + "\n")
+        os.chmod(tmp, 0o600)
+        tmp.replace(self.store)
+
+    # challenge (stateless hmac token, dashboard pattern) -----------------
+    def challenge_token(self, purpose):
+        nonce = secrets.token_bytes(32)
+        payload = b64u(json.dumps({"v": 1, "purpose": purpose,
+                                   "exp": int(time.time()) + CHALLENGE_TTL,
+                                   "n": b64u(nonce)}, separators=(",", ":")).encode())
+        sig = b64u(hmac.new(self.secret.encode(), ("passkey:" + payload).encode(),
+                            hashlib.sha256).digest())
+        return b64u(nonce), f"{payload}.{sig}"
+
+    def verify_challenge(self, token, purpose, challenge):
+        if not token or not self.configured:
+            return False
+        try:
+            payload, sig = str(token).split(".", 1)
+        except ValueError:
+            return False
+        want = b64u(hmac.new(self.secret.encode(), ("passkey:" + payload).encode(),
+                             hashlib.sha256).digest())
+        if not hmac.compare_digest(sig, want):
+            return False
+        try:
+            d = json.loads(unb64u(payload))
+            return (d.get("v") == 1 and d.get("purpose") == purpose
+                    and d.get("exp", 0) > time.time()
+                    and hmac.compare_digest(str(d.get("n")), str(challenge)))
+        except Exception:
+            return False
+
+    # webauthn ------------------------------------------------------------
+    def check_client_data(self, client_data, typ, token, purpose):
+        cd = json.loads(client_data)
+        if cd.get("type") != typ:
+            raise ValueError("wrong clientdata type")
+        if cd.get("origin") not in self.origins:
+            raise ValueError("origin not allowed")
+        if not self.verify_challenge(token, purpose, cd.get("challenge")):
+            raise ValueError("challenge invalid or expired")
+        return cd
+
+    def check_rp_flags(self, auth):
+        want = hashlib.sha256(self.rp_id.encode()).digest()
+        if not hmac.compare_digest(auth["rp_id_hash"], want):
+            raise ValueError("rp id mismatch")
+        if not auth["flags"] & 0x01:
+            raise ValueError("user presence missing")
+
+    def passkey_action(self, body, authed):
+        """returns (status, payload). register/list/remove need session."""
+        if not self.configured:
+            return 503, {"ok": False, "error": "auth not configured"}
+        action = body.get("action")
+        try:
+            if action == "login-options":
+                challenge, token = self.challenge_token("login")
+                allow = [{"type": "public-key", "id": c["id"]} for c in self.load_creds()]
+                return 200, {"ok": True, "token": token, "options": {
+                    "challenge": challenge, "rpId": self.rp_id, "timeout": 60000,
+                    "userVerification": "preferred", "allowCredentials": allow}}
+            if action == "login":
+                cred = body.get("credential") or {}
+                resp = cred.get("response") or {}
+                client_data = unb64u(resp.get("clientDataJSON"))
+                auth_data = unb64u(resp.get("authenticatorData"))
+                self.check_client_data(client_data, "webauthn.get", body.get("token"), "login")
+                auth = parse_auth_data(auth_data, False)
+                self.check_rp_flags(auth)
+                creds = self.load_creds()
+                stored = next((c for c in creds if c["id"] == cred.get("id")), None)
+                if not stored:
+                    return 401, {"ok": False, "error": "unknown passkey"}
+                signed = auth_data + hashlib.sha256(client_data).digest()
+                if not verify_signature(stored, signed, unb64u(resp.get("signature"))):
+                    return 401, {"ok": False, "error": "passkey verification failed"}
+                if auth["counter"] > 0 and stored.get("counter", 0) > 0 \
+                        and auth["counter"] <= stored["counter"]:
+                    return 401, {"ok": False, "error": "passkey counter regression"}
+                stored["counter"] = auth["counter"]
+                stored["lastUsed"] = now_iso()
+                self.save_creds(creds)
+                return 200, {"ok": True, "login": True}
+            if not authed:
+                return 401, {"ok": False, "error": "unauthorized"}
+            if action == "register-options":
+                challenge, token = self.challenge_token("register")
+                return 200, {"ok": True, "token": token, "options": {
+                    "challenge": challenge,
+                    "rp": {"id": self.rp_id, "name": "casuconsulto"},
+                    "user": {"id": b64u(b"oz"), "name": "oz", "displayName": "oz"},
+                    "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in PASSKEY_ALGS],
+                    "timeout": 60000, "attestation": "none",
+                    "authenticatorSelection": {"residentKey": "preferred",
+                                               "userVerification": "preferred"},
+                    "excludeCredentials": [{"type": "public-key", "id": c["id"]}
+                                           for c in self.load_creds()]}}
+            if action == "register":
+                cred = body.get("credential") or {}
+                resp = cred.get("response") or {}
+                client_data = unb64u(resp.get("clientDataJSON"))
+                self.check_client_data(client_data, "webauthn.create", body.get("token"), "register")
+                att, _ = cbor_read(unb64u(resp.get("attestationObject")), 0)
+                if att.get("fmt") != "none":
+                    raise ValueError("attestation format unsupported")
+                auth = parse_auth_data(att["authData"], True)
+                self.check_rp_flags(auth)
+                key = cose_key(auth["cose"])
+                if key["alg"] not in PASSKEY_ALGS:
+                    raise ValueError("unsupported alg")
+                cid = b64u(auth["cred_id"])
+                creds = self.load_creds()
+                if any(c["id"] == cid for c in creds):
+                    return 200, {"ok": True, "id": cid, "already": True}
+                creds.append({"id": cid, **key, "counter": auth["counter"],
+                              "created": now_iso(),
+                              "label": str(body.get("label") or "")[:80]})
+                self.save_creds(creds)
+                return 200, {"ok": True, "id": cid, "count": len(creds)}
+            if action == "list":
+                return 200, {"ok": True, "credentials": [
+                    {"id": c["id"], "alg": c["alg"], "created": c.get("created"),
+                     "label": c.get("label", ""), "lastUsed": c.get("lastUsed")}
+                    for c in self.load_creds()]}
+            if action == "remove":
+                creds = [c for c in self.load_creds() if c["id"] != body.get("id")]
+                self.save_creds(creds)
+                return 200, {"ok": True, "count": len(creds)}
+            return 400, {"ok": False, "error": "unknown action"}
+        except Exception as e:
+            return 400, {"ok": False, "error": str(e) or "passkey error"}
+
+# minimal cbor reader: attestation object + cose keys (dashboard port).
+def cbor_read(buf, off):
+    head = buf[off]
+    major, arg = head >> 5, head & 0x1F
+    off += 1
+    if arg == 24:
+        arg, off = buf[off], off + 1
+    elif arg == 25:
+        arg, off = int.from_bytes(buf[off:off + 2], "big"), off + 2
+    elif arg == 26:
+        arg, off = int.from_bytes(buf[off:off + 4], "big"), off + 4
+    elif arg == 27:
+        arg, off = int.from_bytes(buf[off:off + 8], "big"), off + 8
+    elif arg > 27:
+        raise ValueError("cbor: indefinite/reserved")
+    if major == 0:
+        return arg, off
+    if major == 1:
+        return -1 - arg, off
+    if major == 2:
+        return bytes(buf[off:off + arg]), off + arg
+    if major == 3:
+        return buf[off:off + arg].decode(), off + arg
+    if major == 4:
+        arr = []
+        for _ in range(arg):
+            v, off = cbor_read(buf, off)
+            arr.append(v)
+        return arr, off
+    if major == 5:
+        m = {}
+        for _ in range(arg):
+            k, off = cbor_read(buf, off)
+            v, off = cbor_read(buf, off)
+            m[k] = v
+        return m, off
+    if major == 7:
+        if arg == 20:
+            return False, off
+        if arg == 21:
+            return True, off
+        if arg == 22:
+            return None, off
+        raise ValueError("cbor: simple/float unsupported")
+    raise ValueError("cbor: bad major")
+
+def parse_auth_data(buf, with_credential):
+    if len(buf) < 37:
+        raise ValueError("authdata too short")
+    out = {"rp_id_hash": bytes(buf[:32]), "flags": buf[32],
+           "counter": int.from_bytes(buf[33:37], "big")}
+    if with_credential:
+        if not out["flags"] & 0x40:
+            raise ValueError("no attested credential data")
+        cred_len = int.from_bytes(buf[53:55], "big")
+        out["cred_id"] = bytes(buf[55:55 + cred_len])
+        out["cose"], _ = cbor_read(buf, 55 + cred_len)
+    return out
+
+def cose_key(cose):
+    """public key material from cose map, stored as base64url fields."""
+    kty, alg = cose.get(1), cose.get(3)
+    if kty == 2:  # EC2
+        crv = cose.get(-1)
+        if crv != 1:
+            raise ValueError("unsupported curve (es256 p-256 only)")
+        return {"alg": alg, "kty": "EC", "crv": "P-256",
+                "x": b64u(cose[-2]), "y": b64u(cose[-3])}
+    if kty == 1:  # OKP ed25519
+        return {"alg": alg, "kty": "OKP", "crv": "Ed25519", "x": b64u(cose[-2])}
+    if kty == 3:  # RSA
+        return {"alg": alg, "kty": "RSA", "n": b64u(cose[-1]), "e": b64u(cose[-2])}
+    raise ValueError("unsupported key type")
+
+# signature verification, stdlib only --------------------------------------
+_P256 = (0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF,
+         0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFC,
+         0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B,
+         0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
+         0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5,
+         0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551)
+
+def _ec_add(p, q, prime, a):
+    if p is None:
+        return q
+    if q is None:
+        return p
+    x1, y1 = p
+    x2, y2 = q
+    if x1 == x2 and (y1 + y2) % prime == 0:
+        return None
+    if p == q:
+        m = (3 * x1 * x1 + a) * pow(2 * y1, -1, prime) % prime
+    else:
+        m = (y2 - y1) * pow(x2 - x1, -1, prime) % prime
+    x3 = (m * m - x1 - x2) % prime
+    return x3, (m * (x1 - x3) - y1) % prime
+
+def _ec_mul(k, point, prime, a):
+    result = None
+    addend = point
+    while k:
+        if k & 1:
+            result = _ec_add(result, addend, prime, a)
+        addend = _ec_add(addend, addend, prime, a)
+        k >>= 1
+    return result
+
+def verify_es256(x_bytes, y_bytes, signed, sig_der):
+    prime, a, _b, gx, gy, n = _P256
+    # DER: 30 len 02 rlen r 02 slen s
+    try:
+        if sig_der[0] != 0x30:
+            return False
+        off = 2
+        if sig_der[1] & 0x80:
+            off += sig_der[1] & 0x7F
+        if sig_der[off] != 0x02:
+            return False
+        rlen = sig_der[off + 1]
+        r = int.from_bytes(sig_der[off + 2:off + 2 + rlen], "big")
+        off += 2 + rlen
+        if sig_der[off] != 0x02:
+            return False
+        slen = sig_der[off + 1]
+        s = int.from_bytes(sig_der[off + 2:off + 2 + slen], "big")
+    except (IndexError, ValueError):
+        return False
+    if not (1 <= r < n and 1 <= s < n):
+        return False
+    q = (int.from_bytes(x_bytes, "big"), int.from_bytes(y_bytes, "big"))
+    z = int.from_bytes(hashlib.sha256(signed).digest(), "big")
+    w = pow(s, -1, n)
+    point = _ec_add(_ec_mul(z * w % n, (gx, gy), prime, a),
+                    _ec_mul(r * w % n, q, prime, a), prime, a)
+    return point is not None and point[0] % n == r
+
+def verify_rs256(n_bytes, e_bytes, signed, sig):
+    n = int.from_bytes(n_bytes, "big")
+    e = int.from_bytes(e_bytes, "big")
+    k = (n.bit_length() + 7) // 8
+    if len(sig) != k:
+        return False
+    em = pow(int.from_bytes(sig, "big"), e, n).to_bytes(k, "big")
+    digest_info = bytes.fromhex("3031300d060960864801650304020105000420") \
+        + hashlib.sha256(signed).digest()
+    expected = b"\x00\x01" + b"\xff" * (k - len(digest_info) - 3) + b"\x00" + digest_info
+    return hmac.compare_digest(em, expected)
+
+_ED_Q = 2 ** 255 - 19
+_ED_L = 2 ** 252 + 27742317777372353535851937790883648493
+_ED_D = (-121665 * pow(121666, -1, _ED_Q)) % _ED_Q
+_ED_I = pow(2, (_ED_Q - 1) // 4, _ED_Q)
+
+def _ed_xrecover(y):
+    xx = (y * y - 1) * pow(_ED_D * y * y + 1, -1, _ED_Q) % _ED_Q
+    x = pow(xx, (_ED_Q + 3) // 8, _ED_Q)
+    if (x * x - xx) % _ED_Q != 0:
+        x = x * _ED_I % _ED_Q
+    if x % 2 != 0:
+        x = _ED_Q - x
+    return x
+
+_ED_BY = 4 * pow(5, -1, _ED_Q) % _ED_Q
+_ED_B = (_ed_xrecover(_ED_BY), _ED_BY)
+
+def _ed_add(p, q):
+    x1, y1 = p
+    x2, y2 = q
+    denom = pow(1 + _ED_D * x1 * x2 * y1 * y2, -1, _ED_Q)
+    x3 = (x1 * y2 + x2 * y1) * denom % _ED_Q
+    denom2 = pow(1 - _ED_D * x1 * x2 * y1 * y2, -1, _ED_Q)
+    y3 = (y1 * y2 + x1 * x2) * denom2 % _ED_Q
+    return x3, y3
+
+def _ed_mul(k, point):
+    result = (0, 1)
+    addend = point
+    while k:
+        if k & 1:
+            result = _ed_add(result, addend)
+        addend = _ed_add(addend, addend)
+        k >>= 1
+    return result
+
+def _ed_decode_point(data):
+    if len(data) != 32:
+        raise ValueError("bad ed25519 point")
+    y = int.from_bytes(data, "little") & ((1 << 255) - 1)
+    sign = data[31] >> 7
+    x = _ed_xrecover(y)
+    if x & 1 != sign:
+        x = _ED_Q - x
+    return x, y
+
+def verify_eddsa(pub, signed, sig):
+    if len(pub) != 32 or len(sig) != 64:
+        return False
+    try:
+        a_point = _ed_decode_point(pub)
+        r_point = _ed_decode_point(sig[:32])
+    except Exception:
+        return False
+    s = int.from_bytes(sig[32:], "little")
+    if s >= _ED_L:
+        return False
+    h = int.from_bytes(hashlib.sha512(sig[:32] + pub + signed).digest(), "little")
+    return _ed_mul(s, _ED_B) == _ed_add(r_point, _ed_mul(h, a_point))
+
+def verify_signature(stored, signed, sig):
+    try:
+        if stored.get("alg") == -7:
+            return verify_es256(unb64u(stored["x"]), unb64u(stored["y"]), signed, sig)
+        if stored.get("alg") == -8:
+            return verify_eddsa(unb64u(stored["x"]), signed, sig)
+        if stored.get("alg") == -257:
+            return verify_rs256(unb64u(stored["n"]), unb64u(stored["e"]), signed, sig)
+    except Exception:
+        return False
+    return False
+
+def inject_environment(page, environment):
+    """canonical instance serves the same dist without the preview pill."""
+    if environment != "prod":
+        return page
+    page = re.sub(r'<div aria-label="under development"[^>]*>.*?</div>', "", page, flags=re.S)
+    return page.replace("under development · preview · live server data",
+                        "canonical · live server data")
+
+
+def make_handler(root, token, auth=None):
+    auth = auth if auth is not None else Auth(root=root)
     class H(BaseHTTPRequestHandler):
         def log_message(self, *args): pass
         def do_GET(self): self.handle_req()
         def do_HEAD(self): self.handle_req(head=True)
+        def do_POST(self): self.handle_req()
+        def do_DELETE(self): self.handle_req()
+        def is_https(self):
+            proto = self.headers.get("x-forwarded-proto") or ""
+            host = self.headers.get("host") or ""
+            return proto == "https" or not (host.startswith("localhost") or host.startswith("127."))
+        def read_json(self):
+            length = int(self.headers.get("content-length") or 0)
+            if length > 262144:
+                raise ValueError("body too large")
+            raw = self.rfile.read(length) if length else b""
+            return json.loads(raw) if raw else {}
+        def send_json(self, code, obj, head=False, cookie=None):
+            body = (json.dumps(obj, indent=2) + "\n").encode()
+            self.send_response(code)
+            self.send_header("content-type", "application/json")
+            self.send_header("cache-control", "no-store")
+            if cookie:
+                self.send_header("set-cookie", cookie)
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            if not head:
+                self.wfile.write(body)
         def handle_req(self, head=False):
             path = self.path.split("?", 1)[0]
-            if path == "/.deploy-token":
+            method = self.command
+            if path == "/.deploy-token" and method in ("GET", "HEAD"):
                 return self.send_file(token, "text/plain; charset=utf-8", head)
-            if path == "/healthz":
-                bundles = fetch_live_bundles(); return self.send_bytes(200, (json.dumps(health_payload(bundles["ec2"], bundles)) + "\n").encode(), "application/json", head)
+            if path == "/healthz" and method in ("GET", "HEAD"):
+                bundles = fetch_live_bundles()
+                snap = None
+                snap_file = root / "api" / "panel.json"
+                if snap_file.is_file():
+                    snap = time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                         time.gmtime(snap_file.stat().st_mtime))
+                return self.send_json(200, health_payload(
+                    bundles["ec2"], bundles, auth=auth.summary(),
+                    snapshot_generated_at=snap), head)
+            if path == "/api/auth":
+                if method in ("GET", "HEAD"):
+                    return self.send_json(200, {"ok": True,
+                        "authed": auth.authed(self.headers),
+                        "auth": auth.summary()}, head)
+                if method == "DELETE":
+                    return self.send_json(200, {"ok": True},
+                                          cookie=auth.clear_cookie(self.is_https()))
+                if method == "POST":
+                    if not auth.configured:
+                        return self.send_json(503, {"ok": False, "error": "auth not configured"})
+                    ip = self.client_address[0]
+                    if auth.rate_limited(ip):
+                        return self.send_json(429, {"ok": False, "error": "too many attempts"})
+                    try:
+                        body = self.read_json()
+                    except Exception:
+                        return self.send_json(400, {"ok": False, "error": "invalid json"})
+                    if not auth.passcode_matches(body.get("passcode")):
+                        auth.note_fail(ip)
+                        return self.send_json(401, {"ok": False, "error": "unauthorized"})
+                    auth.note_success(ip)
+                    token_s, exp = auth.sign_session()
+                    return self.send_json(200, {"ok": True, "exp": exp},
+                                          cookie=auth.cookie(token_s, self.is_https()))
+                return self.send_json(405, {"ok": False, "error": "method not allowed"})
+            if path == "/api/auth/passkey":
+                if method != "POST":
+                    return self.send_json(405, {"ok": False, "error": "method not allowed"})
+                try:
+                    body = self.read_json()
+                except Exception:
+                    return self.send_json(400, {"ok": False, "error": "invalid json"})
+                code, payload = auth.passkey_action(body, auth.authed(self.headers))
+                cookie = None
+                if code == 200 and payload.pop("login", False):
+                    token_s, exp = auth.sign_session()
+                    payload["exp"] = exp
+                    cookie = auth.cookie(token_s, self.is_https())
+                return self.send_json(code, payload, cookie=cookie)
+            if path in ("/api/private.json", "/api/actions"):
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "private/actions gated: passcode or passkey session required"})
+                if path == "/api/private.json" and method in ("GET", "HEAD"):
+                    return self.send_json(200, {"ok": True,
+                        "mode": "private (session)", "environment": auth.environment,
+                        "auth": auth.summary(),
+                        "credentials": [{"id": c["id"], "alg": c["alg"],
+                                         "created": c.get("created"),
+                                         "label": c.get("label", "")}
+                                        for c in auth.load_creds()],
+                        "actions": []}, head)
+                if path == "/api/actions" and method in ("GET", "HEAD"):
+                    return self.send_json(200, {"ok": True, "actions": [],
+                        "detail": "actions v2 surface gated; no executable actions yet"}, head)
+                if path == "/api/actions" and method == "POST":
+                    return self.send_json(400, {"ok": False,
+                        "error": "no executable actions yet; gated surface only"})
+                return self.send_json(405, {"ok": False, "error": "method not allowed"})
+            if method not in ("GET", "HEAD"):
+                return self.send_bytes(405, b"public read/audit; private/actions gated at /api/auth\n",
+                                       "text/plain")
             if path == "/api/panel.json":
                 snap_file = root / "api" / "panel.json"
                 if not snap_file.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
                 bundles = fetch_live_bundles(); merged = merge_panel_json(json.loads(snap_file.read_text()), bundles["ec2"], bundles)
+                merged["auth"] = auth.summary()
+                merged["environment"] = auth.environment
                 return self.send_bytes(200, (json.dumps(merged, indent=2) + "\n").encode(), "application/json", head)
             if path == "/":
                 index = root / "index.html"
                 if not index.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
-                bundles = fetch_live_bundles(); bundle = bundles["ec2"]; page = inject_problems_banner(inject_live_html(index.read_text(), bundle, bundles), bundle, bundles)
+                bundles = fetch_live_bundles(); bundle = bundles["ec2"]
+                page = inject_environment(
+                    inject_problems_banner(inject_live_html(index.read_text(), bundle, bundles), bundle, bundles),
+                    auth.environment)
                 return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
             return self.send_bytes(404, b"not found\n", "text/plain", head)
         def send_file(self, f, ctype, head):
@@ -163,7 +775,6 @@ def make_handler(root, token):
             self.send_response(code); self.send_header("content-type", ctype)
             self.send_header("cache-control", "no-store"); self.send_header("content-length", str(len(body))); self.end_headers()
             if not head: self.wfile.write(body)
-        def do_POST(self): self.send_bytes(405, b"read/audit v1: method not allowed\n", "text/plain")
     return H
 
 def main():
