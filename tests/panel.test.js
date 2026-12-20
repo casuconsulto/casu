@@ -36,6 +36,15 @@ test("render html markers, expandable, auth gate controls, no forms", () => {
   expect(html).toContain("<details>");
   expect(html).not.toContain("<form");
   expect(html).toContain('id="auth-passcode-login"');
+  expect(html).toContain('class="auth-actions"');
+  expect(html).toContain('.auth-actions{display:grid;grid-template-columns:1fr');
+  expect(html).toContain('.auth-actions button{display:block;width:100%;min-height:58px');
+  expect(html).toContain('aria-live="polite"');
+  expect(html).toContain('checking passcode');
+  expect(html).toContain('unauthorized — passcode not accepted');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  expect(() => new Function(script)).not.toThrow();
+  expect(script).not.toContain('replace(/+/g');
 });
 test("escape data, never markup", () => {
   expect(esc('<script>"x"</script>')).toBe("&lt;script&gt;&quot;x&quot;&lt;/script&gt;");

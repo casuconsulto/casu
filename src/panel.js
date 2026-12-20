@@ -120,12 +120,15 @@ export function renderMigration(mig) {
 export function renderAuthSection() {
   return `<section aria-label="auth"><h2>◆ auth — private / actions gate</h2>
 <p class="muted">public read/audit above needs no login. private/actions require a session: passcode (fallback + enrollment bootstrap) or passkey (rp casuconsulto.click). status: <strong id="auth-status">checking…</strong></p>
-<label>passcode <input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode"></label>
-<p><button id="auth-passcode-login" type="button">◆ unlock with passcode</button>
+<label class="auth-label" for="auth-passcode">passcode</label>
+<input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode" enterkeyhint="go">
+<div class="auth-actions">
+<button id="auth-passcode-login" type="button">◆ unlock with passcode</button>
 <button id="auth-passkey-login" type="button">◆ unlock with passkey</button>
-<button id="auth-passkey-enroll" type="button">◆ enroll passkey (needs session)</button>
-<button id="auth-logout" type="button">◆ log out</button></p>
-<p class="muted" id="auth-note"></p></section>`;
+<button id="auth-passkey-enroll" type="button" disabled>◆ enroll passkey (unlock first)</button>
+<button id="auth-logout" type="button" disabled>◆ log out</button>
+</div>
+<p class="auth-note" id="auth-note" role="status" aria-live="polite"></p></section>`;
 }
 
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
@@ -166,6 +169,14 @@ main{max-width:1180px;margin:auto;padding:24px}h1{font-size:28px;margin:0}h2{mar
 .big{font-size:30px;font-weight:700}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #444;padding:7px;text-align:left;vertical-align:top}th{background:#222}
 details{border:1px solid #444;border-radius:8px;padding:10px 14px;margin:8px 0;background:#181818}summary{cursor:pointer;font-weight:700}pre{white-space:pre-wrap;overflow:auto}
 input{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
+.auth-label{display:block;font-weight:700;margin:18px 0 8px}
+#auth-passcode{min-height:58px;padding:14px 16px;font-size:18px;border-width:2px;border-radius:12px}
+.auth-actions{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0}
+.auth-actions button{display:block;width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation}
+.auth-actions button:active{transform:translateY(1px)}
+.auth-actions button:focus-visible,#auth-passcode:focus-visible{outline:3px solid #ff0;outline-offset:3px}
+.auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
+.auth-note{min-height:1.5em;font-weight:700}
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
 ${opts.preview ? `<div aria-label="under development" style="position:fixed;right:14px;bottom:14px;background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700">◆ under development · preview · live server data</div>` : ""}
@@ -193,35 +204,70 @@ ${renderAuthSection()}
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
 </main><script>
 const input=document.querySelector('#filter');
-input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});
+if(input)input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});
 const $=id=>document.querySelector(id);
-const b64uToBuf=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
-const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-async function authStatus(){try{const r=await fetch('/api/auth');const d=await r.json();
-  $('#auth-status').textContent=d.authed?'● session active':(d.auth&&d.auth.configured?'▲ locked (auth configured, enrolled passkeys: '+d.auth.enrolled+')':'▲ auth not configured on this instance');
-}catch(e){$('#auth-status').textContent='▲ auth endpoint unavailable (local read/audit panel)';}}
-async function passkeyCall(action,extra={}){const r=await fetch('/api/auth/passkey',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);return d;}
-$('#auth-passcode-login').addEventListener('click',async()=>{const code=$('#auth-passcode').value.trim();
-  const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
-  $('#auth-note').textContent=r.ok?'● session minted (24h)':'▲ unauthorized';$('#auth-passcode').value='';authStatus();});
-$('#auth-passkey-login').addEventListener('click',async()=>{try{
+const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
+const authButtons=['#auth-passcode-login','#auth-passkey-login','#auth-passkey-enroll','#auth-logout'].map($);
+let authed=false,enrolled=0;
+const b64uToBuf=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
+const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+function setAuthButtons(busy=false){
+  $('#auth-passcode-login').disabled=busy;
+  $('#auth-passkey-login').disabled=busy||enrolled===0;
+  $('#auth-passkey-login').textContent=enrolled===0?'◆ unlock with passkey (none enrolled yet)':'◆ unlock with passkey';
+  $('#auth-passkey-enroll').disabled=busy||!authed;
+  $('#auth-passkey-enroll').textContent=authed?'◆ enroll passkey':'◆ enroll passkey (unlock first)';
+  $('#auth-logout').disabled=busy||!authed;
+  for(const b of authButtons)b.setAttribute('aria-busy',busy?'true':'false');
+}
+async function fetchJson(url,opts={},timeoutMs=10000){
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+  try{const r=await fetch(url,{...opts,signal:ctl.signal});let d={};try{d=await r.json();}catch(e){}
+    return {r,d};}finally{clearTimeout(timer);}
+}
+async function authStatus(){
+  try{const {r,d}=await fetchJson('/api/auth');
+    if(!r.ok)throw new Error('auth status HTTP '+r.status);
+    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled||0);
+    authStatusEl.textContent=authed?'● session active':(d.auth&&d.auth.configured?'▲ locked (auth configured, enrolled passkeys: '+enrolled+')':'▲ auth not configured on this instance');
+  }catch(e){authed=false;authStatusEl.textContent='▲ auth status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
+  setAuthButtons(false);
+}
+async function passkeyCall(action,extra={}){const {r,d}=await fetchJson('/api/auth/passkey',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...extra})});
+  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
+async function passcodeLogin(){
+  const code=$('#auth-passcode').value.trim();
+  if(!code){authNote.textContent='▲ enter passcode first';$('#auth-passcode').focus();return;}
+  setAuthButtons(true);authNote.textContent='◆ checking passcode…';
+  try{const {r,d}=await fetchJson('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
+    if(r.ok){authNote.textContent='● session minted (24h) — now enroll passkey below';$('#auth-passcode').value='';}
+    else authNote.textContent='▲ unauthorized — passcode not accepted (HTTP '+r.status+(d.error?': '+d.error:'')+')';
+  }catch(e){authNote.textContent='▲ passcode request failed: '+(e.name==='AbortError'?'request timed out':e.message);}
+  await authStatus();
+}
+$('#auth-passcode-login').addEventListener('click',passcodeLogin);
+$('#auth-passcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();passcodeLogin();}});
+$('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting for passkey…';try{
   const d=await passkeyCall('login-options');const o=d.options;
   o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
   const cred=await navigator.credentials.get({publicKey:o});
   await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
-  $('#auth-note').textContent='● passkey session minted (24h)';
-}catch(e){$('#auth-note').textContent='▲ passkey login failed: '+e.message;}authStatus();});
-$('#auth-passkey-enroll').addEventListener('click',async()=>{try{
+  authNote.textContent='● passkey session minted (24h)';
+}catch(e){authNote.textContent='▲ passkey login failed: '+e.message;}await authStatus();});
+$('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting to enroll passkey…';try{
   const d=await passkeyCall('register-options');const o=d.options;
   o.challenge=b64uToBuf(o.challenge);o.user.id=b64uToBuf(o.user.id);
   o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
   const cred=await navigator.credentials.create({publicKey:o});
   const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
-  $('#auth-note').textContent='● passkey enrolled ('+out.count+' total)';
-}catch(e){$('#auth-note').textContent='▲ enroll failed: '+e.message;}authStatus();});
-$('#auth-logout').addEventListener('click',async()=>{await fetch('/api/auth',{method:'DELETE'});$('#auth-note').textContent='◆ logged out';authStatus();});
+  authNote.textContent='● passkey enrolled ('+out.count+' total)';
+}catch(e){authNote.textContent='▲ enroll failed: '+e.message;}await authStatus();});
+$('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
+  const {r}=await fetchJson('/api/auth',{method:'DELETE'});
+  authNote.textContent=r.ok?'◆ logged out':'▲ log out failed (HTTP '+r.status+')';
+}catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
+setAuthButtons(false);
 authStatus();
-
 </script></body></html>`;
 }
 

@@ -11,3 +11,5 @@ use: `bun run panel`, default http://127.0.0.1:4317/. preview: https://infra.pre
 server casu: panel preview fetches all server casu endpoints live per request; build bundle fallback only. oz 2026-12-19 panel good but live information not placeholder snapshot.
 
 property name infra (oz 2026-12-19): preview infra.preview.casuconsulto.click, canonical infra.casuconsulto.click live (switch prod), casu.preview alias/redirect during transition.
+
+auth ui fix 2026-12-19 19:01 cst oz device: inline script invalid regex (`/+/g` after template-literal escape collapse) killed all panel js — status stuck checking, buttons unbound. fixed replaceAll b64url, script-parse test, full-width stacked 58px auth buttons, visible checking/unauthorized/session/error feedback, enroll/logout disabled until session, passkey login disabled until enrolled.

@@ -9,3 +9,5 @@ secrets: `CASU_UI_PASSCODE_HASH` sha256 hex + `CASU_UI_SECRET` via manifest env_
 proof: synthetic ES256 authenticator tests register->login + wrong-origin/bad-sig/unknown refusals + http gate flow (tests/test_preview_server.py); preview live proof = auth configured, private 401 unauth, login-options rp, register-options 401 unauth. oz passcode login + passkey enrollment on his device is the remaining human proof, named owed until done.
 
 canonical criterion: `casu canonical`, workpath canonical-flip. flip only when fully functional (oz 2026-12-19); blockers stop it, warnings named owed.
+
+ui: auth buttons full-width stacked large tap targets; status/feedback aria-live; enroll/logout require session, passkey login requires enrolled credential. inline panel script must parse as rendered (test extracts + parses it) — template-literal escape collapse once produced invalid regex and dead controls.
