@@ -10,3 +10,4 @@
 - spec.md stage3 addendum: problems/advisory hybrid ranking + portable decision model.
 - spec.md stage4 addendum: cloudzy counterpart + migration plan/trigger.
 - ../kb/cloudzy-migration.md: counterpart endpoints, capacity, guardrails, waves, triggers, decision rules.
+- rag-living-wiki-spec.md: casu rag + living wiki base schema discussion draft 2026-12-20, two corpora one engine, not build.
