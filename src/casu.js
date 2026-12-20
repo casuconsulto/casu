@@ -290,7 +290,8 @@ export async function main(argv = process.argv.slice(2)) {
       const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
       const opts = { approved: flag("--approved"), what: flag("--what"),
         source: flag("--source") || undefined,
-        dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests") };
+        dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests"),
+        forceTarget: args.includes("--force-target") };
       if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
       else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
     }

@@ -274,7 +274,8 @@ export async function deployProject(registry, project, env, opts = {}) {
     "--what", what,
     "--why-prod", opts.why || `${env} route through casu deploy module; canonical not touched`,
     "--verified", verified,
-    "--requester", opts.requester || "casu-deploy"];
+    "--requester", opts.requester || "casu-deploy",
+    ...(opts.forceTarget ? ["--force-target"] : [])];
   const run = opts.spawn || ((cmd, args) =>
     spawnSync(cmd, args, { encoding: "utf8", timeout: 300000 }));
   const proc = run("python3", [opts.driver || DRIVER, ...driverArgs]);
