@@ -79,14 +79,17 @@ export function gitState(sourceDir) {
   const dir = expandHome(sourceDir || "");
   if (!dir || !existsSync(dir)) return { exists: false, isRepo: false, remote: null, unpushed: null, dirty: null };
   const git = (args) => { try { return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: 3000 }).trim(); } catch { return null; } };
-  const top = git(["rev-parse", "--show-toplevel"]);
-  if (!top) return { exists: true, isRepo: false, remote: null, unpushed: null, dirty: null };
+  // one status call carries branch/upstream/ahead/dirty (doctor over
+  // 68 projects: 4 git execs each was minutes; 2 execs now)
+  const status = git(["status", "--porcelain=v2", "--branch"]);
+  if (status === null) return { exists: true, isRepo: false, remote: null, unpushed: null, dirty: null };
   const remote = git(["remote", "get-url", "origin"]);
-  const dirty = (git(["status", "--porcelain"]) || "").length > 0;
-  let unpushed = null;
-  const count = git(["rev-list", "--count", "@{upstream}..HEAD"]);
-  if (count !== null && count !== "") unpushed = Number(count);
-  return { exists: true, isRepo: true, top, remote, unpushed, dirty };
+  let unpushed = null, dirty = false;
+  for (const line of status.split("\n")) {
+    if (line.startsWith("# branch.ab ")) unpushed = Number(line.split(" ")[2].replace("+", ""));
+    else if (line && !line.startsWith("#")) dirty = true;
+  }
+  return { exists: true, isRepo: true, top: dir, remote, unpushed, dirty };
 }
 
 /** check gh cli availability/auth. read-only, no token values. */

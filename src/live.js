@@ -16,7 +16,7 @@ import { HOSTS } from "./migration.js";
 export const REGISTRY_DOCTOR_STALE_S = 2 * 3600;
 export const PUBLISH_TARGETS = [
   { label: "cloudzy", host: "tacitus@cloud.casuconsulto.click",
-    key: join(homedir(), ".ssh/id_ed25519"), opts: ["-o", "ProxyCommand=none", "-p", "22"],
+    key: join(homedir(), ".ssh/id_ed25519"), opts: ["-o", "ProxyCommand=none", "-P", "22"]  // scp port flag is -P,
     dir: "/srv/projects/casu-host" },
   { label: "ec2", host: "ubuntu@54.204.96.124",
     key: join(homedir(), ".ssh/bouncer-aws.pem"), opts: [],
