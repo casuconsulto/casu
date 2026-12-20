@@ -24,6 +24,11 @@ export function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/** searchable item attrs: global + section filter match on data-search text. */
+export const searchAttrs = (text) => `data-search-item data-search="${esc(String(text).toLowerCase())}"`;
+/** collapsed major section: expandable heading, count badge, no-results line. */
+export const panelSection = (id, title, count, body, filterLabel = "") => `<details class="panel-section" data-panel-section="${id}"><summary><span>${title}</span><span class="section-count" data-section-count>${count}</span></summary>${filterLabel ? `<label class="section-filter">filter ${filterLabel} <input type="search" data-section-filter="${id}" placeholder="filter ${filterLabel}"></label>` : ""}${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></details>`;
+
 /** read last audit records from append-only jsonl. malformed lines skipped, counted. */
 export function readAudit(log = AUDIT_LOG, limit = 50) {
   if (!existsSync(log)) return { entries: [], malformed: 0 };
@@ -81,10 +86,10 @@ export function renderLiveServer(server, label = "ec2") {
 <div class="cards"><div class="card"><div class="big">${esc(st.structure_count ?? structure.length)}</div>hosted structure</div><div class="card"><div class="big">${esc(st.processes_total ?? server.processes?.total ?? "")}</div>processes</div><div class="card"><div class="big">${esc(st.stores_count ?? stores.length)}</div>state stores</div><div class="card"><div class="big">${esc(st.logs_count ?? logs.length)}</div>log files</div>
 <div class="card wide"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(host.disk_free ?? "")} / ${esc(host.disk_total ?? "")} bytes</span></div>
 <div class="card wide"><strong>memory</strong><br>${esc(Object.entries(host.memory||{}).map(([k,v])=>`${k}: ${v}`).join(" · "))}</div></div>
-<details open><summary>hosted structure (${structure.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr><td data-label="project"><strong>${esc(i.name)}</strong></td><td data-label="markers">${esc((i.markers||[]).join(", "))}</td><td data-label="units">${esc((i.units||[]).join(", "))}</td><td data-label="data">${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></div></details>
-<details><summary>processes by name (top ${processes.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr><td data-label="name">${esc(k)}</td><td data-label="count">${v}</td></tr>`).join("")}</tbody></table></div></details>
-<details><summary>state stores (${stores.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${stores.map((i)=>`<tr><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
-<details><summary>log inventory (${logs.length}, content never shown)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${logs.map((i)=>`<tr><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
+<details><summary>hosted structure (${structure.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr ${searchAttrs(`${label} structure ${i.name} ${(i.markers||[]).join(" ")} ${(i.units||[]).join(" ")}`)}><td data-label="project"><strong>${esc(i.name)}</strong></td><td data-label="markers">${esc((i.markers||[]).join(", "))}</td><td data-label="units">${esc((i.units||[]).join(", "))}</td><td data-label="data">${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></div></details>
+<details><summary>processes by name (top ${processes.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr ${searchAttrs(`${label} process ${k} ${v}`)}><td data-label="name">${esc(k)}</td><td data-label="count">${v}</td></tr>`).join("")}</tbody></table></div></details>
+<details><summary>state stores (${stores.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${stores.map((i)=>`<tr ${searchAttrs(`${label} store ${i.project} ${i.file}`)}><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
+<details><summary>log inventory (${logs.length}, content never shown)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${logs.map((i)=>`<tr ${searchAttrs(`${label} log ${i.project} ${i.file}`)}><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
 <p class="muted">${esc(st.auth || "")}</p>`;
 }
 
@@ -92,24 +97,24 @@ export function renderLiveServer(server, label = "ec2") {
 /** render ranked problems/advisory section. records only, no actions; shape+text labels. */
 export function renderProblems(problems) {
   if (!problems) return `<p class="muted">▲ problems unavailable in this snapshot</p>`;
-  const rows = (problems.problems || []).map((p) => `<tr><td data-label="band">${p.band}</td><td data-label="band name">${esc(p.band_name)}</td><td data-label="score">${p.score}</td><td data-label="project"><strong>${esc(p.project)}</strong></td><td data-label="kind">▲ ${esc(p.kind)}</td><td data-label="action/route">${esc(p.action)}/${esc(p.route)}</td><td data-label="authority">${esc(p.authority?.mode || "")}</td><td data-label="fix workpath">${esc(p.fix_workpath)}</td></tr>`).join("");
-  const adv = (problems.advisory?.assignments || []).map((a) => `<li>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
+  const rows = (problems.problems || []).map((p) => `<tr ${searchAttrs(`problem ${p.project} ${p.kind} ${p.band_name} ${p.action} ${p.route} ${p.fix_workpath}`)}><td data-label="band">${p.band}</td><td data-label="band name">${esc(p.band_name)}</td><td data-label="score">${p.score}</td><td data-label="project"><strong>${esc(p.project)}</strong></td><td data-label="kind">▲ ${esc(p.kind)}</td><td data-label="action/route">${esc(p.action)}/${esc(p.route)}</td><td data-label="authority">${esc(p.authority?.mode || "")}</td><td data-label="fix workpath">${esc(p.fix_workpath)}</td></tr>`).join("");
+  const adv = (problems.advisory?.assignments || []).map((a) => `<li ${searchAttrs(`advisory ${a.project} ${a.kind} ${a.action} ${a.route} ${a.status}`)}>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
   return `<p>ranking <strong>${esc((problems.ranking || []).join(" > "))}</strong> · ${problems.counts.total} problems (doctor debt ${problems.counts.doctor_debt}, live ${problems.counts.live}) · bands ${esc(counts(problems.counts.by_band))} · rules ${esc(problems.rules_version)}</p>
 <p class="muted">sources: ${esc(problems.sources.doctor_debt)}; live: ${esc(problems.sources.live)}. advisory assignments are records only — no execution, canonical, dns, or secrets action.</p>
-<details open><summary>top ${problems.shown} ranked problems</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+<details><summary>top ${problems.shown} ranked problems</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div></details>
 <details><summary>advisory assignments (top ${(problems.advisory?.assignments || []).length}, records only)</summary><ul>${adv}</ul></details>`;
 }
 
 /** render stage4 hosts/migration section. plan only, source labels, triggers/guardrails. */
 export function renderMigration(mig) {
   if (!mig) return `<p class="muted">▲ migration plan unavailable in this snapshot</p>`;
-  const waves = mig.waves.map((w) => `<tr><td data-label="wave">${esc(w.wave)}</td><td data-label="name"><strong>${esc(w.name)}</strong></td><td data-label="items">${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td data-label="proof">${esc(w.proof)}</td></tr>`).join("");
+  const waves = mig.waves.map((w) => `<tr ${searchAttrs(`migration wave ${w.wave} ${w.name} ${Array.isArray(w.items) ? w.items.join(" ") : w.items}`)}><td data-label="wave">${esc(w.wave)}</td><td data-label="name"><strong>${esc(w.name)}</strong></td><td data-label="items">${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td data-label="proof">${esc(w.proof)}</td></tr>`).join("");
   const te = mig.trigger_evaluation;
-  const guard = (te.ec2_guardrails?.checks || []).map((c) => `<li>${c.ok ? "●" : "▲"} ${esc(c.id)}: ${esc(c.detail)}</li>`).join("");
+  const guard = (te.ec2_guardrails?.checks || []).map((c) => `<li ${searchAttrs(`guardrail ${c.id} ${c.detail}`)}>${c.ok ? "●" : "▲"} ${esc(c.id)}: ${esc(c.detail)}</li>`).join("");
   return `<p>hosting ${esc(counts(mig.inventory.counts))} · ${esc(mig.mode)}</p>
 <p><strong>trigger verdict:</strong> ${esc(te.verdict)} · fired ${esc(JSON.stringify(te.fired))} · watch ${esc(JSON.stringify(te.watch))}</p>
-<details open><summary>ec2 guardrails (2 core / 909MiB)</summary><ul>${guard || "<li>▲ live ec2 status unavailable in snapshot</li>"}</ul></details>
-<details open><summary>migration waves (plan only, execute on trigger/oz go)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></div></details>
+<details><summary>ec2 guardrails (2 core / 909MiB)</summary><ul>${guard || "<li>▲ live ec2 status unavailable in snapshot</li>"}</ul></details>
+<details><summary>migration waves (plan only, execute on trigger/oz go)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></div></details>
 <p class="muted">rollback: ${esc(mig.rollback)}</p>`;
 }
 
@@ -148,13 +153,28 @@ export function renderAuthSection() {
 
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
 export function renderPanelHtml(data, opts = {}) {
-  const debtRows = data.doctor.ledger.map((l) => `<tr><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
-  const projectRows = data.doctor.items.map((p) => `<tr data-search="${esc(`${p.name} ${p.type} ${p.tier} ${p.flags.map((f) => f.kind).join(" ")}`.toLowerCase())}"><td data-label="project"><strong>${esc(p.name)}</strong></td><td data-label="type">${esc(p.type)}</td><td data-label="tier">${esc(p.tier)}</td><td data-label="hosting">${esc(p.hosting || "")}</td><td data-label="canonical">${esc(p.canonical_host || "—")}</td><td data-label="preview">${esc(p.preview_host || "—")}</td><td data-label="flags">${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
-  const workpaths = data.workpaths.map((w) => `<details><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
-  const kb = data.kb.map((k) => `<details><summary>▸ kb/${esc(k.topic)}.md</summary><pre>${esc(k.text)}</pre></details>`).join("");
-  const auditRows = data.audit.entries.map((e) => `<tr><td data-label="time">${esc(e.ts)}</td><td data-label="agent">${esc(e.agent || "")}</td><td data-label="verb">${esc(e.verb || "")}</td><td data-label="projects">${esc(e.projects ?? "")}</td><td data-label="hash">${esc(e.hash || "")}</td><td data-label="debt"><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
-  const envRows = data.environments.map((e) => `<tr><td data-label="environment"><strong>${esc(e.name)}</strong></td><td data-label="deploys">${esc(e.deploys)}</td><td data-label="tests">${esc(e.tests)}</td><td data-label="docs">${esc(e.docs)}</td><td data-label="promotion">${esc(e.promotion)}</td></tr>`).join("");
-  const gitRows = data.gitDiscord.map((l) => `<tr><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("") || `<tr><td data-label="status" colspan="3">● clear</td></tr>`;
+  const debtRows = data.doctor.ledger.map((l) => `<tr ${searchAttrs(`flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
+  const projectRows = data.doctor.items.map((p) => `<tr ${searchAttrs(`project ${p.name} ${p.type} ${p.tier} ${p.hosting || ""} ${p.canonical_host || ""} ${p.preview_host || ""} ${p.flags.map((f) => f.kind).join(" ")}`)}"><td data-label="project"><strong>${esc(p.name)}</strong></td><td data-label="type">${esc(p.type)}</td><td data-label="tier">${esc(p.tier)}</td><td data-label="hosting">${esc(p.hosting || "")}</td><td data-label="canonical">${esc(p.canonical_host || "—")}</td><td data-label="preview">${esc(p.preview_host || "—")}</td><td data-label="flags">${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
+  const workpaths = data.workpaths.map((w) => `<details ${searchAttrs(`workpath ${w.name} ${w.purpose} ${w.route} ${w.steps.join(" ")}`)}><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
+  const kb = data.kb.map((k) => `<details ${searchAttrs(`kb ${k.topic} ${k.text.slice(0, 4000)}`)}><summary>▸ kb/${esc(k.topic)}.md</summary><pre>${esc(k.text)}</pre></details>`).join("");
+  const auditRows = data.audit.entries.map((e) => `<tr ${searchAttrs(`audit ${e.ts} ${e.agent || ""} ${e.verb || ""} ${e.hash || ""}`)}><td data-label="time">${esc(e.ts)}</td><td data-label="agent">${esc(e.agent || "")}</td><td data-label="verb">${esc(e.verb || "")}</td><td data-label="projects">${esc(e.projects ?? "")}</td><td data-label="hash">${esc(e.hash || "")}</td><td data-label="debt"><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
+  const envRows = data.environments.map((e) => `<tr ${searchAttrs(`environment gate ${e.name} ${e.deploys} ${e.tests} ${e.docs} ${e.promotion}`)}><td data-label="environment"><strong>${esc(e.name)}</strong></td><td data-label="deploys">${esc(e.deploys)}</td><td data-label="tests">${esc(e.tests)}</td><td data-label="docs">${esc(e.docs)}</td><td data-label="promotion">${esc(e.promotion)}</td></tr>`).join("");
+  const gitRows = data.gitDiscord.map((l) => `<tr ${searchAttrs(`git discord flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("") || `<tr><td data-label="status" colspan="3">● clear</td></tr>`;
+  const envSection = panelSection("environments", "● environments / gates", `${data.environments.length} environments`, `
+<details><summary>● environments — dev / preview / prod</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></div></details>
+<details><summary>▲ deploy gates — tests / docs / embed</summary><ul>
+<li ${searchAttrs("gate tests dev minor nag preview flag deadline prod failing tests always block")}>▲ tests: dev minor nag · preview flag + generous deadline · prod failing tests always block</li>
+<li ${searchAttrs("gate docs index dev minor nag preview flag deadline prod missing stale immediate block")}>▲ docs/index: dev minor nag · preview flag + generous deadline · prod missing/stale immediate block</li>
+<li ${searchAttrs("gate embed og twitter favicon theme manifest prod immediate block public web")}>▲ embed/og identity: declared in manifest, rendered metadata validated; prod immediate block for public web</li>
+<li ${searchAttrs("gate doctor debt flags deadline casu enforces goalposts")}>▲ doctor debt: casu enforces deadlines/gates, projects do not move goalposts</li>
+</ul></details>
+<details><summary>◆ promotion / authority</summary><ul>
+<li ${searchAttrs("promotion dev preview oz approves")}>◆ dev → preview: oz approves</li>
+<li ${searchAttrs("promotion preview prod allowed no blockers clean")}>◆ preview → prod: allowed when no blockers</li>
+<li ${searchAttrs("promotion flipped preview prod-facing notice authority")}>◆ flipped preview is prod-facing (notice + authority)</li>
+<li ${searchAttrs("rollback dev preview autonomous prod verification failure oz informed")}>◆ rollback: autonomous dev/preview and prod verification failure, oz informed immediately</li>
+</ul></details>`, "environments and gates");
+  const table = (head, rows) => `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>casu admin panel — read/audit + gated private/actions</title>
@@ -190,6 +210,15 @@ h4{overflow-wrap:anywhere}
 p,li,summary,td,th,code,strong,a{overflow-wrap:anywhere}
 ul,ol{padding-left:1.4em}
 .muted{opacity:.75}
+.panel-section{padding:0 14px}
+.panel-section>summary{font-size:clamp(19px,5.5vw,24px);border-bottom:2px solid #0f8;padding:10px 0;justify-content:space-between;gap:12px}
+.section-count{font-size:13px;font-weight:400;opacity:.8;text-align:right}
+.section-filter,.global-search label{display:block;font-weight:700;margin:12px 0}
+.global-search{border:1px solid #444;border-radius:10px;padding:12px 14px;margin-top:24px;background:#181818}
+.search-actions{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.search-actions button{min-height:48px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
+.search-actions button:focus-visible,input:focus-visible{outline:3px solid #ff0;outline-offset:3px}
+.no-results{font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
 .card{border:1px solid #555;border-radius:10px;padding:14px;background:#1a1a1a}
 .big{font-size:30px;font-weight:700}
@@ -238,7 +267,7 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
   .cards{grid-template-columns:minmax(0,1fr)}
   .card.wide{grid-column:auto}
 }
-@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details,tr{background:#fff}th{background:#e8e8e0}input{background:#fff;color:#111}}
+@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details,tr,.global-search{background:#fff}.search-actions button{background:#eee;color:#111}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
 ${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview · live server data</div>` : ""}
 <header><h1>casu admin panel</h1><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p></header>
@@ -249,23 +278,57 @@ ${opts.preview ? `<div class="under-dev" aria-label="under development">◆ unde
 <div class="card"><strong>gh</strong><br>${data.status.gh.authed ? "● authed" : "▲ not authed"}<br><span class="muted">available=${esc(data.status.gh.available)}</span></div>
 </div></section>
 ${renderAuthSection()}
-<section aria-label="doctor debt ledger"><h2>▲ doctor debt ledger</h2><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${debtRows}</tbody></table></div></section>
-<section aria-label="git and discord enrollment"><h2>◆ git / discord enrollment flags</h2><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>flag</th><th>count</th><th>deadline / gate</th></tr></thead><tbody>${gitRows}</tbody></table></div></section>
-<section aria-label="environments and gates"><h2>● environments / gates</h2><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></div></section>
-<section aria-label="projects"><h2>■ projects type/tier/flags</h2><label>filter projects <input id="filter" type="search" placeholder="name, type, tier, flag"></label>
-<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div></section>
-<section aria-label="problems and advisory"><h2>▲ problems / advisory — ranked</h2><!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end--></section>
-<section aria-label="server casu"><h2>◆ server casu — live (ec2)</h2><!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end--></section>
-<section aria-label="server casu cloudzy counterpart"><h2>◆ server casu — cloudzy counterpart live</h2><!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end--></section>
-<section aria-label="hosts and migration plan"><h2>◆ hosts / cloudzy-to-ec2 migration plan</h2>${renderMigration(data.migration)}</section>
-<section aria-label="workpaths"><h2>◆ workpaths</h2>${workpaths}</section>
-<section aria-label="knowledge base"><h2>▸ kb topics</h2>${kb}</section>
-<section aria-label="audit log"><h2>■ audit log</h2><p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>
-<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th></tr></thead><tbody>${auditRows}</tbody></table></div></section>
+<section class="global-search" aria-label="search and filter panel"><h2>▸ search / filter</h2>
+<label>search everything <input id="global-search" type="search" placeholder="project, flag, workpath, kb, problem, log, store, process"></label>
+<p id="search-status" role="status" aria-live="polite">● all sections collapsed; search opens matching sections</p>
+<div class="search-actions"><button id="search-clear" type="button">◆ clear search</button><button id="expand-all" type="button">▸ expand all sections</button><button id="collapse-all" type="button">▸ collapse all sections</button></div>
+<p class="no-results" id="global-no-results" hidden>▲ no results anywhere for current search</p></section>
+${panelSection("doctor", "▲ doctor debt ledger", `${data.doctor.ledger.length} flags`, table("<th>flag</th><th>count</th><th>deadline / gate</th>", debtRows), "flags")}
+${panelSection("git-discord", "◆ git / discord enrollment flags", `${data.gitDiscord.length} flags`, table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows), "git and discord flags")}
+${envSection}
+${panelSection("projects", "■ projects type/tier/flags", `${data.doctor.items.length} projects`, `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div>`, "projects")}
+${panelSection("problems", "▲ problems / advisory — ranked", `${data.problems?.counts?.total ?? 0} problems`, `<!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end-->`, "problems")}
+${panelSection("server-ec2", "◆ server casu — live (ec2)", "live", `<!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end-->`, "ec2 structure, processes, stores, logs")}
+${panelSection("server-cloudzy", "◆ server casu — cloudzy counterpart live", "live", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`, "cloudzy structure, processes, stores, logs")}
+${panelSection("migration", "◆ hosts / cloudzy-to-ec2 migration plan", "plan only", renderMigration(data.migration), "migration waves and guardrails")}
+${panelSection("workpaths", "◆ workpaths", `${data.workpaths.length} workpaths`, workpaths, "workpaths")}
+${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
+${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
 </main><script>
-const input=document.querySelector('#filter');
-if(input)input.addEventListener('input',()=>{const q=input.value.toLowerCase();for(const row of document.querySelectorAll('#projects tbody tr'))row.hidden=!row.dataset.search.includes(q);});
+const globalSearch=document.querySelector('#global-search');
+const sectionFilters=[...document.querySelectorAll('[data-section-filter]')];
+const panelSections=[...document.querySelectorAll('[data-panel-section]')];
+const searchItems=[...document.querySelectorAll('[data-search-item]')];
+const matches=(item,q)=>!q||q.split(/\s+/).filter(Boolean).every(t=>(item.dataset.search||item.textContent.toLowerCase()).includes(t));
+function applySearch(){
+  const q=globalSearch.value.trim().toLowerCase();
+  const local={};for(const f of sectionFilters)local[f.dataset.sectionFilter]=f.value.trim().toLowerCase();
+  let total=0;
+  for(const item of searchItems){
+    const sec=item.closest('[data-panel-section]');
+    const show=matches(item,q)&&matches(item,sec?local[sec.dataset.panelSection]||'':'');
+    item.hidden=!show;if(show)total++;
+  }
+  for(const sec of panelSections){
+    const items=[...sec.querySelectorAll('[data-search-item]')];
+    const visible=items.filter(i=>!i.hidden).length;
+    const filtering=!!q||!!local[sec.dataset.panelSection];
+    sec.hidden=filtering&&visible===0;
+    const count=sec.querySelector('[data-section-count]');
+    if(count){if(!count.dataset.total)count.dataset.total=count.textContent;count.textContent=filtering?visible+'/'+items.length+' shown':count.dataset.total;}
+    const none=sec.querySelector('[data-no-results]');if(none)none.hidden=!(filtering&&visible===0);
+    if(filtering&&visible>0){sec.open=true;for(const item of items)if(!item.hidden){let n=item.parentElement;while(n&&n!==sec){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}}}
+  }
+  const filtering=!!q||sectionFilters.some(f=>f.value.trim());
+  document.querySelector('#search-status').textContent=filtering?('● '+total+' matching item'+(total===1?'':'s')):'● all sections collapsed; search opens matching sections';
+  document.querySelector('#global-no-results').hidden=!(filtering&&total===0);
+}
+globalSearch.addEventListener('input',applySearch);
+for(const f of sectionFilters)f.addEventListener('input',applySearch);
+document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';for(const f of sectionFilters)f.value='';for(const d of document.querySelectorAll('details'))d.open=false;applySearch();globalSearch.focus();});
+document.querySelector('#expand-all').addEventListener('click',()=>{for(const sec of panelSections)sec.open=true;});
+document.querySelector('#collapse-all').addEventListener('click',()=>{for(const d of document.querySelectorAll('details'))d.open=false;});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};

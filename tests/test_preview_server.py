@@ -307,3 +307,14 @@ class EmbedAssetsHttpTest(unittest.TestCase):
                         self.assertEqual(e.code, 404)
             finally:
                 server.shutdown()
+
+class CollapsedSearchableLiveTest(unittest.TestCase):
+    def test_live_rows_collapsed_searchable_labeled_wrapped(self):
+        h = mod.render_live_html(BUNDLE)
+        self.assertNotIn("<details open", h)
+        self.assertEqual(h.count("data-search-item"), 4)  # structure/process/store/log
+        for marker in ['data-search="ec2 structure casu', 'data-search="ec2 process python3',
+                       'data-search="ec2 store casu', 'data-search="ec2 log casu']:
+            self.assertIn(marker, h)
+        self.assertEqual(h.count("<table"), h.count('class="table-scroll"'))
+        self.assertEqual(h.count("<td"), h.count("<td data-label="))

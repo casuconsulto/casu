@@ -161,3 +161,44 @@ test("mobile viewport: page fits, tables stack labeled, scroll only contained", 
   expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
   expect(html).toContain('<div id="auth-passcode-field" hidden>');
 });
+
+test("collapsed sections, env/gates split, global + section search", () => {
+  const html = renderPanelHtml(fixtureData());
+  // nothing starts open: mile of scroll gone; status/auth/search stay concise open sections
+  expect(html).not.toContain("<details open");
+  expect(html).toContain('aria-label="status"');
+  expect(html).toContain('aria-label="auth"');
+  expect(html).toContain('id="global-search"');
+  expect(html).toContain('id="search-clear"');
+  expect(html).toContain('id="expand-all"');
+  expect(html).toContain('id="collapse-all"');
+  expect(html).toContain('id="global-no-results"');
+  expect(html).toContain("no results anywhere");
+  expect(html).toContain("no results in this section");
+  // every major section is a collapsed expandable with count badge + own filter
+  const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
+  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "server-ec2", "server-cloudzy", "migration", "workpaths", "kb", "audit"]);
+  expect((html.match(/data-section-count>/g) || []).length).toBe(sections.length);
+  expect((html.match(/data-section-filter=/g) || []).length).toBe(sections.length);
+  // env/gates split into logical collapsed subsections
+  for (const marker of ["environments — dev / preview / prod", "deploy gates — tests / docs / embed", "promotion / authority", "dev → preview: oz approves", "failing tests always block"])
+    expect(html).toContain(marker);
+  // searchable items span projects/flags/workpaths/kb/problems/audit/env
+  const items = [...html.matchAll(/data-search="([^"]*)"/g)].map((m) => m[1]);
+  expect(items.length).toBeGreaterThan(40);
+  for (const kind of ["project dashboard", "flag vercel-residue", "workpath git-enrollment", "kb environments", "environment gate", "audit "])
+    expect(items.some((i) => i.includes(kind))).toBe(true);
+  // source audit: live structure/process/store/log + problem rows searchable in templates
+  const src = readFileSync(join(ROOT, "src/panel.js"), "utf8");
+  for (const kind of ["structure ${i.name}", "process ${k}", "store ${i.project}", "log ${i.project}", "problem ${p.project}"])
+    expect(src).toContain(kind);
+  // search js: token match, counts, auto-open ancestors, hide empty sections, clear recollapses
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  for (const marker of ["applySearch", "data-search-item", "shown", "sec.open=true", "global-no-results", "d.open=false"])
+    expect(script).toContain(marker);
+  expect(() => new Function(script)).not.toThrow();
+  // mobile/auth preserved
+  expect(html).toContain('html,body{max-width:100%;overflow-x:hidden}');
+  expect(html).toContain('<div id="auth-passcode-field" hidden>');
+  expect(html).toContain(".panel-section>summary");
+});
