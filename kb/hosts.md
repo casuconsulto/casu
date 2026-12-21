@@ -54,7 +54,22 @@ github api / `casu ssh doctor`; material never read or printed.
   access as oz, append new public key to
   `~tacitus/.ssh/authorized_keys`, verify `casu ssh cloudzy`,
   remove old line. a second authorized key held by oz is the
-  break-glass; **owed oz**: confirm one exists or add one.
+  break-glass — verified present 2026-12-20 via `casu ssh
+  cloudzy` (fingerprints/comments only): `oz` account has 2
+  ed25519 keys, `oz@FLYUSA-32`
+  (`SHA256:Q7QQaw5xic1dZdt2cHL3q1Kw2YtIng4ioH8sct7z6Rc`) and
+  `oz-github`
+  (`SHA256:S+jAWbIo1r5WXIpNXUTZDk49xVjjaKYasJjSOCVrq/A`); both
+  are also authorized for `tacitus` (4 keys total there,
+  including the vm `hatch` login key
+  `SHA256:BQhuE51dBVCe/n38BHzBM8SWomhNnO1Tfo5oVDqASFo` and a
+  gigglebitch tunnel key), and `oz@FLYUSA-32` is the sole
+  `root` key. both oz keys are distinct from the vm keys
+  (`id_ed25519`/`hatch`, `tacitus343_ed25519`), so loss of the
+  vm key does not lock oz out. residual **owed oz**: public
+  halves present is not proof the private halves are still
+  held/usable — confirm by an actual login as `oz` from the
+  FLYUSA-32 machine.
 - ec2 `.pem` is an aws key pair: aws cannot re-download it. loss
   route is ec2 instance connect / console access as oz to append a
   new public key to `~ubuntu/.ssh/authorized_keys`, then update
