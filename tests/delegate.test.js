@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildReport, canonical, compareSpot, delegateDoctor,
-  desiredForHost, evidenceHash, keygen, parseUnits, redact, spotUrlsForEntry,
+  desiredForHost, evidenceHash, keygen, parseUnits, redact, spotSampleUrls, spotUrlsForEntry,
   validateReport, verifyReport } from "../src/delegate.js";
 
 const registry = { projects: {
@@ -47,6 +47,11 @@ describe("delegate schema v1", () => {
     expect(alpha.preview_mode).toBe("manual");
     expect(alpha.spot_urls).toEqual(["https://alpha.example/"]);
     expect(spotUrlsForEntry({ preview_host: "x.preview.example" })).toEqual([]);
+    expect(spotSampleUrls([
+      { spot_urls: ["https://a.example/", "https://a.example/2"] },
+      { preview_host: "phantom.preview.example", preview_mode: "manual" },
+      { preview_host: "real.preview.example", preview_mode: "generic" },
+    ])).toEqual(["https://a.example/", "https://real.preview.example/"]);
   });
   test("signed report validates + verifies; tamper fails", () => {
     const r = mkReport();
