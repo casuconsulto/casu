@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { buildReport, canonical, compareSpot, delegateDoctor,
-  desiredForHost, evidenceHash, keygen, parseUnits, redact,
+  desiredForHost, evidenceHash, keygen, parseUnits, redact, spotUrlsForEntry,
   validateReport, verifyReport } from "../src/delegate.js";
 
 const registry = { projects: {
   alpha: { channels: ["service"], preview_host: "alpha.preview.example",
+    preview_mode: "manual", verify_urls: ["https://alpha.example/"],
     service: { ssh_host: "tacitus@cloud.casuconsulto.click",
       unit: { name: "alpha" }, remote_dir: "/srv/projects/alpha" } },
   beta: { channels: ["preview"], preview_mode: "generic",
@@ -35,6 +36,17 @@ describe("delegate schema v1", () => {
     expect(desired.entries.map((e) => e.name)).toEqual(["alpha", "beta"]);
     expect(desired.entries[1].remote_dir).toBe("/srv/preview/beta");
     expect(desired.desired_hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  test("spot urls come from declared verify urls, not nominal preview_host", () => {
+    // manual entry: preview_host may be phantom (no vhost); only the
+    // manifest-declared verify url is spot-checkable truth.
+    expect(spotUrlsForEntry(registry.projects.alpha))
+      .toEqual(["https://alpha.example/"]);
+    const alpha = desired.entries.find((e) => e.name === "alpha");
+    expect(alpha.preview_mode).toBe("manual");
+    expect(alpha.spot_urls).toEqual(["https://alpha.example/"]);
+    expect(spotUrlsForEntry({ preview_host: "x.preview.example" })).toEqual([]);
   });
   test("signed report validates + verifies; tamper fails", () => {
     const r = mkReport();

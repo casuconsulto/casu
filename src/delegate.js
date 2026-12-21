@@ -96,6 +96,21 @@ export function validateReport(r) {
   return { ok: errors.length === 0, errors };
 }
 
+/** https urls a spot check may treat as declared-live for an entry:
+ * verify/health urls the manifest itself declares. preview_host alone
+ * is NOT proof of a live host — manual entries may carry a nominal
+ * preview_host with no caddy vhost (aohell-shell/approve, 2026-12-21:
+ * wildcard dns resolves, caddy closes unknown sni, curl 000 while
+ * canonical + real preview origin were 200). pure. */
+export function spotUrlsForEntry(p) {
+  const urls = [...(p.verify_urls || []), ...(p.preview_verify_urls || [])];
+  for (const spec of [p.service, p.preview_service, p.dev_service]) {
+    if (!spec) continue;
+    urls.push(...(spec.verify_urls || []), ...(spec.health_urls || []));
+  }
+  return [...new Set(urls.filter((u) => /^https:\/\//.test(u)))];
+}
+
 /** desired manifest for a host from deploy-budget registry. pure. */
 export function desiredForHost(registry, host = "cloudzy") {
   const entries = [];
@@ -112,7 +127,8 @@ export function desiredForHost(registry, host = "cloudzy") {
     entries.push({ name, channels: p.channels || [], unit,
       remote_dir: svc.remote_dir || svc.dir ||
         (p.preview_mode === "generic" && previewLabel ? `/srv/preview/${previewLabel}` : null),
-      preview_host: p.preview_host || null, canonical_host: p.canonical_host || null });
+      preview_host: p.preview_host || null, canonical_host: p.canonical_host || null,
+      preview_mode: p.preview_mode || null, spot_urls: spotUrlsForEntry(p) });
   }
   entries.sort((a, b) => a.name.localeCompare(b.name));
   const manifest = { schema: "casu.delegate.desired", version: 1, host, entries };
@@ -163,7 +179,8 @@ export function collectApplied(desired, { exists = existsSync,
     }
     return { name: e.name, remote_dir: e.remote_dir, dir_exists: dirExists,
       deploy_token_hash: tokenHash, unit: e.unit, unit_active: unitActive,
-      preview_host: e.preview_host, canonical_host: e.canonical_host };
+      preview_host: e.preview_host, canonical_host: e.canonical_host,
+      preview_mode: e.preview_mode || null, spot_urls: e.spot_urls || [] };
   });
   const desiredUnits = new Set(desired.entries.map((e) => e.unit).filter(Boolean));
   const systemUnit = /^(systemd-|cloud-|snapd|apparmor|apport|cron|dbus|getty@|serial-getty@|keyboard-setup|console-setup|finalrd|fwupd|kmod-|lvm2-|plymouth|polkit|qemu-|rsyslog|setvtrgb|ssh|sysstat|tailscaled|ufw|unattended-|user@|user-runtime-dir@|blk-availability|dev-infra)/;
@@ -295,13 +312,19 @@ async function spotCheck(report, host = "cloudzy") {
   const spot = { disk_free_bytes: Number(lines[0].trim()), units: {}, https: {} };
   for (const l of lines.slice(1)) { const [u, s] = l.trim().split(/\s+/);
     if (u) spot.units[u] = s === "active"; }
-  const hosts = (sec["applied_registry.v1"]?.entries || [])
-    .map((e) => e.preview_host).filter(Boolean).slice(0, 5);
-  for (const h of hosts) {
-    try { const r = await fetch(`https://${h}/`,
+  const urls = [];
+  for (const e of sec["applied_registry.v1"]?.entries || []) {
+    if (e.spot_urls?.length) urls.push(...e.spot_urls);
+    // back-compat with pre-spot_urls reports: preview_host counts only
+    // when a driver preview channel actually serves it, never manual.
+    else if (e.preview_host && e.preview_mode !== "manual")
+      urls.push(`https://${e.preview_host}/`);
+  }
+  for (const u of [...new Set(urls)].slice(0, 5)) {
+    try { const r = await fetch(u,
       { method: "HEAD", signal: AbortSignal.timeout(8000), redirect: "manual" });
-      spot.https[h] = r.status; }
-    catch { spot.https[h] = 0; }
+      spot.https[u] = r.status; }
+    catch { spot.https[u] = 0; }
   }
   return { ...compareSpot(report, spot), spot };
 }
