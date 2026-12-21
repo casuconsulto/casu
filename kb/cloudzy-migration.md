@@ -17,3 +17,85 @@ decision rules `casu-migration-v1` in `src/migration.js`: static first, preview 
 watch (oz 2026-12-20): `casu cloudzy watch` tripwire report, levels ok/watch/near/fired, distance-to-threshold per signal: payment-failure (no billing api; signal = suspension symptoms/unreachable + oz notice, named honestly), unreachable, load sustained (audit load series fraction >2 over 24h + failed units = fired; spike alone = watch), storage (free <20% watch/<15% near/<10% fired + days-to-fired projection from audit storage series), memory (<25/15/10%), failed units. hourly maintenance cron runs watch + publish-doctor + rag reindex fallback, surfaces near/fired only. watch reports only; migration execution oz go named wave, never automatic.
 
 use: `casu cloudzy [--no-live] [--json]`, `casu cloudzy watch [--json]`, `casu workpath cloudzy-to-ec2`, `casu explain delegates`.
+## readiness inventory 2026-12-20 (oz: likely disappears at month end)
+
+provenance: oz 2026-12-20 18:08 cst, likely not decided, date
+unknown to oz. readiness only; no migration executed.
+
+renewal evidence: gmail search all five linked accounts found one
+cloudzy record, Cash App receipt 2026-12-02 11:56 cst, $5.15
+($5 merchant + $0.15 international fee), pending at receipt time.
+no cloudzy invoice, renewal, suspension, or account email found;
+one linked account needs reauthorization and could not be searched.
+**renewal date remains unknown.** if the dec 2 charge bought one
+month, the next boundary would fall around 2027-01-02, but that is
+inference from a single charge, not a recorded renewal date; treat
+late december as the preparation deadline and confirm in the
+cloudzy panel (oz account act) before relying on any date.
+
+cloudzy-only surface, live 2026-12-20 ~18:09 cst:
+- registry hosting: 23 cloudzy + 24 cloudzy-generic-preview of 69
+  projects; 22 already ec2. waves: 1 static previews 24, 2 preview
+  services 6 (renoise-tracker, wiki, docs, aohell, blog, infra),
+  3 canonical/shim/services 14 (dashboard, projects-hub, rng,
+  themes, music, daily, ransom, ransom-preview, hardchats, sigsegv,
+  blog-shell, aohell-shell, tunes-shell, casu-host-cloudzy),
+  4 heavy delegate 3 (player, kinesys, player-prod).
+- dns snapshot: 42 of 44 derived records point cloudzy, including
+  `*.preview`, `*.dev`, apex, infra, dashboard, hub, tunes, wiki,
+  blog, ransom, hardchats, sigsegv, themes, music, daily, docs,
+  trackist, aohell, kinesys. dns is the cutover lever and the
+  rollback lever while cloudzy lives.
+- caddy snapshot: cloudzy 821 lines vs ec2 226; preview vhosts,
+  canonical statics, toys wildcard, deck-edge, approve, 343-prod,
+  hardchats-prod roots live only in cloudzy caddy today. snapshot
+  in git (`snapshots/caddy-cloudzy.Caddyfile`) is the rebuild map.
+- running units cloudzy-only: aohell(+preview), blog-web(+preview),
+  canonical-shell aohell/blog/tunes, casu-host, dev/preview/canonical
+  infra, player-prod, preview-docs/host/player/trackist/wiki,
+  ransom(+preview), toys-host, up, vercel-shim, harness.
+- disk: `/srv` 11.0GB scanned; projects 9.1GB (ransom 6.1GB,
+  343-harness 2.6GB, bownser 240MB, tcpbot 134MB, up 113MB),
+  preview 1.1GB/41 labels, deck-edge 513MB + per-minute sync cron,
+  343-prod 89MB, hardchats-prod 73MB, canonical-statics 58MB,
+  player-prod 50MB. unregistered structure: preview baph/setproj/
+  testproj, projects 343-harness/bownser/tcpbot/up.
+- stores unknown-backup on cloudzy: aohell sqlite x2 (4KB),
+  bownser archive.db 18.9MB, casu-host audit-history.jsonl, daily
+  data.json, dashboard external-kv+box file, infra/music passkey
+  registries (location unmanifested), preview-host state,
+  projects-hub/rng/themes shim handler state, ransom db 318MB x2 +
+  flags.db + blob corpus outside sync sets, tcpbot art 69MB +
+  extendobot 4MB, up screenshots.db. these are the data-loss list
+  if the box vanishes; code/preview dists are rebuildable from git.
+
+ec2 absorb capacity, live same moment: 2 core load/core 0.14-0.18,
+mem available 247-288MB of 909MiB, disk free 5.6GB/18.6%.
+guardrails (mem>=200MB, disk>=15%, wave rss<=100MB, wave
+disk<=1GB) leave roughly 1.1GB disk and 50-90MB rss of headroom
+before guardrail breach. **ec2 cannot absorb cloudzy wholesale.**
+static previews + small services fit in waves; ransom corpus,
+343-harness, deck-edge, player/kinesys heavy work do not fit ec2
+and route vm/delegate or replacement box. music-audio already
+occupies 12.5GB on ec2; freeing/relocating it is the largest
+single capacity lever, oz call, not assumed.
+
+sequence if oz says go (each wave preview counterpart + token
+proof before dns, rollback = dns/switch back while cloudzy lives;
+after cloudzy death rollback is ec2/vm only, so counterparts must
+exist before the boundary, not after):
+0. now, no cutover: panel renewal-date confirmation (oz); backup
+   cloudzy-only stores list above to vm/ec2 with restore proof;
+   reconcile unregistered (343-harness, bownser, tcpbot, up,
+   deck-edge, toys, approve) into registry or explicit drop list.
+1. static/generic previews + preview-host counterpart on ec2
+   caddy; token per label; dns `*.preview` flip last in wave.
+2. preview services within rss budget: infra, wiki, docs, blog,
+   aohell, trackist; passkey registry locations found first.
+3. canonical shim set as one process + ransom/hardchats/sigsegv
+   services; per-property dns, oz authority each.
+4. heavy/delegate: player, kinesys, ransom corpus, 343-harness,
+   deck-edge to vm/delegate or replacement box; ec2 thin front.
+decommission only after all waves verified + oz call; if box dies
+first, waves execute from this inventory + snapshots + registry.
+

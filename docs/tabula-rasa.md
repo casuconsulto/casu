@@ -539,6 +539,16 @@ verify: `GET /gitlog/health` ok; a test commit to a registry repo
 appears in its #git-log post and a misc repo commit in #git-misc;
 `casu doctor` discord-git-logging kinds at zero.
 
+cloudzy month-end readiness (oz 2026-12-20 18:08 cst, likely
+disappears, date unknown): kb cloudzy-migration readiness
+inventory is the operative record — renewal evidence (single
+2026-12-02 $5.15 Cash App charge, no invoice found, date unknown),
+cloudzy-only projects/dns/caddy/units/stores, ec2 absorb limits
+(~1.1GB disk / 50-90MB rss guardrail headroom, wholesale absorb
+impossible), wave sequence with dns rollback while cloudzy lives.
+restore-from-cloudzy-loss executes those waves from snapshots +
+registry; counterparts must exist before the boundary.
+
 ## final verification checklist
 
 the restore is done when all of these hold at the same moment, not
