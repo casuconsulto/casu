@@ -16,6 +16,24 @@ ephemeral) + raw/ if present (README skipped), private by default.
 overrides: CASU_WIKI_DIR, CASU_ROOT, CASU_REGISTRY, CASU_RAG_INDEX,
 CASU_MEMORY_DIR.
 
+provenance twins (oz 2026-12-20, built 2026-12-21): rationale
+ranks, provenance labels. every node with recorded provenance carries
+a twin in the provenance namespace (casu:kb/x ->
+casu:provenance/kb/x, wiki:topic/x -> wiki:provenance/topic/x), not
+only claim-bearing nodes; raw-source slots carry none (absence is the
+statement). explicit twin documents (kb/provenance/*.md,
+wiki/provenance/*.md) index as file truth and win; where no document
+exists yet the index derives a twin from the node provenance stub +
+claims/evidence pointers, labeled synthesized_twin/index-derived, no
+evidence invented. node bodies document process/rationale/practice;
+the twin carries origin/genesis/evidence/verdict. twins inherit
+visibility as a ceiling (never more visible than the parent, whatever
+the twin document declares), are excluded from default search and from
+embeddings (provenance is a separate visit; twin evidence text stays
+local), and surface via label/filter/flag below. minimal provenance
+stub stays on the node for result labeling; casu frontmatter
+provenance/topics/relations/fields now respected at collect.
+
 core schema every node: id slug namespaced (casu:kb/deploy,
 wiki:topic/provenance), corpus, kind, title, summary, visibility,
 status, provenance{origin,source,genesis}, topics[], relations
@@ -41,7 +59,11 @@ files flagged in results. files+git truth; index-only fact = bug.
 
 usage:
 - `casu rag index [--no-embed]`
-- `casu rag search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]`
+- `casu rag search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--provenance oz|tacitus|joint|external|legacy|synthesis|unratified-inferred|inferred|explicit-twin|derived-twin] [--include-twins|--twins-only] [--limit N]`
+  provenance filter comma list = or; default search returns primary
+  nodes only, each labeled; twins-only/include-twins is the
+  provenance-seeking visit. related takes --provenance too and shows
+  the twin as a graph neighbor.
 - `casu rag related <id>` graph + semantic neighbors
 - `casu rag node <id>` full node, alias resolution + delta note
 - `casu rag bootstrap [--topic X] [task words...] [--scope ...]` cold
@@ -63,24 +85,40 @@ usage:
   -> casu:kb/blog, operational practice; relationship aspect is
   provenance/cross-link). slug keeps hyphenated words whole
   (hip-hop, not hip).
-- `casu rag doctor` flags: index-stale, orphan, dangling-relation,
-  private-reachable-from-public (+ public-scope leak self-test),
-  synthesized-without-source, near-duplicate-topic,
-  embeddings-unavailable
+- `casu rag doctor` flags: index-stale, orphan, dangling-relation
+  (id-shaped topics only; bare topic labels are tags),
+  private-reachable-from-public (+ public-scope leak self-test incl.
+  include-twins/twins-only probes), synthesized-without-source
+  (explicit twin document counts as source; index-derived does not),
+  near-duplicate-topic (same namespace only), embeddings-unavailable,
+  missing-provenance-twin, twin-visibility-mismatch
 - `--json` everywhere, human summary default
 
 privacy: scope default private (local cli/agent use). --scope public
 returns zero private/internal nodes and no titles/counts of them
-(counts only of returned); bootstrap --scope public strips wiki
-private entirely incl. counts. node/related outside scope answer as
-unknown (no existence leak). tested.
+(counts only of returned); twins inherit parent visibility so public
+twins search is equally clean, and a twin pointer is shown only when
+the twin itself is in scope. bootstrap counts are scope-visible only
+(public counts reveal no private node/twin counts, even
+arithmetically). node/related outside scope answer as unknown (no
+existence leak). tested.
 
 ranking: relevance (bm25 + semantic + graph) x status weight
-current>ephemeral>draft>superseded>archived>excluded x provenance
-oz>joint>external>legacy>tacitus. superseded returned only with
-replacement attached + labeled, dropped if replacement out of scope.
-results carry id/corpus/kind/visibility/status/provenance/why-matched/
-indexed_at/source_commit/stale warning.
+current>ephemeral>draft>superseded>archived>excluded. provenance is
+NOT a ranking multiplier (oz 2026-12-20; origin weight removed
+2026-12-21, identical-text oz/joint/tacitus nodes score equal):
+provenance surfaces as provenance_label on every result, the
+--provenance filter (scores unchanged by filtering), twin pointer,
+and unratified_inferred flag. flag definition: explicit
+ratified:false/unratified markers, tacitus-inferred (origin tacitus
+or genesis inferred/proposal) still ephemeral/draft (promotion to
+current is the ratified act), or an explicit twin verdict line
+awaiting ratification (propagated to the parent at index time).
+superseded returned only with replacement attached + labeled, dropped
+if replacement out of scope. results carry
+id/corpus/kind/visibility/status/provenance/provenance_label/
+unratified_inferred/provenance_twin/why-matched/indexed_at/
+source_commit/stale warning.
 
 decisions (spec §8): slug ids caps token/verb structure, alias/delta
 on move, no slug reuse. api embeddings both corpora, local declined
@@ -92,8 +130,10 @@ meta-node. memory files retained, wiki absorbs+mirrors, experiment
 spec §9 later.
 
 pitfall: rag returning superseded process confidently is worse than
-no rag — ranking weights provenance/freshness, superseded only with
-replacement attached, index staleness visible in results.
+no rag — ranking weights status/freshness, provenance labels/flags
+(never silently down-ranks tacitus material into invisibility),
+superseded only with replacement attached, index staleness visible
+in results.
 
 embeddings verified 2026-12-20: 368 chunks embedded
 gemini-embedding-001 (chunked 25/batch, one 368-batch 429s quota).
@@ -130,5 +170,6 @@ central, case by case). promoted nodes govern work; local unpromoted
 inform reasoning only, labeled. retrieval scopes work (promoted only)
 vs reasoning (central + overlay). status gains local/published/
 promoted. provenance is label/filter/flag, not a ranking multiplier
-(oz 2026-12-20; ranker code change owed). every node with provenance
-carries a provenance-namespace twin (kb/provenance/<slug>.md here).
+(oz 2026-12-20; ranker + twins built 2026-12-21, this kb). every node
+with provenance carries a provenance-namespace twin
+(kb/provenance/<slug>.md here, index-derived until written).

@@ -3,14 +3,16 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { normalizeNode, normalizeWikiId, mapStatus, parseFrontmatter, chunkNode,
-  buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText } from "../src/rag.js";
+  buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText,
+  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins } from "../src/rag.js";
 
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "casu-rag-"));
   const casu = join(base, "casu"), wiki = join(base, "wiki"), memory = join(base, "memory");
-  mkdirSync(join(casu, "kb"), { recursive: true });
+  mkdirSync(join(casu, "kb", "provenance"), { recursive: true });
   mkdirSync(join(casu, "docs"), { recursive: true });
   mkdirSync(join(wiki, "wiki", "nodes"), { recursive: true });
+  mkdirSync(join(wiki, "wiki", "provenance"), { recursive: true });
   mkdirSync(memory, { recursive: true });
   writeFileSync(join(casu, "index.md"), "# casu\n\nroot index deploy provenance.\n");
   writeFileSync(join(casu, "kb", "deploy.md"),
@@ -47,6 +49,11 @@ function fixture() {
   node("question.md",
     "id: question:open-thing\ntype: question\ntitle: open thing?\nsummary: unresolved question.\nvisibility: public\nstatus: unresolved\ntopics: [topic:provenance]\nprovenance: {origin: tacitus, genesis: proposal, date: 2026-12-17}",
     "oz has not ratified.");
+  // explicit provenance twin documents: casu kb/provenance + wiki/provenance
+  writeFileSync(join(casu, "kb", "provenance", "deploy.md"),
+    "---\nid: casu:provenance/kb/deploy\ncorpus: casu\nkind: provenance\ntitle: 'provenance: deploy'\nsummary: origin and evidence for casu:kb/deploy.\nvisibility: public\nstatus: current\nprovenance:\n  origin: joint\n  genesis: synthesis\n  date: '2026-12-20'\nrelations:\n- verb: about\n  to: casu:kb/deploy\nfields:\n  twin_of: casu:kb/deploy\n---\n\n# provenance: deploy\n\n- origin: oz\n- verdict: current.\n");
+  writeFileSync(join(wiki, "wiki", "provenance", "topic-provenance.md"),
+    "---\nid: wiki:provenance/topic/provenance\ncorpus: living-wiki\nkind: provenance\ntitle: 'provenance: provenance'\nsummary: origin and evidence for wiki:topic/provenance.\nvisibility: public\nstatus: current\nprovenance:\n  origin: joint\n  genesis: synthesis\n  date: '2026-12-20'\nrelations:\n- verb: about\n  to: wiki:topic/provenance\nfields:\n  twin_of: wiki:topic/provenance\n---\n\n# provenance: provenance\n\n- origin: oz\n- verdict: current.\n");
   writeFileSync(join(memory, "2026-12-20.md"),
     "# daily\n\n## brand new pattern\n\nsomething recurring worth a node.\n\n## provenance\n\nalready a wiki node, skip.\n");
   writeFileSync(join(base, "MEMORY.md"), "# MEMORY.md\n\n## slow monthly theme\n\nlong arc material.\n");
@@ -120,7 +127,9 @@ describe("casu rag retrieval", () => {
     const { opts } = fixture();
     const index = await buildIndex({ ...opts, embed: false });
     expect(index.meta.embeddings.status).toBe("unavailable");
-    expect(index.meta.counts.wiki).toBe(8);
+    expect(index.meta.counts.wiki_primary).toBe(8);
+    expect(index.meta.counts.twins).toBe(index.meta.counts.primary); // twin per primary with provenance
+    expect(index.meta.counts.explicit_twins).toBe(2);
     const out = await search(index, "deploy driver token", { embed: false });
     expect(out.results[0].id).toBe("casu:kb/deploy");
     expect(out.results[0].why.join(" ")).toContain("bm25");
@@ -178,17 +187,18 @@ describe("casu rag retrieval", () => {
     const first = await buildIndex({ ...opts, embedder: fakeEmbedder(counter) });
     expect(first.meta.embeddings.status).toBe("ok");
     const total = counter.texts;
-    expect(total).toBe(first.meta.counts.chunks);
+    expect(total).toBe(first.meta.counts.primary_chunks); // twin chunks never embedded
+    expect(first.meta.embeddings.twins_excluded).toBeGreaterThan(0);
     counter.texts = 0;
     const second = await buildIndex({ ...opts, embedder: fakeEmbedder(counter) });
     expect(counter.texts).toBe(0);
-    expect(second.meta.embeddings.reused).toBe(second.meta.counts.chunks);
+    expect(second.meta.embeddings.reused).toBe(second.meta.counts.primary_chunks);
     writeFileSync(join(casu, "kb", "deploy.md"),
       "# deploy — driver routes\n\nprovenance: oz.\n\nchanged deploy content entirely new words.\n");
     counter.texts = 0;
     const third = await buildIndex({ ...opts, embedder: fakeEmbedder(counter) });
     expect(counter.texts).toBeGreaterThan(0);
-    expect(counter.texts).toBeLessThan(third.meta.counts.chunks);
+    expect(counter.texts).toBeLessThan(third.meta.counts.primary_chunks);
     const out = await search(third, "deploy", { embedder: fakeEmbedder(null) });
     expect(out.semantic).toContain("ok");
   });
@@ -274,5 +284,138 @@ describe("casu rag propose/doctor/bootstrap", () => {
     expect(boot.active_fronts.counts.nodes).toBe(index.meta.counts.nodes);
     expect(boot.relevant.length).toBeGreaterThan(0);
     expect(boot.open_questions.map((q) => q.id)).toContain("wiki:question/open-thing");
+  });
+});
+
+describe("casu rag provenance twins (oz 2026-12-20: rationale ranks, provenance labels)", () => {
+  test("twin ids + label + unratified-inferred definition", () => {
+    expect(twinIdFor("casu:kb/deploy")).toBe("casu:provenance/kb/deploy");
+    expect(twinIdFor("wiki:topic/aux")).toBe("wiki:provenance/topic/aux");
+    expect(twinIdFor("wiki:provenance/topic/aux")).toBeNull();
+    const inferred = normalizeNode({ id: "wiki:position/x", corpus: "living-wiki", title: "x",
+      status: "ephemeral", provenance: { origin: "tacitus", genesis: "proposal" } });
+    expect(isUnratifiedInferred(inferred)).toBe(true);
+    expect(provenanceLabel(inferred)).toContain("unratified-inferred");
+    const ratified = normalizeNode({ id: "wiki:position/y", corpus: "living-wiki", title: "y",
+      status: "current", provenance: { origin: "tacitus", genesis: "proposal" } });
+    expect(isUnratifiedInferred(ratified)).toBe(false); // promotion to current = ratified act
+    const ozNode = normalizeNode({ id: "wiki:topic/z", corpus: "living-wiki", title: "z",
+      status: "ephemeral", provenance: { origin: "oz", genesis: "de-novo" } });
+    expect(isUnratifiedInferred(ozNode)).toBe(false);
+  });
+  test("every primary with provenance has a twin; explicit wins, derived labeled, visibility inherited", async () => {
+    const { opts } = fixture();
+    const index = await buildIndex({ ...opts, embed: false });
+    const byId = new Map(index.nodes.map((n) => [n.id, n]));
+    for (const n of index.nodes.filter((x) => x.kind !== "provenance")) {
+      const twin = byId.get(n.fields.provenance_twin);
+      expect(twin).toBeTruthy();
+      expect(twin.kind).toBe("provenance");
+      expect(twin.fields.twin_of).toBe(n.id);
+      expect(twin.visibility).toBe(n.visibility); // inherit, incl. private secret + internal
+    }
+    const explicit = byId.get("casu:provenance/kb/deploy");
+    expect(explicit.fields.explicit_twin).toBe(true);
+    expect(explicit.fields.synthesized_twin).toBeUndefined();
+    expect(index.nodes.filter((n) => n.id === "casu:provenance/kb/deploy").length).toBe(1);
+    const derived = byId.get("wiki:provenance/note/secret-thing");
+    expect(derived.fields.synthesized_twin).toBe(true);
+    expect(derived.visibility).toBe("private");
+    expect(derived.body).toContain("index-derived");
+    expect(getNode(index, "casu:kb/deploy").provenance_twin).toBe("casu:provenance/kb/deploy");
+    expect(getNode(index, "casu:provenance/kb/deploy").twin_of).toBe("casu:kb/deploy");
+  });
+  test("ranking: provenance origin is not a multiplier (identical text, equal score)", async () => {
+    const { opts, wiki } = fixture();
+    const mk = (file, id, origin, status = "current") => writeFileSync(join(wiki, "wiki", "nodes", file),
+      `---\nid: ${id}\ntype: topic\ntitle: identical rationale node\nsummary: rationale ranks provenance labels identical.\nvisibility: public\nstatus: ${status}\nprovenance: {origin: ${origin}, genesis: test, date: 2026-12-20}\n---\n\nrationale ranks provenance labels identical body.\n`);
+    mk("aaa.md", "topic:aaa-oz", "oz");
+    mk("bbb.md", "topic:bbb-tacitus", "tacitus");
+    mk("ccc.md", "topic:ccc-joint", "joint");
+    const index = await buildIndex({ ...opts, embed: false });
+    const out = await search(index, "rationale ranks provenance labels identical",
+      { embed: false, scope: "public", corpus: "wiki", limit: 10 });
+    const pair = out.results.filter((r) => r.id.includes("identical") || /aaa|bbb|ccc/.test(r.id));
+    expect(pair.length).toBe(3);
+    expect(new Set(pair.map((r) => r.score)).size).toBe(1); // was oz 1.0x / joint 0.9x / tacitus 0.7x
+    expect(pair.map((r) => r.provenance_label).sort()).toEqual(["joint · test", "oz · test", "tacitus · test"]);
+    expect(out.results.every((r) => r.kind !== "provenance")).toBe(true); // twins excluded by default
+    expect(pair.every((r) => r.provenance_twin)).toBe(true);
+  });
+  test("provenance filter + twins-only/include-twins + flag", async () => {
+    const { opts } = fixture();
+    const index = await buildIndex({ ...opts, embed: false });
+    const ozOnly = await search(index, "provenance deploy", { embed: false, provenance: "oz", limit: 50 });
+    expect(ozOnly.results.length).toBeGreaterThan(0);
+    expect(ozOnly.results.every((r) => r.provenance.origin === "oz")).toBe(true);
+    const flagged = await search(index, "open thing unresolved question",
+      { embed: false, provenance: "unratified-inferred", limit: 50 });
+    expect(flagged.results.map((r) => r.id)).toContain("wiki:question/open-thing");
+    expect(flagged.results.every((r) => r.unratified_inferred)).toBe(true);
+    const twinsOnly = await search(index, "provenance deploy",
+      { embed: false, twinsOnly: true, provenance: "oz", limit: 50 });
+    expect(twinsOnly.results.length).toBeGreaterThan(0);
+    expect(twinsOnly.results.every((r) => r.is_provenance_twin)).toBe(true);
+    expect(twinsOnly.results.map((r) => r.id)).toContain("casu:provenance/kb/deploy");
+    const withTwins = await search(index, "deploy driver", { embed: false, includeTwins: true, limit: 50 });
+    expect(withTwins.results.some((r) => r.is_provenance_twin)).toBe(true);
+    expect((await search(index, "deploy", { embed: false, provenance: "bogus" })).error).toContain("--provenance");
+    const cli = await ragCli(["search", "deploy", "--provenance", "oz", "--twins-only"], { ...opts, json: true });
+    expect(cli.results.every((r) => r.is_provenance_twin)).toBe(true);
+  });
+  test("privacy: public twins search leaks zero private titles/counts; explicit public twin of private parent clamped", async () => {
+    const { opts, wiki } = fixture();
+    // hostile/stale explicit twin declaring public for the private secret node
+    writeFileSync(join(wiki, "wiki", "provenance", "note-secret-thing.md"),
+      "---\nid: wiki:provenance/note/secret-thing\ncorpus: living-wiki\nkind: provenance\ntitle: zqxprivate twin title\nsummary: zqxprivate twin summary.\nvisibility: public\nstatus: current\nprovenance: {origin: joint, genesis: synthesis, date: 2026-12-20}\nrelations:\n- verb: about\n  to: wiki:note/secret-thing\nfields:\n  twin_of: wiki:note/secret-thing\n---\n\nzqxprivate twin body.\n");
+    const index = await buildIndex({ ...opts, embed: false });
+    const twin = index.nodes.find((n) => n.id === "wiki:provenance/note/secret-thing");
+    expect(twin.visibility).toBe("private"); // inherit = ceiling, declaration cannot widen
+    for (const extra of [{}, { includeTwins: true }, { twinsOnly: true }]) {
+      const out = await search(index, "zqxprivate", { ...extra, scope: "public", embed: false, limit: 50 });
+      expect(out.results).toEqual([]);
+      expect(out.count).toBe(0);
+      expect(JSON.stringify(out.results)).not.toContain("zqxprivate");
+    }
+    expect(getNode(index, "wiki:provenance/note/secret-thing", { scope: "public" }).error).toBeTruthy();
+    const boot = await bootstrap(index, { scope: "public", embed: false });
+    const visible = index.nodes.filter((n) => n.visibility === "public").length;
+    expect(boot.active_fronts.counts.nodes).toBe(visible); // no private count, even arithmetically
+    expect(boot.active_fronts.counts.twins).toBeLessThan(index.meta.counts.twins);
+    const doc = await ragDoctor(index, opts);
+    expect(doc.flags.filter((f) => f.kind === "twin-visibility-mismatch")).toEqual([]);
+    expect(doc.flags.filter((f) => f.kind === "missing-provenance-twin")).toEqual([]);
+  });
+  test("explicit twin verdict awaiting ratification flags parent; explicit twin counts as doctor source", async () => {
+    const { opts, wiki } = fixture();
+    writeFileSync(join(wiki, "wiki", "provenance", "position-dangling.md"),
+      "---\nid: wiki:provenance/position/dangling\ncorpus: living-wiki\nkind: provenance\ntitle: 'provenance: dangling position'\nsummary: origin and evidence.\nvisibility: public\nstatus: current\nprovenance: {origin: joint, genesis: synthesis, date: 2026-12-20}\nrelations:\n- verb: about\n  to: wiki:position/dangling\nfields:\n  twin_of: wiki:position/dangling\n---\n\n- origin: tacitus-inferred\n- verdict: inferred; awaiting oz ratification or correction.\n");
+    const index = await buildIndex({ ...opts, embed: false });
+    const parent = getNode(index, "wiki:position/dangling");
+    expect(parent.unratified_inferred).toBe(true);
+    const out = await search(index, "dangling position qualifies",
+      { embed: false, provenance: "unratified-inferred", limit: 50 });
+    expect(out.results.map((r) => r.id)).toContain("wiki:position/dangling");
+    const doc = await ragDoctor(index, opts);
+    expect(doc.flags.filter((f) => f.kind === "synthesized-without-source" &&
+      f.node === "wiki:position/dangling")).toEqual([]);
+  });
+});
+
+describe("casu rag doctor near-duplicate topics", () => {
+  test("subset naming is parent/child, non-subset overlap flags", async () => {
+    const mk = (id) => normalizeNode({ id, corpus: "living-wiki", kind: "topic", title: id,
+      visibility: "private", status: "current", provenance: { origin: "oz", genesis: "de-novo" } });
+    const { nodes } = attachProvenanceTwins([
+      mk("wiki:topic/living-wiki"), mk("wiki:topic/living-wiki-origin"),
+      mk("wiki:topic/living-wiki-essay")]);
+    const index = { meta: { indexed_at: "test", embeddings: { status: "ok" },
+      source_commits: { casu: null, "living-wiki": null },
+      casu_root: "/nonexistent", wiki_dir: "/nonexistent" }, nodes, chunks: [] };
+    const doc = await ragDoctor(index, {});
+    const near = doc.flags.filter((f) => f.kind === "near-duplicate-topic");
+    // origin/essay pair (non-subset, jaccard 0.50) flags; subset pairs vs living-wiki do not
+    expect(near.length).toBe(1);
+    expect(near[0].detail).toContain("living-wiki-essay");
   });
 });

@@ -11,6 +11,18 @@
  * verbs: index|search|related|node|bootstrap|propose|doctor.
  * scope: default private (local cli/agent use); --scope public returns
  * zero private/internal nodes, no titles/counts of them.
+ * provenance twins (oz 2026-12-20): rationale ranks, provenance labels.
+ * every node with recorded provenance carries a twin in the provenance
+ * namespace (casu:kb/x -> casu:provenance/kb/x, wiki:topic/x ->
+ * wiki:provenance/topic/x): explicit twin documents (kb/provenance/,
+ * wiki/provenance/) indexed as file truth, index-derived twins
+ * synthesized from the node provenance stub where no document exists
+ * yet. twins inherit visibility (never more visible than the parent),
+ * are excluded from default search + embeddings (provenance is a
+ * separate visit, not rationale), and surface via label/filter/flag:
+ * provenance_label on every result, --provenance filter,
+ * --include-twins/--twins-only, unratified-inferred flag. provenance
+ * origin is NOT a ranking multiplier; status weight stays.
  */
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, statSync } from "node:fs";
 import { join, dirname, resolve, relative, basename } from "node:path";
@@ -20,7 +32,8 @@ import { createHash } from "node:crypto";
 
 export const EMBED_MODEL = "gemini-embedding-001";
 export const STATUS_WEIGHT = { current: 1, ephemeral: 0.7, draft: 0.6, superseded: 0.35, archived: 0.3, excluded: 0.2 };
-export const ORIGIN_WEIGHT = { oz: 1, joint: 0.9, external: 0.8, legacy: 0.75, tacitus: 0.7 };
+/** provenance origins seen in corpus (synthesis = agent-synthesized from recorded material). label/filter vocabulary, never a ranking weight. */
+export const PROVENANCE_ORIGINS = ["oz", "tacitus", "joint", "external", "legacy", "synthesis"];
 export const VIS_RANK = { public: 0, internal: 1, private: 2 };
 const LEGACY_STATUS = { verified: "current", settled: "current", active: "current", recorded: "current",
   proposed: "ephemeral", unresolved: "ephemeral", current: "current", ephemeral: "ephemeral",
@@ -145,10 +158,12 @@ export function normalizeNode(raw) {
       : corpus === "living-wiki" ? "private" : "public",
     status: mapStatus(raw.status, raw.status_fallback || "current"),
     provenance: {
-      origin: ["oz", "tacitus", "joint", "external", "legacy"].includes(prov.origin) ? prov.origin : "legacy",
+      origin: PROVENANCE_ORIGINS.includes(prov.origin) ? prov.origin : "legacy",
       source: prov.source || raw.source_path || null,
       genesis: prov.genesis || null,
       ...(prov.date ? { date: String(prov.date) } : {}),
+      ...(prov.ratified !== undefined ? { ratified: prov.ratified === true } : {}),
+      ...(prov.ratification ? { ratification: String(prov.ratification) } : {}),
     },
     topics, relations, aliases,
     created: raw.created ? String(raw.created) : prov.date ? String(prov.date) : null,
@@ -160,6 +175,168 @@ export function normalizeNode(raw) {
   };
   node.content_hash = hashText(JSON.stringify({ ...node, source_commit: null }));
   return node;
+}
+
+/** true when node is a provenance twin (explicit document or index-derived). */
+export function isProvenanceTwin(node) {
+  return node?.kind === "provenance" || Boolean(node?.fields?.twin_of);
+}
+
+/** twin id for a node id: casu:kb/x -> casu:provenance/kb/x, wiki:topic/x -> wiki:provenance/topic/x. */
+export function twinIdFor(id) {
+  const m = /^([a-z][\w-]*):(.+)$/.exec(String(id || ""));
+  if (!m || m[2].startsWith("provenance/")) return null;
+  return `${m[1]}:provenance/${m[2]}`;
+}
+
+/**
+ * recorded provenance worth a twin. raw-source slots carry none (oz
+ * 2026-12-20: absence of a twin is itself the statement); a bare
+ * defaulted legacy origin with no source/genesis/date records nothing.
+ */
+export function hasRecordedProvenance(node) {
+  if (!node || isProvenanceTwin(node)) return false;
+  if (node.kind === "raw-source" || node.fields?.raw) return false;
+  const p = node.provenance || {};
+  return Boolean(p.source || p.genesis || p.date || (p.origin && p.origin !== "legacy"));
+}
+
+/**
+ * unratified inferred flag (label/flag only, never ranking): explicit
+ * markers (fields/provenance ratified:false, unratified*, ratification
+ * text), tacitus-inferred material still ephemeral/draft (promotion to
+ * current is the reviewed/ratified act), or an explicit twin verdict
+ * line awaiting ratification (propagated at index time into
+ * fields.unratified_inferred).
+ */
+export function isUnratifiedInferred(node) {
+  if (!node) return false;
+  const f = node.fields || {}, p = node.provenance || {};
+  if (f.ratified === true || p.ratified === true) return false;
+  if (f.unratified_inferred === true || f.unratified === true || p.ratified === false) return true;
+  if (/unratified|awaiting (oz )?ratification/i.test(String(f.ratification || p.ratification || ""))) return true;
+  const inferred = p.origin === "tacitus" || ["inferred", "proposal"].includes(p.genesis) || f.inferred === true;
+  return inferred && ["ephemeral", "draft"].includes(node.status);
+}
+
+/** provenance a row labels/filters by: a twin carries its parent's provenance. */
+export function carriedProvenance(node) {
+  return node?.fields?.carries_provenance || node?.provenance || {};
+}
+
+/** result label: origin (+ genesis when distinct) (+ unratified-inferred flag). */
+export function provenanceLabel(node) {
+  const p = carriedProvenance(node);
+  const parts = [p.origin || "legacy"];
+  if (p.genesis && p.genesis !== p.origin) parts.push(p.genesis);
+  if (isUnratifiedInferred(node)) parts.push("unratified-inferred");
+  return parts.join(" · ");
+}
+
+export const PROVENANCE_FILTERS = [...PROVENANCE_ORIGINS, "unratified-inferred", "inferred",
+  "explicit-twin", "derived-twin"];
+/** provenance filter match: comma list is OR. tokens validated by caller/cli. */
+export function provenanceMatches(node, filter) {
+  if (!filter) return true;
+  const p = carriedProvenance(node);
+  return String(filter).split(",").map((s) => s.trim()).filter(Boolean).some((tok) => {
+    if (tok === "unratified-inferred") return isUnratifiedInferred(node);
+    if (tok === "inferred") return isUnratifiedInferred(node) || p.origin === "tacitus" ||
+      ["inferred", "proposal", "synthesis"].includes(p.genesis) || p.origin === "synthesis";
+    if (tok === "explicit-twin") return isProvenanceTwin(node) && !node.fields?.synthesized_twin;
+    if (tok === "derived-twin") return Boolean(node.fields?.synthesized_twin);
+    return p.origin === tok;
+  });
+}
+
+function rehash(node) {
+  node.content_hash = hashText(JSON.stringify({ ...node, source_commit: null, content_hash: null }));
+}
+
+/**
+ * attach provenance twins to a collected node list (index build step).
+ * explicit twin documents win; missing twins are index-derived from
+ * the node provenance stub + claims/evidence pointers, labeled
+ * synthesized_twin (derived, disposable, no invented evidence).
+ * twins inherit visibility as a ceiling: never more visible than the
+ * parent, whatever the twin document declares. explicit twin verdict
+ * lines awaiting ratification propagate the flag to the parent.
+ * returns {nodes, explicit, synthesized, collisions}.
+ */
+export function attachProvenanceTwins(input) {
+  const nodes = [...input];
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const twinByParent = new Map();
+  let explicit = 0, synthesized = 0, collisions = 0;
+  for (const twin of nodes.filter(isProvenanceTwin)) {
+    const parentId = twin.fields.twin_of ||
+      nodes.find((n) => n.fields?.provenance_twin === twin.id)?.id ||
+      twin.relations.find((r) => r.verb === "about")?.to;
+    const parent = parentId ? byId.get(parentId) : null;
+    twin.fields = { ...twin.fields, explicit_twin: true,
+      ...(parent ? { twin_of: parent.id, carries_provenance: parent.provenance } : {}) };
+    if (parent) {
+      twinByParent.set(parent.id, twin);
+      // inherit visibility: ceiling is the parent's, more-private twin stays more private
+      if (VIS_RANK[twin.visibility] < VIS_RANK[parent.visibility]) twin.visibility = parent.visibility;
+      if (!twin.relations.some((r) => r.verb === "about" && r.to === parent.id))
+        twin.relations = [...twin.relations, { verb: "about", to: parent.id }];
+      parent.fields = { ...parent.fields, provenance_twin: twin.id };
+      const verdictAwaiting = twin.body.split("\n").some((l) =>
+        /verdict:/i.test(l) && /awaiting (oz )?ratification|unratified/i.test(l) && !/ratified by oz/i.test(l));
+      if (verdictAwaiting && parent.fields.ratified !== true) {
+        parent.fields.unratified_inferred = true;
+        parent.fields.unratified_source = twin.id;
+        twin.fields.unratified_inferred = true;
+      }
+      rehash(parent);
+    }
+    rehash(twin);
+    explicit++;
+  }
+  for (const parent of [...nodes]) {
+    if (!hasRecordedProvenance(parent) || twinByParent.has(parent.id)) continue;
+    const id = twinIdFor(parent.id);
+    if (!id) continue;
+    if (byId.has(id)) { collisions++; continue; }
+    const p = parent.provenance;
+    const claims = Array.isArray(parent.fields.claims) ? parent.fields.claims : [];
+    const evidence = parent.relations.filter((r) =>
+      ["derived-from", "evidence", "evidence-for", "about", "composed-of", "mirrors"].includes(r.verb));
+    const body = [
+      `provenance twin for ${parent.id} (index-derived from the node provenance stub; no explicit twin document yet — derived at index time, disposable, evidence not invented).`,
+      "",
+      `- origin: ${p.origin}`,
+      ...(p.genesis ? [`- genesis: ${p.genesis}`] : []),
+      ...(p.source ? [`- source: ${p.source}`] : []),
+      ...(p.date ? [`- date: ${p.date}`] : []),
+      `- node status: ${parent.status}; visibility: ${parent.visibility} (inherited)`,
+      ...(isUnratifiedInferred(parent) ? ["- flag: unratified-inferred — tacitus-inferred material awaiting oz ratification"] : []),
+      ...(claims.length ? ["", "## claims", ...claims.map((c) => `- ${c.id || "claim"}: ${c.text || ""}`)] : []),
+      ...(evidence.length ? ["", "## evidence pointers", ...evidence.map((r) => `- ${r.verb} ${r.to}`)] : []),
+    ].join("\n");
+    const twin = normalizeNode({
+      id, corpus: parent.corpus, kind: "provenance",
+      title: `provenance: ${parent.title}`,
+      summary: `origin, genesis, and evidence pointers for ${parent.id} (${provenanceLabel(parent)}).`,
+      visibility: parent.visibility, status: "current",
+      provenance: { ...p },
+      relations: [{ verb: "about", to: parent.id }],
+      created: parent.created, updated: parent.updated,
+      body, source_path: parent.source_path, source_commit: parent.source_commit,
+      fields: { twin_of: parent.id, synthesized_twin: true,
+        twin_source: "index-derived-from-node-provenance-stub",
+        carries_provenance: p, twin_of_status: parent.status,
+        ...(parent.fields.uncommitted ? { uncommitted: true } : {}),
+        ...(claims.length ? { claims } : {}),
+        ...(isUnratifiedInferred(parent) ? { unratified_inferred: true } : {}) },
+    });
+    nodes.push(twin); byId.set(twin.id, twin); twinByParent.set(parent.id, twin);
+    parent.fields = { ...parent.fields, provenance_twin: twin.id };
+    rehash(parent);
+    synthesized++;
+  }
+  return { nodes, explicit, synthesized, collisions, twinByParent };
 }
 
 /** chunk a node: summary chunk + heading sections (fixed-window fallback for long raw). */
@@ -264,14 +441,20 @@ export function collectCasu(opts = {}) {
   const mk = (rel, id, kind, text, extra = {}) => {
     const { data, body } = parseFrontmatter(text);
     nodes.push(normalizeNode({
-      id, corpus: "casu", kind, title: data.title || titleOf(body, id),
+      // frontmatter id/provenance stub wins when declared (node/twin shape);
+      // mechanical provenance only for files without a stub.
+      id: data.id?.startsWith("casu:") ? data.id : id, corpus: "casu", kind,
+      title: data.title || titleOf(body, id),
       summary: data.summary || firstPara(body),
       visibility: data.visibility, status: data.status || "current",
-      provenance: { origin: /^provenance:\s*oz\b/m.test(body) ? "oz" : "joint",
-        source: rel, genesis: "committed-file" },
+      provenance: data.provenance
+        ? { ...data.provenance, source: data.provenance.source || rel }
+        : { origin: /^provenance:\s*oz\b/m.test(body) ? "oz" : "joint",
+            source: rel, genesis: "committed-file" },
       topics: data.topics || [], relations: data.relations || [], aliases: data.aliases || [],
+      created: data.created, updated: data.updated,
       body, source_path: rel, source_commit: head,
-      fields: { uncommitted: dirty.has(rel), ...extra },
+      fields: { uncommitted: dirty.has(rel), ...(data.fields || {}), ...extra },
     }));
   };
   const kbFiles = listMd(join(root, "kb"));
@@ -284,7 +467,19 @@ export function collectCasu(opts = {}) {
     const nodeBefore = nodes.length;
     mk(`kb/${f}`, f === "index.md" ? "casu:index/kb" : `casu:kb/${name}`,
       f === "index.md" ? "index" : "kb-topic", text);
-    if (nodes.length > nodeBefore) { nodes.at(-1).relations = rels; nodes.at(-1).content_hash = hashText(JSON.stringify({ ...nodes.at(-1), source_commit: null, content_hash: null })); }
+    if (nodes.length > nodeBefore) {
+      const n = nodes.at(-1);
+      const seen = new Set(n.relations.map((r) => `${r.verb} ${r.to}`));
+      n.relations = [...n.relations, ...rels.filter((r) => !seen.has(`${r.verb} ${r.to}`))];
+      rehash(n);
+    }
+  }
+  // explicit provenance twin documents (kb/provenance/<slug>.md)
+  for (const f of listMd(join(root, "kb", "provenance"))) {
+    const text = readMd(join(root, "kb", "provenance"), f); if (text === null) continue;
+    const name = f.replace(/\.md$/, "");
+    mk(`kb/provenance/${f}`, f === "index.md" ? "casu:index/kb-provenance" : `casu:provenance/kb/${name}`,
+      f === "index.md" ? "index" : "provenance", text);
   }
   for (const f of listMd(join(root, "docs"))) {
     const text = readMd(join(root, "docs"), f); if (text === null) continue;
@@ -348,10 +543,12 @@ export function collectWiki(opts = {}) {
   const { head, dirty } = gitHead(wikiDir);
   const nodes = [];
   const nodesDir = join(wikiDir, "wiki", "nodes");
-  for (const f of listMd(nodesDir)) {
-    const text = readMd(nodesDir, f); if (text === null) continue;
+  // nodes + explicit provenance twin documents (wiki/provenance/*.md)
+  for (const sub of ["nodes", "provenance"]) for (const f of listMd(join(wikiDir, "wiki", sub))) {
+    if (sub === "provenance" && f === "index.md") continue;
+    const text = readMd(join(wikiDir, "wiki", sub), f); if (text === null) continue;
     const { data, body } = parseFrontmatter(text);
-    const rel = `wiki/nodes/${f}`;
+    const rel = `wiki/${sub}/${f}`;
     const relations = [...(data.relations || [])];
     for (const ev of data.evidence || []) if (ev && ev.source)
       relations.push({ verb: "evidence", to: ev.source, note: ev.stance || undefined });
@@ -443,18 +640,25 @@ export async function defaultEmbedder(texts, opts = {}) {
  */
 export async function buildIndex(opts = {}) {
   const casu = collectCasu(opts), wiki = collectWiki(opts);
-  const nodes = [...casu.nodes, ...wiki.nodes];
-  const chunks = nodes.flatMap((n) => chunkNode(n));
+  const twins = attachProvenanceTwins([...casu.nodes, ...wiki.nodes]);
+  const nodes = twins.nodes;
+  const twinIds = new Set(nodes.filter(isProvenanceTwin).map((n) => n.id));
+  // twin chunks are keyword/id searchable on explicit request, never
+  // embedded: embeddings serve rationale retrieval, provenance is a
+  // label/filter/separate visit (and twin evidence text stays local).
+  const chunks = nodes.flatMap((n) => chunkNode(n)
+    .map((c) => twinIds.has(n.id) ? { ...c, twin: true } : c));
+  const embeddable = chunks.filter((c) => !c.twin);
   const path = indexPath(opts);
   let prev = null;
   if (existsSync(path)) { try { prev = JSON.parse(readFileSync(path, "utf8")); } catch { prev = null; } }
   const prevVectors = new Map();
   for (const c of prev?.chunks || []) if (c.vector) prevVectors.set(c.hash, c.vector);
-  let embeddings = { status: "unavailable", reason: "disabled (--no-embed)", model: EMBED_MODEL, embedded: 0, reused: 0 };
+  let embeddings = { status: "unavailable", reason: "disabled (--no-embed)", model: EMBED_MODEL, embedded: 0, reused: 0, twins_excluded: chunks.length - embeddable.length };
   if (opts.embed !== false) {
-    const need = chunks.filter((c) => !prevVectors.has(c.hash));
-    for (const c of chunks) if (prevVectors.has(c.hash)) c.vector = prevVectors.get(c.hash);
-    embeddings.reused = chunks.length - need.length;
+    const need = embeddable.filter((c) => !prevVectors.has(c.hash));
+    for (const c of embeddable) if (prevVectors.has(c.hash)) c.vector = prevVectors.get(c.hash);
+    embeddings.reused = embeddable.length - need.length;
     try {
       if (need.length) {
         const embedder = opts.embedder || defaultEmbedder;
@@ -465,23 +669,31 @@ export async function buildIndex(opts = {}) {
           slice.forEach((c, j) => { c.vector = vectors[j]; });
         }
       }
-      embeddings = { status: "ok", model: EMBED_MODEL, embedded: need.length, reused: embeddings.reused };
+      embeddings = { status: "ok", model: EMBED_MODEL, embedded: need.length, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
     } catch (e) {
-      for (const c of chunks) if (!prevVectors.has(c.hash)) delete c.vector;
+      for (const c of embeddable) if (!prevVectors.has(c.hash)) delete c.vector;
       embeddings = { status: "unavailable", reason: String(e.message || e).slice(0, 300),
-        model: EMBED_MODEL, embedded: 0, reused: embeddings.reused };
+        model: EMBED_MODEL, embedded: 0, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
     }
   } else {
-    for (const c of chunks) if (prevVectors.has(c.hash)) { c.vector = prevVectors.get(c.hash); embeddings.reused++; }
+    for (const c of embeddable) if (prevVectors.has(c.hash)) { c.vector = prevVectors.get(c.hash); embeddings.reused++; }
     if (embeddings.reused) embeddings = { status: "reused-only", reason: "--no-embed; prior vectors reused by hash",
-      model: EMBED_MODEL, embedded: 0, reused: embeddings.reused };
+      model: EMBED_MODEL, embedded: 0, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
   }
   const index = {
     meta: { version: 1, indexed_at: new Date().toISOString(), embeddings,
       source_commits: { casu: casu.head, "living-wiki": wiki.head },
       casu_root: casu.root, wiki_dir: wiki.wikiDir, wiki_present: wiki.present,
-      counts: { nodes: nodes.length, chunks: chunks.length,
-        casu: casu.nodes.length, wiki: wiki.nodes.length, registry_projects: casu.registryProjects } },
+      counts: { nodes: nodes.length,
+        primary: nodes.filter((n) => !isProvenanceTwin(n)).length,
+        twins: twinIds.size, explicit_twins: twins.explicit,
+        synthesized_twins: twins.synthesized, twin_collisions: twins.collisions,
+        chunks: chunks.length, primary_chunks: embeddable.length,
+        casu: nodes.filter((n) => n.corpus === "casu").length,
+        wiki: nodes.filter((n) => n.corpus === "living-wiki").length,
+        casu_primary: casu.nodes.filter((n) => !isProvenanceTwin(n)).length,
+        wiki_primary: wiki.nodes.filter((n) => !isProvenanceTwin(n)).length,
+        registry_projects: casu.registryProjects } },
     nodes, chunks,
   };
   if (opts.write !== false) {
@@ -542,10 +754,24 @@ export function replacementFor(node, nodes, map) {
   return null;
 }
 
-function resultRow(node, score, why, index, stale) {
+/** parent id -> twin node, from an index node list. */
+export function twinMap(nodes) {
+  const map = new Map();
+  for (const n of nodes) if (isProvenanceTwin(n) && n.fields.twin_of) map.set(n.fields.twin_of, n);
+  return map;
+}
+
+function resultRow(node, score, why, index, stale, scope = "private", twins = null) {
+  const twin = isProvenanceTwin(node) ? node : twins?.get(node.id);
   return { id: node.id, corpus: node.corpus, kind: node.kind, title: node.title,
     summary: node.summary, visibility: node.visibility, status: node.status,
-    provenance: node.provenance, score: Number(score.toFixed(4)), why,
+    provenance: node.provenance, provenance_label: provenanceLabel(node),
+    unratified_inferred: isUnratifiedInferred(node),
+    // twin pointer only when the twin itself is in scope (no existence leak)
+    provenance_twin: twin && inScope(twin, scope) ? twin.id : null,
+    ...(isProvenanceTwin(node) ? { is_provenance_twin: true, twin_of: node.fields.twin_of || null,
+      synthesized_twin: Boolean(node.fields.synthesized_twin) } : {}),
+    score: Number(score.toFixed(4)), why,
     source_path: node.source_path, source_commit: node.source_commit,
     indexed_at: index?.meta.indexed_at || null, stale: stale.stale,
     ...(stale.warnings.length ? { stale_warnings: stale.warnings } : {}),
@@ -554,13 +780,24 @@ function resultRow(node, score, why, index, stale) {
 
 /**
  * search: BM25 + graph-neighbor boost + semantic (when vectors +
- * embedder available). ranking relevance x status x provenance.
+ * embedder available). ranking relevance x status; provenance is
+ * label/filter/flag, never a multiplier. opts.provenance filters,
+ * opts.includeTwins/opts.twinsOnly surface provenance twins.
  * superseded only with replacement attached (and in scope).
  */
 export async function search(index, query, opts = {}) {
   const scope = opts.scope || "private", limit = opts.limit || 10;
+  if (opts.provenance) {
+    const bad = String(opts.provenance).split(",").map((s) => s.trim())
+      .filter((t) => t && !PROVENANCE_FILTERS.includes(t));
+    if (bad.length) return { error: `--provenance must be ${PROVENANCE_FILTERS.join("|")} (comma list = or)` };
+  }
   const stale = staleness(index, opts);
-  const nodes = index.nodes.filter((n) => inScope(n, scope) && corpusOk(n, opts.corpus));
+  // twins excluded by default: rationale search returns nodes labeled
+  // with provenance + twin pointer; twins are a separate visit
+  // (--include-twins / --twins-only for provenance-seeking queries).
+  const nodes = index.nodes.filter((n) => inScope(n, scope) && corpusOk(n, opts.corpus) &&
+    (opts.twinsOnly ? isProvenanceTwin(n) : opts.includeTwins || !isProvenanceTwin(n)));
   const visible = new Set(nodes.map((n) => n.id));
   const chunks = index.chunks.filter((c) => visible.has(c.node_id));
   const byId = new Map(index.nodes.map((n) => [n.id, n]));
@@ -612,11 +849,15 @@ export async function search(index, query, opts = {}) {
       add(m.id, 0.4, `graph edge to ${id}`);
   }
   const map = aliasMap(index.nodes);
+  const twins = twinMap(index.nodes);
   const rows = [];
   for (const [id, hit] of scores) {
     const n = byId.get(id); if (!n || !visible.has(id)) continue;
-    const weighted = hit.score * (STATUS_WEIGHT[n.status] ?? 0.5) * (ORIGIN_WEIGHT[n.provenance.origin] ?? 0.7);
-    const row = resultRow(n, weighted, hit.why, index, stale);
+    if (!provenanceMatches(n, opts.provenance)) continue; // filter, not weight: scores unchanged
+    // rationale ranks: relevance x status only. provenance origin is a
+    // label/filter/flag, never a multiplier (oz 2026-12-20).
+    const weighted = hit.score * (STATUS_WEIGHT[n.status] ?? 0.5);
+    const row = resultRow(n, weighted, hit.why, index, stale, scope, twins);
     if (n.status === "superseded") {
       const rep = replacementFor(n, index.nodes, map);
       if (!rep || !inScope(rep, scope)) continue; // never bare superseded
@@ -625,8 +866,11 @@ export async function search(index, query, opts = {}) {
     }
     rows.push(row);
   }
-  rows.sort((a, b) => b.score - a.score);
+  rows.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return { query, corpus: opts.corpus || "both", scope, semantic,
+    ...(opts.provenance ? { provenance_filter: opts.provenance } : {}),
+    ...(opts.includeTwins ? { include_twins: true } : {}),
+    ...(opts.twinsOnly ? { twins_only: true } : {}),
     indexed_at: index.meta.indexed_at, source_commits: index.meta.source_commits,
     stale: stale.stale, ...(stale.warnings.length ? { stale_warnings: stale.warnings } : {}),
     count: Math.min(limit, rows.length), results: rows.slice(0, limit) };
@@ -657,10 +901,12 @@ export async function related(index, id, opts = {}) {
   }
   const found = await search(index, `${node.title} ${node.summary}`, { ...opts, scope, limit: limit + 5 });
   for (const r of found.results) add(byId.get(r.id), Math.min(r.score, 4) * 0.5, `similar: ${r.why.join("; ")}`);
+  const twins = twinMap(index.nodes);
   const rows = [...hits.values()]
+    .filter(({ node: n }) => provenanceMatches(n, opts.provenance))
     .map(({ node: n, score, why }) => resultRow(n,
-      score * (STATUS_WEIGHT[n.status] ?? 0.5) * (ORIGIN_WEIGHT[n.provenance.origin] ?? 0.7), why, index, stale))
-    .sort((a, b) => b.score - a.score).slice(0, limit);
+      score * (STATUS_WEIGHT[n.status] ?? 0.5), why, index, stale, scope, twins))
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit);
   return { id: node.id, resolved_from: id !== node.id ? id : undefined, scope,
     indexed_at: index.meta.indexed_at, stale: stale.stale,
     ...(stale.warnings.length ? { stale_warnings: stale.warnings } : {}),
@@ -681,7 +927,16 @@ export function getNode(index, id, opts = {}) {
   const incoming = [];
   for (const n of index.nodes) for (const r of n.relations)
     if (map.get(r.to)?.id === node.id && inScope(n, scope)) incoming.push(rel({ verb: r.verb, to: n.id }, "in"));
-  const out = { ...node, relations: node.relations.map((r) => rel(r, "out")), incoming,
+  const twin = isProvenanceTwin(node) ? node : twinMap(index.nodes).get(node.id);
+  const twinVisible = twin && inScope(twin, scope);
+  const fields = { ...node.fields };
+  if (!twinVisible) { delete fields.provenance_twin; delete fields.unratified_source; }
+  const out = { ...node, fields, relations: node.relations.map((r) => rel(r, "out")), incoming,
+    provenance_label: provenanceLabel(node),
+    unratified_inferred: isUnratifiedInferred(node),
+    provenance_twin: twinVisible ? twin.id : null,
+    ...(isProvenanceTwin(node) ? { is_provenance_twin: true, twin_of: node.fields.twin_of || null,
+      synthesized_twin: Boolean(node.fields.synthesized_twin) } : {}),
     indexed_at: index.meta.indexed_at, stale: stale.stale,
     ...(stale.warnings.length ? { stale_warnings: stale.warnings } : {}) };
   if (id !== node.id) out.delta = { resolved_from: id, canonical: node.id,
@@ -845,12 +1100,14 @@ export function propose(opts = {}) {
 /**
  * doctor: rag flags — index-stale, orphan, dangling-relation,
  * private-reachable-from-public, synthesized-without-source,
- * near-duplicate topics. scope private (local audit view).
+ * near-duplicate topics, missing-provenance-twin,
+ * twin-visibility-mismatch. scope private (local audit view).
  */
 export async function ragDoctor(index, opts = {}) {
   const flags = [];
   const flag = (kind, node, detail) => flags.push({ kind, node: node || null, detail,
-    deadline: kind === "private-reachable-from-public" ? "immediate" : "preview: generous; review at promotion" });
+    deadline: ["private-reachable-from-public", "twin-visibility-mismatch"].includes(kind)
+      ? "immediate" : "preview: generous; review at promotion" });
   const stale = staleness(index, opts);
   if (!index) flag("index-stale", null, "no index; run casu rag index");
   else for (const w of stale.warnings) flag("index-stale", null, w);
@@ -858,43 +1115,71 @@ export async function ragDoctor(index, opts = {}) {
     flag("embeddings-unavailable", null, index.meta.embeddings.reason || "unknown");
   const nodes = index?.nodes || [];
   const map = aliasMap(nodes);
+  const twins = twinMap(nodes);
   const incoming = new Set();
   for (const n of nodes) for (const r of n.relations) { const t = map.get(r.to); if (t) incoming.add(t.id); }
   for (const n of nodes) {
     for (const r of n.relations) if (!map.get(r.to))
       flag("dangling-relation", n.id, `${r.verb} -> ${r.to} resolves to nothing`);
-    for (const t of n.topics) if (!map.get(t))
+    // bare topic labels are tags, not node references; only id-shaped
+    // topics can dangle.
+    for (const t of n.topics) if (String(t).includes(":") && !map.get(t))
       flag("dangling-relation", n.id, `topic ${t} has no topic node (ephemeral-first: create or merge)`);
-    const structural = ["kb-topic", "spec", "doc", "index", "project", "workpath"].includes(n.kind);
+    const structural = ["kb-topic", "kb", "spec", "doc", "index", "project", "workpath", "provenance"].includes(n.kind);
     if (!structural && !n.relations.length && !n.topics.length && !incoming.has(n.id))
       flag("orphan", n.id, "no relations, no topics, nothing points at it");
-    const synthesized = n.fields.synthesized || ["synthesized", "generated", "synthesis"].includes(n.provenance.genesis) ||
-      (n.corpus === "living-wiki" && n.provenance.origin === "tacitus" && !n.fields.raw);
-    const hasSource = (n.provenance.source && n.provenance.source !== n.source_path) ||
+    if (hasRecordedProvenance(n) && !twins.has(n.id))
+      flag("missing-provenance-twin", n.id, "node with recorded provenance has no provenance twin in index; reindex");
+    if (isProvenanceTwin(n)) {
+      const parent = n.fields.twin_of ? map.get(n.fields.twin_of) : null;
+      if (n.fields.twin_of && !parent &&
+          !n.relations.some((r) => r.verb === "about" && r.to === n.fields.twin_of))
+        flag("dangling-relation", n.id, `twin_of -> ${n.fields.twin_of} resolves to nothing`);
+      if (parent && VIS_RANK[n.visibility] < VIS_RANK[parent.visibility])
+        flag("twin-visibility-mismatch", n.id,
+          `twin ${n.visibility} more visible than parent ${parent.visibility} ${parent.id}; twins inherit visibility`);
+    }
+    const synthesized = !isProvenanceTwin(n) && (n.fields.synthesized ||
+      ["synthesized", "generated", "synthesis"].includes(n.provenance.genesis) ||
+      (n.corpus === "living-wiki" && n.provenance.origin === "tacitus" && !n.fields.raw));
+    // an explicit twin document is the provenance record: it counts as
+    // source. an index-derived twin does not (it only restates the stub).
+    const explicitTwin = twins.get(n.id) && !twins.get(n.id).fields.synthesized_twin;
+    const hasSource = explicitTwin || (n.provenance.source && n.provenance.source !== n.source_path) ||
       n.relations.some((r) => ["derived-from", "evidence", "evidence-for", "about", "composed-of", "mirrors"].includes(r.verb));
     if (synthesized && !hasSource)
-      flag("synthesized-without-source", n.id, "synthesized/tacitus-origin node with no raw source or dated conversation pointer");
+      flag("synthesized-without-source", n.id, "synthesized/tacitus-origin node with no raw source, dated conversation pointer, or explicit provenance twin");
     if (n.visibility === "public")
       for (const r of n.relations) { const t = map.get(r.to);
         if (t && t.visibility !== "public")
           flag("private-reachable-from-public", n.id, `public node edge ${r.verb} -> ${t.visibility} ${t.id}; public rendering must not traverse/count it`); }
   }
-  // public-scope leak self-test: search must return zero non-public
+  // public-scope leak self-test: search must return zero non-public,
+  // twins included (twins inherit visibility, counts are returned-only)
   if (index) {
-    const probe = await search(index, "the", { ...opts, scope: "public", limit: 50, embed: false });
-    for (const r of probe.results) if (r.visibility !== "public")
-      flag("private-reachable-from-public", r.id, "public-scope search returned non-public node");
+    for (const extra of [{}, { includeTwins: true }, { twinsOnly: true }]) {
+      const probe = await search(index, "the", { ...opts, ...extra, scope: "public", limit: 50, embed: false });
+      for (const r of probe.results) if (r.visibility !== "public")
+        flag("private-reachable-from-public", r.id, "public-scope search returned non-public node");
+    }
   }
   const topics = nodes.filter((n) => n.kind === "topic");
   const topicTokens = new Map();
-  for (const n of nodes) for (const t of n.topics) topicTokens.set(t, (topicTokens.get(t) || 0) + 1);
+  for (const n of nodes) for (const t of n.topics)
+    if (String(t).includes(":")) topicTokens.set(t, (topicTokens.get(t) || 0) + 1);
   const topicIds = [...new Set([...topics.map((n) => n.id), ...topicTokens.keys()])];
   for (let i = 0; i < topicIds.length; i++) for (let j = i + 1; j < topicIds.length; j++) {
+    // same namespace only: casu:topic/x vs wiki:topic/x are different
+    // corpora, not duplicates; bare labels never enter this set.
+    if (topicIds[i].split("/")[0] !== topicIds[j].split("/")[0]) continue;
     const a = new Set(slug(topicIds[i].split("/").pop()).split("-"));
     const b = new Set(slug(topicIds[j].split("/").pop()).split("-"));
     const inter = [...a].filter((x) => b.has(x)).length;
     const jaccard = inter / new Set([...a, ...b]).size;
-    if (jaccard >= 0.5 && a.size && b.size)
+    // subset naming (living-wiki vs living-wiki-origin) is parent/child,
+    // not a duplicate; only non-subset overlap is a merge candidate.
+    const subset = inter === Math.min(a.size, b.size);
+    if (jaccard >= 0.5 && a.size && b.size && !subset)
       flag("near-duplicate-topic", topicIds[i], `near-duplicate of ${topicIds[j]} (jaccard ${jaccard.toFixed(2)}); merge candidate`);
   }
   const counts = {};
@@ -913,17 +1198,24 @@ export async function bootstrap(index, opts = {}) {
   const stale = staleness(index, opts);
   const byId = new Map(index.nodes.map((n) => [n.id, n]));
   const pick = (id) => { const n = byId.get(id);
-    return n && inScope(n, scope) ? { id: n.id, title: n.title, summary: n.summary } : null; };
+    return n && inScope(n, scope) ? { id: n.id, title: n.title, summary: n.summary,
+      provenance_label: provenanceLabel(n), unratified_inferred: isUnratifiedInferred(n) } : null; };
   const rules = ["casu:kb/process", "casu:kb/rag", "casu:docs/rag-living-wiki-spec"]
     .map(pick).filter(Boolean);
   const task = [opts.topic, ...(opts.task || [])].filter(Boolean).join(" ");
   const relevant = task ? (await search(index, task, { ...opts, scope, limit: opts.limit || 8 })).results : [];
   const openQuestions = index.nodes
     .filter((n) => n.kind === "question" && inScope(n, scope) && n.status !== "superseded")
-    .map((n) => ({ id: n.id, title: n.title, summary: n.summary, status: n.status, visibility: n.visibility }));
-  const counts = { nodes: index.meta.counts.nodes, casu: index.meta.counts.casu,
-    wiki: scope === "public" ? index.nodes.filter((n) => n.corpus === "living-wiki" && n.visibility === "public").length
-      : index.meta.counts.wiki,
+    .map((n) => ({ id: n.id, title: n.title, summary: n.summary, status: n.status, visibility: n.visibility,
+      provenance_label: provenanceLabel(n), unratified_inferred: isUnratifiedInferred(n) }));
+  // counts are scope-visible only: public bootstrap must not reveal
+  // private/internal node or twin counts, even arithmetically.
+  const visibleNodes = index.nodes.filter((n) => inScope(n, scope));
+  const counts = { nodes: visibleNodes.length,
+    primary: visibleNodes.filter((n) => !isProvenanceTwin(n)).length,
+    twins: visibleNodes.filter(isProvenanceTwin).length,
+    casu: visibleNodes.filter((n) => n.corpus === "casu").length,
+    wiki: visibleNodes.filter((n) => n.corpus === "living-wiki").length,
     registry_projects: index.meta.counts.registry_projects };
   return { scope, topic: opts.topic || null, task: task || null,
     indexed_at: index.meta.indexed_at, source_commits: index.meta.source_commits,
@@ -940,22 +1232,22 @@ export function formatRag(sub, out) {
   const lines = [];
   const staleNote = out.stale_warnings?.length ? `\n  ⚠ ${out.stale_warnings.join("\n  ⚠ ")}` : "";
   if (sub === "index") {
-    lines.push(`casu rag index: ${out.counts.nodes} nodes (${out.counts.casu} casu, ${out.counts.wiki} wiki, ${out.counts.registry_projects} registry projects), ${out.counts.chunks} chunks`);
-    lines.push(`  embeddings: ${out.embeddings.status}${out.embeddings.reason ? ` (${out.embeddings.reason})` : ""} model=${out.embeddings.model} embedded=${out.embeddings.embedded} reused=${out.embeddings.reused}`);
+    lines.push(`casu rag index: ${out.counts.nodes} nodes (${out.counts.primary} primary + ${out.counts.twins} provenance twins [${out.counts.explicit_twins} explicit, ${out.counts.synthesized_twins} index-derived]; ${out.counts.casu} casu, ${out.counts.wiki} wiki, ${out.counts.registry_projects} registry projects), ${out.counts.chunks} chunks`);
+    lines.push(`  embeddings: ${out.embeddings.status}${out.embeddings.reason ? ` (${out.embeddings.reason})` : ""} model=${out.embeddings.model} embedded=${out.embeddings.embedded} reused=${out.embeddings.reused} twins_excluded=${out.embeddings.twins_excluded ?? 0}`);
     lines.push(`  indexed_at=${out.indexed_at} casu=${out.source_commits.casu?.slice(0, 8)} wiki=${out.source_commits["living-wiki"]?.slice(0, 8)} -> ${out.index_path}`);
   } else if (sub === "search" || sub === "related") {
     lines.push(`casu rag ${sub}${out.query ? ` "${out.query}"` : ` ${out.id}`}: ${out.count} result(s) scope=${out.scope}${out.semantic ? ` semantic=${out.semantic}` : ""} indexed_at=${out.indexed_at}${staleNote}`);
     for (const r of out.results) {
-      lines.push(`  [${r.score}] ${r.id} (${r.corpus}/${r.kind}/${r.visibility}/${r.status}, ${r.provenance.origin}) ${r.title}`);
+      lines.push(`  [${r.score}] ${r.id} (${r.corpus}/${r.kind}/${r.visibility}/${r.status}) [provenance: ${r.provenance_label}]${r.unratified_inferred ? " ⚠ unratified-inferred" : ""} ${r.title}`);
       if (r.summary) lines.push(`      ${r.summary.slice(0, 160)}`);
-      lines.push(`      why: ${r.why.join("; ")}${r.uncommitted ? " [uncommitted]" : ""}`);
+      lines.push(`      why: ${r.why.join("; ")}${r.uncommitted ? " [uncommitted]" : ""}${r.provenance_twin && !r.is_provenance_twin ? ` twin: ${r.provenance_twin}` : ""}${r.is_provenance_twin ? ` twin_of: ${r.twin_of}${r.synthesized_twin ? " (index-derived)" : " (explicit)"}` : ""}`);
       if (r.replacement) lines.push(`      superseded -> replacement ${r.replacement.id}: ${r.replacement.title}`);
     }
   } else if (sub === "node") {
     lines.push(`${out.id} (${out.corpus}/${out.kind}/${out.visibility}/${out.status}) ${out.title}`);
     if (out.delta) lines.push(`  delta: ${out.delta.resolved_from} -> ${out.delta.canonical}: ${out.delta.note}`);
     lines.push(`  summary: ${out.summary}`);
-    lines.push(`  provenance: ${JSON.stringify(out.provenance)} source=${out.source_path}@${out.source_commit?.slice(0, 8)} indexed_at=${out.indexed_at}${staleNote}`);
+    lines.push(`  provenance: [${out.provenance_label}]${out.unratified_inferred ? " ⚠ unratified-inferred" : ""} ${JSON.stringify(out.provenance)} twin=${out.provenance_twin || "none"} source=${out.source_path}@${out.source_commit?.slice(0, 8)} indexed_at=${out.indexed_at}${staleNote}`);
     for (const r of out.relations) lines.push(`  -> ${r.verb} ${r.to}${r.title ? ` (${r.title})` : r.dangling ? " [dangling]" : ""}`);
     for (const r of out.incoming || []) lines.push(`  <- ${r.verb} ${r.to}${r.title ? ` (${r.title})` : ""}`);
     if (out.replacement) lines.push(`  superseded -> replacement ${out.replacement.id}: ${out.replacement.title}`);
@@ -965,9 +1257,9 @@ export function formatRag(sub, out) {
     lines.push("rules:"); for (const r of out.rules) lines.push(`  ${r.id}: ${r.summary.slice(0, 200)}`);
     lines.push(`active fronts: ${JSON.stringify(out.active_fronts.counts)} — ${out.active_fronts.note}`);
     if (out.relevant.length) { lines.push(`relevant${out.task ? ` to "${out.task}"` : ""}:`);
-      for (const r of out.relevant) lines.push(`  [${r.score}] ${r.id} (${r.visibility}/${r.status}) ${r.title} — why: ${r.why.join("; ")}`); }
+      for (const r of out.relevant) lines.push(`  [${r.score}] ${r.id} (${r.visibility}/${r.status}) [provenance: ${r.provenance_label}]${r.unratified_inferred ? " ⚠ unratified-inferred" : ""} ${r.title} — why: ${r.why.join("; ")}`); }
     lines.push("open questions:");
-    for (const q of out.open_questions) lines.push(`  ${q.id} (${q.status}/${q.visibility}): ${q.title}`);
+    for (const q of out.open_questions) lines.push(`  ${q.id} (${q.status}/${q.visibility}) [provenance: ${q.provenance_label}]${q.unratified_inferred ? " ⚠ unratified-inferred" : ""}: ${q.title}`);
     if (!out.open_questions.length) lines.push("  none in scope");
   } else if (sub === "propose") {
     lines.push(`casu rag propose ${out.cadence} ${out.date}: ${out.count} candidate(s) from ${out.sources.join(", ")}; wiki not written${out.candidate_file ? ` -> ${out.candidate_file}` : ""}`);
@@ -989,15 +1281,21 @@ export async function ragCli(args, opts = {}) {
   const flag = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : null; };
   const positional = [];
   for (let i = 0; i < rest.length; i++) {
-    if (["--corpus", "--scope", "--limit", "--topic", "--cadence"].includes(rest[i])) { i++; continue; }
+    if (["--corpus", "--scope", "--limit", "--topic", "--cadence", "--provenance"].includes(rest[i])) { i++; continue; }
     if (rest[i].startsWith("--")) continue;
     positional.push(rest[i]);
   }
   const common = { ...opts, scope: flag("--scope") || undefined,
     corpus: flag("--corpus") || undefined,
+    provenance: flag("--provenance") || undefined,
+    includeTwins: rest.includes("--include-twins") || undefined,
+    twinsOnly: rest.includes("--twins-only") || undefined,
     limit: flag("--limit") ? Number(flag("--limit")) : undefined };
   if (common.scope && !["public", "internal", "private"].includes(common.scope))
     return { error: `--scope must be public|internal|private` };
+  if (common.provenance && common.provenance.split(",").map((s) => s.trim())
+      .some((t) => t && !PROVENANCE_FILTERS.includes(t)))
+    return { error: `--provenance must be ${PROVENANCE_FILTERS.join("|")} (comma list = or)` };
   if (sub === "index") {
     const index = await buildIndex({ ...opts, embed: !rest.includes("--no-embed") });
     return { ...index.meta, index_path: index.meta.index_path || indexPath(opts) };
@@ -1008,7 +1306,7 @@ export async function ragCli(args, opts = {}) {
   const ephemeral = !loadIndex(opts);
   const note = ephemeral ? { index_note: "no index file; built in-memory BM25-only, run casu rag index" } : {};
   if (sub === "search") {
-    if (!positional.length) return { error: "usage: casu rag search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]" };
+    if (!positional.length) return { error: "usage: casu rag search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--provenance oz|tacitus|joint|external|legacy|synthesis|unratified-inferred|inferred|explicit-twin|derived-twin] [--include-twins|--twins-only] [--limit N]" };
     return { ...await search(index, positional.join(" "), common), ...note };
   }
   if (sub === "related") {
@@ -1022,5 +1320,5 @@ export async function ragCli(args, opts = {}) {
   if (sub === "bootstrap")
     return { ...await bootstrap(index, { ...common, topic: flag("--topic") || undefined, task: positional }), ...note };
   if (sub === "doctor") return { ...await ragDoctor(index, common), ...note };
-  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N] | related <id> | node <id> | bootstrap [--topic X] [task...] [--scope ...] | propose --cadence daily|weekly|monthly | doctor [--json]" };
+  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | propose --cadence daily|weekly|monthly | doctor [--json]" };
 }

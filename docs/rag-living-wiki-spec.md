@@ -88,10 +88,20 @@ retrieval/provenance break.
   linked to what replaced them; retrieval down-ranks, never silently
   deletes. ranking weights current > ephemeral > superseded.
 - `provenance` — origin (`oz` | `tacitus` | `joint` | `external` |
-  `legacy`), source pointer (chat + date, file + commit, url +
-  accessed date), genesis note. synthesized nodes must point at raw
-  input or dated conversation they were synthesized from. no orphan
-  synthesis.
+  `legacy` | `synthesis`), source pointer (chat + date, file +
+  commit, url + accessed date), genesis note. synthesized nodes must
+  point at raw input or dated conversation they were synthesized
+  from. no orphan synthesis. twin rule (oz 2026-12-20, built
+  2026-12-21): every node with recorded provenance carries a twin in
+  the provenance namespace (`casu:kb/x` -> `casu:provenance/kb/x`,
+  `wiki:topic/x` -> `wiki:provenance/topic/x`), not only
+  claim-bearing nodes; raw-source slots carry none. explicit twin
+  documents (`kb/provenance/`, `wiki/provenance/`) are file truth;
+  missing twins are index-derived from the node stub and labeled as
+  such. node bodies document process/rationale/practice; twins carry
+  origin/genesis/evidence/verdict. twins inherit visibility (ceiling:
+  never more visible than the parent). minimal stub stays on the node
+  for result labeling.
 - `topics[]` — topic entity ids (aliases/parents live on topic nodes,
   not tags; tag-swamp lint). topic creation is ephemeral-first (oz,
   2026-12-20): anyone/anything may provisionally create a topic,
@@ -221,9 +231,16 @@ at build time; chunk text sent is the minimum needed.
 
 ### ranking
 
-- relevance (semantic + keyword) × provenance weight × freshness:
-  current > superseded, oz-stated > tacitus-inferred-unratified,
-  verified > unverified, committed > uncommitted.
+- relevance (semantic + keyword) × status/freshness only:
+  current > superseded, verified > unverified, committed >
+  uncommitted. provenance is NOT a ranking multiplier (oz
+  2026-12-20, supersedes the earlier provenance-weight line; built
+  2026-12-21): rationale ranks, provenance labels — result
+  provenance_label, --provenance filter (incl. unratified-inferred),
+  twin pointer, unratified-inferred flag on tacitus-inferred material
+  awaiting ratification. twins excluded from default search and
+  embeddings; --include-twins/--twins-only for provenance-seeking
+  queries.
 - superseded/contradicted nodes returned only with their replacement/
   contradiction attached, labeled. never bare.
 - results carry: node id, corpus, kind, visibility, status,
@@ -232,7 +249,7 @@ at build time; chunk text sent is the minimum needed.
 
 ## 7. query interface
 
-- `casu rag search <query> [--corpus casu|wiki|both] [--scope ...] [--json]`
+- `casu rag search <query> [--corpus casu|wiki|both] [--scope ...] [--provenance ...] [--include-twins|--twins-only] [--json]`
 - `casu rag related <node-id>` — graph + semantic neighbors.
 - `casu rag node <id>` — full node + relations + provenance.
 - `casu rag bootstrap [--topic ...]` — new-chat cold start: current
@@ -243,7 +260,8 @@ at build time; chunk text sent is the minimum needed.
   wiki without oz.
 - doctor integration: index staleness, orphan nodes, dangling
   relations, private-reachable-from-public, synthesized-without-source,
-  stale last_verified — flags with deadlines like other doctor debt.
+  missing-provenance-twin, twin-visibility-mismatch, stale
+  last_verified — flags with deadlines like other doctor debt.
 
 ## 8. open calls — resolved (oz, 2026-12-20 02:05-02:19 cst)
 
