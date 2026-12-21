@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-21T07:41:29Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-21T08:41:12Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -596,17 +596,9 @@ wiki.preview.casuconsulto.click {
 
 # living-wiki-explorer own label (dec 20 2026)
 explorer.preview.casuconsulto.click {
-	# casu-egress 2026-12-20: compression + access log for egress attribution
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
 	reverse_proxy 127.0.0.1:8013
 }
+
 
 343.preview.casuconsulto.click {
 	# casu-egress 2026-12-20: compression + access log for egress attribution
@@ -1642,4 +1634,8 @@ queue.casuconsulto.click {
 		}
 	}
 	respond "queue retired" 404
+}
+
+rd2000.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
 }
