@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildReport, canonical, compareSpot, DELEGATE_HOSTS, delegateDoctor,
+import { buildReport, canonical, compareSpot, DELEGATE_HOSTS, delegateCli, delegateDoctor, formatDelegate,
   desiredForHost, evidenceHash, keygen, parseUnits, redact, spotSampleUrls, spotUrlsForEntry,
   unitForSpec, validateReport, verifyReport } from "../src/delegate.js";
 
@@ -155,5 +155,48 @@ describe("delegate doctor", () => {
     expect(s.mismatches.length).toBe(2);
     expect(compareSpot(mkReport(), { disk_free_bytes: 40,
       units: { alpha: true }, https: { "a.example": 200 } }).ok).toBe(true);
+  });
+});
+
+describe("delegate verb cli", () => {
+  const now = new Date("2026-12-21T10:30:00Z");
+  const opts = { registry, now, pinFile: "/nonexistent/delegate-keys.json",
+    reportFor: (h) => h === "cloudzy" ? mkReport() : null };
+  test("status both hosts: divergence/disk whole percentages, no-report flagged", async () => {
+    const out = await delegateCli(["status"], opts);
+    expect(out.cmd).toBe("status");
+    expect(out.ok).toBe(false); // ec2 no report
+    const [cloudzy, ec2] = out.hosts;
+    expect(cloudzy.host).toBe("cloudzy");
+    expect(cloudzy.ok).toBe(true);
+    expect(cloudzy.divergence_count).toBe(0);
+    expect(cloudzy.divergence_percent).toBe(0);
+    expect(cloudzy.disk_free_percent).toBe(40);
+    expect(cloudzy.applied_entries).toBe(2);
+    expect(cloudzy.desired_entries).toBe(2);
+    expect(ec2.counts).toEqual({ "delegate-no-report": 1 });
+    const human = formatDelegate(out);
+    expect(human).toContain("cloudzy: ok=true divergence=0 (0%) disk_free=40%");
+    expect(human).toContain("ec2: ok=false");
+  });
+  test("doctor single host + fractional disk percent rounded whole", async () => {
+    const frac = mkReport({ disk: { mount: "/", total_bytes: 1000,
+      free_bytes: 406, used_bytes: 594, free_percent: 40.6 } });
+    const out = await delegateCli(["doctor", "cloudzy"],
+      { ...opts, reportFor: () => frac });
+    expect(out.hosts.length).toBe(1);
+    expect(out.hosts[0].disk_free_percent).toBe(41);
+    expect(formatDelegate(out)).toContain("delegate-extra");
+  });
+  test("ingest uses injected ingest, unknown subcommand usage error", async () => {
+    const seen = [];
+    const out = await delegateCli(["ingest", "cloudzy"], { ...opts,
+      ingest: async (host, desired) => { seen.push([host, desired.entries.length]);
+        return { report: mkReport(), fetch_error: null, refresh_error: null }; } });
+    expect(seen).toEqual([["cloudzy", 2]]);
+    expect(out.ok).toBe(true);
+    const bad = await delegateCli(["frobnicate"], opts);
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain("casu delegate [status|doctor|ingest]");
   });
 });

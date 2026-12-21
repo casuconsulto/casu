@@ -19,6 +19,7 @@
 - dns.js: provider-agnostic dns core (oz 2026-12-20) record model, ensure/conflict semantics, doctor vs registry+DoH, cli, provider registry. kb dns.
 - dns-porkbun.js: porkbun adapter, api v3 shapes/headers/ttl floor confined here, env-name credentials server-side. kb dns.
 - readme-freshness.js: readme freshness doctor check (oz 2026-12-21): 30d interval, git-commit-date authoritative (mtime labeled fallback), recorded override date+reason in snapshots/readme-overrides.json suppresses one interval then reflags, whole percentages, casu readme sweep/override cli. kb readme-freshness.
+- delegate.js: delegate model v1 (oz 2026-12-21), one file no deps both sides: host report (disk/services/applied-registry, typed signed ed25519 evidence-hashed redacted) + vm desired/ingest/doctor/spot-check, casu delegate status|doctor|ingest verb. kb delegates.
 - scaffold.js: stage2 examples/templates every type, verify (manifest/plug-in/index/signature inference/tests/gates), casu new copy+rename scaffold from base structure.
 
 tips: read-only except audit append on doctor/deploy/problems/advisory/decide/canonical (records only, no execution); deploy routes through driver; canonical flip only casu canonical flip_ready + dns + service channel + switch prod. registry path CASU_REGISTRY override for tests.

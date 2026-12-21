@@ -363,6 +363,118 @@ async function spotCheck(report, host = "cloudzy") {
   return { ...compareSpot(report, spot), spot };
 }
 
+export const DELEGATE_USAGE =
+  "casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] [--registry f] [--json]";
+const wholePercent = (n) => n == null || Number.isNaN(n) ? null : Math.round(n);
+
+/** cached latest report for a host, or null. */
+export function loadCachedReport(host, cacheDir = join(homedir(), ".cache/casu/delegate")) {
+  const f = join(cacheDir, host, "latest.json");
+  return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
+}
+export function pinnedKey(host, pinFile = join(dirname(fileURLToPath(import.meta.url)),
+    "..", "snapshots/delegate-keys.json")) {
+  return existsSync(pinFile)
+    ? JSON.parse(readFileSync(pinFile, "utf8"))[host] || null : null;
+}
+
+/** ingest one host: push current desired + delegate re-observes now
+ * (timer still reports hourly if vm/cron down), fetch + cache report.
+ * refresh=false fetches the standing report only. run injectable. */
+export function ingestReport(host, { desired, refresh = true,
+    cacheDir = join(homedir(), ".cache/casu/delegate"), run = sshRun } = {}) {
+  const dir = DELEGATE_HOSTS[host]?.remoteDir;
+  let report = null, fetchError = null, refreshError = null;
+  if (refresh) {
+    try {
+      report = JSON.parse(run(host,
+        `cat > ${dir}/desired.json.tmp && mv ${dir}/desired.json.tmp ${dir}/desired.json` +
+        ` && /usr/bin/node ${dir}/delegate.mjs report --delegate ${host} --host ${host}` +
+        ` --desired ${dir}/desired.json --key ${dir}/delegate-key.pem` +
+        ` --out ${dir}/report.json >/dev/null && cat ${dir}/report.json`,
+        JSON.stringify(desired, null, 2) + "\n"));
+    } catch (e) { refreshError = String(e.stderr || e.message || e).slice(0, 300); }
+  }
+  if (!report) {
+    try { report = JSON.parse(run(host, `cat ${dir}/report.json`)); }
+    catch (e) { fetchError = String(e.stderr || e.message || e).slice(0, 300); }
+  }
+  if (report) {
+    const cache = join(cacheDir, host);
+    mkdirSync(cache, { recursive: true });
+    writeFileSync(join(cache, "latest.json"), JSON.stringify(report, null, 2) + "\n");
+    writeFileSync(join(cache, `report-${report.generated_at.replace(/[:]/g, "")}.json`),
+      JSON.stringify(report, null, 2) + "\n");
+  }
+  return { report, fetch_error: fetchError, refresh_error: refreshError };
+}
+
+/** casu delegate verb core. status/doctor judge the cached latest
+ * report per host (hourly maintenance ingest keeps it fresh);
+ * ingest refreshes over ssh first. percentages whole. deps
+ * injectable for tests: registry object, cacheDir, pinFile, now,
+ * ingest(host, desired), spot(report, host). */
+export async function delegateCli(args = [], opts = {}) {
+  const flag = (name) => { const i = args.indexOf(name);
+    return i >= 0 ? args[i + 1] : null; };
+  const positional = args.filter((a, i) =>
+    !a.startsWith("--") && args[i - 1] !== "--registry");
+  const cmd = positional[0] || "status";
+  const hostArg = positional[1] || "both";
+  if (!["status", "doctor", "ingest"].includes(cmd) ||
+      !["cloudzy", "ec2", "both"].includes(hostArg) || positional.length > 2)
+    return { ok: false, error: `usage: ${DELEGATE_USAGE}` };
+  const registry = opts.registry || JSON.parse(readFileSync(
+    flag("--registry") || join(homedir(), "workspace/deploy-budget/registry.json"), "utf8"));
+  const hosts = [];
+  for (const host of hostArg === "both" ? Object.keys(DELEGATE_HOSTS) : [hostArg]) {
+    const desired = desiredForHost(registry, host);
+    let report, extra = {};
+    if (cmd === "ingest") {
+      const r = opts.ingest
+        ? await opts.ingest(host, desired)
+        : ingestReport(host, { desired, refresh: !args.includes("--no-refresh"),
+            cacheDir: opts.cacheDir });
+      report = r.report;
+      if (r.fetch_error) extra.fetch_error = r.fetch_error;
+      if (r.refresh_error) extra.refresh_error = r.refresh_error;
+    } else report = opts.reportFor
+      ? opts.reportFor(host) : loadCachedReport(host, opts.cacheDir);
+    const spot = args.includes("--spot") && report
+      ? await (opts.spot || spotCheck)(report, host) : null;
+    const d = delegateDoctor({ desired, report,
+      publicPem: pinnedKey(host, opts.pinFile)?.public_pem || null,
+      now: opts.now || new Date(), spot });
+    hosts.push({ host, ...d,
+      disk_free_percent: wholePercent(d.disk_free_percent),
+      desired_entries: desired.entries.length,
+      divergence_percent: wholePercent(desired.entries.length
+        ? (d.divergence_count / desired.entries.length) * 100 : 0),
+      ...(spot ? { spot } : {}), ...extra });
+  }
+  return { ok: hosts.every((h) => h.ok), verb: "delegate", cmd, hosts,
+    usage: DELEGATE_USAGE };
+}
+
+/** human delegate summary: one line per host, flags under doctor/ingest. */
+export function formatDelegate(out) {
+  if (out.error) return `casu delegate: ${out.error}`;
+  const lines = [`casu delegate ${out.cmd}: ok=${out.ok} hosts=${out.hosts.length}`];
+  for (const h of out.hosts) {
+    lines.push(`  ${h.host}: ok=${h.ok} divergence=${h.divergence_count ?? "?"}` +
+      ` (${h.divergence_percent ?? "?"}%) disk_free=${h.disk_free_percent ?? "?"}%` +
+      ` applied=${h.applied_entries ?? "?"}/${h.desired_entries}` +
+      ` age=${h.age_seconds ?? "?"}s generated=${h.generated_at || "none"}` +
+      ` flags=${Object.entries(h.counts || {}).map(([k, n]) => `${k} x${n}`).join(",") || "none"}` +
+      (h.fetch_error ? ` fetch_error=${h.fetch_error}` : "") +
+      (h.refresh_error ? ` refresh_error=${h.refresh_error}` : ""));
+    if (out.cmd !== "status")
+      for (const f of h.flags || [])
+        lines.push(`    ${f.kind === "delegate-extra" ? "◆" : "▲"} ${f.kind}: ${f.detail}`);
+  }
+  return lines.join("\n");
+}
+
 async function main(argv) {
   const [cmd, ...rest] = argv;
   const arg = (name, dflt = null) => { const i = rest.indexOf(name);
@@ -401,32 +513,9 @@ async function main(argv) {
     const host = arg("--host", "cloudzy");
     let report = null, fetchError = null, refreshError = null;
     if (cmd === "ingest") {
-      const dir = DELEGATE_HOSTS[host]?.remoteDir;
-      // ingest syncs desired + asks delegate to re-observe now, so
-      // hourly doctor judges current desired, not last timer cycle's.
-      // timer still reports hourly if vm/cron is down. --no-refresh
-      // fetches the standing report only.
-      if (!rest.includes("--no-refresh")) {
-        try {
-          report = JSON.parse(sshRun(host,
-            `cat > ${dir}/desired.json.tmp && mv ${dir}/desired.json.tmp ${dir}/desired.json` +
-            ` && /usr/bin/node ${dir}/delegate.mjs report --delegate ${host} --host ${host}` +
-            ` --desired ${dir}/desired.json --key ${dir}/delegate-key.pem` +
-            ` --out ${dir}/report.json >/dev/null && cat ${dir}/report.json`,
-            JSON.stringify(loadDesired(), null, 2) + "\n"));
-        } catch (e) { refreshError = String(e.stderr || e.message || e).slice(0, 300); }
-      }
-      if (!report) {
-        try { report = JSON.parse(sshRun(host, `cat ${dir}/report.json`)); }
-        catch (e) { fetchError = String(e.stderr || e.message || e).slice(0, 300); }
-      }
-      if (report) {
-        const dir = join(homedir(), ".cache/casu/delegate", host);
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, "latest.json"), JSON.stringify(report, null, 2) + "\n");
-        writeFileSync(join(dir, `report-${report.generated_at.replace(/[:]/g, "")}.json`),
-          JSON.stringify(report, null, 2) + "\n");
-      }
+      const r = ingestReport(host, { desired: loadDesired(),
+        refresh: !rest.includes("--no-refresh") });
+      report = r.report; fetchError = r.fetch_error; refreshError = r.refresh_error;
     } else if (arg("--report")) report = JSON.parse(readFileSync(arg("--report"), "utf8"));
     else {
       const f = join(homedir(), ".cache/casu/delegate", host, "latest.json");
