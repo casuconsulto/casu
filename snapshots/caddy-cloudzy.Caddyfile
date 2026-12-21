@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-21T06:41:41Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-21T07:41:29Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -149,20 +149,12 @@ casu.preview.casuconsulto.click {
 
 # sigsegv canonical (dec 19 2026, oz prod flip): ssr router switch, prod=ingest bundle
 sigsegv.casuconsulto.click {
-	# casu-egress 2026-12-20: compression + access log for egress attribution
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
 	rewrite * /ssr/sigsegv{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
 	}
 }
+
 
 # infra admin panel preview (dec 19, 2026) - read/audit live server data, no actions, auth owed before canonical.
 infra.preview.casuconsulto.click {
@@ -1001,8 +993,8 @@ rng.casuconsulto.click {
 	}
 }
 
+# trackist.casuconsulto.click canonical (dec 21 2026 fix): binary assets (chiptunes/fonts/demo.xrns, 83mb > 50mb ingest bundle cap) served from canonical-statics via service sync; shell via ssr ingest bundle.
 trackist.casuconsulto.click {
-	# casu-egress 2026-12-20: compression + access log for egress attribution
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -1011,11 +1003,30 @@ trackist.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	rewrite * /ssr/trackist{uri}
-	reverse_proxy https://api.casuconsulto.click {
-		header_up Host api.casuconsulto.click
+	handle /chiptunes/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /fonts/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /demo.xrns {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /.deploy-token {
+		root * /home/tacitus/trackist-service
+		file_server
+	}
+	handle {
+		rewrite * /ssr/trackist{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
 	}
 }
+
 
 dashboard.casuconsulto.click {
 	# casu-egress 2026-12-20: compression + access log for egress attribution
@@ -1585,9 +1596,8 @@ sigsegv.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8013
 }
 
-# vercel exit dec 18 2026: tracker alias of trackist, queue dormant
+# tracker.casuconsulto.click canonical (dec 21 2026 fix): binary assets (chiptunes/fonts/demo.xrns, 83mb > 50mb ingest bundle cap) served from canonical-statics via service sync; shell via ssr ingest bundle.
 tracker.casuconsulto.click {
-	# casu-egress 2026-12-20: compression + access log for egress attribution
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -1596,11 +1606,30 @@ tracker.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	rewrite * /ssr/trackist{uri}
-	reverse_proxy https://api.casuconsulto.click {
-		header_up Host api.casuconsulto.click
+	handle /chiptunes/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /fonts/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /demo.xrns {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /.deploy-token {
+		root * /home/tacitus/trackist-service
+		file_server
+	}
+	handle {
+		rewrite * /ssr/trackist{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
 	}
 }
+
 
 queue.casuconsulto.click {
 	# casu-egress 2026-12-20: compression + access log for egress attribution

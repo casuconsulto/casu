@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-21T06:41:40Z",
+  "generated_at": "2026-12-21T07:41:28Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 46,
-    "wildcard_covered": 71,
+    "records": 45,
+    "wildcard_covered": 63,
     "observed_mismatch": 1,
     "unobserved": 0
   },
@@ -135,7 +135,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "tabula stage4: api -> ec2 box; also registry canonical_host of deploy-budget; also registry canonical_host of digest-api; also registry canonical_host of agenda; also registry canonical_host of discourse; also registry canonical_host of discourse-preview; also registry canonical_host of tasks; also registry canonical_host of tasks-preview; also registry canonical_host of registry; also registry canonical_host of registry-preview; also registry canonical_host of player-api; also registry canonical_host of player-api-preview; also registry canonical_host of blog-api; also registry canonical_host of blog-api-preview; also registry canonical_host of cads; also registry canonical_host of cads-preview; also registry canonical_host of ssr-host; also registry canonical_host of casu-api-preview; also registry canonical_host of casu-api; also registry canonical_host of casu-clown; also registry canonical_host of casu-gitlog",
+      "provenance": "tabula stage4: api -> ec2 box; also registry canonical_host of deploy-budget; also registry canonical_host of digest-api; also registry canonical_host of agenda; also registry canonical_host of discourse; also registry canonical_host of tasks; also registry canonical_host of registry; also registry canonical_host of player-api; also registry canonical_host of blog-api; also registry canonical_host of cads; also registry canonical_host of ssr-host; also registry canonical_host of casu-api; also registry canonical_host of casu-clown; also registry canonical_host of casu-gitlog",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -547,20 +547,6 @@
       "observed_matches_derived": true
     },
     {
-      "name": "ransom.preview.casuconsulto.click",
-      "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of ransom-preview; manifest service ssh_host is cloudzy",
-      "observed": {
-        "a": [
-          "172.86.85.253"
-        ],
-        "cname": []
-      },
-      "observed_matches_derived": true
-    },
-    {
       "name": "recomp.casuconsulto.click",
       "type_derived": "A",
       "target": "172.86.85.253",
@@ -776,16 +762,6 @@
     {
       "name": "api.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of player-api-preview"
-    },
-    {
-      "name": "api.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of casu-api-preview"
-    },
-    {
-      "name": "api.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of casu-api"
     },
     {
@@ -802,11 +778,6 @@
       "name": "barback.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of rhymecrafter"
-    },
-    {
-      "name": "blog-api-preview.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of blog-api-preview"
     },
     {
       "name": "blog-api.preview.casuconsulto.click",
@@ -832,11 +803,6 @@
       "name": "cads.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of cads"
-    },
-    {
-      "name": "cads.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of cads-preview"
     },
     {
       "name": "casu-clown.preview.casuconsulto.click",
@@ -867,11 +833,6 @@
       "name": "digest.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of digest-api"
-    },
-    {
-      "name": "discourse-preview.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of discourse-preview"
     },
     {
       "name": "discourse.preview.casuconsulto.click",
@@ -994,19 +955,9 @@
       "provenance": "registry preview_host of ransom"
     },
     {
-      "name": "ransom.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of ransom-preview"
-    },
-    {
       "name": "recomp.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of recomp-launcher"
-    },
-    {
-      "name": "registry-preview.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of registry-preview"
     },
     {
       "name": "registry.preview.casuconsulto.click",
@@ -1052,11 +1003,6 @@
       "name": "tasks.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of tasks"
-    },
-    {
-      "name": "tasks.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of tasks-preview"
     },
     {
       "name": "themes.preview.casuconsulto.click",
