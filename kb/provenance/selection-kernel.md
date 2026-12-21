@@ -62,4 +62,4 @@ promoted 2026-12-21 in essays sweep tier-1 #11-23 cohort oz approved that day ("
 - origin: tacitus-inferred
 - genesis: discovery
 - evidence: inferred at promotion from kernel-vulnerability claim; not stated in this form.
-- verdict: tacitus-inferred, awaiting oz ratification or correction.
+- verdict: tacitus-inferred, ratified by oz 2026-12-21 14:52 cst in the living wiki side chat (all four cohort inferred claims ratified together). origin stays tacitus-inferred; ratification is the verdict, not a rewrite of genesis.
