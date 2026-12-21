@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-21T16:41:26Z",
+  "generated_at": "2026-12-21T17:42:06Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
     "records": 46,
-    "wildcard_covered": 62,
+    "wildcard_covered": 55,
     "observed_mismatch": 2,
     "unobserved": 0
   },
@@ -743,16 +743,6 @@
       "provenance": "registry preview_host of ozmos-343"
     },
     {
-      "name": "add.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of retention-pond"
-    },
-    {
-      "name": "agenda.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of agenda"
-    },
-    {
       "name": "agent.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of agent-onboarding"
@@ -788,29 +778,14 @@
       "provenance": "registry preview_host of blog-api"
     },
     {
-      "name": "blog-shell.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of blog-shell"
-    },
-    {
       "name": "blog.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of blog"
     },
     {
-      "name": "budget.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of deploy-budget"
-    },
-    {
       "name": "cads.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of cads"
-    },
-    {
-      "name": "casu-clown.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of casu-clown"
     },
     {
       "name": "casu-host.preview.casuconsulto.click",
@@ -831,11 +806,6 @@
       "name": "dashboard.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of dashboard"
-    },
-    {
-      "name": "digest.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of digest-api"
     },
     {
       "name": "discourse.preview.casuconsulto.click",
@@ -1026,11 +996,6 @@
       "name": "tunes-prod.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of player-prod"
-    },
-    {
-      "name": "tunes-shell.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of tunes-shell"
     },
     {
       "name": "tunes.preview.casuconsulto.click",
