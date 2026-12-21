@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-21T05:42:29Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-21T06:41:41Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -142,17 +142,9 @@ tunes-prod.preview.casuconsulto.click {
 
 # casu preview alias transition to infra (dec 19, 2026).
 casu.preview.casuconsulto.click {
-	# casu-egress 2026-12-20: compression + access log for egress attribution
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
 	redir https://infra.preview.casuconsulto.click{uri} permanent
 }
+
 
 
 # sigsegv canonical (dec 19 2026, oz prod flip): ssr router switch, prod=ingest bundle
@@ -174,17 +166,9 @@ sigsegv.casuconsulto.click {
 
 # infra admin panel preview (dec 19, 2026) - read/audit live server data, no actions, auth owed before canonical.
 infra.preview.casuconsulto.click {
-	# casu-egress 2026-12-20: compression + access log for egress attribution
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
 	reverse_proxy 127.0.0.1:8095
 }
+
 
 # infra admin panel dev (dec 19, 2026 casu stage1) - read/audit, unlimited nag route, dns *.dev owed porkbun.
 infra.dev.casuconsulto.click {
@@ -216,17 +200,9 @@ casu-host.preview.casuconsulto.click {
 
 # infra admin panel canonical (casu stage5, flip only when fully functional per casu canonical) - read/audit public, private/actions passcode/passkey gated.
 infra.casuconsulto.click {
-	# casu-egress 2026-12-20: compression + access log for egress attribution
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
 	reverse_proxy 127.0.0.1:8098
 }
+
 
 # 343-harness shell gate (oz dec 20, 2026) - passkey/passcode auth in gate service, harness loopback only.
 harness.casuconsulto.click {
