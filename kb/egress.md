@@ -67,6 +67,26 @@ found, not caused: tunes canonical switch proxy :8093 hangs
 33s then 501 direct on box; prod origin :8094 answers 639KB in
 0.09s. pre-existing, own fix lane.
 
+fixed 2026-12-20 (oz: "fix tunes shell 501"): root cause was
+preview origin, not the proxy. switch keeps preview, so canonical
+proxies to preview-server :8012, which rendered ssr pages via a
+fresh node subprocess per cache miss (~3s idle, 60s cache, 30s
+timeout): under load / crawler bursts of unique track pages,
+renders exceeded 30s and returned 501, and the shell proxied
+hang+501 onto canonical. fix, two layers: (1) player
+4dca4c18 — preview-server renders through one persistent node
+worker (json-lines, LIBRARY_SUBSCRIBE=1 like prod; in-process
+render 0-600ms), stale-while-revalidate cache (expired serves
+immediately, background singleflight refresh, last-good on
+failure), prewarm on start. (2) deploy-budget 1f433c3 —
+canonical-shell fails open to prod on preview GET/HEAD 5xx or
+no-headers within 10s (SHELL_PREVIEW_TIMEOUT_MS), POST never
+replayed; deployed to tunes/blog/aohell shells, switch modes
+unchanged. proof: preview tests 17/17, shell tests 3/3, 10 cold
+unique track pages concurrent on box 1.93s wall all 200 (was
+30s timeouts), box-local :8012/ 7ms, :8093/ 338ms, canonical +
+preview 200, driver tokens minted player preview + 3 shells.
+
 ## library pubsub (implemented 2026-12-20, oz: "pubsub")
 
 oz rejected etag-polling as end state: no polling library.json,
