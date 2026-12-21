@@ -1,5 +1,10 @@
 # casu — index
 
+what it is (infra): infra panel: passkey-gated admin for the whole estate — audit, doctor, environments.
+what it is (casu-api): casu server read-only api: structure, status, stores, logs under api.casuconsulto.click/casu.
+what it is (casu-host-cloudzy): cloudzy counterpart of the casu host inventory, source-labeled.
+what it is (harness-gate): passkey front door to the 343-harness shell.
+
 agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
 
 - README.md: form/function/rationale, use.
