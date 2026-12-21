@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-21T08:41:11Z",
+  "generated_at": "2026-12-21T16:41:26Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
     "records": 46,
-    "wildcard_covered": 64,
+    "wildcard_covered": 62,
     "observed_mismatch": 2,
     "unobserved": 0
   },
@@ -763,11 +763,6 @@
       "provenance": "registry preview_host of ai-or-nah"
     },
     {
-      "name": "aohell-shell.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of aohell-shell"
-    },
-    {
       "name": "aohell.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of aohell"
@@ -781,11 +776,6 @@
       "name": "api.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of casu-gitlog"
-    },
-    {
-      "name": "approve.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of approve"
     },
     {
       "name": "barback.preview.casuconsulto.click",
