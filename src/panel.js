@@ -445,7 +445,7 @@ $('#auth-passcode-login').addEventListener('click',passcodeLogin);
 $('#auth-passcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();passcodeLogin();}});
 $('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting for passkey…';try{
   const d=await passkeyCall('login-options');const o=d.options;
-  o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
+  o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
   const cred=await navigator.credentials.get({publicKey:o});
   await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
   authNote.textContent='● logged in';
@@ -453,9 +453,9 @@ $('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true)
 $('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting to enroll passkey…';try{
   const d=await passkeyCall('register-options');const o=d.options;
   o.challenge=b64uToBuf(o.challenge);o.user.id=b64uToBuf(o.user.id);
-  o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id)}));
+  o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
   const cred=await navigator.credentials.create({publicKey:o});
-  const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
+  const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',transports:(cred.response.getTransports?cred.response.getTransports():[]),credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
   authNote.textContent='● passkey enrolled';
 }catch(e){authNote.textContent='▲ enroll failed: '+e.message;}await authStatus();});
 $('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{

@@ -86,7 +86,7 @@ button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid
 <input id="passcode" type="password" autocomplete="current-password">
 <button id="passcode-btn" type="button">unlock with passcode</button></div>
 <div id="enroll-box" class="hidden">
-<button id="enroll-btn" type="button">enroll a passkey on this device</button>
+<button id="enroll-btn" type="button">enroll a passkey</button>
 <button id="enter-btn" type="button">enter the shell</button>
 <button id="logout-btn" type="button">log out</button></div>
 <p id="msg" aria-live="polite"></p>
@@ -112,7 +112,7 @@ async function refresh(){
   $('passcode-box').classList.toggle('hidden',d.authed);
   $('enroll-box').classList.toggle('hidden',!d.authed);
   $('state').textContent=d.authed
-    ?'logged in. enroll a passkey here, or enter the shell.'
+    ?'logged in. enroll a passkey (synced, works across devices), or enter the shell.'
     :(enrolled?'passkey enrolled — unlock with it, passcode as fallback.'
               :'no passkey enrolled yet — passcode first, then enroll.');}
 $('passcode-btn').onclick=async()=>{msg('');
@@ -123,7 +123,7 @@ $('passkey-btn').onclick=async()=>{msg('');
   try{const o=await post('/gate/auth/passkey',{action:'login-options'});
     const opts=o.options;opts.challenge=b64uToBuf(opts.challenge);
     opts.allowCredentials=(opts.allowCredentials||[]).map(c=>
-      ({type:c.type,id:b64uToBuf(c.id)}));
+      ({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
     const cred=await navigator.credentials.get({publicKey:opts});
     await post('/gate/auth/passkey',{action:'login',token:o.token,
       credential:{id:cred.id,response:{
@@ -137,14 +137,15 @@ $('enroll-btn').onclick=async()=>{msg('');
     const opts=o.options;opts.challenge=b64uToBuf(opts.challenge);
     opts.user.id=b64uToBuf(opts.user.id);
     opts.excludeCredentials=(opts.excludeCredentials||[]).map(c=>
-      ({type:c.type,id:b64uToBuf(c.id)}));
+      ({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
     const cred=await navigator.credentials.create({publicKey:opts});
     await post('/gate/auth/passkey',{action:'register',token:o.token,
       label:navigator.platform||'device',
+      transports:(cred.response.getTransports?cred.response.getTransports():[]),
       credential:{id:cred.id,response:{
         clientDataJSON:bufToB64u(cred.response.clientDataJSON),
         attestationObject:bufToB64u(cred.response.attestationObject)}}});
-    msg('passkey enrolled on this device.');await refresh();}
+    msg('passkey enrolled — synced passkeys work on your other devices too.');await refresh();}
   catch(e){msg(e.message)}};
 $('enter-btn').onclick=()=>{location.href=next};
 $('logout-btn').onclick=async()=>{await fetch('/gate/auth',{method:'DELETE'});

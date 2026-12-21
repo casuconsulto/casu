@@ -178,15 +178,22 @@ class AuthTest(unittest.TestCase):
         code, opts = self.auth.passkey_action({"action": "register-options"}, authed=True)
         self.assertEqual(code, 200)
         self.assertEqual(opts["options"]["rp"]["id"], "casuconsulto.click")
+        # discoverable required: one synced passkey, any device
+        sel = opts["options"]["authenticatorSelection"]
+        self.assertEqual(sel["residentKey"], "required")
+        self.assertTrue(sel["requireResidentKey"])
         cred = authn.register_credential(opts["options"]["challenge"])
         code, out = self.auth.passkey_action(
             {"action": "register", "token": opts["token"], "credential": cred,
-             "label": "test"}, authed=True)
+             "label": "test", "transports": ["internal", "bogus"]}, authed=True)
         self.assertEqual((code, out["count"]), (200, 1), out)
         # login public, mints session flag for handler
         code, opts = self.auth.passkey_action({"action": "login-options"}, authed=False)
         self.assertEqual(code, 200)
         self.assertEqual(len(opts["options"]["allowCredentials"]), 1)
+        # hybrid hint = cross-device QR flow on desktop; bogus filtered
+        self.assertEqual(opts["options"]["allowCredentials"][0]["transports"],
+                         ["hybrid", "internal"])
         cred = authn.login_credential(opts["options"]["challenge"])
         code, out = self.auth.passkey_action(
             {"action": "login", "token": opts["token"], "credential": cred}, authed=False)

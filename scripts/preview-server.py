@@ -488,7 +488,15 @@ class Auth:
         try:
             if action == "login-options":
                 challenge, token = self.challenge_token("login")
-                allow = [{"type": "public-key", "id": c["id"]} for c in self.load_creds()]
+                # transports: internal = synced/platform copy on this
+                # device, hybrid = cross-device QR to the phone holding
+                # the passkey (github shape). without the hybrid hint
+                # desktop browsers only look locally and oz is forced to
+                # enroll per device. stored transports union in.
+                allow = [{"type": "public-key", "id": c["id"],
+                          "transports": sorted(set(c.get("transports") or [])
+                                               | {"internal", "hybrid"})}
+                         for c in self.load_creds()]
                 return 200, {"ok": True, "token": token, "options": {
                     "challenge": challenge, "rpId": self.rp_id, "timeout": 60000,
                     "userVerification": "preferred", "allowCredentials": allow}}
@@ -524,9 +532,16 @@ class Auth:
                     "user": {"id": b64u(b"oz"), "name": "oz", "displayName": "oz"},
                     "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in PASSKEY_ALGS],
                     "timeout": 60000, "attestation": "none",
-                    "authenticatorSelection": {"residentKey": "preferred",
+                    # discoverable (resident) required: one synced
+                    # passkey must be findable on any device signed into
+                    # the same passkey provider, no per-device enroll.
+                    "authenticatorSelection": {"residentKey": "required",
+                                               "requireResidentKey": True,
                                                "userVerification": "preferred"},
-                    "excludeCredentials": [{"type": "public-key", "id": c["id"]}
+                    "excludeCredentials": [{"type": "public-key", "id": c["id"],
+                                            "transports": sorted(
+                                                set(c.get("transports") or [])
+                                                | {"internal", "hybrid"})}
                                            for c in self.load_creds()]}}
             if action == "register":
                 cred = body.get("credential") or {}
@@ -545,14 +560,17 @@ class Auth:
                 creds = self.load_creds()
                 if any(c["id"] == cid for c in creds):
                     return 200, {"ok": True, "id": cid, "already": True}
+                transports = [t for t in (body.get("transports") or [])
+                              if t in ("internal", "hybrid", "usb", "nfc", "ble")]
                 creds.append({"id": cid, **key, "counter": auth["counter"],
-                              "created": now_iso(),
+                              "created": now_iso(), "transports": transports,
                               "label": str(body.get("label") or "")[:80]})
                 self.save_creds(creds)
                 return 200, {"ok": True, "id": cid, "count": len(creds)}
             if action == "list":
                 return 200, {"ok": True, "credentials": [
                     {"id": c["id"], "alg": c["alg"], "created": c.get("created"),
+                     "transports": c.get("transports", []),
                      "label": c.get("label", ""), "lastUsed": c.get("lastUsed")}
                     for c in self.load_creds()]}
             if action == "remove":
