@@ -4,5 +4,11 @@
     "public_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAwu9aPH3e7nrwo9MyQmMI7SJJ3/P27OYPT3MU+Rqw7Zc=\n-----END PUBLIC KEY-----\n",
     "pinned_at": "2026-12-21",
     "note": "ed25519 generated on cloudzy, private key never left host (/srv/projects/casu-delegate/delegate-key.pem 0600)"
+  },
+  "ec2": {
+    "key_id": "447d39c5e0087d80",
+    "public_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAfdrr47GoBxOqj2XaSEBLRclJivCKat1vIMsambOobdM=\n-----END PUBLIC KEY-----\n",
+    "pinned_at": "2026-12-21",
+    "note": "ed25519 generated on ec2, private key never left host (/home/ubuntu/casu-delegate/delegate-key.pem 0600)"
   }
 }

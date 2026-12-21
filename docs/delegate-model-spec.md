@@ -1,6 +1,7 @@
 # delegate model spec v1 (first slice)
 
-status: first slice building 2026-12-21, oz go 04:14 cst ("ok let's try").
+status: cloudzy first slice live 2026-12-21, oz go 04:14 cst ("ok let's try");
+ec2 second delegate + hourly ingest both live same day (oz go).
 provenance: delegate direction is oz's (casu delegates kb, 2026-12-19);
 schema/slice shape below is tacitus framing under that go. mcp exposure is
 discussion only in this slice, not built.
@@ -8,7 +9,7 @@ discussion only in this slice, not built.
 ## model
 
 - a delegate is a small agent on a host casu does not fully control from
-  the vm (cloudzy first). it observes its own host and reports; it does
+  the vm (cloudzy first, ec2 second, same shape/config-only). it observes its own host and reports; it does
   not take orders in v1. read-only observation, no execution surface.
 - casu core (vm) owns desired state (deploy-budget registry), ingest,
   verification, and doctor judgment. core/adapter boundary: delegate is
@@ -81,9 +82,12 @@ correction of the report.
 
 ## operation
 
-- delegate runs hourly via systemd timer on cloudzy, writes report.json
-  atomically beside itself; core ingest is on-demand + hourly
-  maintenance candidate (not wired into cron in this slice).
+- delegate runs hourly via systemd timer on each host (cloudzy
+  /srv/projects/casu-delegate, ec2 /home/ubuntu/casu-delegate), writes
+  report.json atomically beside itself. core ingest pushes current
+  desired + delegate re-observes before fetch (--no-refresh fetches the
+  standing report), wired hourly for both hosts into
+  casu-maintenance-hourly step 5 (2026-12-21).
 - preview gates: no canonical flip, no dns, no public endpoint in v1.
   a public/panel surface for delegate status is a later slice behind
   preview + auth gates like the rest of infra.
@@ -92,8 +96,8 @@ correction of the report.
 
 ## open questions
 
-- ec2 delegate second, or vm self-delegate first for symmetry?
+- vm self-delegate for symmetry? (ec2 second done 2026-12-21)
 - report retention/history depth in cache vs git snapshots.
-- desired push cadence: on registry change (hook) vs hourly with ingest.
+- desired push cadence: hourly with ingest (done); registry-change hook later if lag bites.
 - whether divergence flags join main doctor ledger or stay delegate verb
   until noise level is known. v1: delegate verb, ledger join later.

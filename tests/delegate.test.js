@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { buildReport, canonical, compareSpot, delegateDoctor,
+import { buildReport, canonical, compareSpot, DELEGATE_HOSTS, delegateDoctor,
   desiredForHost, evidenceHash, keygen, parseUnits, redact, spotSampleUrls, spotUrlsForEntry,
-  validateReport, verifyReport } from "../src/delegate.js";
+  unitForSpec, validateReport, verifyReport } from "../src/delegate.js";
 
 const registry = { projects: {
   alpha: { channels: ["service"], preview_host: "alpha.preview.example",
@@ -13,6 +13,13 @@ const registry = { projects: {
   gamma: { channels: ["service"],
     service: { ssh_host: "ubuntu@54.204.96.124", unit: "gamma",
       remote_dir: "/home/ubuntu/gamma" } },
+  delta: { channels: ["service", "preview"], preview_mode: "service-instance",
+    preview_host: "delta.preview.example",
+    service: { ssh_host: "ubuntu@54.204.96.124",
+      remote_dir: "/home/ubuntu/delta", unit_file: "api/delta-api.service",
+      sync_sets: [{ src: ["api/app.py", "api/delta-api.service"] }] },
+    preview_service: { ssh_host: "ubuntu@54.204.96.124",
+      unit: { name: "delta-preview" }, remote_dir: "/home/ubuntu/delta-preview" } },
 } };
 const desired = desiredForHost(registry, "cloudzy");
 const keys = keygen();
@@ -36,6 +43,36 @@ describe("delegate schema v1", () => {
     expect(desired.entries.map((e) => e.name)).toEqual(["alpha", "beta"]);
     expect(desired.entries[1].remote_dir).toBe("/srv/preview/beta");
     expect(desired.desired_hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  test("desired ec2 picks ec2 entries only, unit from unit_file", () => {
+    const ec2 = desiredForHost(registry, "ec2");
+    expect(ec2.host).toBe("ec2");
+    expect(ec2.entries.map((e) => e.name)).toEqual(["delta", "gamma"]);
+    // service unit_file wins over preview unit; name never guessed
+    expect(ec2.entries[0].unit).toBe("delta-api");
+    expect(ec2.entries[1].unit).toBe("gamma");
+    expect(ec2.desired_hash).not.toBe(desired.desired_hash);
+  });
+
+  test("unitForSpec: unit field > unit_file > sync_sets, else null", () => {
+    expect(unitForSpec({ unit: "a", unit_file: "b.service" })).toBe("a");
+    expect(unitForSpec({ unit: { name: "a" } })).toBe("a");
+    expect(unitForSpec({ unit_file: "x/b.service",
+      sync_sets: [{ src: ["c.service"] }] })).toBe("b");
+    expect(unitForSpec({ sync_sets: [{ src: ["app.py", "x/c.service"] }] })).toBe("c");
+    expect(unitForSpec({ remote_dir: "/srv/x" })).toBe(null);
+    expect(unitForSpec(null)).toBe(null);
+  });
+
+  test("delegate hosts: cloudzy + ec2 same shape", () => {
+    expect(Object.keys(DELEGATE_HOSTS).sort()).toEqual(["cloudzy", "ec2"]);
+    for (const h of Object.values(DELEGATE_HOSTS)) {
+      expect(h.target).toContain("@");
+      expect(h.identity).toStartWith("/home/hatch/.ssh/");
+      expect(h.remoteDir).toEndWith("casu-delegate");
+    }
+    expect(DELEGATE_HOSTS.ec2.target).toBe("ubuntu@54.204.96.124");
   });
 
   test("spot urls come from declared verify urls, not nominal preview_host", () => {

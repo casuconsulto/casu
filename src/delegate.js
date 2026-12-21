@@ -2,7 +2,7 @@
 /**
  * casu delegate model v1 (oz go 2026-12-21 04:14 cst).
  * spec: docs/delegate-model-spec.md. one file, no deps, runs both
- * sides: on the delegate host (cloudzy) as `report`, on the vm as
+ * sides: on the delegate host (cloudzy, ec2) as `report`, on the vm as
  * desired/verify/ingest/doctor/spot-check. read-only observation;
  * delegate takes no orders in v1. mcp exposure discussion only.
  */
@@ -124,6 +124,22 @@ export function spotSampleUrls(entries, limit = 5) {
   return [...new Set(urls)];
 }
 
+/** unit name a service spec declares: unit field, else unit_file,
+ * else first *.service in sync_sets. registry-declared only, never
+ * guessed from project name (blog-api -> blog, casu-api -> casu;
+ * ec2 specs mostly carry unit_file, not unit — 2026-12-21). pure. */
+export function unitForSpec(spec) {
+  if (!spec) return null;
+  if (typeof spec.unit === "string") return spec.unit;
+  if (spec.unit?.name) return spec.unit.name;
+  const base = (p) => p.split("/").pop().replace(/\.service$/, "");
+  if (spec.unit_file?.endsWith(".service")) return base(spec.unit_file);
+  for (const set of spec.sync_sets || [])
+    for (const src of set.src || [])
+      if (src.endsWith(".service")) return base(src);
+  return null;
+}
+
 /** desired manifest for a host from deploy-budget registry. pure. */
 export function desiredForHost(registry, host = "cloudzy") {
   const entries = [];
@@ -135,7 +151,7 @@ export function desiredForHost(registry, host = "cloudzy") {
       : /54\.204\.96\.124/.test(ssh);
     if (!onHost) continue;
     const svc = p.service || p.preview_service || {};
-    const unit = typeof svc.unit === "string" ? svc.unit : svc.unit?.name || null;
+    const unit = specs.map(unitForSpec).find(Boolean) || null;
     const previewLabel = p.preview_label || (p.preview_host || "").split(".")[0] || null;
     entries.push({ name, channels: p.channels || [], unit,
       remote_dir: svc.remote_dir || svc.dir ||
@@ -196,7 +212,7 @@ export function collectApplied(desired, { exists = existsSync,
       preview_mode: e.preview_mode || null, spot_urls: e.spot_urls || [] };
   });
   const desiredUnits = new Set(desired.entries.map((e) => e.unit).filter(Boolean));
-  const systemUnit = /^(systemd-|cloud-|snapd|apparmor|apport|cron|dbus|getty@|serial-getty@|keyboard-setup|console-setup|finalrd|fwupd|kmod-|lvm2-|plymouth|polkit|qemu-|rsyslog|setvtrgb|ssh|sysstat|tailscaled|ufw|unattended-|user@|user-runtime-dir@|blk-availability|dev-infra)/;
+  const systemUnit = /^(systemd-|cloud-|snapd|snap\.|apparmor|apport|acpid|chrony|cron|dbus|getty@|serial-getty@|irqbalance|keyboard-setup|console-setup|finalrd|fwupd|kmod-|ldconfig|lvm2-|ModemManager|multipathd|networkd-dispatcher|plymouth|polkit|qemu-|rsyslog|setvtrgb|ssh|sysstat|tailscaled|udisks2|ufw|unattended-|user@|user-runtime-dir@|blk-availability|dev-infra)/;
   const extraUnits = [...running].filter((u) => !desiredUnits.has(u) && !systemUnit.test(u)).sort();
   return { entries, extra_units: extraUnits, extra_units_count: extraUnits.length };
 }
@@ -304,16 +320,24 @@ export function compareSpot(report, spot) {
 }
 
 /* ---- cli ---- */
-const SSH = { cloudzy: { target: "tacitus@cloud.casuconsulto.click",
-  identity: "/home/hatch/.ssh/id_ed25519",
-  remoteDir: "/srv/projects/casu-delegate" } };
-function sshRun(host, cmd) {
-  const h = SSH[host];
+/** delegate hosts: second host = new config only, same shape.
+ * ec2 added 2026-12-21 (oz go): ubuntu, aws pem, home-dir delegate. */
+export const DELEGATE_HOSTS = {
+  cloudzy: { target: "tacitus@cloud.casuconsulto.click",
+    identity: "/home/hatch/.ssh/id_ed25519",
+    remoteDir: "/srv/projects/casu-delegate" },
+  ec2: { target: "ubuntu@54.204.96.124",
+    identity: "/home/hatch/.ssh/bouncer-aws.pem",
+    remoteDir: "/home/ubuntu/casu-delegate" },
+};
+function sshRun(host, cmd, input = null) {
+  const h = DELEGATE_HOSTS[host];
+  if (!h) throw new Error(`unknown delegate host ${host}`);
   return execFileSync("ssh", ["-i", h.identity, "-o", "IdentitiesOnly=yes",
     "-o", "UserKnownHostsFile=/home/hatch/.ssh/known_hosts",
     "-o", "StrictHostKeyChecking=accept-new", "-o", "ProxyCommand=none",
     "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", h.target, cmd],
-    { encoding: "utf8", timeout: 60000 });
+    { encoding: "utf8", timeout: 60000, ...(input != null ? { input } : {}) });
 }
 async function spotCheck(report, host = "cloudzy") {
   const sec = Object.fromEntries(report.sections.map((s) => [s.type, s.data]));
@@ -375,10 +399,27 @@ async function main(argv) {
       redaction: report.redaction, key_id: report.signature.key_id };
   } else if (cmd === "verify" || cmd === "doctor" || cmd === "spot-check" || cmd === "ingest") {
     const host = arg("--host", "cloudzy");
-    let report = null, fetchError = null;
+    let report = null, fetchError = null, refreshError = null;
     if (cmd === "ingest") {
-      try { report = JSON.parse(sshRun(host, `cat ${SSH[host].remoteDir}/report.json`)); }
-      catch (e) { fetchError = String(e.stderr || e.message || e).slice(0, 300); }
+      const dir = DELEGATE_HOSTS[host]?.remoteDir;
+      // ingest syncs desired + asks delegate to re-observe now, so
+      // hourly doctor judges current desired, not last timer cycle's.
+      // timer still reports hourly if vm/cron is down. --no-refresh
+      // fetches the standing report only.
+      if (!rest.includes("--no-refresh")) {
+        try {
+          report = JSON.parse(sshRun(host,
+            `cat > ${dir}/desired.json.tmp && mv ${dir}/desired.json.tmp ${dir}/desired.json` +
+            ` && /usr/bin/node ${dir}/delegate.mjs report --delegate ${host} --host ${host}` +
+            ` --desired ${dir}/desired.json --key ${dir}/delegate-key.pem` +
+            ` --out ${dir}/report.json >/dev/null && cat ${dir}/report.json`,
+            JSON.stringify(loadDesired(), null, 2) + "\n"));
+        } catch (e) { refreshError = String(e.stderr || e.message || e).slice(0, 300); }
+      }
+      if (!report) {
+        try { report = JSON.parse(sshRun(host, `cat ${dir}/report.json`)); }
+        catch (e) { fetchError = String(e.stderr || e.message || e).slice(0, 300); }
+      }
       if (report) {
         const dir = join(homedir(), ".cache/casu/delegate", host);
         mkdirSync(dir, { recursive: true });
@@ -403,9 +444,10 @@ async function main(argv) {
       out = delegateDoctor({ desired: loadDesired(), report,
         publicPem: pin?.public_pem || null, spot });
       if (fetchError) out.fetch_error = fetchError;
+      if (refreshError) out.refresh_error = refreshError;
       if (spot) out.spot = spot;
     }
-  } else out = { error: "usage: delegate keygen|desired|report|verify|ingest|doctor|spot-check [--host cloudzy] [--registry f] [--desired f] [--key f] [--report f] [--out f] [--spot]" };
+  } else out = { error: "usage: delegate keygen|desired|report|verify|ingest|doctor|spot-check [--host cloudzy|ec2] [--registry f] [--desired f] [--key f] [--report f] [--out f] [--spot] [--no-refresh]" };
   console.log(JSON.stringify(out, null, 2));
   if (out?.ok === false || out?.error) process.exitCode = 1;
 }
