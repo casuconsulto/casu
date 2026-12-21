@@ -3,7 +3,10 @@
  * casu admin panel — read/audit web representation interfacing casu core.
  * public read/audit; private/actions gated by passcode+passkey auth
  * (stage5, server scripts/preview-server.py; local bun panel is
- * read/audit only and says so). no deploy/dns/secrets actions.
+ * read/audit only and says so). actions v2 (oz 2026-12-21): proven
+ * safe gated actions only (PANEL_ACTIONS), login + confirm step,
+ * audit-logged server-side, result in place. no raw deploy/dns/
+ * secrets/canonical flips; vm-only actions named not-wired.
  * data comes from casu library functions: status, doctor, explain/kb, workpaths.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -11,7 +14,7 @@ import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { AUDIT_LOG, ROOT, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
 import { advisoryAssignments, collectProblems } from "./problems.js";
-import { migrationPlan } from "./migration.js";
+import { migrationPlan, WATCH_THRESHOLDS } from "./migration.js";
 import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./audit-viewers.js";
 export { renderAuditSection, sparkText };
 
@@ -38,6 +41,7 @@ export const PANEL_TABS = [
   { id: "server-cloudzy", label: "◆ server cloudzy" },
   { id: "migration", label: "◆ migration" },
   { id: "host-audit", label: "◆ host audit" },
+  { id: "actions", label: "◆ actions" },
   { id: "workpaths", label: "◆ workpaths" },
   { id: "rag", label: "◆ rag" },
   { id: "kb", label: "▸ kb" },
@@ -93,6 +97,8 @@ export function collectPanelData(opts = {}) {
           model: idx.meta?.embeddings?.model || idx.embeddings?.model || null };
       } catch { return { indexed_at: null, casu_nodes: null, embeddings: "unavailable", model: null }; }
     })(),
+    watch_thresholds: WATCH_THRESHOLDS,
+    actions: PANEL_ACTIONS.map((a) => a.id),
     hostAudit: opts.hostAudit || null,
     registryDoctor: opts.registryDoctor || null,
     server: opts.server || null,
@@ -191,7 +197,63 @@ export function renderAuthSection() {
 <p class="auth-note" id="auth-note" role="status" aria-live="polite"></p></section>`;
 }
 
-/** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
+/** actions v2 catalog (oz 2026-12-21): proven safe only, existing
+ * paths from the panel host. ids mirror scripts/preview-server.py
+ * ACTION_CATALOG (tests pin both lists). login + confirm required,
+ * every attempt audit-logged server-side. */
+export const PANEL_ACTIONS = [
+  { id: "audit-run", label: "◆ run host audit collectors",
+    detail: "run a collector subset (or full battery) on ec2/cloudzy via server casu; cached per collector server-side, heavy storage-audit daily-cached and advised against ad hoc" },
+  { id: "registry-doctor-refresh", label: "◆ refresh registry/doctor",
+    detail: "bust panel cache and re-fetch vm-published registry/doctor from both hosts, report age/live; refresh only — republishing is vm publish-doctor hourly" },
+  { id: "cloudzy-watch", label: "◆ cloudzy watch check",
+    detail: "evaluate cloudzy migration tripwire signals (load, storage, memory, failed units, reachability) from live bundles + audit history; report only, no migration" },
+];
+export const PANEL_ACTIONS_NOT_WIRED = [
+  { id: "rag-reindex", reason: "vm-only (casu rag index); no authenticated panel→vm path exists, not faked" },
+  { id: "delegate-ingest", reason: "vm-only (casu delegate ingest); no authenticated panel→vm path exists, not faked" },
+  { id: "publish-doctor-republish", reason: "vm-only (casu publish-doctor, hourly); panel refresh re-fetches, never republishes" },
+  { id: "deploy-dns-secrets-canonical", reason: "never panel actions; driver/cli + oz authority only" },
+];
+export const PANEL_COLLECTORS = ["specs", "memory", "cpu", "load", "uptime", "storage", "storage-audit", "historical"];
+
+/** actions tab: cards inside tab, confirm step per action, result in
+ * place (aria-live). buttons start disabled until auth status known
+ * and logged in; server enforces login + confirm regardless. */
+export function renderActionsSection() {
+  const collectorBoxes = PANEL_COLLECTORS.map((c) =>
+    `<label class="action-check"><input type="checkbox" data-action-collector value="${c}"${c === "storage-audit" ? "" : " checked"}> ${c}${c === "storage-audit" ? " ▲ heavy" : ""}</label>`).join("");
+  const card = (a, extra = "") => `<div class="card wide action-card" ${searchAttrs(`action ${a.id} ${a.label} ${a.detail}`)}>
+<h3>${esc(a.label)}</h3><p>${esc(a.detail)}</p>${extra}
+<div class="action-actions">
+<button type="button" class="action-run" data-action-run="${a.id}" disabled>◆ ${esc(a.id)}…</button>
+</div>
+<div class="action-confirm" data-action-confirm="${a.id}" hidden>
+<p><strong>confirm:</strong> <span data-action-confirm-text="${a.id}"></span></p>
+<div class="action-actions">
+<button type="button" class="action-go" data-action-go="${a.id}">● confirm and run</button>
+<button type="button" class="action-cancel" data-action-cancel="${a.id}">▲ cancel</button>
+</div></div>
+<p class="action-result" data-action-result="${a.id}" role="status" aria-live="polite"></p>
+</div>`;
+  return `<p class="muted">login required (passcode/passkey, overview tab) · every action needs a confirm step and is audit-logged server-side · result shown in place · hosted panel only (local bun panel is read/audit)</p>
+<p><strong id="actions-auth-state">▲ checking login…</strong></p>
+<div class="cards">
+${card(PANEL_ACTIONS[0], `<label class="auth-label" for="action-audit-host">host</label>
+<select id="action-audit-host"><option value="cloudzy">cloudzy</option><option value="ec2">ec2</option></select>
+<fieldset class="action-collectors"><legend>collectors (subset preferred; full battery advised against)</legend>${collectorBoxes}
+<label class="action-check"><input type="checkbox" id="action-audit-full"> full battery ▲ heavy, advised against</label></fieldset>`)}
+${card(PANEL_ACTIONS[1])}
+${card(PANEL_ACTIONS[2])}
+</div>
+<details ${searchAttrs("actions not wired rag reindex delegate ingest publish-doctor deploy dns secrets canonical")}><summary>▲ not wired here — named, not faked</summary><ul>
+${PANEL_ACTIONS_NOT_WIRED.map((n) => `<li>▲ <strong>${esc(n.id)}</strong>: ${esc(n.reason)}</li>`).join("")}
+</ul></details>
+<details ${searchAttrs("actions audit log recent panel-action")}><summary>■ recent action audit (login required)</summary>
+<p class="action-result" id="actions-audit" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>`;
+}
+
+/** render panel html. expandable sections, text/shape labels not color alone. */
 export function renderPanelHtml(data, opts = {}) {
   const debtRows = data.doctor.ledger.map((l) => `<tr ${searchAttrs(`flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="share">${l.percent ?? ""}${l.percent != null ? "%" : ""}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
   const rf = data.doctor.readme_freshness;
@@ -292,6 +354,17 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .auth-actions button:focus-visible,#auth-passcode:focus-visible{outline:3px solid #ff0;outline-offset:3px}
 .auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
 .auth-note{min-height:1.5em;font-weight:700}
+.action-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 0}
+.action-actions button{display:block;width:100%;max-width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
+.action-actions button.action-cancel{background:#333;color:#eee;border-color:#777}
+.action-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
+.action-actions button:focus-visible,select:focus-visible{outline:3px solid #ff0;outline-offset:3px}
+.action-confirm{border:2px solid #ff0;border-radius:10px;padding:12px 14px;margin:12px 0}
+.action-result{white-space:pre-wrap;overflow-wrap:break-word;font-weight:700;min-height:1.5em}
+.action-collectors{border:1px solid #555;border-radius:10px;padding:10px 14px;margin:12px 0;display:grid;gap:8px}
+.action-check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
+.action-check input{width:24px;height:24px;min-height:24px;flex:0 0 auto}
+select{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-size:16px;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
 .under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:normal;word-break:normal;z-index:10}
 [hidden]{display:none!important}
 
@@ -395,6 +468,7 @@ ${panelSection("server-ec2", "◆ server casu — live (ec2)", "live", `<!--casu
 ${panelSection("server-cloudzy", "◆ server casu — cloudzy counterpart live", "live", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`, "cloudzy structure, processes, stores, logs")}
 ${panelSection("migration", "◆ hosts / cloudzy-to-ec2 migration plan", "plan only", renderMigration(data.migration), "migration waves and guardrails")}
 ${panelSection("host-audit", "◆ host audit — ec2 + cloudzy collectors", "8 collectors × 2 hosts", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit)}</div><!--casu-audit:end-->`, "audit collectors load memory cpu storage uptime specs historical")}
+${panelSection("actions", "◆ actions — gated, proven safe only", `${PANEL_ACTIONS.length} actions`, renderActionsSection(), "actions")}
 ${panelSection("workpaths", "◆ workpaths", `${data.workpaths.length} workpaths`, workpaths, "workpaths")}
 ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "index unavailable", `<ul>
 <li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
@@ -406,7 +480,7 @@ ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nod
 ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
 </div>
-<footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
+<footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. actions v2: audit-run, registry-doctor-refresh, cloudzy-watch — login + confirm, audit-logged. no deploy/dns/secrets/canonical actions. secrets never rendered.</footer>
 </div></main><script>
 ${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
@@ -530,6 +604,7 @@ function setAuthButtons(busy=false){
     const b=authButtons[name],show=st.buttons.includes(name);
     b.hidden=!show;b.disabled=busy||!show;b.setAttribute('aria-busy',busy?'true':'false');
   }
+  if(typeof setActionButtons==='function')setActionButtons();
 }
 async function fetchJson(url,opts={},timeoutMs=10000){
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
@@ -577,6 +652,72 @@ $('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
   const {r}=await fetchJson('/api/auth',{method:'DELETE'});
   authNote.textContent=r.ok?'◆ logged out':'▲ log out failed (HTTP '+r.status+')';
 }catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
+
+// actions v2 client: login-gated, confirm step, result in place.
+// server enforces login + confirm:true + audit log regardless of ui.
+function setActionButtons(){
+  const state=document.querySelector('#actions-auth-state');
+  if(state)state.textContent=!statusKnown?'▲ checking login…':authed?'● logged in — actions available, confirm step per action':'▲ login required — unlock on the overview tab first';
+  for(const b of document.querySelectorAll('[data-action-run]'))b.disabled=!(statusKnown&&authed);
+  if(statusKnown&&authed)loadActionsAudit();
+}
+let actionsAuditLoaded=false;
+async function loadActionsAudit(){
+  if(actionsAuditLoaded)return;actionsAuditLoaded=true;
+  const el=document.querySelector('#actions-audit');if(!el)return;
+  try{const {r,d}=await fetchJson('/api/actions');
+    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+    const rows=(d.recent_audit||[]).map(e=>(e.ok?'●':'▲')+' '+e.ts+' '+e.action+' ['+e.status+']'+(e.error?' '+e.error:''));
+    el.textContent=rows.length?rows.join('\\n'):'● no panel actions logged yet on this instance';
+  }catch(e){actionsAuditLoaded=false;el.textContent='▲ action audit unavailable: '+e.message;}
+}
+function actionParams(id){
+  if(id!=='audit-run')return {};
+  const full=document.querySelector('#action-audit-full').checked;
+  const picked=[...document.querySelectorAll('[data-action-collector]:checked')].map(i=>i.value);
+  return {host:document.querySelector('#action-audit-host').value,collectors:full?'full':picked};
+}
+function actionSummary(id,params){
+  if(id==='audit-run'){
+    const heavy=params.collectors==='full'||params.collectors.includes('storage-audit');
+    return 'run '+(params.collectors==='full'?'FULL battery ▲ heavy, advised against':params.collectors.join(', '))+' on '+params.host+(heavy?' (includes heavy storage-audit, daily-cached)':'')+'. audit-logged.';
+  }
+  if(id==='registry-doctor-refresh')return 're-fetch vm-published registry/doctor from both hosts and report age/live. refresh only, no republish. audit-logged.';
+  return 'evaluate cloudzy watch tripwire from live bundles + audit history. report only, no migration. audit-logged.';
+}
+for(const b of document.querySelectorAll('[data-action-run]')){
+  b.addEventListener('click',()=>{
+    const id=b.dataset.actionRun,params=actionParams(id);
+    const result=document.querySelector('[data-action-result="'+id+'"]');
+    if(id==='audit-run'&&params.collectors!=='full'&&!params.collectors.length){
+      result.textContent='▲ select at least one collector, or full battery';return;}
+    document.querySelector('[data-action-confirm-text="'+id+'"]').textContent=actionSummary(id,params);
+    document.querySelector('[data-action-confirm="'+id+'"]').hidden=false;
+    document.querySelector('[data-action-go="'+id+'"]').focus();
+  });
+}
+for(const b of document.querySelectorAll('[data-action-cancel]')){
+  b.addEventListener('click',()=>{
+    document.querySelector('[data-action-confirm="'+b.dataset.actionCancel+'"]').hidden=true;
+    document.querySelector('[data-action-result="'+b.dataset.actionCancel+'"]').textContent='◆ cancelled, nothing ran';
+  });
+}
+for(const b of document.querySelectorAll('[data-action-go]')){
+  b.addEventListener('click',async()=>{
+    const id=b.dataset.actionGo,params=actionParams(id);
+    const result=document.querySelector('[data-action-result="'+id+'"]');
+    b.disabled=true;result.textContent='◆ running '+id+'…';
+    try{
+      const {r,d}=await fetchJson('/api/actions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:id,confirm:true,...params})},70000);
+      if(!r.ok)throw new Error((d.error||('HTTP '+r.status))+(r.status===401?' — login required':''));
+      const lines=(d.result&&d.result.lines)||['● '+id+' complete'];
+      result.textContent=lines.join('\\n')+'\\n■ audit-logged '+(d.audit?d.audit.ts:'');
+      actionsAuditLoaded=false;loadActionsAudit();
+    }catch(e){result.textContent='▲ '+id+' failed: '+e.message;}
+    b.disabled=false;
+    document.querySelector('[data-action-confirm="'+id+'"]').hidden=true;
+  });
+}
 setAuthButtons(false);
 authStatus();
 </script></body></html>`;

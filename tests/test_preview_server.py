@@ -34,6 +34,149 @@ class PreviewLiveTest(unittest.TestCase):
     def test_fallback_labeled_not_live(self):
         h = mod.render_live_html({"live": False, "error": "Timeout", "fetched_at": "t"})
         self.assertIn("unavailable", h); self.assertIn("fallback snapshot", h)
+
+class ActionsV2Test(unittest.TestCase):
+    def _server(self, tmp):
+        import threading
+        from http.server import ThreadingHTTPServer
+        root = _Path(tmp) / "dist" / "preview-dist"
+        (root / "api").mkdir(parents=True)
+        (root / "index.html").write_text("<main>casu admin panel</main>")
+        (root / "api" / "panel.json").write_text(
+            '{"generated_at":"2026-12-21T00:00:00Z","watch_thresholds":'
+            '{"load_per_core":{"near":1.5,"watch":2.0,"fired":"x"},'
+            '"disk_free_ratio":{"watch":0.2,"near":0.15,"fired":0.1},'
+            '"mem_available_ratio":{"watch":0.25,"near":0.15,"fired":0.1}}}')
+        token = _Path(tmp) / "token"; token.write_text("t")
+        auth = make_auth(str(tmp))
+        server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                     mod.make_handler(root, token, auth=auth))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server, root, auth, f"http://127.0.0.1:{server.server_address[1]}"
+
+    def _call(self, base, path, method="GET", body=None, cookie=None,
+              headers=None):
+        import urllib.request, urllib.error
+        req = urllib.request.Request(
+            base + path, method=method,
+            data=_json.dumps(body).encode() if body is not None else None,
+            headers={"content-type": "application/json",
+                     **({"cookie": cookie} if cookie else {}),
+                     **(headers or {})})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, _json.loads(r.read() or b"{}"), r.headers.get("set-cookie")
+        except urllib.error.HTTPError as e:
+            return e.code, _json.loads(e.read() or b"{}"), e.headers.get("set-cookie")
+
+    def test_catalog_mirrors_panel_js(self):
+        panel_js = (Path(__file__).parent.parent / "src" / "panel.js").read_text()
+        for aid in mod.ACTION_IDS:
+            self.assertIn(f'id: "{aid}"', panel_js)
+        self.assertEqual(mod.ACTION_IDS,
+                         ["audit-run", "registry-doctor-refresh", "cloudzy-watch"])
+        self.assertIn('"actions"', panel_js)
+        self.assertIn('"actions"', (Path(__file__).parent.parent /
+                        "scripts" / "preview-server.py").read_text().split("TAB_SLUGS")[1][:400])
+
+    def test_watch_evaluation_levels_and_whole_percent(self):
+        cz = {"live": True, "status": {"units_failed": [], "host": {
+            "load_per_core": 2.6, "disk_free_ratio": 0.19,
+            "mem_available_ratio": 0.3}}}
+        ec = {"live": True, "status": {}}
+        out = mod.evaluate_watch(ec, cz, {"collectors": {}})
+        by_id = {s["id"]: s for s in out["signals"]}
+        self.assertEqual(by_id["load-sustained"]["level"], "watch")
+        self.assertEqual(by_id["load-sustained"]["value_percent"], "260%")
+        self.assertEqual(by_id["storage"]["level"], "watch")
+        self.assertEqual(by_id["storage"]["value_percent"], "19%")
+        self.assertEqual(out["overall"], "watch")
+        down = mod.evaluate_watch(ec, {"live": False, "error": "Timeout"}, {})
+        self.assertEqual(down["overall"], "fired")
+        self.assertTrue(down["tripwire"])
+
+    def test_actions_gate_confirm_execute_audit(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            server, root, auth, base = self._server(tmp)
+            orig_fetch, orig_bundles = mod._fetch_json_url, mod.fetch_live_bundles
+            mod._fetch_json_url = lambda url, timeout=4: {
+                "results": {"load": {"ok": True, "last_run": "2026-12-21T20:00:00Z",
+                                     "cached": False}}}
+            mod.fetch_live_bundles = lambda cache_seconds=5: {
+                "ec2": {"live": True, "status": {}},
+                "cloudzy": {"live": True, "status": {"units_failed": [], "host": {
+                    "load_per_core": 0.5, "disk_free_ratio": 0.5,
+                    "mem_available_ratio": 0.5}}},
+                "audit": {"cloudzy": {"collectors": {}}},
+                "registry_doctor": {"live": True, "stale": False,
+                    "generated_at": "2026-12-21T20:00:00Z", "age_seconds": 60,
+                    "fetched_from": "cloudzy", "status": {"projects": 64},
+                    "doctor": {"debt": {"missing-tests": 3}}}}
+            try:
+                # unauth: catalog + execute both 401
+                self.assertEqual(self._call(base, "/api/actions")[0], 401)
+                self.assertEqual(self._call(base, "/api/actions", "POST",
+                    {"action": "cloudzy-watch", "confirm": True})[0], 401)
+                code, _, cookie = self._call(base, "/api/auth", "POST",
+                                             {"passcode": "test-passcode-123"})
+                self.assertEqual(code, 200)
+                session = cookie.split(";")[0]
+                code, out, _ = self._call(base, "/api/actions", cookie=session)
+                self.assertEqual(code, 200)
+                self.assertEqual([a["id"] for a in out["actions"]], mod.ACTION_IDS)
+                self.assertTrue(any(n["id"] == "rag-reindex"
+                                    for n in out["not_wired"]))
+                # confirm step enforced server-side
+                code, out, _ = self._call(base, "/api/actions", "POST",
+                    {"action": "cloudzy-watch"}, cookie=session)
+                self.assertEqual(code, 400)
+                self.assertIn("confirm_required", out["error"])
+                # unknown / deploy refused
+                code, out, _ = self._call(base, "/api/actions", "POST",
+                    {"action": "deploy", "confirm": True}, cookie=session)
+                self.assertEqual(code, 400)
+                # bad origin refused (csrf brake)
+                code, _, _ = self._call(base, "/api/actions", "POST",
+                    {"action": "cloudzy-watch", "confirm": True},
+                    cookie=session, headers={"origin": "https://evil.example"})
+                self.assertEqual(code, 403)
+                # execute each proven action
+                code, out, _ = self._call(base, "/api/actions", "POST",
+                    {"action": "audit-run", "confirm": True, "host": "cloudzy",
+                     "collectors": ["load"]}, cookie=session)
+                self.assertEqual(code, 200)
+                self.assertIn("audit-run cloudzy: load", out["result"]["lines"][0])
+                code, out, _ = self._call(base, "/api/actions", "POST",
+                    {"action": "registry-doctor-refresh", "confirm": True},
+                    cookie=session)
+                self.assertEqual(code, 200)
+                self.assertTrue(out["result"]["live"])
+                self.assertIn("refresh only", out["result"]["lines"][2])
+                code, out, _ = self._call(base, "/api/actions", "POST",
+                    {"action": "cloudzy-watch", "confirm": True}, cookie=session)
+                self.assertEqual(code, 200)
+                self.assertEqual(out["result"]["overall"], "ok")
+                self.assertIn("build snapshot", out["result"]["thresholds_source"])
+                # cooldown brake
+                code, out, _ = self._call(base, "/api/actions", "POST",
+                    {"action": "cloudzy-watch", "confirm": True}, cookie=session)
+                self.assertEqual(code, 429)
+                # every attempt audit-logged beside instance
+                log = mod.actions_audit_path(root, auth)
+                records = [_json.loads(l) for l in log.read_text().splitlines()]
+                verbs = [(r["action"], r["status"]) for r in records]
+                self.assertIn(("cloudzy-watch", 400), verbs)
+                self.assertIn(("deploy", 400), verbs)
+                self.assertIn(("audit-run", 200), verbs)
+                self.assertIn(("cloudzy-watch", 429), verbs)
+                self.assertTrue(all(r["verb"] == "panel-action" for r in records))
+                code, out, _ = self._call(base, "/api/actions", cookie=session)
+                self.assertTrue(out["recent_audit"])
+            finally:
+                server.shutdown()
+                mod._fetch_json_url, mod.fetch_live_bundles = orig_fetch, orig_bundles
+
 if __name__ == "__main__":
     unittest.main()
 class Stage4DualHostTest(unittest.TestCase):
@@ -276,7 +419,7 @@ class AuthHttpTest(unittest.TestCase):
             code, out, _ = call("/api/private.json", cookie=session)
             self.assertEqual((code, out["mode"]), (200, "private (session)"))
             code, out, _ = call("/api/actions", "POST", {"action": "deploy"}, cookie=session)
-            self.assertEqual(code, 400)  # gated surface, no executable actions
+            self.assertEqual(code, 400)  # unknown action refused, catalog only
             code, out, _ = call("/api/auth/passkey", "POST", {"action": "login-options"})
             self.assertEqual((code, out["options"]["rpId"]), (200, "casuconsulto.click"))
             self.assertEqual(call("/api/auth/passkey", "POST",

@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, renderPanelHtml, ENVIRONMENTS } from "../src/panel.js";
+import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, renderPanelHtml, ENVIRONMENTS, PANEL_ACTIONS, PANEL_TABS } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
 import { buildPanelPreview } from "../scripts/build-panel-preview.js";
 import { readFileSync, existsSync } from "node:fs";
@@ -192,7 +192,7 @@ test("collapsed sections, env/gates split, global + section search", () => {
   // tab layout: nav buttons + panels, overview visible, others hidden
   expect(html).toContain('id="nav-toggle"');
   expect(html).toContain('data-tab="host-audit"');
-  expect((html.match(/data-tab-panel=/g) || []).length).toBe(14);
+  expect((html.match(/data-tab-panel=/g) || []).length).toBe(15);
   expect(html).toContain('id="tab-panel-overview" role="tabpanel"');
   expect(html).toContain("pushState");
   expect(html).toContain("popstate");
@@ -210,7 +210,7 @@ test("collapsed sections, env/gates split, global + section search", () => {
   expect(html).toContain("no results in this section");
   // every major section is a collapsed expandable with count badge + own filter
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
-  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "server-ec2", "server-cloudzy", "migration", "host-audit", "workpaths", "rag", "kb", "audit"]);
+  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "workpaths", "rag", "kb", "audit"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
   expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");
@@ -270,4 +270,36 @@ test("typography: headings wrap at word boundaries, badges never split (oz 2026-
   expect(css).toContain(".section-title{flex-basis:100%}");
   expect(css).toContain("td::before{content:attr(data-label)");
   expect(css).toContain("overflow-wrap:normal;word-break:normal}");
+});
+
+test("actions v2 tab: gated catalog, confirm step, not-wired named, buttons start disabled", () => {
+  expect(PANEL_ACTIONS.map((a) => a.id)).toEqual(["audit-run", "registry-doctor-refresh", "cloudzy-watch"]);
+  expect(PANEL_TABS.map((t) => t.id)).toContain("actions");
+  const d = fixtureData();
+  expect(d.actions).toEqual(["audit-run", "registry-doctor-refresh", "cloudzy-watch"]);
+  expect(d.watch_thresholds.disk_free_ratio).toEqual({ watch: 0.2, near: 0.15, fired: 0.1 });
+  const html = renderPanelHtml(d);
+  for (const marker of ["actions — gated, proven safe only", "run host audit collectors",
+    "refresh registry/doctor", "cloudzy watch check", "login required",
+    "confirm and run", "not wired here", "rag-reindex", "delegate-ingest",
+    "publish-doctor-republish", "deploy-dns-secrets-canonical",
+    "full battery ▲ heavy, advised against", "recent action audit"])
+    expect(html).toContain(marker);
+  // every run button starts disabled until auth status known + logged in
+  for (const a of PANEL_ACTIONS)
+    expect(html).toContain(`data-action-run="${a.id}" disabled`);
+  // confirm panels hidden until run clicked; result regions aria-live
+  for (const a of PANEL_ACTIONS) {
+    expect(html).toContain(`data-action-confirm="${a.id}" hidden`);
+    expect(html).toContain(`data-action-result="${a.id}" role="status" aria-live="polite"`);
+  }
+  expect(html).not.toContain("no executable actions yet");
+  // mobile: action buttons full-width stacked tap targets, never split
+  expect(html).toContain(".action-actions{display:grid;grid-template-columns:minmax(0,1fr)");
+  expect(html).toContain(".action-actions button{display:block;width:100%;max-width:100%;min-height:58px");
+  // client script: confirm:true sent, login state gates buttons
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  expect(script).toContain("confirm:true");
+  expect(script).toContain("setActionButtons");
+  expect(() => new Function(script)).not.toThrow();
 });

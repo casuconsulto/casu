@@ -19,8 +19,17 @@ verified stdlib-only). no secrets/log content/process args rendered;
 auth fails closed when hash/secret env is absent. same server serves
 dev/preview/canonical instances; CASU_PANEL_ENV=prod strips the
 under-development pill.
+actions v2 (oz 2026-12-21): POST /api/actions executes only proven
+safe actions with existing paths from this host — audit-run subset
+(server casu collectors), registry-doctor-refresh (re-fetch, never
+republish), cloudzy-watch (evaluateWatch port, thresholds from build
+snapshot). login required, confirm:true required server-side, every
+attempt audit-logged jsonl beside the instance. no raw deploy/dns/
+secrets/canonical flips; rag reindex + delegate ingest + publish-doctor
+republish are vm-only with no authenticated panel->vm path, named
+not-wired in the catalog instead of faked.
 """
-import argparse, base64, calendar, hashlib, hmac, html, json, os, re, secrets, time, urllib.request
+import argparse, base64, calendar, hashlib, hmac, html, json, os, re, secrets, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -33,7 +42,8 @@ HOST_BASES = {"ec2": BASE, "cloudzy": CLOUDZY_BASE}
 # src/panel.js PANEL_TABS.
 TAB_SLUGS = {"overview", "doctor", "git-discord", "environments",
              "projects", "problems", "server-ec2", "server-cloudzy",
-             "migration", "host-audit", "workpaths", "rag", "kb", "audit"}
+             "migration", "host-audit", "actions", "workpaths", "rag",
+             "kb", "audit"}
 ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"]
 _cache = {"at": 0.0, "bundle": None, "bundles": None}
 
@@ -317,6 +327,277 @@ def health_payload(bundle, bundles=None, auth=None, snapshot_generated_at=None):
                         "units_failed": czst.get("units_failed"),
                         "load_per_core": czst.get("host", {}).get("load_per_core"),
                         "source": f"{CLOUDZY_BASE}/status.json"}}
+
+# ------------------------------------------------------------- actions v2 --
+# proven safe only (oz 2026-12-21): each action rides an existing path
+# reachable from the panel host. catalog ids mirror src/panel.js
+# PANEL_ACTIONS (python test pins the two lists equal).
+COLLECTOR_IDS = ["specs", "memory", "cpu", "load", "uptime", "storage",
+                 "storage-audit", "historical"]
+CHEAP_COLLECTORS = [c for c in COLLECTOR_IDS if c != "storage-audit"]
+ACTION_CATALOG = [
+    {"id": "audit-run", "label": "◆ run host audit collectors",
+     "confirm": True, "cooldown_s": 15,
+     "detail": "run a collector subset (or full battery) on ec2/cloudzy "
+               "via server casu /audit/run.json; results cached per "
+               "collector server-side, heavy storage-audit daily-cached "
+               "and advised against ad hoc"},
+    {"id": "registry-doctor-refresh", "label": "◆ refresh registry/doctor",
+     "confirm": True, "cooldown_s": 5,
+     "detail": "bust panel cache and re-fetch vm-published "
+               "registry-doctor.json from both hosts, report age/live; "
+               "refresh only — republishing is vm publish-doctor hourly"},
+    {"id": "cloudzy-watch", "label": "◆ cloudzy watch check",
+     "confirm": True, "cooldown_s": 5,
+     "detail": "evaluate cloudzy migration tripwire signals (load, "
+               "storage, memory, failed units, reachability) from live "
+               "bundles + audit history; report only, no migration"},
+]
+ACTION_IDS = [a["id"] for a in ACTION_CATALOG]
+ACTIONS_NOT_WIRED = [
+    {"id": "rag-reindex", "reason": "vm-only (casu rag index); no "
+     "authenticated panel->vm path exists, not faked"},
+    {"id": "delegate-ingest", "reason": "vm-only (casu delegate ingest); "
+     "no authenticated panel->vm path exists, not faked"},
+    {"id": "publish-doctor-republish", "reason": "vm-only (casu "
+     "publish-doctor, hourly); panel refresh re-fetches, never republishes"},
+    {"id": "deploy-dns-secrets-canonical", "reason": "never panel actions; "
+     "driver/cli + oz authority only"},
+]
+# fallback only; build snapshot panel.json watch_thresholds (from
+# src/migration.js WATCH_THRESHOLDS) is the source when present.
+DEFAULT_WATCH_THRESHOLDS = {
+    "load_per_core": {"near": 1.5, "watch": 2.0,
+                      "fired": "load/core >2 sustained 24h with failures"},
+    "disk_free_ratio": {"watch": 0.20, "near": 0.15, "fired": 0.10},
+    "mem_available_ratio": {"watch": 0.25, "near": 0.15, "fired": 0.10},
+}
+_actions_lock = threading.Lock()
+_actions_last = {}  # cooldown key -> epoch
+
+def actions_audit_path(root, auth=None):
+    env = os.environ.get("CASU_ACTIONS_AUDIT")
+    if env:
+        return Path(env)
+    if auth is not None and getattr(auth, "store", None):
+        return Path(auth.store).parent / "actions-audit.jsonl"
+    return Path(root).resolve().parent.parent / "actions-audit.jsonl"
+
+def append_actions_audit(root, auth, record):
+    """append-only jsonl beside the instance; failure is reported in
+    the record result, never silently swallowed by callers."""
+    path = actions_audit_path(root, auth)
+    with _actions_lock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as f:
+            f.write(json.dumps(record) + "\n")
+    return str(path)
+
+def read_actions_audit(root, auth, limit=20):
+    path = actions_audit_path(root, auth)
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text().splitlines():
+        try:
+            out.append(json.loads(line))
+        except Exception:
+            continue
+    return out[-limit:][::-1]
+
+def _pct(ratio):
+    return f"{round(ratio * 100)}%" if isinstance(ratio, (int, float)) else "unknown"
+
+def evaluate_watch(ec2, cloudzy, audit, load_series=(), storage_series=(),
+                   thresholds=None):
+    """port of src/migration.js evaluateWatch (same signals/levels/
+    verdicts); thresholds injected from build snapshot when present."""
+    th = thresholds or DEFAULT_WATCH_THRESHOLDS
+    rank = {"ok": 0, "watch": 1, "near": 2, "fired": 3}
+    cz = (cloudzy or {}).get("status") or {}
+    host = cz.get("host") or {}
+    cz_live = (cloudzy or {}).get("live") is True
+    ec_live = (ec2 or {}).get("live") is True
+    collectors = (audit or {}).get("collectors") or {}
+    signals = []
+    signals.append({"id": "payment-failure",
+        "level": "fired" if (not cz_live and ec_live) else "near" if not cz_live else "ok",
+        "value": "cloudzy reachable" if cz_live else "cloudzy unreachable",
+        "threshold": "payment failure / suspension notice",
+        "detail": "no billing api exists; observable signal is suspension "
+                  "symptoms (unreachable) + oz notice. reachable now = no "
+                  "symptom, not proof payment is fine"})
+    signals.append({"id": "cloudzy-unreachable",
+        "level": "fired" if (not cz_live and ec_live) else "near" if not cz_live else "ok",
+        "value": f"live={str(cz_live).lower()}",
+        "threshold": "unreachable >1h with ec2 healthy",
+        "detail": "counterpart bundle live" if cz_live else
+                  f"bundle error {(cloudzy or {}).get('error', 'unknown')}; "
+                  "confirm duration >1h before execution planning"})
+    load = host.get("load_per_core")
+    if load is None:
+        load = ((collectors.get("load") or {}).get("values") or {}).get("load_per_core")
+    day_ago = time.time() - 86400
+    recent = [r["values"]["load_per_core"] for r in load_series
+              if isinstance(r, dict) and isinstance(r.get("values"), dict)
+              and r["values"].get("load_per_core") is not None
+              and _epoch_s(r.get("ts")) >= day_ago]
+    frac_over2 = (sum(1 for v in recent if v > 2) / len(recent)) if recent else None
+    failed = cz.get("units_failed") or []
+    load_near = (th.get("load_per_core") or {}).get("near", 1.5)
+    signals.append({"id": "load-sustained",
+        "level": "watch" if load is None else
+                 "fired" if (load > 2 and frac_over2 is not None
+                             and frac_over2 >= 0.8 and failed) else
+                 "watch" if load > 2 else
+                 "near" if load > load_near else "ok",
+        "value": load, "value_percent": _pct(load) if load is not None else None,
+        "threshold": (th.get("load_per_core") or {}).get("fired"),
+        "detail": f"load/core {_pct(load)} · audit points 24h={len(recent)} · "
+                  f"fraction>200%={_pct(frac_over2) if frac_over2 is not None else 'unknown (history building)'} · "
+                  f"failed_units={json.dumps(failed)}"})
+    disk = host.get("disk_free_ratio")
+    if disk is None:
+        disk = ((collectors.get("storage") or {}).get("values") or {}).get("disk_free_ratio")
+    dth = th.get("disk_free_ratio") or {}
+    signals.append({"id": "storage",
+        "level": "watch" if disk is None else
+                 "fired" if disk < dth.get("fired", 0.10) else
+                 "near" if disk < dth.get("near", 0.15) else
+                 "watch" if disk < dth.get("watch", 0.20) else "ok",
+        "value": disk, "value_percent": _pct(disk) if disk is not None else None,
+        "threshold": "disk free <10% fired, <15% near, <20% watch",
+        "detail": f"disk free {_pct(disk)} · storage-audit last="
+                  f"{(collectors.get('storage-audit') or {}).get('last_run') or 'never'}"})
+    mem = host.get("mem_available_ratio")
+    if mem is None:
+        mem = ((collectors.get("memory") or {}).get("values") or {}).get("mem_available_ratio")
+    mth = th.get("mem_available_ratio") or {}
+    signals.append({"id": "memory",
+        "level": "watch" if mem is None else
+                 "fired" if mem < mth.get("fired", 0.10) else
+                 "near" if mem < mth.get("near", 0.15) else
+                 "watch" if mem < mth.get("watch", 0.25) else "ok",
+        "value": mem, "value_percent": _pct(mem) if mem is not None else None,
+        "threshold": "mem available <10% fired, <15% near, <25% watch",
+        "detail": f"mem available {_pct(mem)}"})
+    signals.append({"id": "failed-units",
+        "level": "fired" if failed else "ok", "value": failed,
+        "threshold": "any failed unit",
+        "detail": f"units_failed={json.dumps(failed)}"})
+    overall = max((s["level"] for s in signals), key=lambda l: rank[l])
+    verdict = {
+        "fired": "▲ trigger fired: execution planning with oz, named wave only, no auto-migration",
+        "near": "▲ tripwire near: report to oz, prepare next wave, no migration execution",
+        "watch": "◆ watch conditions present; plan parked, keep sampling",
+        "ok": "● all signals ok; plan parked until trigger or oz go",
+    }[overall]
+    return {"generated_at": now_iso(), "overall": overall,
+            "tripwire": overall in ("near", "fired"), "signals": signals,
+            "thresholds": th, "verdict": verdict,
+            "mode": "watch/report only; no migration execution, canonical, dns, or secrets action"}
+
+def _epoch_s(iso):
+    try:
+        return calendar.timegm(time.strptime(str(iso), "%Y-%m-%dT%H:%M:%SZ"))
+    except Exception:
+        return 0
+
+def _watch_thresholds(root):
+    try:
+        snap = json.loads((Path(root) / "api" / "panel.json").read_text())
+        th = snap.get("watch_thresholds")
+        if isinstance(th, dict) and th.get("disk_free_ratio"):
+            return th, "build snapshot panel.json (src/migration.js WATCH_THRESHOLDS)"
+    except Exception:
+        pass
+    return DEFAULT_WATCH_THRESHOLDS, "panel fallback defaults (snapshot thresholds absent)"
+
+def run_action(action_id, body, root):
+    """execute one catalog action; returns (status, result_dict).
+    raises ValueError for bad params (400), RuntimeError upstream (502)."""
+    if action_id == "audit-run":
+        host = body.get("host")
+        collectors = body.get("collectors")
+        if host not in HOST_BASES:
+            raise ValueError("host must be ec2 or cloudzy")
+        if collectors == "full":
+            coll, chosen = "full", list(COLLECTOR_IDS)
+        elif isinstance(collectors, list) and collectors and \
+                all(c in COLLECTOR_IDS for c in collectors):
+            chosen = list(dict.fromkeys(collectors))
+            coll = ",".join(chosen)
+        else:
+            raise ValueError(f"collectors must be full or a non-empty subset of {','.join(COLLECTOR_IDS)}")
+        heavy = collectors == "full" or "storage-audit" in chosen
+        try:
+            run = _fetch_json_url(
+                f"{HOST_BASES[host]}/audit/run.json?collectors={coll}&trigger=panel-actions",
+                timeout=60)
+        except Exception as e:
+            raise RuntimeError(f"audit run on {host} failed: {type(e).__name__}")
+        _cache["at"] = 0.0
+        results = run.get("results") or {}
+        cached = bool(results) and all(r.get("cached") for r in results.values()
+                                       if isinstance(r, dict))
+        lines = [f"{'▲ heavy' if heavy else '●'} audit-run {host}: "
+                 f"{', '.join(chosen)}"
+                 + (" (cached within cooldown, labeled)" if cached else "")]
+        for cid in chosen:
+            r = results.get(cid) or {}
+            lines.append(f"{'●' if r.get('ok') is not False else '▲'} {cid}: "
+                         f"last_run {r.get('last_run') or 'unknown'}"
+                         + (" · cached" if r.get("cached") else " · fresh"))
+        return 200, {"host": host, "collectors": chosen, "heavy": heavy,
+                     "cached": cached, "run": run, "lines": lines}
+    if action_id == "registry-doctor-refresh":
+        _cache["at"] = 0.0
+        bundles = fetch_live_bundles()
+        rd = bundles.get("registry_doctor") or {}
+        doc = rd.get("doctor") or {}
+        lines = [
+            f"{'● live' if rd.get('live') else '▲ stale/unavailable'} "
+            f"registry/doctor generated {rd.get('generated_at') or 'unknown'} "
+            f"age {rd.get('age_seconds')}s fetched from {rd.get('fetched_from') or 'none'}",
+            f"◆ {(rd.get('status') or {}).get('projects')} projects · "
+            f"doctor debt {json.dumps(doc.get('debt') or {})}",
+            "◆ refresh only: panel re-fetched vm-published data; "
+            "republish stays vm publish-doctor hourly",
+        ]
+        return 200, {"live": bool(rd.get("live")), "stale": bool(rd.get("stale")),
+                     "generated_at": rd.get("generated_at"),
+                     "age_seconds": rd.get("age_seconds"),
+                     "fetched_from": rd.get("fetched_from"),
+                     "projects": (rd.get("status") or {}).get("projects"),
+                     "debt": doc.get("debt"), "lines": lines}
+    if action_id == "cloudzy-watch":
+        _cache["at"] = 0.0
+        bundles = fetch_live_bundles()
+        series = {}
+        for name in ("load", "storage"):
+            try:
+                hist = _fetch_json_url(
+                    f"{CLOUDZY_BASE}/audit/history.json?collector={name}&limit=200",
+                    timeout=10)
+                series[name] = hist.get("records") or []
+            except Exception:
+                series[name] = []
+        thresholds, th_source = _watch_thresholds(root)
+        out = evaluate_watch(bundles.get("ec2"), bundles.get("cloudzy"),
+                             (bundles.get("audit") or {}).get("cloudzy"),
+                             load_series=series["load"],
+                             storage_series=series["storage"],
+                             thresholds=thresholds)
+        out["thresholds_source"] = th_source
+        out["live"] = {"ec2": bool((bundles.get("ec2") or {}).get("live")),
+                       "cloudzy": bool((bundles.get("cloudzy") or {}).get("live"))}
+        shape = {"ok": "●", "watch": "◆", "near": "▲", "fired": "▲"}
+        out["lines"] = [f"{shape[out['overall']]} overall {out['overall']} · "
+                        f"tripwire {str(out['tripwire']).lower()}"] + \
+            [f"{shape[s['level']]} {s['id']} [{s['level']}] {s['detail']}"
+             for s in out["signals"]] + [out["verdict"]]
+        return 200, out
+    raise ValueError(f"unknown action; catalog: {', '.join(ACTION_IDS)}")
 
 # ------------------------------------------------------------------ auth --
 # stage5 passcode+passkey, dashboard pattern (api/dashboard/_auth.js +
@@ -934,13 +1215,79 @@ def make_handler(root, token, auth=None):
                                          "created": c.get("created"),
                                          "label": c.get("label", "")}
                                         for c in auth.load_creds()],
-                        "actions": []}, head)
+                        "actions": ACTION_CATALOG,
+                        "actions_not_wired": ACTIONS_NOT_WIRED}, head)
                 if path == "/api/actions" and method in ("GET", "HEAD"):
-                    return self.send_json(200, {"ok": True, "actions": [],
-                        "detail": "actions v2 surface gated; no executable actions yet"}, head)
+                    return self.send_json(200, {"ok": True,
+                        "actions": ACTION_CATALOG,
+                        "not_wired": ACTIONS_NOT_WIRED,
+                        "collectors": COLLECTOR_IDS,
+                        "recent_audit": read_actions_audit(root, auth),
+                        "detail": "actions v2: login + confirm:true required, "
+                                  "every attempt audit-logged; no deploy/dns/"
+                                  "secrets/canonical actions"}, head)
                 if path == "/api/actions" and method == "POST":
-                    return self.send_json(400, {"ok": False,
-                        "error": "no executable actions yet; gated surface only"})
+                    # csrf brake: json content-type + origin allowlist
+                    # when present (session cookie is SameSite=Strict too)
+                    ctype = (self.headers.get("content-type") or "").split(";")[0].strip()
+                    origin = self.headers.get("origin")
+                    if ctype != "application/json" or \
+                            (origin and origin not in auth.origins):
+                        return self.send_json(403, {"ok": False,
+                            "error": "actions require application/json from an allowlisted origin"})
+                    try:
+                        body = self.read_json()
+                    except Exception:
+                        return self.send_json(400, {"ok": False, "error": "invalid json"})
+                    action_id = body.get("action")
+                    record = {"ts": now_iso(), "verb": "panel-action",
+                              "action": action_id if isinstance(action_id, str) else None,
+                              "environment": auth.environment,
+                              "actor": "panel-session",
+                              "params": {k: body.get(k) for k in ("host", "collectors")
+                                         if k in body}}
+                    def finish(code, payload):
+                        record["ok"] = bool(payload.get("ok"))
+                        record["status"] = code
+                        if payload.get("error"):
+                            record["error"] = str(payload["error"])[:300]
+                        try:
+                            payload["audit"] = {"ts": record["ts"],
+                                "log": append_actions_audit(root, auth, record)}
+                        except Exception as e:
+                            payload["audit"] = {"ts": record["ts"],
+                                "log": None, "error": type(e).__name__}
+                        return self.send_json(code, payload)
+                    if action_id not in ACTION_IDS:
+                        return finish(400, {"ok": False,
+                            "error": f"unknown action; catalog: {', '.join(ACTION_IDS)}"})
+                    if body.get("confirm") is not True:
+                        return finish(400, {"ok": False,
+                            "error": "confirm_required: actions need an explicit "
+                                     "confirm step (confirm:true)"})
+                    spec = next(a for a in ACTION_CATALOG if a["id"] == action_id)
+                    cool_key = action_id + ":" + str(body.get("host") or "")
+                    now = time.time()
+                    wait = spec["cooldown_s"] - (now - _actions_last.get(cool_key, 0))
+                    if wait > 0:
+                        return finish(429, {"ok": False,
+                            "error": f"cooldown: {action_id} ran recently, "
+                                     f"retry in {int(wait) + 1}s",
+                            "retry_after_s": int(wait) + 1})
+                    _actions_last[cool_key] = now
+                    try:
+                        code, result = run_action(action_id, body, root)
+                    except ValueError as e:
+                        return finish(400, {"ok": False, "error": str(e)})
+                    except RuntimeError as e:
+                        return finish(502, {"ok": False, "error": str(e)})
+                    record["result"] = {
+                        k: result.get(k) for k in
+                        ("host", "collectors", "heavy", "cached", "live",
+                         "generated_at", "age_seconds", "projects",
+                         "overall", "tripwire") if k in result}
+                    return finish(code, {"ok": True, "action": action_id,
+                                         "result": result})
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 bundles = fetch_live_bundles()
