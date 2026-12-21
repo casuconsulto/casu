@@ -67,12 +67,50 @@ found, not caused: tunes canonical switch proxy :8093 hangs
 33s then 501 direct on box; prod origin :8094 answers 639KB in
 0.09s. pre-existing, own fix lane.
 
+## library pubsub (implemented 2026-12-20, oz: "pubsub")
+
+oz rejected etag-polling as end state: no polling library.json,
+caps design. pond 1.8.0 (retention-pond e4051a1+c8948e3):
+`GET /api/library/snapshot` sync-once `{epoch, version,
+ttl_seconds, entries}`; `GET /api/library/events?epoch=&since=`
+sse versioned deltas `{epoch, version, changes:[upsert/delete]}`,
+diffed centrally in save_library so download/delegate/tag/retag/
+delete all publish; replay retained 512, heartbeat 25s,
+Last-Event-ID `epoch:version` wins on reconnect; epoch/gap/ahead
+=> `event: resync`. `?replay=1` closes after replay for
+short-lived clients. legacy library.json gains ETag epoch:version
++ 304, polling deprecated.
+
+clients: player `_ssr.js` (player a0d885d+45a3e15) syncs snapshot
+once, caches, applies deltas, resyncs gap/epoch/ttl. long-lived
+player-prod/player-api/player-api-preview hold sse
+(LIBRARY_SUBSCRIBE=1 in registry units); preview ssr is
+process-per-request, so it disk-caches the snapshot
+(.library-cache.json) and delta-syncs via replay=1 per render
+(~120B hello when unchanged) -- a held stream would leak the
+render process. web /add (pond ui/add.js, build-synced into
+player assets; build.py reads media-downloader/tunes-add-repo
+clone -- pull it before player builds or stale ui ships)
+EventSource subscribe, queue-done no longer refetches library.
+
+proof 2026-12-21 03:24 utc, pond journal window: library.json 0,
+snapshot 0, replay hello every ~3s (preview ssr render cadence,
+~120B each). before: 166KB compressed every ~45s from cloudzy
+poller alone. deploys: pond service token add-zp2555b5pnr372b445oywe6qly,
+player-prod tunes-mkkiv55pfu3n3sy2kmrkyt2g7u, player-api
+player-api-5k4gevrucxtn3hrvmtavdvgkvy, player-api-preview
+player-api-preview-f26ag6qswyjetvqu2idqoanu2i, player preview
+tunes-mk4qlgheyjjsfe4g4llh5xiqe4. tests pond 7, player ssr+pubsub 22.
+
+deck relay: la.playa deck does not fetch pond library.json
+(checked laplaya-remote 2026-12-20); if deck ever caches the
+library, adopt snapshot+events, never poll. relay to casu-deck
+chat owed by parent.
+
 ## spec'd next (quantified, not executed)
 
-1. library.json etag/304 + poller conditional request or longer
-   interval (retention-pond app.py; consumer is cloudzy player
-   undici fetch, no cache headers today): remaining wire
-   166KB × 1,850/d ≈ 9.2GB/mo → ~0 when unchanged.
+1. ~~library.json etag/304~~ superseded by pubsub above; etag
+   shipped as legacy compat only.
 2. spa shell cache: cache-control on hashed assets + shell
    must-revalidate with etag; 404 scanner paths instead of
    shell. 639KB → ~90KB compressed, ~0 repeat. saves whatever
