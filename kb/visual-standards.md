@@ -25,7 +25,7 @@ visual/aesthetic/stylistic standards for everything casu ships: panels, properti
 
 ## aesthetic
 
-- `[tacitus]` standing practice from oz's taste: the glitch is the aesthetic — halftone dots, pixel sorting, scanlines, vhs tracking, neon green/pink/cyan, faces dissolving into noise. readability wins over noise: glitch decorates surfaces, it never eats the text, the labels, or the tap targets. if the effect makes a heading hard to read or a badge hard to parse, the effect loses.
+- `[tacitus]` standing practice from oz's taste: the glitch is the aesthetic — ascii-collage / pixel-to-ascii signature first: an ascii overlay computed on the colors beneath, faded by blend over the original. dot-screen/halftone, pixel sorting, scanlines, vhs tracking, neon green/pink/cyan, faces dissolving into noise are supporting techniques, not the lead framing. readability wins over noise: glitch decorates surfaces, it never eats the text, the labels, or the tap targets. if the effect makes a heading hard to read or a badge hard to parse, the effect loses. detail: wiki:topic/glitch-language.
 - `[oz]` lowercase always, except proper nouns and names — ui copy, docs, messages on his behalf.
 
 ## embed / identity
