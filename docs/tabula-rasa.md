@@ -52,14 +52,14 @@ written for the worst and notes where a lesser loss skips stages:
 
 ## current state, the target shape
 
-as of 2026-12-20. counts drift; the registry and doctor are truth,
+as of 2026-12-21. counts drift; the registry and doctor are truth,
 this table is the map.
 
 | piece | where | truth source |
 |---|---|---|
 | source | github org `casuconsulto` (~87 repos transferred 2026-12-19; new repos are born there), plus `ozmos343/ozmos343` profile repo | github; kb git-enrollment |
 | casu cli/kb/panel/server/rag/audit | repo `casuconsulto/casu`, run from `~/workspace/casu` on the vm (bun) | this repo; README, kb/index.md |
-| deploy driver + registry | repo `casuconsulto/deploy-budget`; `registry.json` holds 69 property manifests (2026-12-20 count), driver `driver/deploy.py` is the only deploy path | deploy-budget docs/driver.md |
+| deploy driver + registry | repo `casuconsulto/deploy-budget`; `registry.json` holds 64 property manifests (2026-12-21 count; preview/api faces merged into their properties dec 21, 69 -> 64), driver `driver/deploy.py` is the only deploy path | deploy-budget docs/driver.md |
 | ec2 box | api host: `api.casuconsulto.click`, ubuntu user, caddy in front; budget/ingest/ssr service, server casu `/casu` + `/casu-preview`, casu-gitlog, service-channel properties | registry `service.ssh_host` entries; kb server, kb cloudzy-migration |
 | cloudzy box | preview/toys/infra host: `cloud.casuconsulto.click`, tacitus user (passwordless sudo), caddy; `*.preview`, `*.dev`, canonical statics/shim tenants, infra panel canonical + preview, casu-host counterpart | registry; kb cloudzy-migration |
 | vm | Muse vm, agent runs as root, checkouts under `~/workspace/<repo>`, secrets under `~/.config/<project>/`, keys in `/home/hatch/.ssh` | kb ssh |
@@ -130,7 +130,7 @@ run there. on a blank linux machine:
    kb git-enrollment), rsync + ssh client (driver transport).
 2. recreate the workspace layout the registry assumes:
    `~/workspace/<repo>` per project, because registry `source_dir`
-   values point there (69 entries, all `~/workspace/...` since
+   values point there (64 entries, all `~/workspace/...` since
    g7 normalization 2026-12-20).
 3. clone the load-bearing repos first, in this order:
    `casuconsulto/casu`, `casuconsulto/deploy-budget`,
@@ -145,7 +145,7 @@ run there. on a blank linux machine:
 
 verify: `ls ~/workspace/casu/src/casu.js
 ~/workspace/deploy-budget/registry.json` both present; registry
-parses (`python3 -c` json load, 69 projects at last count — count
+parses (`python3 -c` json load, 64 projects at last count — count
 may have grown, growth is fine, shrinkage is a finding).
 
 ## stage 2 — identity: ssh keys, github auth, casu ssh
@@ -664,6 +664,8 @@ are in backup — backup deliberately excludes credentials
   regenerate; existing sessions die, correctly.
 - **paired service tokens not marked generate** (`TASKS_READ_TOKEN`,
   `TASKS_BRIDGE_TOKEN`, `CADS_WRITE_TOKEN`, `RANSOM_SERVICE_TOKEN`,
+  harness-gate `HARNESS_OPERATOR_TOKEN` (paired with the 343-harness
+  operator credential it presents upstream),
   dashboard's copies of tasks/agenda tokens): mint fresh values,
   write the same value into every holder's `~/.config` file,
   redeploy holders together. **unverified** as an exercised
