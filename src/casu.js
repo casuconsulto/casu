@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * casu cli — deterministic front gate and librarian for casuconsulto infrastructure.
- * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion + rag v1 (two corpora one engine, kb rag): explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh, rag, host audit, live registry/doctor publish, cloudzy watch, per-property store inventory (g2).
+ * doctor-core + stage1 deploy + stage2 examples/scaffold + stage3 problems/advisory/decide + stage4 cloudzy counterpart/migration plan + stage5 canonical/auth criterion + rag v1 (two corpora one engine, kb rag): explain, status, doctor, workpath, where, index, panel, deploy, examples, new, problems, advisory, decide, cloudzy, canonical, ssh, rag, host audit, live registry/doctor publish, cloudzy watch, per-property store inventory (g2), dns core + provider adapters (kb dns).
  */
 import { existsSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -426,6 +426,17 @@ export async function main(argv = process.argv.slice(2)) {
       else if (arg === "git-env") out = { GIT_SSH_COMMAND: gitSshCommand(), note: "prefix git push/fetch; never core.sshCommand (hatch-git strips it)" };
       else { const r = runSsh(arg, remote); if (r.error) out = r; else return r.exit; }
     }
+    else if (verb === "dns") {
+      const { dnsCli, formatDns } = await import("./dns.js");
+      const { dohObserve } = await import("./snapshots.js");
+      out = await dnsCli(args.slice(1), { projects: loadRegistry().projects,
+        observe: (name) => dohObserve(name) });
+      appendAudit({ verb: "dns", cmd: arg || "doctor", ok: !!out.ok,
+        action: out.action || null, applied: !!out.applied,
+        dry_run: !!out.dry_run, provider: out.provider || null,
+        zone: out.zone || null, count: out.count ?? null });
+      if (!json) { console.log(formatDns(out)); return out.ok ? 0 : 1; }
+    }
     else if (verb === "snapshot" || verb === "snapshots") {
       const { snapshotAll, formatSnapshot } = await import("./snapshots.js");
       const which = ["dns", "caddy", "switches", "all"].includes(arg) ? arg : "all";
@@ -463,7 +474,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (proj) out = { ...out, entries: out.entries.filter((e) => e.property === proj) };
       if (!json) { console.log(formatStores(out)); if (out.snapshot) console.log(`  snapshot: ${out.snapshot}`); return 0; }
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation"] };
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }

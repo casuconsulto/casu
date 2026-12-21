@@ -14,6 +14,7 @@
 - snapshots.test.js: dns derivation/wildcard coverage/observed mismatch+unobserved, caddy scrub/import-follow/fail-loud-no-write, switches live positions-only/derived fallback, write-if-changed, all-parts partial failure.
 - automation.test.js: snapshot schema (entries/discord ids null/env names only/exact muse cron schedules), drift mentions, tabula-stale clean+drift fixtures, doctor debt/ledger.
 - embed.test.js: og/embed applicability by type/tier/declaration, metadata parse, asset/dimension proof, doctor flag, dev nag/preview flag/prod block gates, infra panel pass.
+- dns.test.js: core ensure/conflict/doctor/cli vs fake provider (no porkbun shapes), porkbun adapter vs fake transport (mapping, headers-only keys, ttl clamp, error redaction), core-over-adapter e2e.
 - stores.test.js: store derivation/classification (env names only, kind/hints, rebuildable vs unknown api surfaces, documented backup), live remote_dir matching vs shell-label collision, unregistered live entries, counts/enums, unreachable labeled, snapshot round-trip.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 

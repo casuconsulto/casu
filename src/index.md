@@ -15,6 +15,8 @@
 - snapshots.js: periodic git-side snapshots (g3 dns derived+DoH-observed, g5 caddy live fetch scrubbed fail-loud, g6 switch positions via switch.py), casu snapshot, snapshots/ write-if-changed. kb snapshots.
 - stores.js: per-property store inventory (g2), registry manifest hints (remote_dir/env names/type/traits/notes) + live server-casu stores.json names/sizes + documented backup only (deploy-budget backed-up, preview dists rebuildable, casu-gitlog not-backed-up), honest unknowns, casu stores [--write snapshots/stores.json]. kb stores.
 - automation.js: automation inventory snapshot load/schema/drift vs tabula-rasa mentions + doctor tabula-stale (registry count/env classes/host classes vs doc), casu automation. kb automation.
+- dns.js: provider-agnostic dns core (oz 2026-12-20) record model, ensure/conflict semantics, doctor vs registry+DoH, cli, provider registry. kb dns.
+- dns-porkbun.js: porkbun adapter, api v3 shapes/headers/ttl floor confined here, env-name credentials server-side. kb dns.
 - scaffold.js: stage2 examples/templates every type, verify (manifest/plug-in/index/signature inference/tests/gates), casu new copy+rename scaffold from base structure.
 
 tips: read-only except audit append on doctor/deploy/problems/advisory/decide/canonical (records only, no execution); deploy routes through driver; canonical flip only casu canonical flip_ready + dns + service channel + switch prod. registry path CASU_REGISTRY override for tests.
