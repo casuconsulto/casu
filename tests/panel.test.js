@@ -132,7 +132,9 @@ test("mobile viewport: page fits, tables stack labeled, scroll only contained", 
   expect(html).toContain('<meta name="viewport" content="width=device-width,initial-scale=1">');
   // body/page never scrolls sideways; main is viewport-capped
   expect(html).toContain('html,body{max-width:100%;overflow-x:hidden}');
-  expect(html).toContain('main{width:min(1180px,100%)');
+  expect(html).toContain('main{width:min(1760px,100%);max-width:1760px;margin:auto;padding:28px clamp(20px,3vw,48px)');
+  expect(html).toContain('.layout{display:grid;grid-template-columns:clamp(220px,16vw,280px) minmax(0,1fr);gap:clamp(20px,2.5vw,36px)');
+  expect(html).not.toContain('1180px');
   expect(html).toContain('*{box-sizing:border-box}');
   expect(html).toContain('overflow-wrap:anywhere');
   // cards shrink/stack instead of forcing min-content width

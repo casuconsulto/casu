@@ -238,7 +238,7 @@ export function renderPanelHtml(data, opts = {}) {
 :root{color-scheme:dark light}
 html,body{max-width:100%;overflow-x:hidden}
 body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;margin:0;background:#111;color:#eee;line-height:1.45;word-break:normal;overflow-wrap:normal}
-main{width:min(1180px,100%);max-width:1180px;margin:auto;padding:24px;min-width:0}
+main{width:min(1760px,100%);max-width:1760px;margin:auto;padding:28px clamp(20px,3vw,48px);min-width:0}
 section,header,footer,details,.card{min-width:0;max-width:100%}
 /* type scale (kb visual-standards; oz 2026-12-20): headings wrap at
    word boundaries only, never mid-word; badges/labels never split.
@@ -293,7 +293,7 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .hamburger{display:none;min-height:52px;min-width:52px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
 .hamburger:focus-visible,.tab-nav button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
-.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start;margin-top:18px}
+.layout{display:grid;grid-template-columns:clamp(220px,16vw,280px) minmax(0,1fr);gap:clamp(20px,2.5vw,36px);align-items:start;margin-top:18px}
 .tab-nav{display:grid;gap:6px;position:sticky;top:14px}
 .tab-nav button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;min-height:48px;padding:10px 12px;font:inherit;font-weight:700;text-align:left;cursor:pointer;background:#181818;color:#eee;border:2px solid #444;border-radius:10px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
 .tab-nav button[aria-selected="true"]{background:#0f8;color:#06130c;border-color:#0f8}

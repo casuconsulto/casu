@@ -15,6 +15,7 @@ visual/aesthetic/stylistic standards for everything casu ships: panels, properti
 ## layout / mobile
 
 - `[oz]` 2026-12-21: admin surfaces are tab-based, cpanel-like — sections are tabs, cards inside tabs; mobile tab nav in a slide-in hamburger menu. navigation changes the url slug without a page load (pushState), direct slug opens that tab, back button works.
+- `[oz]` 2026-12-21: desktop admin surfaces expand to use the viewport width rather than staying constricted to a mobile-width column. `[tacitus]` implementation shape: fluid shell with a sensible ceiling (infra panel 1760px), viewport-scaled gutters, sidebar/content grid; mobile layout and drawer behavior unchanged.
 
 - `[oz]` 2026-12-19 23:18–23:28 cst: the page itself is mobile-width and never sideways-scrolls. individual elements scroll in place only if they can't have a mobile redesign that makes sense — redesign first (stacked labeled cards over wide tables), contained scroll is the fallback.
 - `[oz]` same ruling: long panels split mega-sections apart; sections start collapsed with count badges; global search + per-section filtering are expected, not extras.
