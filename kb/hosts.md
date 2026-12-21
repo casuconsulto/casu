@@ -75,11 +75,17 @@ github api / `casu ssh doctor`; material never read or printed.
   new public key to `~ubuntu/.ssh/authorized_keys`, then update
   registry `ssh_key` paths if the file name changes. **owed oz**:
   confirm console/instance-connect access works before it is needed.
-- backup location: **owed oz** — encrypted copies of the three key
-  files in oz's password manager (or equivalent oz-held vault),
-  entry titles recorded here once they exist. until oz confirms,
-  the vm copy + regeneration routes above are the recovery story,
-  stated honestly rather than assumed backed up.
+- backup location: oz confirmed 2026-12-20 18:07 cst the
+  `oz@FLYUSA-32` ssh private key is stored in Bitwarden (vault +
+  key name only recorded here, never values; Bitwarden entry title
+  not yet recorded — **owed oz**). that covers break-glass into
+  cloudzy `oz`/`tacitus`/`root` even if the FLYUSA-32 machine is
+  lost. still **owed oz**: encrypted copies of the three vm key
+  files (`id_ed25519`, `tacitus343_ed25519`, `bouncer-aws.pem`)
+  and the `oz-github` private key in the same vault, entry titles
+  recorded here once they exist. until oz confirms those, the vm
+  copy + regeneration routes above are the recovery story for
+  them, stated honestly rather than assumed backed up.
 - known_hosts durability is solved in code (kb ssh lane D):
   `/home/hatch/.ssh/known_hosts` pinned everywhere, survives vm
   replacement, mismatch hard-fails.
