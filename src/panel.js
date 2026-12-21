@@ -12,6 +12,8 @@ import { join, resolve, sep } from "node:path";
 import { AUDIT_LOG, ROOT, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
 import { advisoryAssignments, collectProblems } from "./problems.js";
 import { migrationPlan } from "./migration.js";
+import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./audit-viewers.js";
+export { renderAuditSection, sparkText };
 
 /** environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts. */
 export const ENVIRONMENTS = [
@@ -131,49 +133,6 @@ export function renderMigration(mig) {
 }
 
 
-
-/** sparkline text bars + numeric range; shape/text, never color alone. */
-export function sparkText(points) {
-  const pts = (points || []).filter((v) => typeof v === "number");
-  if (!pts.length) return "no points yet";
-  const bars = "▁▂▃▄▅▆▇█", min = Math.min(...pts), max = Math.max(...pts);
-  const spark = pts.map((v) => bars[max === min ? 3 : Math.round((v - min) / (max - min) * 7)]).join("");
-  return `${spark} min=${min} max=${max} points=${pts.length}`;
-}
-
-/** host audit section (docs/audit-spec.md): per host/collector cards,
- * last-run + trend, per-collector run buttons, partial preferred,
- * full/storage-audit advised against + login-gated in hosted panel. */
-export function renderAuditSection(audit) {
-  const advice = `<p>◆ partial audits preferred ad hoc — run one collector, not everything. ▲ full battery + ad hoc storage-audit are heavy (storage walk), daily-cached, incident/migration use; interface advises against routine full runs. heavy runs require login (passcode/passkey session).</p>
-<p class="muted" id="audit-status" role="status" aria-live="polite">● audit results cached per collector; cooldown returns cached labeled, never faked fresh</p>`;
-  if (!audit) return advice + `<p class="muted">▲ host audit unavailable in this snapshot; hosted panel fetches live audit at request time.</p>`;
-  const hostHtml = (label, a) => {
-    if (!a || a.live === false) return `<h3>▲ ${esc(label)} host audit unavailable (${esc(a?.error || "no data")})</h3>
-<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${esc(label)}">◆ run partial (load, memory, storage) on ${esc(label)}</button></div>`;
-    const cards = Object.values(a.collectors || {}).map((c) => {
-      const t = c.trend || {};
-      const delta = t.delta_previous == null ? "no previous point" :
-        `${t.delta_previous > 0 ? "▲" : t.delta_previous < 0 ? "▼" : "●"} ${t.delta_previous >= 0 ? "+" : ""}${t.delta_previous} vs previous`;
-      const heavy = c.cost === "heavy";
-      const headline = Object.entries(c.values || {}).slice(0, 5)
-        .map(([k, v]) => `${k}=${v}`).join(" · ");
-      const topDirs = (c.detail?.top_dirs || []).slice(0, 5)
-        .map((d) => `${d.path}: ${d.bytes} bytes`).join("; ");
-      return `<div class="card wide" ${searchAttrs(`audit ${label} ${c.collector} ${c.cost} ${c.description || ""} ${headline}`)}>
-<strong>${c.ok === false ? "▲" : "●"} ${esc(c.collector)}</strong> [${heavy ? "▲ heavy" : "● cheap"}] ${esc(c.description || "")}<br>
-last run <strong>${esc(c.last_run || "never")}</strong> · age ${esc(c.age_seconds ?? "?")}s · trigger ${esc(c.trigger || "-")} · duration ${esc(c.duration_ms ?? "?")}ms<br>
-${esc(headline || "no values yet")}<br>
-trend ${esc(t.key || "")}: last=${esc(t.last ?? "?")} · ${esc(delta)} · ${esc(sparkText(t.spark))}${topDirs ? `<br>top dirs: ${esc(topDirs)}` : ""}${c.detail?.partial ? `<br>▲ partial walk (${esc(c.detail.partial_reason || "budget")})` : ""}
-<div class="search-actions"><button type="button" data-audit-run="${esc(c.collector)}" data-audit-host="${esc(label)}">◆ run ${esc(c.collector)} on ${esc(label)}${heavy ? " (heavy, login required, daily-cached — advised against ad hoc)" : ""}</button></div></div>`;
-    }).join("");
-    return `<h3>${a.live ? "●" : "▲"} ${esc(label)} host audit · fetched ${esc(a.fetched_at || a.generated_at || "")}</h3>
-<div class="cards">${cards}</div>
-<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${esc(label)}">◆ run partial (load, memory, storage) on ${esc(label)} — preferred</button>
-<button type="button" data-audit-run="full" data-audit-host="${esc(label)}">▲ run full battery on ${esc(label)} (login required — advised against, heavy)</button></div>`;
-  };
-  return advice + hostHtml("ec2", audit.ec2) + hostHtml("cloudzy", audit.cloudzy);
-}
 
 /** auth ui state matrix (oz 2026-12-19 19:28 cst): show only the
  * controls that apply. logged in: passcode field hidden entirely;
@@ -308,6 +267,7 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .auth-note{min-height:1.5em;font-weight:700}
 .under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:normal;word-break:normal;z-index:10}
 [hidden]{display:none!important}
+${AUDIT_CSS}
 @media(max-width:760px){
   main{padding:16px 12px 76px}
   h2{margin-top:26px}
@@ -375,10 +335,12 @@ ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
 </main><script>
+${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
 const sectionFilters=[...document.querySelectorAll('[data-section-filter]')];
 const panelSections=[...document.querySelectorAll('[data-panel-section]')];
-const searchItems=[...document.querySelectorAll('[data-search-item]')];
+let searchItems=[...document.querySelectorAll('[data-search-item]')];
+const refreshSearchItems=()=>{searchItems=[...document.querySelectorAll('[data-search-item]')];};
 const matches=(item,q)=>!q||q.split(/\s+/).filter(Boolean).every(t=>(item.dataset.search||item.textContent.toLowerCase()).includes(t));
 function applySearch(){
   const q=globalSearch.value.trim().toLowerCase();
@@ -408,24 +370,37 @@ for(const f of sectionFilters)f.addEventListener('input',applySearch);
 document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';for(const f of sectionFilters)f.value='';for(const d of document.querySelectorAll('details'))d.open=false;applySearch();globalSearch.focus();});
 document.querySelector('#expand-all').addEventListener('click',()=>{for(const sec of panelSections)sec.open=true;});
 document.querySelector('#collapse-all').addEventListener('click',()=>{for(const d of document.querySelectorAll('details'))d.open=false;});
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-audit-run]');if(!b)return;
+async function runAuditFromPanel(collectors,host,btn){
   const status=document.querySelector('#audit-status');
-  const collectors=b.dataset.auditRun,host=b.dataset.auditHost;
-  b.disabled=true;if(status)status.textContent='◆ running '+collectors+' on '+host+'…';
+  if(btn)btn.disabled=true;
+  if(status)status.textContent='◆ running '+collectors+' on '+host+'…';
   try{
     const r=await fetch('/api/audit/run',{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({host,collectors:collectors==='full'?'full':collectors.split(',')})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-    if(d.html){const el=document.querySelector('#audit-live');if(el)el.innerHTML=d.html;}
+    if(d.audit){auditData=d.audit;auditRender();}
+    else if(d.html){const el=document.querySelector('#audit-live');if(el)el.innerHTML=d.html;refreshSearchItems();}
     const st2=document.querySelector('#audit-status');
     if(st2)st2.textContent='● audit run complete: '+collectors+' on '+host+(d.cached?' (cached within cooldown, labeled)':'');
     applySearch();
   }catch(err){const st2=document.querySelector('#audit-status');
     if(st2)st2.textContent='▲ audit run failed: '+err.message;}
-  b.disabled=false;
+  if(btn)btn.disabled=false;
+}
+document.addEventListener('click',e=>{
+  const sel=e.target.closest('[data-audit-run-selected]');
+  if(sel){
+    const host=sel.dataset.auditRunSelected;
+    const picked=[...document.querySelectorAll('[data-audit-select="'+host+'"]:checked')].map(i=>i.value);
+    if(!picked.length){const st=document.querySelector('#audit-status');
+      if(st)st.textContent='▲ select at least one collector for '+host+', or use the partial preset';return;}
+    runAuditFromPanel(picked.join(','),host,sel);return;
+  }
+  const b=e.target.closest('[data-audit-run]');if(!b)return;
+  runAuditFromPanel(b.dataset.auditRun,b.dataset.auditHost,b);
 });
+auditInit(()=>{refreshSearchItems();applySearch();});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};

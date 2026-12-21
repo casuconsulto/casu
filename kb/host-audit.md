@@ -23,9 +23,16 @@ latest + trends, never runs), /audit/run.json?collectors=load,memory
 
 use: `casu audit` cached latest both hosts; `casu audit cloudzy
 load,memory,storage` partial run preferred; `casu audit both full`
-advised against. panel host audit section: per-collector cards,
-last-run/age/trigger, trend delta shape+number + sparkline, run
-buttons (heavy login-gated), collapsed/search/mobile stacked cards.
+advised against. panel host audit section: viewer layer over
+captured data (oz 2026-12-20 23:25 cst) — `src/audit-viewers.js`
+registry (gauge/trend/facts/bars/tree/treemap/series/raw),
+per-collector default + selectable viewers, human units, contained
+sparklines, hatch+label never color alone; storage-audit treemap
+default with tree explorer alternative. run from panel per
+collector, selected subset, partial preset, or full battery
+(heavy login-gated, advised against). hosted server embeds live
+audit json, same viewer code renders client-side; no python
+markup mirror. collapsed/search/mobile stacked cards.
 
 live registry/doctor (same lane): doctor facts are vm-local, so
 `casu publish-doctor` computes status+doctor on vm, publishes over ssh

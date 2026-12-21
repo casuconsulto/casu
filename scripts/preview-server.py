@@ -5,7 +5,7 @@ registry/doctor fetched live at request time from server casu
 /registry-doctor.json (vm-computed, publish-doctor hourly, age/stale
 labeled; build snapshot fallback only, labeled stale/unavailable).
 host audit collectors (docs/audit-spec.md) fetched live both hosts,
-per-collector run via /api/audit/run (partial public, full +
+per-collector/subset run via /api/audit/run (partial public, full +
 storage-audit session-gated, advised against).
 server structure/process/store/log/host/unit data is fetched per request
 (5s cache) from both hosts, source-labeled: ec2
@@ -148,64 +148,16 @@ def inject_live_html(page, bundle, bundles=None):
                       "<!--casu-live-cloudzy:start-->" + render_live_html(cloudzy, "cloudzy") + "<!--casu-live-cloudzy:end-->", page, flags=re.S)
     return page
 
-def _spark(points):
-    pts = [v for v in (points or []) if isinstance(v, (int, float))]
-    if not pts: return "no points yet"
-    bars = "▁▂▃▄▅▆▇█"; lo, hi = min(pts), max(pts)
-    spark = "".join(bars[3 if hi == lo else round((v-lo)/(hi-lo)*7)] for v in pts)
-    return f"{spark} min={lo} max={hi} points={len(pts)}"
-
-def render_audit_html(audit):
-    """host audit section live render, mirrors src/panel.js shape."""
-    advice = ('<p>◆ partial audits preferred ad hoc — run one collector, not everything. '
-      '▲ full battery + ad hoc storage-audit are heavy (storage walk), daily-cached, '
-      'incident/migration use; interface advises against routine full runs. '
-      'heavy runs require login (passcode/passkey session).</p>'
-      '<p class="muted" id="audit-status" role="status" aria-live="polite">'
-      '● audit results cached per collector; cooldown returns cached labeled, never faked fresh</p>')
-    if not audit:
-        return advice + '<p class="muted">▲ host audit unavailable at request time.</p>'
-    out = [advice]
-    for label in ("ec2", "cloudzy"):
-        a = audit.get(label) or {}
-        if not a.get("live"):
-            out.append(f'<h3>▲ {esc(label)} host audit unavailable ({esc(a.get("error", "no data"))})</h3>'
-              f'<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="{label}">◆ run partial (load, memory, storage) on {label}</button></div>')
-            continue
-        cards = []
-        for c in (a.get("collectors") or {}).values():
-            t = c.get("trend") or {}
-            if t.get("delta_previous") is None:
-                delta = "no previous point"
-            else:
-                d = t["delta_previous"]
-                shape = "▲" if d > 0 else "▼" if d < 0 else "●"
-                delta = f'{shape} {"+" if d >= 0 else ""}{d} vs previous'
-            heavy = c.get("cost") == "heavy"
-            headline = " · ".join(f"{k}={v}" for k, v in list((c.get("values") or {}).items())[:5])
-            top = "; ".join(f'{d.get("path")}: {d.get("bytes")} bytes'
-                            for d in (c.get("detail") or {}).get("top_dirs", [])[:5])
-            search = esc(f'audit {label} {c.get("collector")} {c.get("cost")} {c.get("description","")} {headline}').lower()
-            partial = ""
-            if (c.get("detail") or {}).get("partial"):
-                partial = "<br>▲ partial walk (" + esc((c.get("detail") or {}).get("partial_reason") or "budget") + ")"
-            cards.append(
-              f'<div class="card wide" data-search-item data-search="{search}">'
-              f'<strong>{"▲" if c.get("ok") is False else "●"} {esc(c.get("collector"))}</strong> '
-              f'[{"▲ heavy" if heavy else "● cheap"}] {esc(c.get("description",""))}<br>'
-              f'last run <strong>{esc(c.get("last_run") or "never")}</strong> · age {esc(c.get("age_seconds"))}s · '
-              f'trigger {esc(c.get("trigger") or "-")} · duration {esc(c.get("duration_ms"))}ms<br>'
-              f'{esc(headline or "no values yet")}<br>'
-              f'trend {esc(t.get("key",""))}: last={esc(t.get("last"))} · {esc(delta)} · {esc(_spark(t.get("spark")))}'
-              + (("<br>top dirs: " + esc(top)) if top else "") + partial +
-              f'<div class="search-actions"><button type="button" data-audit-run="{esc(c.get("collector"))}" '
-              f'data-audit-host="{label}">◆ run {esc(c.get("collector"))} on {label}'
-              f'{" (heavy, login required, daily-cached — advised against ad hoc)" if heavy else ""}</button></div></div>')
-        out.append(f'<h3>● {label} host audit · fetched {esc(a.get("fetched_at") or a.get("generated_at") or "")}</h3>'
-          f'<div class="cards">{"".join(cards)}</div>'
-          f'<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="{label}">◆ run partial (load, memory, storage) on {label} — preferred</button>'
-          f'<button type="button" data-audit-run="full" data-audit-host="{label}">▲ run full battery on {label} (login required — advised against, heavy)</button></div>')
-    return "".join(out)
+def audit_data_html(audit):
+    """host audit live data embed. viewer layer is client-side
+    (src/audit-viewers.js inlined in panel page): data captured
+    separate, selectable viewers render over it. no python mirror
+    of audit markup. raw data also at /api/audit.json."""
+    payload = json.dumps(audit or {}).replace("<", "\\u003c")
+    return ('<div id="audit-live">'
+            f'<script type="application/json" id="audit-data">{payload}</script>'
+            '<p class="muted">◆ loading audit viewers over live captured data… '
+            'raw data: /api/audit.json</p></div>')
 
 def _table(head, rows):
     return ('<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0">'
@@ -283,7 +235,7 @@ def inject_registry_doctor(page, rd, snapshot_generated_at=None):
     return _replace_marker(page, "registry-doctor-source", source)
 
 def inject_audit(page, audit):
-    return _replace_marker(page, "audit", f'<div id="audit-live">{render_audit_html(audit)}</div>')
+    return _replace_marker(page, "audit", audit_data_html(audit))
 
 def merge_panel_json(snapshot, bundle, bundles=None):
     out = dict(snapshot)
@@ -981,7 +933,7 @@ def make_handler(root, token, auth=None):
                 cached = bool(run.get("results")) and all(
                     r.get("cached") for r in run["results"].values())
                 return self.send_json(200, {"ok": True, "host": host, "run": run,
-                    "cached": cached, "html": render_audit_html(bundles.get("audit"))})
+                    "cached": cached, "audit": bundles.get("audit")})
             if method not in ("GET", "HEAD"):
                 return self.send_bytes(405, b"public read/audit; private/actions gated at /api/auth\n",
                                        "text/plain")

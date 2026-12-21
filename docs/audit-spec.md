@@ -131,6 +131,22 @@ run results update the section in place (fragment swap) + status
 line; no full page reload required. owed: oz device/mobile eyeball
 after deploy (proof level curl/jsdom until then).
 
+viewer layer (oz 2026-12-20 23:25 cst, after screenshot of raw
+key=value cards): data captured separate from viewers.
+`src/audit-viewers.js` is a unified viewer registry — gauge,
+trend, facts, bars, tree, treemap, series, raw — patterns extracted
+once, collectors declare default + selectable viewers over the same
+captured data (storage-audit: treemap default, tree/bars/facts/raw;
+memory/cpu/load: gauge; specs/uptime: facts; storage: bars;
+historical: series). human units everywhere, contained svg
+sparklines, hatch patterns + labels (never color alone). one
+implementation two runtimes: server-rendered snapshot + same
+functions inlined client-side; hosted preview-server embeds live
+audit json only (no python markup mirror), run endpoint returns
+data and the section re-renders. run controls: per-collector,
+selected subset (checkboxes), partial preset, full battery —
+existing gates unchanged (full/storage-audit login-gated).
+
 ## 8. cli
 
 - `casu audit [ec2|cloudzy|both] [collector,...|full] [--json]`

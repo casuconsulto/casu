@@ -359,13 +359,19 @@ class LiveRegistryDoctorAuditTest(unittest.TestCase):
         self.assertIn("stale fallback, not current", out); self.assertIn("snapshotdoctor", out)
         out2 = mod.inject_registry_doctor(page, {"live": False, "error": "Timeout"}, "snap")
         self.assertIn("unavailable", out2); self.assertIn("snapshotdoctor", out2)
-    def test_audit_render_advice_buttons_trends(self):
-        h = mod.render_audit_html(AUDIT_FIXTURE)
-        for marker in ["partial audits preferred", "advises against", "data-audit-run=\"load\"",
-                       "data-audit-run=\"full\"", "last run", "2026-12-20T20:00:00Z",
-                       "▲ +0.1 vs previous", "heavy, login required", "/srv/projects",
-                       "cloudzy host audit unavailable"]:
+    def test_audit_data_embed_for_client_viewers(self):
+        # viewer layer is client-side (src/audit-viewers.js); hosted
+        # server embeds captured data only, no python markup mirror
+        h = mod.audit_data_html(AUDIT_FIXTURE)
+        for marker in ['id="audit-live"', 'id="audit-data"', "/srv/projects",
+                       "2026-12-20T20:00:00Z", "/api/audit.json"]:
             self.assertIn(marker, h)
+        self.assertNotIn("data-audit-run", h)
+        page = "<!--casu-audit:start-->old<!--casu-audit:end-->"
+        out = mod.inject_audit(page, AUDIT_FIXTURE)
+        self.assertIn('id="audit-data"', out); self.assertNotIn("old", out)
+        evil = mod.audit_data_html({"ec2": {"live": False, "error": "</script><b>"}})
+        self.assertNotIn("</script><b>", evil)
     def test_merge_and_health_carry_live_sources(self):
         bundles = {"ec2": BUNDLE, "cloudzy": BUNDLE, "registry_doctor": RD_LIVE, "audit": AUDIT_FIXTURE}
         merged = mod.merge_panel_json({"generated_at": "snap", "status": {"projects": 1},
