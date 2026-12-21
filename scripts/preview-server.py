@@ -28,6 +28,12 @@ from pathlib import Path
 BASE = os.environ.get("CASU_SERVER_BASE", "https://api.casuconsulto.click/casu")
 CLOUDZY_BASE = os.environ.get("CASU_CLOUDZY_BASE", "https://casu-host.preview.casuconsulto.click")
 HOST_BASES = {"ec2": BASE, "cloudzy": CLOUDZY_BASE}
+# spa tab slugs (oz 2026-12-21): direct slug loads panel at that tab;
+# in-ui navigation is pushState, no page load. keep in sync with
+# src/panel.js PANEL_TABS.
+TAB_SLUGS = {"overview", "doctor", "git-discord", "environments",
+             "projects", "problems", "server-ec2", "server-cloudzy",
+             "migration", "host-audit", "workpaths", "rag", "kb", "audit"}
 ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"]
 _cache = {"at": 0.0, "bundle": None, "bundles": None}
 
@@ -114,9 +120,9 @@ def render_live_html(bundle, label="ec2"):
     load = " · ".join(f"{float(n):.2f}" for n in host.get("loadavg", []))
     mem = " · ".join(f"{k}: {v}" for k, v in host.get("memory", {}).items())
     rows = lambda items, fn: "".join(fn(i) for i in items)
-    return f'''<p>● live fetched <strong>{esc(bundle.get("fetched_at"))}</strong> from <code>{esc(bundle.get("endpoint"))}</code> · source label <strong>{esc(st.get("host_label", bundle.get("label", label)))}</strong> · {esc(st.get("source", "server casu"))} · server generated {esc(st.get("generated_at", ""))} · load/core {esc(host.get("load_per_core", ""))} · units running {esc(st.get("units_running", ""))} failed {esc(st.get("units_failed", []))} · freshness 0s at request (5s cache)</p>
+    return f'''<p>● live fetched <strong>{esc(bundle.get("fetched_at"))}</strong> from <code>{esc(bundle.get("endpoint"))}</code> · source label <strong>{esc(st.get("host_label", bundle.get("label", label)))}</strong> · {esc(st.get("source", "server casu"))} · server generated {esc(st.get("generated_at", ""))} · load/core {esc(str(round(host["load_per_core"] * 100)) + "%" if isinstance(host.get("load_per_core"), (int, float)) else "")} · units running {esc(st.get("units_running", ""))} failed {esc(st.get("units_failed", []))} · freshness 0s at request (5s cache)</p>
 <div class="cards"><div class="card"><div class="big">{esc(st.get("structure_count", len(structure)))}</div>hosted structure</div><div class="card"><div class="big">{esc(st.get("processes_total", bundle.get("processes", {}).get("total", "")))}</div>processes</div><div class="card"><div class="big">{esc(st.get("stores_count", len(stores)))}</div>state stores</div><div class="card"><div class="big">{esc(st.get("logs_count", len(logs)))}</div>log files</div>
-<div class="card"><strong>host load</strong><br>{esc(load)}<br><span class="muted">disk free {esc(host.get("disk_free", ""))} / {esc(host.get("disk_total", ""))} bytes</span></div>
+<div class="card"><strong>host load</strong><br>{esc(load)}<br><span class="muted">disk free {esc(str(round(host["disk_free_ratio"] * 100)) + "%" if isinstance(host.get("disk_free_ratio"), (int, float)) else "")}</span></div>
 <div class="card"><strong>memory</strong><br>{esc(mem)}</div></div>
 <details><summary>hosted structure ({len(structure)})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>{rows(structure, lambda i: f'<tr data-search-item data-search="{esc(label + " structure " + str(i.get("name","")) + " " + " ".join(i.get("markers", [])) + " " + " ".join(i.get("units", []))).lower()}"><td data-label="project"><strong>{esc(i.get("name"))}</strong></td><td data-label="markers">{esc(", ".join(i.get("markers", [])))}</td><td data-label="units">{esc(", ".join(i.get("units", [])))}</td><td data-label="data">{"● yes" if i.get("has_data") else "—"}</td></tr>')}</tbody></table></div></details>
 <details><summary>processes by name (top {len(processes)})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>{rows(processes, lambda kv: f'<tr data-search-item data-search="{esc(label + " process " + str(kv[0])).lower()}"><td data-label="name">{esc(kv[0])}</td><td data-label="count">{kv[1]}</td></tr>')}</tbody></table></div></details>
@@ -973,7 +979,7 @@ def make_handler(root, token, auth=None):
                         and target.is_file()):
                     return self.send_file(target, mime, head)
                 return self.send_bytes(404, b"not found\n", "text/plain", head)
-            if path == "/":
+            if path == "/" or path.strip("/") in TAB_SLUGS:
                 index = root / "index.html"
                 if not index.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
                 bundles = fetch_live_bundles(); bundle = bundles["ec2"]

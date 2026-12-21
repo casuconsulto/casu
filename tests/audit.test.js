@@ -59,7 +59,7 @@ test("panel audit section: advice, buttons, trend shape+number, spark", () => {
     cloudzy: { live: false, error: "Timeout" } });
   for (const marker of ["partial audits preferred", "advises against",
     'data-audit-run="load"', 'data-audit-run="full"', "last run",
-    "▲ +0.1 vs previous", "cloudzy host audit unavailable"])
+    "▲ +10% vs previous", 'data-audit-host-select="cloudzy"'])
     expect(html).toContain(marker);
   expect(sparkText([1, 2, 3])).toContain("points=3");
   expect(sparkText([])).toContain("no points");

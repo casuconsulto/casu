@@ -8,7 +8,13 @@ visual/aesthetic/stylistic standards for everything casu ships: panels, properti
 - `[tacitus]` implementation shape: headings/labels/buttons get `overflow-wrap:normal; word-break:normal; hyphens:none` and wrap at word boundaries only. badges/counts are `white-space:nowrap` + unshrinkable (`flex:0 0 auto`); when title + badge don't fit, the heading shrinks/wraps first or the badge stacks below it (`flex-wrap:wrap` on the heading row) — neither ever splits a word. `overflow-wrap:anywhere` is reserved for code and table-cell identifiers, the one place an unbroken string must not widen the page; it never goes on body/headings/summary, where inheritance + flex squeeze is exactly what produced the mid-word breaks.
 - `[tacitus]` sensible scale: body 16px, section headings clamp ~17–22px, page title clamp ~22–28px, fluid with viewport, `text-wrap:balance` on headings. monospace is wide; size for the narrow screen first, not the desktop.
 
+## numbers
+
+- `[oz]` percentages, not decimals: ratios and per-core load render as whole percentages (28%, 194%), never 0.28 / 28.1%. raw data views keep captured values.
+
 ## layout / mobile
+
+- `[oz]` 2026-12-21: admin surfaces are tab-based, cpanel-like — sections are tabs, cards inside tabs; mobile tab nav in a slide-in hamburger menu. navigation changes the url slug without a page load (pushState), direct slug opens that tab, back button works.
 
 - `[oz]` 2026-12-19 23:18–23:28 cst: the page itself is mobile-width and never sideways-scrolls. individual elements scroll in place only if they can't have a mobile redesign that makes sense — redesign first (stacked labeled cards over wide tables), contained scroll is the fallback.
 - `[oz]` same ruling: long panels split mega-sections apart; sections start collapsed with count badges; global search + per-section filtering are expected, not extras.

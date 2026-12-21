@@ -70,6 +70,11 @@ test("handler health, html, json, 404, read-only 405", async () => {
   expect(og.headers.get("content-type")).toBe("image/png");
   const traversal = await handler(new Request("http://panel/assets/../package.json"));
   expect(traversal.status).toBe(404);
+  for (const slug of ["/overview", "/doctor", "/host-audit", "/audit", "/kb"]) {
+    const tab = await handler(new Request("http://panel" + slug));
+    expect(tab.status).toBe(200);
+    expect(await tab.text()).toContain("casu admin panel");
+  }
   const post = await handler(new Request("http://panel/", { method: "POST" }));
   expect(post.status).toBe(405);
   expect(post.headers.get("allow")).toContain("GET");
@@ -166,6 +171,16 @@ test("collapsed sections, env/gates split, global + section search", () => {
   const html = renderPanelHtml(fixtureData());
   // nothing starts open: mile of scroll gone; status/auth/search stay concise open sections
   expect(html).not.toContain("<details open");
+  // tab layout: nav buttons + panels, overview visible, others hidden
+  expect(html).toContain('id="nav-toggle"');
+  expect(html).toContain('data-tab="host-audit"');
+  expect((html.match(/data-tab-panel=/g) || []).length).toBe(14);
+  expect(html).toContain('id="tab-panel-overview" role="tabpanel"');
+  expect(html).toContain("pushState");
+  expect(html).toContain("popstate");
+  expect(html).toContain("body.searching .tab-panel");
+  expect(html).toContain("@media(max-width:860px)");
+  expect(html).toContain("body.nav-open .tab-nav");
   expect(html).toContain('aria-label="status"');
   expect(html).toContain('aria-label="auth"');
   expect(html).toContain('id="global-search"');
@@ -197,7 +212,7 @@ test("collapsed sections, env/gates split, global + section search", () => {
     expect(src).toContain(kind);
   // search js: token match, counts, auto-open ancestors, hide empty sections, clear recollapses
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
-  for (const marker of ["applySearch", "data-search-item", "shown", "sec.open=true", "global-no-results", "d.open=false"])
+  for (const marker of ["applySearch", "data-search-item", "shown", "sec.open=true", "global-no-results", "activateTab", "data-tab-badge"])
     expect(script).toContain(marker);
   expect(() => new Function(script)).not.toThrow();
   // mobile/auth preserved

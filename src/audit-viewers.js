@@ -40,9 +40,9 @@ export function fmtKb(kb) {
   return typeof kb === "number" ? fmtBytes(kb * 1024) : "?";
 }
 
-/** ratio 0..1 -> percent text. */
+/** ratio 0..1 -> whole percent text (oz: percentages, not decimals). */
 export function fmtRatio(r) {
-  return typeof r === "number" ? `${(r * 100).toFixed(1)}%` : "?";
+  return typeof r === "number" ? `${Math.round(r * 100)}%` : "?";
 }
 
 /** number trimmed to at most 3 decimals, no trailing zeros. */
@@ -75,7 +75,8 @@ export function fmtKey(key, v) {
   if (key.endsWith("_bytes")) return fmtBytes(v);
   if (key.endsWith("_kb")) return fmtKb(v);
   if (key.endsWith("_ratio")) return fmtRatio(v);
-  if (key.endsWith("_pct")) return `${v.toFixed(1)}%`;
+  if (key === "load_per_core") return fmtRatio(v);
+  if (key.endsWith("_pct")) return `${Math.round(v)}%`;
   if (key === "uptime_s") return fmtDuration(v);
   return fmtNum(v);
 }
@@ -204,8 +205,8 @@ export function cpuGauge(c) {
 export function loadGauge(c) {
   const v = c.values || {};
   return gaugeHtml("load per core", typeof v.load_per_core === "number" ? Math.min(1, v.load_per_core) : null,
-      fmtNum(v.load_per_core),
-      `1.0 = saturated · load 1m ${fmtNum(v.load1)} · 5m ${fmtNum(v.load5)} · 15m ${fmtNum(v.load15)} · tasks ${v.tasks_running ?? "?"}/${v.tasks_total ?? "?"} running/total`, 0.85)
+      fmtRatio(v.load_per_core),
+      `100% = saturated · load 1m ${fmtNum(v.load1)} · 5m ${fmtNum(v.load5)} · 15m ${fmtNum(v.load15)} · tasks ${v.tasks_running ?? "?"}/${v.tasks_total ?? "?"} running/total`, 0.85)
     + trendHtml(c);
 }
 
@@ -391,7 +392,7 @@ export function renderCollectorCard(host, c, choice) {
   const wide = c.collector === "storage-audit" || c.collector === "historical";
   const switcher = viewers.map((v) =>
     `<button type="button" data-audit-viewer="${escA(v)}" data-audit-host="${escA(host)}" data-audit-collector="${escA(c.collector)}" aria-pressed="${v === active}">${escA(AUDIT_VIEWERS[v].label)}</button>`).join("");
-  return `<div class="card audit-card${wide ? " wide" : ""}" data-audit-card="${escA(host)}:${escA(c.collector)}" data-search-item data-search="${escA(`audit ${host} ${c.collector} ${c.cost} ${c.description || ""}`.toLowerCase())}">
+  return `<div class="card audit-card${wide ? " wide" : ""}" id="audit-${escA(host)}-${escA(c.collector)}" data-audit-card="${escA(host)}:${escA(c.collector)}" data-search-item data-search="${escA(`audit ${host} ${c.collector} ${c.cost} ${c.description || ""}`.toLowerCase())}">
 <div class="audit-card-head"><strong>${c.ok === false ? "▲" : "●"} ${escA(COLLECTOR_TITLES[c.collector] || c.collector)}</strong><span class="section-count">${heavy ? "▲ heavy" : "● cheap"}</span></div>
 <div class="audit-meta muted">last run ${escA(fmtWhen(c.last_run))} · ${escA(fmtDuration(c.age_seconds))} ago · trigger ${escA(c.trigger || "-")} · took ${escA(fmtDuration((c.duration_ms || 0) / 1000))}</div>
 <div class="audit-viewer-switch" role="group" aria-label="viewer for ${escA(c.collector)} on ${escA(host)}">${switcher}</div>
@@ -404,7 +405,7 @@ export function hostSummaryHtml(a) {
   const col = a.collectors || {};
   const v = (id) => (col[id] || {}).values || {};
   const items = [
-    ["load / core", fmtNum(v("load").load_per_core)],
+    ["load / core", fmtRatio(v("load").load_per_core)],
     ["memory available", fmtRatio(v("memory").mem_available_ratio)],
     ["disk free", `${fmtBytes(v("storage").disk_free_bytes)} (${fmtRatio(v("storage").disk_free_ratio)})`],
     ["uptime", fmtDuration(v("uptime").uptime_s)],
@@ -429,8 +430,10 @@ export function runControlsHtml(host, a) {
 }
 
 /** whole host-audit section over captured data {ec2, cloudzy}.
- * choices: {"host:collector": viewerId} from viewer switching. */
-export function renderAuditSection(audit, choices) {
+ * choices: {"host:collector": viewerId} from viewer switching.
+ * selectedHost: host selector (oz 2026-12-21 tab layout) — one host
+ * at a time, audit list jumps to collector cards. */
+export function renderAuditSection(audit, choices, selectedHost) {
   const advice = `<p>◆ partial audits preferred ad hoc — run one collector or a selected subset, not everything. ▲ full battery + ad hoc storage-audit are heavy (storage walk), daily-cached, incident/migration use; interface advises against routine full runs. heavy runs require login (passcode/passkey session).</p>
 <p class="muted" id="audit-status" role="status" aria-live="polite">● audit results cached per collector; cooldown returns cached labeled, never faked fresh · viewers render the same captured data, switch freely</p>`;
   if (!audit) return advice + `<p class="muted">▲ host audit unavailable in this snapshot; hosted panel fetches live audit at request time.</p>`;
@@ -444,8 +447,16 @@ ${hostSummaryHtml(a)}
 <div class="cards audit-cards">${cards}</div>
 ${runControlsHtml(label, a)}`;
   };
+  const host = selectedHost === "cloudzy" ? "cloudzy" : "ec2";
+  const selector = `<div class="audit-host-select" role="group" aria-label="audit host">
+<span class="audit-fact-label">host</span>${["ec2", "cloudzy"].map((h) =>
+    `<button type="button" data-audit-host-select="${h}" aria-pressed="${h === host}">◆ ${h}</button>`).join("")}</div>`;
+  const a = audit[host];
+  const list = a && a.live !== false ? `<nav class="audit-list" aria-label="audits available on ${host}">
+<span class="audit-fact-label">audits on ${host}</span><div class="audit-list-items">${Object.values(a.collectors || {}).map((c) =>
+    `<button type="button" data-audit-jump="audit-${host}-${escA(c.collector)}">${c.ok === false ? "▲" : "●"} ${escA(COLLECTOR_TITLES[c.collector] || c.collector)}<span class="muted"> · ${c.cost === "heavy" ? "heavy" : "cheap"} · ${escA(fmtWhen(c.last_run))}</span></button>`).join("")}</div></nav>` : "";
   const json = JSON.stringify(audit).replace(/</g, "\\u003c");
-  return advice + hostHtml("ec2", audit.ec2) + hostHtml("cloudzy", audit.cloudzy)
+  return advice + selector + list + hostHtml(host, a)
     + `<script type="application/json" id="audit-data">${json}</script>`;
 }
 
@@ -502,6 +513,12 @@ export const AUDIT_CSS = `
 .audit-tree-bar{grid-column:1/-1;display:block;height:8px;border:1px solid #555;border-radius:4px;overflow:hidden;background:#000}
 .audit-tree-bar .audit-bar-fill{display:block}
 .audit-raw{max-height:420px;overflow:auto;font-size:12px;border:1px solid #444;border-radius:8px;padding:10px}
+.audit-host-select{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.audit-host-select button,.audit-list-items button{min-height:48px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation;text-align:left}
+.audit-host-select button[aria-pressed="true"]{background:#0f8;color:#06130c;border-color:#0f8}
+.audit-host-select button:focus-visible,.audit-list-items button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
+.audit-list{margin:10px 0}
+.audit-list-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px;margin-top:8px}
 .audit-run-controls{border:1px solid #555;border-radius:10px;margin:14px 0;padding:10px 14px;min-width:0}
 .audit-run-controls legend{font-weight:700;padding:0 6px}
 .audit-checks{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0}
@@ -554,12 +571,13 @@ const AUDIT_VIEWERS = {
 const COLLECTOR_VIEWERS = ${JSON.stringify(COLLECTOR_VIEWERS)};
 const COLLECTOR_TITLES = ${JSON.stringify(COLLECTOR_TITLES)};
 let auditData = null;
+let auditHost = "ec2";
 const auditViewerChoice = {};
 let auditAfterRender = null;
 function auditRender() {
   const el = document.querySelector('#audit-live');
   if (!el || !auditData) return;
-  el.innerHTML = renderAuditSection(auditData, auditViewerChoice);
+  el.innerHTML = renderAuditSection(auditData, auditViewerChoice, auditHost);
   if (auditAfterRender) auditAfterRender();
 }
 function auditInit(afterRender) {
@@ -571,6 +589,11 @@ function auditInit(afterRender) {
   if (auditData) auditRender();
 }
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  const hs = e.target.closest('[data-audit-host-select]');
+  if (hs && auditData) { auditHost = hs.dataset.auditHostSelect; auditRender(); return; }
+  const jump = e.target.closest('[data-audit-jump]');
+  if (jump) { const t = document.getElementById(jump.dataset.auditJump);
+    if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   const b = e.target.closest('[data-audit-viewer]');
   if (!b || !auditData) return;
   const host = b.dataset.auditHost, cid = b.dataset.auditCollector, viewer = b.dataset.auditViewer;

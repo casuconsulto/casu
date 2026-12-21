@@ -22,6 +22,27 @@ export const ENVIRONMENTS = [
   { name: "production/prod", deploys: "canonical, strict", tests: "failing tests always block", docs: "missing/stale docs + embed/og metadata immediate block", promotion: "flipped preview is prod-facing" },
 ];
 
+/** tab layout (oz 2026-12-21, cpanel-like): sections are tabs,
+ * cards inside tabs; slug per tab, spa pushState routing, mobile
+ * slide-in hamburger nav. search spans all tabs. */
+export const PANEL_TABS = [
+  { id: "overview", label: "■ overview" },
+  { id: "doctor", label: "▲ doctor" },
+  { id: "git-discord", label: "◆ git / discord" },
+  { id: "environments", label: "● environments" },
+  { id: "projects", label: "■ projects" },
+  { id: "problems", label: "▲ problems" },
+  { id: "server-ec2", label: "◆ server ec2" },
+  { id: "server-cloudzy", label: "◆ server cloudzy" },
+  { id: "migration", label: "◆ migration" },
+  { id: "host-audit", label: "◆ host audit" },
+  { id: "workpaths", label: "◆ workpaths" },
+  { id: "rag", label: "◆ rag" },
+  { id: "kb", label: "▸ kb" },
+  { id: "audit", label: "■ audit log" },
+];
+export const PANEL_TAB_IDS = PANEL_TABS.map((t) => t.id);
+
 /** escape text for html rendering. registry/kb/audit are data, never markup. */
 export function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -30,7 +51,7 @@ export function esc(value) {
 /** searchable item attrs: global + section filter match on data-search text. */
 export const searchAttrs = (text) => `data-search-item data-search="${esc(String(text).toLowerCase())}"`;
 /** collapsed major section: expandable heading, count badge, no-results line. */
-export const panelSection = (id, title, count, body, filterLabel = "") => `<details class="panel-section" data-panel-section="${id}"><summary><span class="section-title">${title}</span><span class="section-count" data-section-count>${count}</span></summary>${filterLabel ? `<label class="section-filter">filter ${filterLabel} <input type="search" data-section-filter="${id}" placeholder="filter ${filterLabel}"></label>` : ""}${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></details>`;
+export const panelSection = (id, title, count, body, filterLabel = "") => `<div class="tab-panel" id="tab-panel-${id}" role="tabpanel" aria-labelledby="tab-btn-${id}" data-tab-panel="${id}" hidden><details class="panel-section" data-panel-section="${id}"><summary><span class="section-title">${title}</span><span class="section-count" data-section-count>${count}</span></summary>${filterLabel ? `<label class="section-filter">filter ${filterLabel} <input type="search" data-section-filter="${id}" placeholder="filter ${filterLabel}"></label>` : ""}${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></details></div>`;
 
 /** read last audit records from append-only jsonl. malformed lines skipped, counted. */
 export function readAudit(log = AUDIT_LOG, limit = 50) {
@@ -96,9 +117,9 @@ export function renderLiveServer(server, label = "ec2") {
   const logs = server.logs?.items || [];
   const fetched = server.fetched_at || st.generated_at || "";
   const host = st.host || {};
-  return `<p>● live fetched <strong>${esc(fetched)}</strong> from <code>${esc(server.endpoint || "https://api.casuconsulto.click/casu/status.json")}</code> · source label <strong>${esc(st.host_label || server.label || label)}</strong> · ${esc(st.source || "server casu")} · server generated ${esc(st.generated_at || "")} · load/core ${esc(host.load_per_core ?? "")} · units running ${esc(st.units_running ?? "")} failed ${esc(JSON.stringify(st.units_failed || []))}</p>
+  return `<p>● live fetched <strong>${esc(fetched)}</strong> from <code>${esc(server.endpoint || "https://api.casuconsulto.click/casu/status.json")}</code> · source label <strong>${esc(st.host_label || server.label || label)}</strong> · ${esc(st.source || "server casu")} · server generated ${esc(st.generated_at || "")} · load/core ${esc(typeof host.load_per_core === "number" ? Math.round(host.load_per_core * 100) + "%" : "")} · units running ${esc(st.units_running ?? "")} failed ${esc(JSON.stringify(st.units_failed || []))}</p>
 <div class="cards"><div class="card"><div class="big">${esc(st.structure_count ?? structure.length)}</div>hosted structure</div><div class="card"><div class="big">${esc(st.processes_total ?? server.processes?.total ?? "")}</div>processes</div><div class="card"><div class="big">${esc(st.stores_count ?? stores.length)}</div>state stores</div><div class="card"><div class="big">${esc(st.logs_count ?? logs.length)}</div>log files</div>
-<div class="card wide"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(host.disk_free ?? "")} / ${esc(host.disk_total ?? "")} bytes</span></div>
+<div class="card wide"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(typeof host.disk_free_ratio === "number" ? Math.round(host.disk_free_ratio * 100) + "%" : "")}</span></div>
 <div class="card wide"><strong>memory</strong><br>${esc(Object.entries(host.memory||{}).map(([k,v])=>`${k}: ${v}`).join(" · "))}</div></div>
 <details><summary>hosted structure (${structure.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr ${searchAttrs(`${label} structure ${i.name} ${(i.markers||[]).join(" ")} ${(i.units||[]).join(" ")}`)}><td data-label="project"><strong>${esc(i.name)}</strong></td><td data-label="markers">${esc((i.markers||[]).join(", "))}</td><td data-label="units">${esc((i.units||[]).join(", "))}</td><td data-label="data">${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></div></details>
 <details><summary>processes by name (top ${processes.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr ${searchAttrs(`${label} process ${k} ${v}`)}><td data-label="name">${esc(k)}</td><td data-label="count">${v}</td></tr>`).join("")}</tbody></table></div></details>
@@ -267,6 +288,29 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .auth-note{min-height:1.5em;font-weight:700}
 .under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:normal;word-break:normal;z-index:10}
 [hidden]{display:none!important}
+
+/* tab layout: desktop sidebar nav, mobile slide-in hamburger drawer */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.hamburger{display:none;min-height:52px;min-width:52px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
+.hamburger:focus-visible,.tab-nav button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start;margin-top:18px}
+.tab-nav{display:grid;gap:6px;position:sticky;top:14px}
+.tab-nav button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;min-height:48px;padding:10px 12px;font:inherit;font-weight:700;text-align:left;cursor:pointer;background:#181818;color:#eee;border:2px solid #444;border-radius:10px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
+.tab-nav button[aria-selected="true"]{background:#0f8;color:#06130c;border-color:#0f8}
+.tab-badge{flex:0 0 auto;white-space:nowrap;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:1px 8px}
+.tab-panels{min-width:0}
+.tab-panel[hidden]{display:none!important}
+body.searching .tab-panel{display:block!important}
+.drawer-scrim{display:none}
+@media(max-width:860px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .hamburger{display:block}
+  .tab-nav{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);z-index:30;background:#141414;border-right:2px solid #555;padding:18px 14px;overflow-y:auto;transform:translateX(-105%);transition:transform .2s ease}
+  body.nav-open .tab-nav{transform:translateX(0)}
+  body.nav-open .drawer-scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.6)}
+  .tab-nav button{min-height:52px}
+}
+@media(prefers-color-scheme:light){.hamburger,.tab-nav button{background:#fff;color:#111}.tab-nav{background:#fff}}
 ${AUDIT_CSS}
 @media(max-width:760px){
   main{padding:16px 12px 76px}
@@ -300,8 +344,20 @@ ${AUDIT_CSS}
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details,tr,.global-search{background:#fff}.search-actions button{background:#eee;color:#111}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main>
 ${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview · live server data</div>` : ""}
-<header><h1>casu admin panel</h1><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
+<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-nav">☰ menu</button><h1>casu admin panel</h1></div><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
 <p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor: build snapshot ${esc(data.snapshot_generated_at || data.generated_at)} (hosted panel fetches live registry/doctor at request time; snapshot is fallback only, labeled stale)<!--casu-registry-doctor-source:end--></p></header>
+<section class="global-search" aria-label="search and filter panel"><h2>▸ search / filter</h2>
+<label>search everything <input id="global-search" type="search" placeholder="project, flag, workpath, kb, problem, log, store, process"></label>
+<p id="search-status" role="status" aria-live="polite">● search spans all tabs; matches show across tabs with counts in nav</p>
+<div class="search-actions"><button id="search-clear" type="button">◆ clear search</button><button id="expand-all" type="button">▸ expand all sections</button><button id="collapse-all" type="button">▸ collapse all sections</button></div>
+<p class="no-results" id="global-no-results" hidden>▲ no results anywhere for current search</p></section>
+<div class="drawer-scrim" id="drawer-scrim" hidden></div>
+<div class="layout">
+<nav class="tab-nav" id="tab-nav" role="tablist" aria-label="panel sections">
+${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" data-tab="${t.id}" aria-selected="${t.id === "overview"}" aria-controls="tab-panel-${t.id}"><span>${t.label}</span><span class="tab-badge" data-tab-badge="${t.id}" hidden></span></button>`).join("")}
+</nav>
+<div class="tab-panels">
+<div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
 <section aria-label="status"><h2>■ status</h2><!--casu-status:start--><div class="cards">
 <div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
 <div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
@@ -309,11 +365,8 @@ ${opts.preview ? `<div class="under-dev" aria-label="under development">◆ unde
 <div class="card"><strong>gh</strong><br>${data.status.gh.authed ? "● authed" : "▲ not authed"}<br><span class="muted">available=${esc(data.status.gh.available)}</span></div>
 </div><!--casu-status:end--></section>
 ${renderAuthSection()}
-<section class="global-search" aria-label="search and filter panel"><h2>▸ search / filter</h2>
-<label>search everything <input id="global-search" type="search" placeholder="project, flag, workpath, kb, problem, log, store, process"></label>
-<p id="search-status" role="status" aria-live="polite">● all sections collapsed; search opens matching sections</p>
-<div class="search-actions"><button id="search-clear" type="button">◆ clear search</button><button id="expand-all" type="button">▸ expand all sections</button><button id="collapse-all" type="button">▸ collapse all sections</button></div>
-<p class="no-results" id="global-no-results" hidden>▲ no results anywhere for current search</p></section>
+</div>
+
 ${panelSection("doctor", "▲ doctor debt ledger", `${data.doctor.ledger.length} flags`, `<!--casu-doctor:start-->` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", debtRows) + `<!--casu-doctor:end-->`, "flags")}
 ${panelSection("git-discord", "◆ git / discord enrollment flags", `${data.gitDiscord.length} flags`, `<!--casu-git-discord:start-->` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows) + `<!--casu-git-discord:end-->`, "git and discord flags")}
 ${envSection}
@@ -333,43 +386,85 @@ ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nod
 </ul>`, "rag")}
 ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
+</div></div>
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
 </main><script>
 ${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
 const sectionFilters=[...document.querySelectorAll('[data-section-filter]')];
 const panelSections=[...document.querySelectorAll('[data-panel-section]')];
+const tabPanels=[...document.querySelectorAll('[data-tab-panel]')];
+const tabButtons=[...document.querySelectorAll('[data-tab]')];
+const TAB_IDS=tabButtons.map(b=>b.dataset.tab);
+let activeTab='overview';
 let searchItems=[...document.querySelectorAll('[data-search-item]')];
 const refreshSearchItems=()=>{searchItems=[...document.querySelectorAll('[data-search-item]')];};
 const matches=(item,q)=>!q||q.split(/\s+/).filter(Boolean).every(t=>(item.dataset.search||item.textContent.toLowerCase()).includes(t));
+function closeNav(){document.body.classList.remove('nav-open');
+  const t=document.querySelector('#nav-toggle');if(t){t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','open navigation');}
+  const sc=document.querySelector('#drawer-scrim');if(sc)sc.hidden=true;}
+function activateTab(id,push=true){
+  if(!TAB_IDS.includes(id))id='overview';
+  activeTab=id;
+  for(const panel of tabPanels)panel.hidden=panel.dataset.tabPanel!==id;
+  for(const b of tabButtons)b.setAttribute('aria-selected',String(b.dataset.tab===id));
+  const sec=panelSections.find(x=>x.dataset.panelSection===id);
+  if(sec)sec.open=true;
+  document.title='casu admin panel — '+id;
+  if(push&&location.pathname!=='/'+id)history.pushState({tab:id},'', '/'+id);
+  closeNav();
+}
+for(const b of tabButtons)b.addEventListener('click',()=>activateTab(b.dataset.tab));
+addEventListener('popstate',e=>activateTab((e.state&&e.state.tab)||location.pathname.replace(/^\\//,'')||'overview',false));
+document.querySelector('#nav-toggle').addEventListener('click',()=>{
+  const open=document.body.classList.toggle('nav-open');
+  const t=document.querySelector('#nav-toggle');
+  t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'close navigation':'open navigation');
+  document.querySelector('#drawer-scrim').hidden=!open;
+});
+document.querySelector('#drawer-scrim').addEventListener('click',closeNav);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
 function applySearch(){
   const q=globalSearch.value.trim().toLowerCase();
   const local={};for(const f of sectionFilters)local[f.dataset.sectionFilter]=f.value.trim().toLowerCase();
-  let total=0;
+  const filtering=!!q||sectionFilters.some(f=>f.value.trim());
+  document.body.classList.toggle('searching',filtering);
+  let total=0;const perTab={};
   for(const item of searchItems){
     const sec=item.closest('[data-panel-section]');
     const show=matches(item,q)&&matches(item,sec?local[sec.dataset.panelSection]||'':'');
-    item.hidden=!show;if(show)total++;
+    item.hidden=!show;
+    if(show){total++;const tp=item.closest('[data-tab-panel]');
+      if(tp)perTab[tp.dataset.tabPanel]=(perTab[tp.dataset.tabPanel]||0)+1;}
   }
   for(const sec of panelSections){
     const items=[...sec.querySelectorAll('[data-search-item]')];
     const visible=items.filter(i=>!i.hidden).length;
-    const filtering=!!q||!!local[sec.dataset.panelSection];
-    sec.hidden=filtering&&visible===0;
+    const secFiltering=!!q||!!local[sec.dataset.panelSection];
+    sec.hidden=secFiltering&&visible===0;
     const count=sec.querySelector('[data-section-count]');
-    if(count){if(!count.dataset.total)count.dataset.total=count.textContent;count.textContent=filtering?visible+'/'+items.length+' shown':count.dataset.total;}
-    const none=sec.querySelector('[data-no-results]');if(none)none.hidden=!(filtering&&visible===0);
-    if(filtering&&visible>0){sec.open=true;for(const item of items)if(!item.hidden){let n=item.parentElement;while(n&&n!==sec){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}}}
+    if(count){if(!count.dataset.total)count.dataset.total=count.textContent;count.textContent=secFiltering?visible+'/'+items.length+' shown':count.dataset.total;}
+    const none=sec.querySelector('[data-no-results]');if(none)none.hidden=!(secFiltering&&visible===0);
+    if(secFiltering&&visible>0){sec.open=true;for(const item of items)if(!item.hidden){let n=item.parentElement;while(n&&n!==sec){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}}}
   }
-  const filtering=!!q||sectionFilters.some(f=>f.value.trim());
-  document.querySelector('#search-status').textContent=filtering?('● '+total+' matching item'+(total===1?'':'s')):'● all sections collapsed; search opens matching sections';
+  for(const panel of tabPanels){
+    if(filtering)panel.hidden=!(perTab[panel.dataset.tabPanel]>0);
+  }
+  for(const badge of document.querySelectorAll('[data-tab-badge]')){
+    const n=perTab[badge.dataset.tabBadge]||0;
+    badge.hidden=!filtering||n===0;badge.textContent=n?String(n):'';
+  }
+  document.querySelector('#search-status').textContent=filtering?('● '+total+' matching item'+(total===1?'':'s')+' across tabs'):'● search spans all tabs; matches show across tabs with counts in nav';
   document.querySelector('#global-no-results').hidden=!(filtering&&total===0);
+  if(!filtering)activateTab(activeTab,false);
 }
 globalSearch.addEventListener('input',applySearch);
 for(const f of sectionFilters)f.addEventListener('input',applySearch);
-document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';for(const f of sectionFilters)f.value='';for(const d of document.querySelectorAll('details'))d.open=false;applySearch();globalSearch.focus();});
+document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';for(const f of sectionFilters)f.value='';applySearch();globalSearch.focus();});
 document.querySelector('#expand-all').addEventListener('click',()=>{for(const sec of panelSections)sec.open=true;});
-document.querySelector('#collapse-all').addEventListener('click',()=>{for(const d of document.querySelectorAll('details'))d.open=false;});
+document.querySelector('#collapse-all').addEventListener('click',()=>{for(const d of document.querySelectorAll('details'))if(!d.classList.contains('panel-section'))d.open=false;});
+activateTab(location.pathname.replace(/^\\//,'')||'overview',false);
+if(location.pathname==='/'||!TAB_IDS.includes(location.pathname.replace(/^\\//,'')))history.replaceState({tab:activeTab},'', '/'+activeTab);
 async function runAuditFromPanel(collectors,host,btn){
   const status=document.querySelector('#audit-status');
   if(btn)btn.disabled=true;
@@ -480,7 +575,7 @@ export function createPanelHandler(opts = {}) {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("local panel read/audit only; auth/private/actions on hosted instance\n", { status: 405, headers: { allow: "GET, HEAD" } });
     if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit public (local panel; auth on hosted instances)" });
     if (url.pathname === "/api/panel.json") return Response.json(data());
-    if (url.pathname === "/") return new Response(renderPanelHtml(data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname === "/" || PANEL_TAB_IDS.includes(url.pathname.replace(/^\//, ""))) return new Response(renderPanelHtml(data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname.startsWith("/assets/")) {
       const assetsRoot = resolve(ROOT, "assets");
       const file = resolve(assetsRoot, "." + url.pathname.slice("/assets".length));

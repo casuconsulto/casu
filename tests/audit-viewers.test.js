@@ -26,8 +26,9 @@ test("human units, never raw bytes/kb/seconds", () => {
   expect(fmtBytes(15470994742)).toBe("14.4 GB");
   expect(fmtBytes(5544222720)).toBe("5.2 GB");
   expect(fmtKey("mem_total_kb", 931292)).toBe("909 MB");
-  expect(fmtKey("mem_available_ratio", 0.2808)).toBe("28.1%");
-  expect(fmtKey("usage_pct", 4.95)).toBe("5.0%");
+  expect(fmtKey("mem_available_ratio", 0.2808)).toBe("28%");
+  expect(fmtKey("usage_pct", 4.95)).toBe("5%");
+  expect(fmtKey("load_per_core", 0.5)).toBe("50%");
   expect(fmtDuration(1403830)).toBe("16d 5h");
   expect(fmtDuration(237)).toBe("3m 57s");
 });
@@ -104,12 +105,19 @@ test("section: summary strip, subset controls, data embed, no raw dump", () => {
     cloudzy: { live: false, error: "Timeout" } });
   for (const marker of ["partial audits preferred", "advises against",
     "load / core", "run selected on ec2", 'data-audit-select="ec2"',
-    'data-audit-run="full"', 'id="audit-data"', "cloudzy host audit unavailable",
-    "▲ +0.1 vs previous"])
+    'data-audit-run="full"', 'id="audit-data"',
+    'data-audit-host-select="cloudzy"', "audits on ec2",
+    'data-audit-jump="audit-ec2-load"', "▲ +10% vs previous"])
     expect(html).toContain(marker);
   // the screenshot failure mode: raw key=value dumps in cards
   expect(html).not.toContain("mem_total_kb=");
   expect(html).not.toContain("scanned_bytes=");
+  // host selector: one host at a time, cloudzy on request
+  expect(html).not.toContain("cloudzy host audit unavailable");
+  const cz = renderAuditSection({ ec2: { live: true, collectors: {} },
+    cloudzy: { live: false, error: "Timeout" } }, {}, "cloudzy");
+  expect(cz).toContain("cloudzy host audit unavailable");
+  expect(cz).toContain('data-audit-host-select="cloudzy" aria-pressed="true"');
 });
 
 test("client js: same renderers serialized, no script breakout", () => {

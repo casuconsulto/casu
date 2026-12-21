@@ -44,7 +44,7 @@ class Stage4DualHostTest(unittest.TestCase):
         page = "x<!--casu-live-cloudzy:start-->old<!--casu-live-cloudzy:end-->y"
         out = mod.inject_live_html(page, BUNDLE, {"ec2": BUNDLE, "cloudzy": cz})
         self.assertIn("source label <strong>cloudzy</strong>", out)
-        self.assertIn("load/core 2.6", out)
+        self.assertIn("load/core 260%", out)
     def test_health_and_merge_carry_cloudzy(self):
         cz = {"live": True, "fetched_at": "t2", "status": {"structure_count": 61, "processes_total": 135,
               "units_running": 39, "units_failed": [], "host": {"load_per_core": 2.6}}}
