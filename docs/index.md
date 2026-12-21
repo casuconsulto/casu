@@ -13,3 +13,4 @@
 - audit-spec.md: host audit collectors spec+build (oz 2026-12-20), kb host-audit.
 - rag-living-wiki-spec.md: casu rag + living wiki base schema spec 2026-12-20, two corpora one engine; built v1 src/rag.js, kb rag.
 - tabula-rasa.md: living restore procedure blank slate to current state + data-acquisition appendix, gaps, maintenance (oz 2026-12-20), kb tabula-rasa.
+- ec2-upsize-spec.md: ec2 t3.micro upsize costed against aws free-plan credits $112.04/162d (oz 2026-12-20), t3a.small+40GB recommendation, kb ec2-upsize; spec only, no resize executed.
