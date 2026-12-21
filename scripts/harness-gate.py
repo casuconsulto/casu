@@ -16,10 +16,12 @@ kernel read/command/approve surfaces the chat view needs. inference
 and the slice-4 operator surfaces (registry/promotions/candidates/
 deploy) are never proxied, authenticated or not — promotion stays
 operator-token territory server-side, never browser-reachable.
-operator token, if one is ever configured, lives in this service's
-env (HARNESS_OPERATOR_TOKEN) and is injected only for view-session
-mint + view registry intents; it never reaches the browser, a url,
-or a bundle. client cookies/forwarding headers never reach upstream.
+operator token lives in this service's env
+(HARNESS_OPERATOR_TOKEN) and is injected server-side on every
+authenticated allowlisted proxied request (client authorization
+stripped first), so a passkey-authenticated oz never types it;
+it never reaches the browser, a url, or a bundle. client
+cookies/forwarding headers never reach upstream.
 """
 import argparse, http.client, importlib.util, json, os, re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -47,15 +49,6 @@ ALLOW = [
     (None, re.compile(r"^/api/processes(/.*)?$")),
     ({"GET", "HEAD"}, re.compile(r"^/api/roots$")),
     (None, re.compile(r"^/api/agent/(turn|approve|cancel|events)$")),
-]
-# operator-token injection points (shell registry intents + mint).
-OPERATOR_INJECT = [
-    re.compile(r"^/api/views/[^/]+/session$"),
-    re.compile(r"^/api/views/[^/]+/session/revoke$"),
-    re.compile(r"^/api/views/[^/]+/patch/(describe|propose)$"),
-    re.compile(r"^/api/views/[^/]+/patches/[^/]+/apply$"),
-    re.compile(r"^/api/views/[^/]+/(pin|rollback|retire)$"),
-    re.compile(r"^/api/views$"),  # POST register only; checked by method
 ]
 STRIP_REQ = {"host", "cookie", "connection", "content-length",
              "x-forwarded-for", "x-forwarded-proto", "x-forwarded-host",
@@ -164,12 +157,6 @@ refresh().catch(e=>msg(e.message));
 def allowed(method, path):
     return any((methods is None or method in methods) and rx.match(path)
                for methods, rx in ALLOW)
-
-
-def inject_operator(method, path):
-    if path == "/api/views":
-        return method == "POST"
-    return any(rx.match(path) for rx in OPERATOR_INJECT[0:-1])
 
 
 def make_handler(auth=None, upstream=UPSTREAM, token_file=None):
@@ -320,18 +307,14 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None):
             for k, v in self.headers.items():
                 if k.lower() not in STRIP_REQ:
                     headers[k] = v
-            if inject_operator(method, parsed.path):
-                headers.pop("Authorization", None)
-                headers.pop("authorization", None)
-                if operator_token:
-                    headers["Authorization"] = "Bearer " + operator_token
-            # a presented gate-session bearer must never ride upstream
-            # as a harness credential; view-session bearers pass through.
-            authz = headers.get("Authorization") or headers.get("authorization")
-            if authz and authz.startswith("Bearer ") and \
-                    auth.verify_session(authz[7:].strip()):
-                headers.pop("Authorization", None)
-                headers.pop("authorization", None)
+            # proxy() only runs authenticated + allowlisted (handle_req
+            # gates both), so inject operator bearer unconditionally:
+            # strip any client authorization first, never let a client
+            # credential ride upstream or shadow the injected one.
+            headers.pop("Authorization", None)
+            headers.pop("authorization", None)
+            if operator_token:
+                headers["Authorization"] = "Bearer " + operator_token
             target = parsed.path + (("?" + parsed.query) if parsed.query else "")
             conn = http.client.HTTPConnection(upstream[0], upstream[1],
                                               timeout=120)

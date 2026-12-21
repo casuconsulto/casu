@@ -46,6 +46,7 @@ class GateTest(unittest.TestCase):
             "CASU_PANEL_ENV": "prod",
         }
         cls.auth = gate.Auth(env=env)
+        os.environ["HARNESS_OPERATOR_TOKEN"] = "test-operator-token"
         cls.srv = ThreadingHTTPServer(
             ("127.0.0.1", 0),
             gate.make_handler(cls.auth, ("127.0.0.1", cls.up.server_address[1])))
@@ -127,6 +128,36 @@ class GateTest(unittest.TestCase):
         _, _, hdrs, _ = SEEN[-1]
         self.assertNotIn("cookie", {k.lower() for k in hdrs})
         self.assertNotIn("x-forwarded-for", {k.lower() for k in hdrs})
+
+    def test_operator_token_injected_all_allowlisted(self):
+        cookie = self.login_cookie()
+        for method, path in [("GET", "/views"),
+                             ("GET", "/api/views/snapshot"),
+                             ("GET", "/api/views/chat/bundle"),
+                             ("GET", "/api/views"),
+                             ("POST", "/api/views/chat/session"),
+                             ("GET", "/api/tasks"),
+                             ("POST", "/api/agent/turn")]:
+            SEEN.clear()
+            code, _, _ = self.req(
+                method, path, {} if method == "POST" else None,
+                cookie=cookie,
+                headers={"authorization": "Bearer client-supplied"})
+            self.assertEqual(code, 200, f"{method} {path}")
+            _, _, hdrs, _ = SEEN[-1]
+            self.assertEqual(hdrs.get("Authorization"),
+                             "Bearer test-operator-token",
+                             f"{method} {path}")
+        # denied surfaces never reach upstream, token or not
+        SEEN.clear()
+        code, _, _ = self.req("POST", "/v1/chat/completions", {},
+                              cookie=cookie)
+        self.assertEqual(code, 404)
+        self.assertEqual(SEEN, [])
+        # unauthenticated never reaches upstream either
+        code, _, _ = self.req("GET", "/api/views/snapshot")
+        self.assertEqual(code, 401)
+        self.assertEqual(SEEN, [])
 
     def test_sse_proxied(self):
         cookie = self.login_cookie()
