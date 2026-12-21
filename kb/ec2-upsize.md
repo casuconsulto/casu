@@ -18,8 +18,14 @@ credits ~day 92-109 — not purchasable for the full window.
 t4g.small arm fits comfortably ($19.91/mo at 50GB) but is a
 rebuild/migration, not a resize; own spec if oz picks it.
 
-risks named in spec: egress beyond free 100GB/mo (+50GB/mo =
-$23.97/162d, busts everything — read console egress before go),
+risks named in spec: egress MEASURED 2026-12-20 via vm aws
+access (sts/ec2/cloudwatch ok, cost explorer denied for iam
+user): NetworkOut 80.3GB/16.14d = ~149GB/30d, ~49GB/mo past
+free 100GB = $4.44/mo; last 7d ~184GB/30d. dec mtd 80.4GB
+still under free, burn model explained. t3a.small true
+all-in ~$133.55/162d, credits ~136d — resize needs egress
+reduction or accepted cash tail. surplus cpu charged 0,
+20GB snapshot kept, elastic ip count 0.
 burstable surplus cpu ($0.05/vcpu-hr above 0.4 vcpu baseline;
 small and medium share the same baseline, medium buys ram only),
 snapshot kept ≈ $1.50/mo. budget alarm + weekly credit-pace

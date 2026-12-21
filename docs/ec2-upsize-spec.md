@@ -117,12 +117,33 @@ readings:
 
 ## 5. variance the table does not include
 
-- **egress**: +50GB/mo beyond the free 100GB = $4.50/mo =
-  $23.97 over 162d, which alone busts every fitting shape.
-  current egress is unmeasured here; **owed before execution**:
-  read data-transfer-out from the console/cost explorer for the
-  18 days so far. if egress is already eating credits, the
-  recommendation changes (cloudfront/cache, or accept cash).
+- **egress: MEASURED 2026-12-20 ~20:33 cst, assumption false.**
+  vm `~/.aws` default (us-east-1) works: sts ok (iam user),
+  ec2/cloudwatch readable; cost explorer denied ("user not
+  enabled for cost explorer access"), so billed
+  data-transfer-out and credits are not api-readable here —
+  oz console numbers in §1 stand. cloudwatch NetworkOut,
+  running t3.micro (launched 2026-12-04): **80.3GB in 16.14d
+  = 4.98GB/day = ~149GB/30d**, ~49GB/mo beyond free 100GB =
+  **$4.44/mo = $23.97/162d**. last 7d hotter: 42.9GB,
+  6.13GB/day, ~184GB/30d, $7.55/mo overage. december
+  month-to-date both instances 80.4GB, still under free
+  100GB, which is why observed burn matched the no-egress
+  model; at lifetime rate december ends ~134GB. NetworkOut
+  is an upper bound on billed egress (intra-region/aws
+  traffic differs), magnitude settles it regardless.
+  consequence: t3a.small+40GB true all-in ≈ $25.01/mo,
+  $133.55/162d, credits last ~136d, over budget by $21.51
+  (last-7d rate: ~121d). egress is owed regardless of
+  upsize — staying t3.micro fits credits ($18.08/mo with
+  overage) but holds no cloudzy merge. fitting the window
+  now requires egress reduction (identify top source,
+  cloudfront/cache, move heavy serving delegate), a
+  cheaper shape, or accepting cash after ~day 136.
+  merging cloudzy serving onto ec2 adds its egress on top.
+  also verified same pass: surplus cpu charged 0 to date,
+  one 20GB snapshot kept (~$1/mo), elastic ip count 0
+  (auto-assigned ip — §6.4 warning is live).
 - **surplus cpu**: sustained 0.1 vcpu above baseline = $3.65/mo.
   mitigations: weekly check of cpu credit balance /
   CPUSurplusCreditsCharged, budget alarm at 50/80/100% of the
@@ -182,11 +203,13 @@ cloudzy waves, not folded into this resize.
 
 ## 7. recommendation
 
-**t3a.small + 40GB gp3, resize in place.** it is the only x86
-shape that holds the merged working set (~1.34GB resident +
-dedupe headroom + kinesys-class extra room in the freed swap
-pressure) inside $112.04/162d, with no rebuild and one short
-downtime window. honest edges: 2GiB is consolidation without
+**t3a.small + 40GB gp3, resize in place — shape stands,
+credit fit does not.** it is the only x86 shape that holds
+the merged working set (~1.34GB resident + dedupe headroom
++ kinesys-class extra room in the freed swap pressure), no
+rebuild, one short downtime window. but measured egress
+(§5) puts true cost $133.55/162d against $112.04 credits:
+resize only with an egress plan or accepted cash tail. honest edges: 2GiB is consolidation without
 growth — heavy work stays delegate, and if merged ram or egress
 proves hotter than modeled, the exits are (a) accept some cash
 after credits, (b) t4g rebuild for the cheaper shape, or
@@ -194,5 +217,6 @@ after credits, (b) t4g rebuild for the cheaper shape, or
 4GiB comfort for the full 162 days is not purchasable with these
 credits; that is arithmetic, not preference.
 
-owed oz: go/no-go + window; egress read from console (§5);
-elastic-ip check is tacitus pre-flight once go is given.
+owed oz: go/no-go + window, now with egress measured (§5):
+pick egress reduction, cheaper shape, or cash after ~day 136.
+elastic ip: none exists, allocate before stop (§6.4).
