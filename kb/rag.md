@@ -119,3 +119,16 @@ watch), so a missed hook self-heals within the hour.
 owed: doctor debt inside bootstrap
 (currently counts + pointer); content layer / essay-builder
 rendering later; living-wiki tools/build.py pre-v1 schema update.
+
+delegate network direction (oz, 2026-12-20 ~22:55-22:59 cst, recorded
+not built; full shape in living-wiki SPEC.md settled list): wiki
+aspects of casu (living + casu corpora) become a p2p/delegate network.
+local instance = replica of authoritative central + local overlay
+written/published freely for reasoning; casu binary handles publish
+(signed candidate, twin travels) vs promote (reviewed merge into
+central, case by case). promoted nodes govern work; local unpromoted
+inform reasoning only, labeled. retrieval scopes work (promoted only)
+vs reasoning (central + overlay). status gains local/published/
+promoted. provenance is label/filter/flag, not a ranking multiplier
+(oz 2026-12-20; ranker code change owed). every node with provenance
+carries a provenance-namespace twin (kb/provenance/<slug>.md here).
