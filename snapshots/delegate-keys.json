@@ -1,0 +1,8 @@
+{
+  "cloudzy": {
+    "key_id": "78ba3d99edf99456",
+    "public_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAwu9aPH3e7nrwo9MyQmMI7SJJ3/P27OYPT3MU+Rqw7Zc=\n-----END PUBLIC KEY-----\n",
+    "pinned_at": "2026-12-21",
+    "note": "ed25519 generated on cloudzy, private key never left host (/srv/projects/casu-delegate/delegate-key.pem 0600)"
+  }
+}

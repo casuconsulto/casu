@@ -1,0 +1,380 @@
+#!/usr/bin/env node
+/**
+ * casu delegate model v1 (oz go 2026-12-21 04:14 cst).
+ * spec: docs/delegate-model-spec.md. one file, no deps, runs both
+ * sides: on the delegate host (cloudzy) as `report`, on the vm as
+ * desired/verify/ingest/doctor/spot-check. read-only observation;
+ * delegate takes no orders in v1. mcp exposure discussion only.
+ */
+import { createHash, generateKeyPairSync, sign, verify, createPublicKey, createPrivateKey } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, renameSync, statfsSync, writeFileSync, chmodSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const SCHEMA = "casu.delegate.report";
+export const VERSION = 1;
+export const REPORT_INTERVAL_S = 3600;
+export const STALE_AFTER_S = 2 * REPORT_INTERVAL_S;
+export const DISK_FREE_FLOOR_PERCENT = 15;
+export const REDACTION_POLICY = "delegate-redaction-v1";
+
+/** canonical json: sorted keys recursively, stable bytes for hash/sign. */
+export function canonical(v) {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}`;
+}
+export const sha256 = (s) => createHash("sha256").update(s).digest("hex");
+export const evidenceHash = (data) => sha256(canonical(data));
+
+const SECRET_KEY = /(token|secret|password|passwd|credential|api[_-]?key|private[_-]?key|(^|_)env($|_))/i;
+const SECRET_VALUE = /^(bearer\s+|sk-[a-z0-9]|ghp_|github_pat_)/i;
+/** strip secret-shaped keys/values recursively. *_hash and public_key
+ * survive (hashes are evidence, not secrets). returns count removed. */
+export function redact(v, counter = { removed: 0 }) {
+  if (Array.isArray(v)) return v.map((x) => redact(x, counter));
+  if (v && typeof v === "object") {
+    const out = {};
+    for (const [k, val] of Object.entries(v)) {
+      if (SECRET_KEY.test(k) && !/_hash$/i.test(k) && k !== "public_key") { counter.removed++; continue; }
+      out[k] = redact(val, counter);
+    }
+    return out;
+  }
+  if (typeof v === "string" && SECRET_VALUE.test(v)) { counter.removed++; return "[redacted]"; }
+  return v;
+}
+
+/** ed25519 keypair. private pem stays on delegate host, 0600. */
+export function keygen() {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const pub = publicKey.export({ type: "spki", format: "pem" });
+  return { private_pem: privateKey.export({ type: "pkcs8", format: "pem" }),
+    public_pem: pub, key_id: sha256(pub).slice(0, 16) };
+}
+export function signReport(unsigned, privatePem) {
+  const value = sign(null, Buffer.from(canonical(unsigned)),
+    createPrivateKey(privatePem)).toString("base64");
+  return { ...unsigned, signature: { alg: "ed25519",
+    key_id: sha256(createPublicKey(createPrivateKey(privatePem))
+      .export({ type: "spki", format: "pem" })).slice(0, 16), value } };
+}
+export function verifyReport(report, publicPem) {
+  if (!report?.signature?.value || report.signature.alg !== "ed25519")
+    return { ok: false, error: "missing ed25519 signature" };
+  const { signature, ...unsigned } = report;
+  const keyId = sha256(publicPem).slice(0, 16);
+  if (signature.key_id !== keyId)
+    return { ok: false, error: `key_id ${signature.key_id} != pinned ${keyId}` };
+  let ok = false;
+  try { ok = verify(null, Buffer.from(canonical(unsigned)),
+    createPublicKey(publicPem), Buffer.from(signature.value, "base64")); }
+  catch (e) { return { ok: false, error: String(e.message || e) }; }
+  return { ok, error: ok ? null : "signature does not verify" };
+}
+
+/** schema validation. typed sections, evidence hashes recomputed. */
+export function validateReport(r) {
+  const errors = [];
+  if (r?.schema !== SCHEMA) errors.push(`schema ${r?.schema} != ${SCHEMA}`);
+  if (r?.version !== VERSION) errors.push(`version ${r?.version} != ${VERSION}`);
+  if (!r?.delegate_id || !r?.host) errors.push("delegate_id/host required");
+  if (!r?.generated_at || Number.isNaN(Date.parse(r.generated_at)))
+    errors.push("generated_at must be iso timestamp");
+  if (!/^[0-9a-f]{64}$/.test(r?.desired_hash || "")) errors.push("desired_hash must be sha256 hex");
+  const types = new Set();
+  for (const s of r?.sections || []) {
+    if (!/^[a-z_]+\.v\d+$/.test(s.type || "")) errors.push(`untyped section ${s.type}`);
+    types.add(s.type);
+    if (s.evidence_hash !== evidenceHash(s.data))
+      errors.push(`evidence_hash mismatch ${s.type}`);
+  }
+  for (const t of ["disk.v1", "services.v1", "applied_registry.v1"])
+    if (!types.has(t)) errors.push(`missing section ${t}`);
+  return { ok: errors.length === 0, errors };
+}
+
+/** desired manifest for a host from deploy-budget registry. pure. */
+export function desiredForHost(registry, host = "cloudzy") {
+  const entries = [];
+  for (const [name, p] of Object.entries(registry.projects || {})) {
+    const specs = [p.service, p.preview_service, p.dev_service].filter(Boolean);
+    const ssh = specs.map((s) => s.ssh_host || "").join(" ");
+    const onHost = host === "cloudzy"
+      ? /cloud\.casuconsulto\.click/.test(ssh) || p.preview_mode === "generic"
+      : /54\.204\.96\.124/.test(ssh);
+    if (!onHost) continue;
+    const svc = p.service || p.preview_service || {};
+    const unit = typeof svc.unit === "string" ? svc.unit : svc.unit?.name || null;
+    const previewLabel = p.preview_label || (p.preview_host || "").split(".")[0] || null;
+    entries.push({ name, channels: p.channels || [], unit,
+      remote_dir: svc.remote_dir || svc.dir ||
+        (p.preview_mode === "generic" && previewLabel ? `/srv/preview/${previewLabel}` : null),
+      preview_host: p.preview_host || null, canonical_host: p.canonical_host || null });
+  }
+  entries.sort((a, b) => a.name.localeCompare(b.name));
+  const manifest = { schema: "casu.delegate.desired", version: 1, host, entries };
+  return { ...manifest, desired_hash: evidenceHash(manifest) };
+}
+
+/* ---- delegate-side collectors (run on host) ---- */
+export function collectDisk(mount = "/") {
+  const s = statfsSync(mount);
+  const total = s.blocks * s.bsize, free = s.bavail * s.bsize;
+  return { mount, total_bytes: total, free_bytes: free,
+    used_bytes: total - s.bfree * s.bsize,
+    free_percent: Math.round((free / total) * 100) };
+}
+export function parseUnits(text) {
+  const running = [], failed = [];
+  for (const line of text.split("\n")) {
+    const m = line.trim().match(/^(\S+\.service)\s+\S+\s+(\S+)\s+(\S+)/);
+    if (!m) continue;
+    if (m[2] === "active") running.push(m[1].replace(/\.service$/, ""));
+    if (m[2] === "failed") failed.push(m[1].replace(/\.service$/, ""));
+  }
+  return { running: running.sort(), failed: failed.sort(),
+    running_count: running.length, failed_count: failed.length };
+}
+export function collectServices(runner = execFileSync) {
+  const out = runner("systemctl",
+    ["list-units", "--type=service", "--all", "--no-legend", "--plain"],
+    { encoding: "utf8", timeout: 30000 });
+  return parseUnits(out);
+}
+export function collectApplied(desired, { exists = existsSync,
+    read = readFileSync, runner = execFileSync, services = null } = {}) {
+  const running = new Set(services?.running || []);
+  const entries = desired.entries.map((e) => {
+    const dirExists = e.remote_dir ? exists(e.remote_dir) : null;
+    let tokenHash = null;
+    if (e.remote_dir && exists(join(e.remote_dir, ".deploy-token"))) {
+      try { tokenHash = sha256(read(join(e.remote_dir, ".deploy-token"), "utf8").trim()).slice(0, 16); }
+      catch { tokenHash = null; }
+    }
+    let unitActive = null;
+    if (e.unit) {
+      if (services) unitActive = running.has(e.unit);
+      else try { unitActive = runner("systemctl", ["is-active", e.unit],
+        { encoding: "utf8", timeout: 10000 }).trim() === "active"; }
+      catch { unitActive = false; }
+    }
+    return { name: e.name, remote_dir: e.remote_dir, dir_exists: dirExists,
+      deploy_token_hash: tokenHash, unit: e.unit, unit_active: unitActive,
+      preview_host: e.preview_host, canonical_host: e.canonical_host };
+  });
+  const desiredUnits = new Set(desired.entries.map((e) => e.unit).filter(Boolean));
+  const systemUnit = /^(systemd-|cloud-|snapd|apparmor|apport|cron|dbus|getty@|serial-getty@|keyboard-setup|console-setup|finalrd|fwupd|kmod-|lvm2-|plymouth|polkit|qemu-|rsyslog|setvtrgb|ssh|sysstat|tailscaled|ufw|unattended-|user@|user-runtime-dir@|blk-availability|dev-infra)/;
+  const extraUnits = [...running].filter((u) => !desiredUnits.has(u) && !systemUnit.test(u)).sort();
+  return { entries, extra_units: extraUnits, extra_units_count: extraUnits.length };
+}
+
+/** build + redact + sign a report. collectors injectable for tests. */
+export function buildReport({ delegateId, host, desired, privatePem,
+    disk, services, applied, now = new Date() }) {
+  const counter = { removed: 0 };
+  const mk = (type, data) => { const d = redact(data, counter);
+    return { type, collected_at: now.toISOString(), data: d, evidence_hash: evidenceHash(d) }; };
+  const unsigned = { schema: SCHEMA, version: VERSION, delegate_id: delegateId,
+    host, generated_at: now.toISOString(), desired_hash: desired.desired_hash,
+    sections: [mk("disk.v1", disk), mk("services.v1", services),
+      mk("applied_registry.v1", applied)],
+    redaction: { policy: REDACTION_POLICY, fields_removed: counter.removed } };
+  return signReport(unsigned, privatePem);
+}
+
+/* ---- core-side doctor ---- */
+/** desired-vs-applied divergence + stale/no-report/bad-signature flags. pure. */
+export function delegateDoctor({ desired, report, publicPem = null,
+    now = new Date(), spot = null }) {
+  const flags = [];
+  const add = (kind, detail, extra = {}) => flags.push({ kind, detail, ...extra });
+  if (!report) {
+    add("delegate-no-report", "no report ingested for this delegate");
+    return { ok: false, flags, counts: { "delegate-no-report": 1 } };
+  }
+  const v = validateReport(report);
+  if (!v.ok) add("delegate-invalid-report", v.errors.join("; "));
+  if (publicPem) {
+    const s = verifyReport(report, publicPem);
+    if (!s.ok) add("delegate-bad-signature", s.error);
+  }
+  const ageS = Math.round((now - Date.parse(report.generated_at)) / 1000);
+  if (ageS > STALE_AFTER_S)
+    add("delegate-stale", `report age ${ageS}s > ${STALE_AFTER_S}s (2x interval)`, { age_seconds: ageS });
+  if (desired && report.desired_hash !== desired.desired_hash)
+    add("delegate-desired-stale", "delegate checked against older desired manifest");
+  const sec = Object.fromEntries((report.sections || []).map((s) => [s.type, s.data]));
+  const disk = sec["disk.v1"];
+  if (disk && disk.free_percent < DISK_FREE_FLOOR_PERCENT)
+    add("delegate-disk-low", `disk free ${disk.free_percent}% < ${DISK_FREE_FLOOR_PERCENT}% floor`);
+  const applied = sec["applied_registry.v1"];
+  const divergence = [];
+  if (applied && desired) {
+    const byName = new Map(applied.entries.map((e) => [e.name, e]));
+    for (const d of desired.entries) {
+      const a = byName.get(d.name);
+      if (!a) { divergence.push({ name: d.name, issue: "missing-from-report" }); continue; }
+      if (d.remote_dir && a.dir_exists === false)
+        divergence.push({ name: d.name, issue: "dir-missing", remote_dir: d.remote_dir });
+      if (d.unit && a.unit_active === false)
+        divergence.push({ name: d.name, issue: "unit-inactive", unit: d.unit });
+    }
+    for (const a of applied.entries)
+      if (!desired.entries.some((d) => d.name === a.name))
+        divergence.push({ name: a.name, issue: "extra-in-report" });
+  }
+  if (divergence.length)
+    add("delegate-divergence",
+      `${divergence.length} desired-vs-applied divergences`, { divergence });
+  if (applied?.extra_units_count)
+    add("delegate-extra",
+      `${applied.extra_units_count} running units not in desired (informational)`,
+      { extra_units: applied.extra_units });
+  if (spot && !spot.ok)
+    add("delegate-spot-mismatch", spot.mismatches.map((m) => m.detail).join("; "),
+      { mismatches: spot.mismatches });
+  const counts = {};
+  for (const f of flags) counts[f.kind] = (counts[f.kind] || 0) + 1;
+  const hard = flags.filter((f) => f.kind !== "delegate-extra");
+  return { ok: hard.length === 0, delegate_id: report.delegate_id,
+    generated_at: report.generated_at, age_seconds: ageS,
+    disk_free_percent: disk?.free_percent ?? null,
+    applied_entries: applied?.entries.length ?? null,
+    divergence_count: divergence.length, flags, counts };
+}
+
+/** compare independent spot measurements against report claims. pure. */
+export function compareSpot(report, spot) {
+  const mismatches = [];
+  const sec = Object.fromEntries((report.sections || []).map((s) => [s.type, s.data]));
+  if (spot.disk_free_bytes != null && sec["disk.v1"]) {
+    const claimed = sec["disk.v1"].free_bytes;
+    const drift = Math.abs(spot.disk_free_bytes - claimed);
+    if (drift > Math.max(claimed * 0.05, 256 * 1024 * 1024))
+      mismatches.push({ check: "disk", detail:
+        `disk free claimed ${claimed} spot ${spot.disk_free_bytes}` });
+  }
+  const applied = sec["applied_registry.v1"];
+  for (const [unit, active] of Object.entries(spot.units || {})) {
+    const e = applied?.entries.find((x) => x.unit === unit);
+    if (e && e.unit_active !== active)
+      mismatches.push({ check: "unit", detail:
+        `unit ${unit} claimed active=${e.unit_active} spot=${active}` });
+  }
+  for (const [host, status] of Object.entries(spot.https || {}))
+    if (!(status >= 200 && status < 500))
+      mismatches.push({ check: "https", detail: `https ${host} status ${status}` });
+  return { ok: mismatches.length === 0, mismatches,
+    checked: { disk: spot.disk_free_bytes != null,
+      units: Object.keys(spot.units || {}).length,
+      https: Object.keys(spot.https || {}).length } };
+}
+
+/* ---- cli ---- */
+const SSH = { cloudzy: { target: "tacitus@cloud.casuconsulto.click",
+  identity: "/home/hatch/.ssh/id_ed25519",
+  remoteDir: "/srv/projects/casu-delegate" } };
+function sshRun(host, cmd) {
+  const h = SSH[host];
+  return execFileSync("ssh", ["-i", h.identity, "-o", "IdentitiesOnly=yes",
+    "-o", "UserKnownHostsFile=/home/hatch/.ssh/known_hosts",
+    "-o", "StrictHostKeyChecking=accept-new", "-o", "ProxyCommand=none",
+    "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", h.target, cmd],
+    { encoding: "utf8", timeout: 60000 });
+}
+async function spotCheck(report, host = "cloudzy") {
+  const sec = Object.fromEntries(report.sections.map((s) => [s.type, s.data]));
+  const units = (sec["applied_registry.v1"]?.entries || [])
+    .filter((e) => e.unit).slice(0, 5).map((e) => e.unit);
+  const out = sshRun(host,
+    `df -B1 --output=avail / | tail -1; for u in ${units.join(" ")}; do echo "$u $(systemctl is-active $u 2>/dev/null || true)"; done`);
+  const lines = out.trim().split("\n");
+  const spot = { disk_free_bytes: Number(lines[0].trim()), units: {}, https: {} };
+  for (const l of lines.slice(1)) { const [u, s] = l.trim().split(/\s+/);
+    if (u) spot.units[u] = s === "active"; }
+  const hosts = (sec["applied_registry.v1"]?.entries || [])
+    .map((e) => e.preview_host).filter(Boolean).slice(0, 5);
+  for (const h of hosts) {
+    try { const r = await fetch(`https://${h}/`,
+      { method: "HEAD", signal: AbortSignal.timeout(8000), redirect: "manual" });
+      spot.https[h] = r.status; }
+    catch { spot.https[h] = 0; }
+  }
+  return { ...compareSpot(report, spot), spot };
+}
+
+async function main(argv) {
+  const [cmd, ...rest] = argv;
+  const arg = (name, dflt = null) => { const i = rest.indexOf(name);
+    return i >= 0 ? rest[i + 1] : dflt; };
+  const registryPath = arg("--registry",
+    join(homedir(), "workspace/deploy-budget/registry.json"));
+  const loadDesired = () => desiredForHost(
+    JSON.parse(readFileSync(registryPath, "utf8")), arg("--host", "cloudzy"));
+  let out;
+  if (cmd === "keygen") {
+    const dir = arg("--out", "."); mkdirSync(dir, { recursive: true });
+    const k = keygen();
+    writeFileSync(join(dir, "delegate-key.pem"), k.private_pem, { mode: 0o600 });
+    chmodSync(join(dir, "delegate-key.pem"), 0o600);
+    writeFileSync(join(dir, "delegate-key.pub.json"),
+      JSON.stringify({ key_id: k.key_id, public_pem: k.public_pem }, null, 2) + "\n");
+    out = { ok: true, key_id: k.key_id, dir };
+  } else if (cmd === "desired") {
+    out = loadDesired();
+    if (arg("--out")) writeFileSync(arg("--out"), JSON.stringify(out, null, 2) + "\n");
+  } else if (cmd === "report") {
+    const desired = JSON.parse(readFileSync(arg("--desired"), "utf8"));
+    const services = collectServices();
+    const report = buildReport({ delegateId: arg("--delegate", "cloudzy"),
+      host: arg("--host", "cloudzy"), desired,
+      privatePem: readFileSync(arg("--key"), "utf8"),
+      disk: collectDisk(), services,
+      applied: collectApplied(desired, { services }) });
+    const dest = arg("--out", "report.json");
+    writeFileSync(`${dest}.tmp`, JSON.stringify(report, null, 2) + "\n");
+    renameSync(`${dest}.tmp`, dest);
+    out = { ok: true, generated_at: report.generated_at,
+      sections: report.sections.map((s) => s.type),
+      redaction: report.redaction, key_id: report.signature.key_id };
+  } else if (cmd === "verify" || cmd === "doctor" || cmd === "spot-check" || cmd === "ingest") {
+    const host = arg("--host", "cloudzy");
+    let report = null, fetchError = null;
+    if (cmd === "ingest") {
+      try { report = JSON.parse(sshRun(host, `cat ${SSH[host].remoteDir}/report.json`)); }
+      catch (e) { fetchError = String(e.stderr || e.message || e).slice(0, 300); }
+      if (report) {
+        const dir = join(homedir(), ".cache/casu/delegate", host);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "latest.json"), JSON.stringify(report, null, 2) + "\n");
+        writeFileSync(join(dir, `report-${report.generated_at.replace(/[:]/g, "")}.json`),
+          JSON.stringify(report, null, 2) + "\n");
+      }
+    } else if (arg("--report")) report = JSON.parse(readFileSync(arg("--report"), "utf8"));
+    else {
+      const f = join(homedir(), ".cache/casu/delegate", host, "latest.json");
+      if (existsSync(f)) report = JSON.parse(readFileSync(f, "utf8"));
+    }
+    const pinFile = arg("--pin", join(dirname(fileURLToPath(import.meta.url)),
+      "..", "snapshots/delegate-keys.json"));
+    const pin = existsSync(pinFile)
+      ? JSON.parse(readFileSync(pinFile, "utf8"))[host] : null;
+    if (cmd === "verify") out = { validation: validateReport(report),
+      signature: pin ? verifyReport(report, pin.public_pem) : { ok: false, error: "no pinned key" } };
+    else if (cmd === "spot-check") out = await spotCheck(report, host);
+    else {
+      const spot = rest.includes("--spot") && report ? await spotCheck(report, host) : null;
+      out = delegateDoctor({ desired: loadDesired(), report,
+        publicPem: pin?.public_pem || null, spot });
+      if (fetchError) out.fetch_error = fetchError;
+      if (spot) out.spot = spot;
+    }
+  } else out = { error: "usage: delegate keygen|desired|report|verify|ingest|doctor|spot-check [--host cloudzy] [--registry f] [--desired f] [--key f] [--report f] [--out f] [--spot]" };
+  console.log(JSON.stringify(out, null, 2));
+  if (out?.ok === false || out?.error) process.exitCode = 1;
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])
+  main(process.argv.slice(2));

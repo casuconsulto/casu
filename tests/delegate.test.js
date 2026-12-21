@@ -1,0 +1,105 @@
+import { describe, expect, test } from "bun:test";
+import { buildReport, canonical, compareSpot, delegateDoctor,
+  desiredForHost, evidenceHash, keygen, parseUnits, redact,
+  validateReport, verifyReport } from "../src/delegate.js";
+
+const registry = { projects: {
+  alpha: { channels: ["service"], preview_host: "alpha.preview.example",
+    service: { ssh_host: "tacitus@cloud.casuconsulto.click",
+      unit: { name: "alpha" }, remote_dir: "/srv/projects/alpha" } },
+  beta: { channels: ["preview"], preview_mode: "generic",
+    preview_label: "beta", preview_host: "beta.preview.example" },
+  gamma: { channels: ["service"],
+    service: { ssh_host: "ubuntu@54.204.96.124", unit: "gamma",
+      remote_dir: "/home/ubuntu/gamma" } },
+} };
+const desired = desiredForHost(registry, "cloudzy");
+const keys = keygen();
+const mkReport = (over = {}) => buildReport({
+  delegateId: "cloudzy", host: "cloudzy", desired,
+  privatePem: keys.private_pem,
+  disk: { mount: "/", total_bytes: 100, free_bytes: 40, used_bytes: 60, free_percent: 40 },
+  services: { running: ["alpha", "cron"], failed: [], running_count: 2, failed_count: 0 },
+  applied: { entries: [
+    { name: "alpha", remote_dir: "/srv/projects/alpha", dir_exists: true,
+      deploy_token_hash: "abc123", unit: "alpha", unit_active: true,
+      preview_host: "alpha.preview.example", canonical_host: null },
+    { name: "beta", remote_dir: "/srv/preview/beta", dir_exists: true,
+      deploy_token_hash: null, unit: null, unit_active: null,
+      preview_host: "beta.preview.example", canonical_host: null }],
+    extra_units: ["cron"], extra_units_count: 1 },
+  now: new Date("2026-12-21T10:00:00Z"), ...over });
+
+describe("delegate schema v1", () => {
+  test("desired picks cloudzy + generic, excludes ec2", () => {
+    expect(desired.entries.map((e) => e.name)).toEqual(["alpha", "beta"]);
+    expect(desired.entries[1].remote_dir).toBe("/srv/preview/beta");
+    expect(desired.desired_hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+  test("signed report validates + verifies; tamper fails", () => {
+    const r = mkReport();
+    expect(validateReport(r).ok).toBe(true);
+    expect(verifyReport(r, keys.public_pem).ok).toBe(true);
+    const bad = structuredClone(r);
+    bad.sections[0].data.free_percent = 99;
+    expect(validateReport(bad).ok).toBe(false);
+    expect(verifyReport(bad, keys.public_pem).ok).toBe(false);
+    expect(verifyReport(r, keygen().public_pem).ok).toBe(false);
+  });
+  test("redaction strips secrets, keeps hashes", () => {
+    const c = { removed: 0 };
+    const out = redact({ deploy_token: "x", deploy_token_hash: "abc",
+      nested: { api_key: "y", note: "Bearer abc" }, unit: "alpha" }, c);
+    expect(out).toEqual({ deploy_token_hash: "abc",
+      nested: { note: "[redacted]" }, unit: "alpha" });
+    expect(c.removed).toBe(3);
+  });
+  test("canonical + evidence hash stable under key order", () => {
+    expect(canonical({ b: 1, a: [2] })).toBe(canonical({ a: [2], b: 1 }));
+    expect(evidenceHash({ a: 1 })).toBe(evidenceHash({ a: 1 }));
+  });
+  test("parseUnits running/failed", () => {
+    const u = parseUnits(
+      "alpha.service loaded active running Alpha\n" +
+      "bad.service loaded failed failed Bad\n");
+    expect(u.running).toEqual(["alpha"]);
+    expect(u.failed).toEqual(["bad"]);
+  });
+});
+
+describe("delegate doctor", () => {
+  const now = new Date("2026-12-21T10:30:00Z");
+  test("clean report: only informational extra", () => {
+    const d = delegateDoctor({ desired, report: mkReport(),
+      publicPem: keys.public_pem, now });
+    expect(d.ok).toBe(true);
+    expect(d.counts).toEqual({ "delegate-extra": 1 });
+    expect(d.disk_free_percent).toBe(40);
+  });
+  test("no-report and stale flags", () => {
+    expect(delegateDoctor({ desired, report: null, now }).counts)
+      .toEqual({ "delegate-no-report": 1 });
+    const d = delegateDoctor({ desired, report: mkReport(),
+      now: new Date("2026-12-21T13:00:01Z") });
+    expect(d.counts["delegate-stale"]).toBe(1);
+    expect(d.ok).toBe(false);
+  });
+  test("divergence: dir missing + unit inactive + desired stale", () => {
+    const r = mkReport();
+    r.sections[2].data.entries[0].dir_exists = false;
+    r.sections[2].data.entries[0].unit_active = false;
+    r.sections[2].evidence_hash = evidenceHash(r.sections[2].data);
+    const d = delegateDoctor({ desired: { ...desired, desired_hash: "0".repeat(64) },
+      report: r, now });
+    expect(d.divergence_count).toBe(2);
+    expect(d.counts["delegate-desired-stale"]).toBe(1);
+  });
+  test("spot compare: unit mismatch + https down", () => {
+    const s = compareSpot(mkReport(), { disk_free_bytes: 41,
+      units: { alpha: false }, https: { "alpha.preview.example": 0 } });
+    expect(s.ok).toBe(false);
+    expect(s.mismatches.length).toBe(2);
+    expect(compareSpot(mkReport(), { disk_free_bytes: 40,
+      units: { alpha: true }, https: { "a.example": 200 } }).ok).toBe(true);
+  });
+});

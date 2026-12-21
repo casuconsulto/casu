@@ -1,0 +1,99 @@
+# delegate model spec v1 (first slice)
+
+status: first slice building 2026-12-21, oz go 04:14 cst ("ok let's try").
+provenance: delegate direction is oz's (casu delegates kb, 2026-12-19);
+schema/slice shape below is tacitus framing under that go. mcp exposure is
+discussion only in this slice, not built.
+
+## model
+
+- a delegate is a small agent on a host casu does not fully control from
+  the vm (cloudzy first). it observes its own host and reports; it does
+  not take orders in v1. read-only observation, no execution surface.
+- casu core (vm) owns desired state (deploy-budget registry), ingest,
+  verification, and doctor judgment. core/adapter boundary: delegate is
+  an adapter translating host facts into the report schema; no host
+  shapes leak into core, a second host is a new delegate config only.
+- trust is earned per report, not per delegate: every report is signed,
+  timestamped, evidence-hashed, and spot-checked independently from the
+  vm. a delegate claim never becomes doctor truth unverified.
+
+## report schema v1
+
+envelope: `{schema:"casu.delegate.report", version:1, delegate_id, host,
+generated_at, desired_hash, sections:[...], redaction:{...},
+signature:{alg:"ed25519", key_id, value}}`
+
+- typed sections, each `{type, collected_at, data, evidence_hash}` where
+  evidence_hash = sha256 of canonical json of data. v1 types:
+  - `disk.v1`: mount, total/used/free bytes, free percent (whole %).
+  - `services.v1`: running/failed unit names + counts.
+  - `applied_registry.v1`: per desired entry: name, dir exists,
+    deploy-token hash (hash only, never the token), unit + active state,
+    preview/canonical host. plus extra running units not in desired.
+- signature: ed25519 over canonical json of the unsigned envelope.
+  private key generated on the delegate host, never leaves it (0600);
+  public key pinned in casu repo (`snapshots/delegate-keys.json`) with
+  fingerprint key_id. key rotation = new pin commit + old key named
+  retired; reports signed by unpinned keys are rejected, not flagged.
+- desired_hash: sha256 of the desired manifest the delegate checked
+  against, so core can tell "applied diverges" from "delegate checked
+  against stale desired".
+- redaction: recursive strip of secret-shaped keys (token/secret/
+  password/key/env/credential, except *_hash and public_key) and
+  bearer-shaped values, applied before signing; redaction block records
+  policy version + fields removed count. names/hosts/units are not
+  secret; values of env files are never read by the delegate.
+
+## desired state
+
+core derives desired manifest from registry for the delegate's host:
+entries whose service ssh_host is that host, plus generic-preview
+entries for cloudzy. each entry: name, channels, unit, remote_dir (or
+preview dir), preview/canonical host. manifest is pushed to the
+delegate over ssh by core; delegate never reads the registry itself.
+
+## ingest + doctor (vm)
+
+- ingest fetches the latest report over ssh (no public write/read
+  surface in v1), verifies signature against pinned key, stores under
+  `~/.cache/casu/delegate/<id>/` (latest + history), then doctors it.
+- doctor flags, desired-vs-applied:
+  - `delegate-no-report`: no report ever ingested / fetch failed.
+  - `delegate-stale`: generated_at older than 2x report interval (1h).
+  - `delegate-bad-signature`: verify failure (report rejected).
+  - `delegate-desired-stale`: desired_hash != current desired hash.
+  - `delegate-divergence`: desired entry dir missing, unit inactive,
+    or token hash absent where a deploy token is expected.
+  - `delegate-extra`: running units / preview dirs not in desired
+    (informational count, named).
+  - `delegate-disk-low`: free percent under floor (15%).
+  - `delegate-spot-mismatch`: independent spot check disagrees.
+- percentages whole, never decimals (oz 2026-12-20).
+
+## independent spot checks
+
+core re-measures a sample without trusting the report: ssh df +
+systemctl is-active for sampled units, https status for sampled preview
+hosts. disk free within tolerance (drift over time), unit states exact,
+https reachable. mismatch is a flag on the delegate, not silent
+correction of the report.
+
+## operation
+
+- delegate runs hourly via systemd timer on cloudzy, writes report.json
+  atomically beside itself; core ingest is on-demand + hourly
+  maintenance candidate (not wired into cron in this slice).
+- preview gates: no canonical flip, no dns, no public endpoint in v1.
+  a public/panel surface for delegate status is a later slice behind
+  preview + auth gates like the rest of infra.
+- mcp: discussion only. candidate shape: read-only delegate status tool
+  on casu-mcp once doctor flags are proven; no build in this slice.
+
+## open questions
+
+- ec2 delegate second, or vm self-delegate first for symmetry?
+- report retention/history depth in cache vs git snapshots.
+- desired push cadence: on registry change (hook) vs hourly with ingest.
+- whether divergence flags join main doctor ledger or stay delegate verb
+  until noise level is known. v1: delegate verb, ledger join later.
