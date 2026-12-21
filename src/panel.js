@@ -24,7 +24,9 @@ export const ENVIRONMENTS = [
 
 /** tab layout (oz 2026-12-21, cpanel-like): sections are tabs,
  * cards inside tabs; slug per tab, spa pushState routing, mobile
- * slide-in hamburger nav. search spans all tabs. */
+ * slide-in hamburger nav. search spans all tabs. full app shell
+ * (oz 2026-12-21 00:38 cst): 100vw x 100vh, left tab bar anchored
+ * full height with search at its top, content fills the rest. */
 export const PANEL_TABS = [
   { id: "overview", label: "■ overview" },
   { id: "doctor", label: "▲ doctor" },
@@ -98,7 +100,7 @@ export function collectPanelData(opts = {}) {
     migration: migrationPlan(registry, { ec2: opts.server || null, cloudzy: opts.serverCloudzy || null }),
     problems: (() => { const bundles = [opts.server, opts.serverCloudzy].filter(Boolean);
       const r = collectProblems({ doctorResult: doc, registry, serverBundles: bundles, live: bundles.length > 0 });
-      return { ...r, problems: r.problems.slice(0, 25), shown: Math.min(25, r.problems.length),
+      return { ...r, readme_freshness: doc.readme_freshness || null, problems: r.problems.slice(0, 25), shown: Math.min(25, r.problems.length),
         advisory: advisoryAssignments(r, { limit: 10 }) }; })(),
   };
 }
@@ -132,11 +134,13 @@ export function renderLiveServer(server, label = "ec2") {
 /** render ranked problems/advisory section. records only, no actions; shape+text labels. */
 export function renderProblems(problems) {
   if (!problems) return `<p class="muted">▲ problems unavailable in this snapshot</p>`;
-  const rows = (problems.problems || []).map((p) => `<tr ${searchAttrs(`problem ${p.project} ${p.kind} ${p.band_name} ${p.action} ${p.route} ${p.fix_workpath}`)}><td data-label="band">${p.band}</td><td data-label="band name">${esc(p.band_name)}</td><td data-label="score">${p.score}</td><td data-label="project"><strong>${esc(p.project)}</strong></td><td data-label="kind">▲ ${esc(p.kind)}</td><td data-label="action/route">${esc(p.action)}/${esc(p.route)}</td><td data-label="authority">${esc(p.authority?.mode || "")}</td><td data-label="fix workpath">${esc(p.fix_workpath)}</td></tr>`).join("");
+  const rows = (problems.problems || []).map((p) => `<tr ${searchAttrs(`problem ${p.project} ${p.kind} ${p.band_name} ${p.action} ${p.route} ${p.fix_workpath}`)}><td data-label="band">${p.band}</td><td data-label="band name">${esc(p.band_name)}</td><td data-label="score">${p.score}</td><td data-label="project"><strong>${esc(p.project)}</strong></td><td data-label="kind">▲ ${esc(p.kind)}</td><td data-label="detail">${esc(p.detail || "")}</td><td data-label="action/route">${esc(p.action)}/${esc(p.route)}</td><td data-label="authority">${esc(p.authority?.mode || "")}</td><td data-label="fix workpath">${esc(p.fix_workpath)}</td></tr>`).join("");
   const adv = (problems.advisory?.assignments || []).map((a) => `<li ${searchAttrs(`advisory ${a.project} ${a.kind} ${a.action} ${a.route} ${a.status}`)}>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
-  return `<p>ranking <strong>${esc((problems.ranking || []).join(" > "))}</strong> · ${problems.counts.total} problems (doctor debt ${problems.counts.doctor_debt}, live ${problems.counts.live}) · bands ${esc(counts(problems.counts.by_band))} · rules ${esc(problems.rules_version)}</p>
+  const rf = problems.readme_freshness;
+  const readmeLine = rf ? `<p>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%) · ▲ ${rf.stale} stale (${rf.stale_percent}%) · ${rf.overridden} overridden (${rf.overridden_percent}%) · interval ${rf.interval_days}d — update readme or <code>casu readme override &lt;project&gt; --reason "..."</code></p>` : "";
+  return `${readmeLine}<p>ranking <strong>${esc((problems.ranking || []).join(" > "))}</strong> · ${problems.counts.total} problems (doctor debt ${problems.counts.doctor_debt}, live ${problems.counts.live}) · bands ${esc(counts(problems.counts.by_band))} · rules ${esc(problems.rules_version)}</p>
 <p class="muted">sources: ${esc(problems.sources.doctor_debt)}; live: ${esc(problems.sources.live)}. advisory assignments are records only — no execution, canonical, dns, or secrets action.</p>
-<details><summary>top ${problems.shown} ranked problems</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+<details><summary>top ${problems.shown} ranked problems</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>detail</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div></details>
 <details><summary>advisory assignments (top ${(problems.advisory?.assignments || []).length}, records only)</summary><ul>${adv}</ul></details>`;
 }
 
@@ -189,7 +193,9 @@ export function renderAuthSection() {
 
 /** render panel html. expandable sections, text/shape labels not color alone, no forms/buttons/actions. */
 export function renderPanelHtml(data, opts = {}) {
-  const debtRows = data.doctor.ledger.map((l) => `<tr ${searchAttrs(`flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
+  const debtRows = data.doctor.ledger.map((l) => `<tr ${searchAttrs(`flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="share">${l.percent ?? ""}${l.percent != null ? "%" : ""}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
+  const rf = data.doctor.readme_freshness;
+  const readmeSummary = rf ? `<p ${searchAttrs("readme freshness stale overridden interval")}>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%) · ▲ ${rf.stale} stale (${rf.stale_percent}%) · ${rf.overridden} overridden (${rf.overridden_percent}%) · ${rf.missing} missing · interval ${rf.interval_days}d</p>` : "";
   const projectRows = data.doctor.items.map((p) => `<tr ${searchAttrs(`project ${p.name} ${p.type} ${p.tier} ${p.hosting || ""} ${p.canonical_host || ""} ${p.preview_host || ""} ${p.flags.map((f) => f.kind).join(" ")}`)}"><td data-label="project"><strong>${esc(p.name)}</strong></td><td data-label="type">${esc(p.type)}</td><td data-label="tier">${esc(p.tier)}</td><td data-label="hosting">${esc(p.hosting || "")}</td><td data-label="canonical">${esc(p.canonical_host || "—")}</td><td data-label="preview">${esc(p.preview_host || "—")}</td><td data-label="flags">${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
   const workpaths = data.workpaths.map((w) => `<details ${searchAttrs(`workpath ${w.name} ${w.purpose} ${w.route} ${w.steps.join(" ")}`)}><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
   const kb = data.kb.map((k) => `<details ${searchAttrs(`kb ${k.topic} ${k.text.slice(0, 4000)}`)}><summary>▸ kb/${esc(k.topic)}.md</summary><pre>${esc(k.text)}</pre></details>`).join("");
@@ -236,9 +242,9 @@ export function renderPanelHtml(data, opts = {}) {
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark light}
-html,body{max-width:100%;overflow-x:hidden}
+html,body{height:100%;max-width:100%;overflow:hidden}
 body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;margin:0;background:#111;color:#eee;line-height:1.45;word-break:normal;overflow-wrap:normal}
-main{width:min(1760px,100%);max-width:1760px;margin:auto;padding:28px clamp(20px,3vw,48px);min-width:0}
+main.app-shell{width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;padding:0;min-width:0;display:grid;grid-template-columns:clamp(248px,18vw,320px) minmax(0,1fr)}
 section,header,footer,details,.card{min-width:0;max-width:100%}
 /* type scale (kb visual-standards; oz 2026-12-20): headings wrap at
    word boundaries only, never mid-word; badges/labels never split.
@@ -259,9 +265,9 @@ ul,ol{padding-left:1.4em}
 .section-title{flex:1 1 14ch;min-width:min(14ch,100%);overflow-wrap:normal;word-break:normal}
 .section-count{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:13px;font-weight:400;opacity:.85;border:1px solid #666;border-radius:999px;padding:2px 10px;line-height:1.5}
 .section-filter,.global-search label{display:block;font-weight:700;margin:12px 0}
-.global-search{border:1px solid #444;border-radius:10px;padding:12px 14px;margin-top:24px;background:#181818}
-.search-actions{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
-.search-actions button{min-height:48px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
+.global-search{border-bottom:1px solid #444;padding:14px;background:#181818;flex:0 0 auto}
+.search-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0}
+.search-actions button{min-height:44px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
 .search-actions button:focus-visible,input:focus-visible{outline:3px solid #ff0;outline-offset:3px}
 .no-results{font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
@@ -289,31 +295,42 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:normal;word-break:normal;z-index:10}
 [hidden]{display:none!important}
 
-/* tab layout: desktop sidebar nav, mobile slide-in hamburger drawer */
-.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+/* full app shell (oz 2026-12-21 00:38 cst): 100vw x 100vh, left tab
+   bar anchored full height like a side-chat bar, search at top of
+   the bar, content fills all remaining real estate and scrolls
+   independently. no centered ceiling. mobile: bar becomes the
+   slide-in hamburger drawer, content full viewport. */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .hamburger{display:none;min-height:52px;min-width:52px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
 .hamburger:focus-visible,.tab-nav button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
-.layout{display:grid;grid-template-columns:clamp(220px,16vw,280px) minmax(0,1fr);gap:clamp(20px,2.5vw,36px);align-items:start;margin-top:18px}
-.tab-nav{display:grid;gap:6px;position:sticky;top:14px}
+.tab-rail{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;background:#141414;border-right:2px solid #444;overflow:hidden}
+.global-search h2{font-size:16px;margin:0 0 4px;border-bottom:0;padding-bottom:0}
+.global-search label{margin:8px 0}
+.global-search input{min-height:48px}
+#search-status{font-size:13px;margin:8px 0}
+.search-actions button{text-align:left;overflow-wrap:normal;word-break:normal}
+.tab-nav{display:grid;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 18px;align-content:start}
 .tab-nav button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;min-height:48px;padding:10px 12px;font:inherit;font-weight:700;text-align:left;cursor:pointer;background:#181818;color:#eee;border:2px solid #444;border-radius:10px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
 .tab-nav button[aria-selected="true"]{background:#0f8;color:#06130c;border-color:#0f8}
 .tab-badge{flex:0 0 auto;white-space:nowrap;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:1px 8px}
+.content{height:100vh;height:100dvh;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:24px clamp(20px,2.5vw,44px) 64px}
+.content>header{margin-bottom:8px}
 .tab-panels{min-width:0}
 .tab-panel[hidden]{display:none!important}
 body.searching .tab-panel{display:block!important}
 .drawer-scrim{display:none}
 @media(max-width:860px){
-  .layout{grid-template-columns:minmax(0,1fr)}
+  main.app-shell{grid-template-columns:minmax(0,1fr)}
   .hamburger{display:block}
-  .tab-nav{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);z-index:30;background:#141414;border-right:2px solid #555;padding:18px 14px;overflow-y:auto;transform:translateX(-105%);transition:transform .2s ease}
-  body.nav-open .tab-nav{transform:translateX(0)}
+  .tab-rail{position:fixed;top:0;left:0;bottom:0;width:min(320px,88vw);z-index:30;border-right:2px solid #555;transform:translateX(-105%);transition:transform .2s ease}
+  body.nav-open .tab-rail{transform:translateX(0)}
   body.nav-open .drawer-scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.6)}
   .tab-nav button{min-height:52px}
+  .content{padding:16px 12px 76px}
 }
-@media(prefers-color-scheme:light){.hamburger,.tab-nav button{background:#fff;color:#111}.tab-nav{background:#fff}}
+@media(prefers-color-scheme:light){.hamburger,.tab-nav button{background:#fff;color:#111}.tab-rail{background:#fff}}
 ${AUDIT_CSS}
 @media(max-width:760px){
-  main{padding:16px 12px 76px}
   h2{margin-top:26px}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .card{padding:12px}
@@ -342,20 +359,22 @@ ${AUDIT_CSS}
   .card.wide{grid-column:auto}
 }
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details,tr,.global-search{background:#fff}.search-actions button{background:#eee;color:#111}th{background:#e8e8e0}input{background:#fff;color:#111}}
-</style></head><body><main>
+</style></head><body><main class="app-shell">
 ${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview · live server data</div>` : ""}
-<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-nav">☰ menu</button><h1>casu admin panel</h1></div><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
-<p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor: build snapshot ${esc(data.snapshot_generated_at || data.generated_at)} (hosted panel fetches live registry/doctor at request time; snapshot is fallback only, labeled stale)<!--casu-registry-doctor-source:end--></p></header>
+<aside class="tab-rail" id="tab-rail" aria-label="panel navigation">
 <section class="global-search" aria-label="search and filter panel"><h2>▸ search / filter</h2>
 <label>search everything <input id="global-search" type="search" placeholder="project, flag, workpath, kb, problem, log, store, process"></label>
 <p id="search-status" role="status" aria-live="polite">● search spans all tabs; matches show across tabs with counts in nav</p>
 <div class="search-actions"><button id="search-clear" type="button">◆ clear search</button><button id="expand-all" type="button">▸ expand all sections</button><button id="collapse-all" type="button">▸ collapse all sections</button></div>
 <p class="no-results" id="global-no-results" hidden>▲ no results anywhere for current search</p></section>
-<div class="drawer-scrim" id="drawer-scrim" hidden></div>
-<div class="layout">
 <nav class="tab-nav" id="tab-nav" role="tablist" aria-label="panel sections">
 ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" data-tab="${t.id}" aria-selected="${t.id === "overview"}" aria-controls="tab-panel-${t.id}"><span>${t.label}</span><span class="tab-badge" data-tab-badge="${t.id}" hidden></span></button>`).join("")}
 </nav>
+</aside>
+<div class="drawer-scrim" id="drawer-scrim" hidden></div>
+<div class="content" id="content">
+<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰ menu</button><h1>casu admin panel</h1></div><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
+<p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor: build snapshot ${esc(data.snapshot_generated_at || data.generated_at)} (hosted panel fetches live registry/doctor at request time; snapshot is fallback only, labeled stale)<!--casu-registry-doctor-source:end--></p></header>
 <div class="tab-panels">
 <div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
 <section aria-label="status"><h2>■ status</h2><!--casu-status:start--><div class="cards">
@@ -367,7 +386,7 @@ ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" d
 ${renderAuthSection()}
 </div>
 
-${panelSection("doctor", "▲ doctor debt ledger", `${data.doctor.ledger.length} flags`, `<!--casu-doctor:start-->` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", debtRows) + `<!--casu-doctor:end-->`, "flags")}
+${panelSection("doctor", "▲ doctor debt ledger", `${data.doctor.ledger.length} flags`, `<!--casu-doctor:start-->` + readmeSummary + table("<th>flag</th><th>count</th><th>share</th><th>deadline / gate</th>", debtRows) + `<!--casu-doctor:end-->`, "flags")}
 ${panelSection("git-discord", "◆ git / discord enrollment flags", `${data.gitDiscord.length} flags`, `<!--casu-git-discord:start-->` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows) + `<!--casu-git-discord:end-->`, "git and discord flags")}
 ${envSection}
 ${panelSection("projects", "■ projects type/tier/flags", `${data.doctor.items.length} projects`, `<!--casu-projects:start--><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div><!--casu-projects:end-->`, "projects")}
@@ -386,9 +405,9 @@ ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nod
 </ul>`, "rag")}
 ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
-</div></div>
+</div>
 <footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. no executable actions yet. secrets never rendered.</footer>
-</main><script>
+</div></main><script>
 ${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
 const sectionFilters=[...document.querySelectorAll('[data-section-filter]')];
@@ -412,6 +431,7 @@ function activateTab(id,push=true){
   if(sec)sec.open=true;
   document.title='casu admin panel — '+id;
   if(push&&location.pathname!=='/'+id)history.pushState({tab:id},'', '/'+id);
+  const content=document.querySelector('#content');if(content)content.scrollTop=0;
   closeNav();
 }
 for(const b of tabButtons)b.addEventListener('click',()=>activateTab(b.dataset.tab));

@@ -131,10 +131,26 @@ test("mobile viewport: page fits, tables stack labeled, scroll only contained", 
   const html = renderPanelHtml(data, { preview: true });
   expect(html).toContain('<meta name="viewport" content="width=device-width,initial-scale=1">');
   // body/page never scrolls sideways; main is viewport-capped
-  expect(html).toContain('html,body{max-width:100%;overflow-x:hidden}');
-  expect(html).toContain('main{width:min(1760px,100%);max-width:1760px;margin:auto;padding:28px clamp(20px,3vw,48px)');
-  expect(html).toContain('.layout{display:grid;grid-template-columns:clamp(220px,16vw,280px) minmax(0,1fr);gap:clamp(20px,2.5vw,36px)');
-  expect(html).not.toContain('1180px');
+  expect(html).toContain('html,body{height:100%;max-width:100%;overflow:hidden}');
+  // full app shell (oz 2026-12-21 00:38 cst): 100vw x 100vh, left
+  // tab rail full height with search at its top, content fills rest,
+  // no centered ceiling at any width
+  expect(html).toContain('main.app-shell{width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;padding:0');
+  expect(html).toContain('grid-template-columns:clamp(248px,18vw,320px) minmax(0,1fr)');
+  expect(html).toContain('.tab-rail{height:100vh;height:100dvh');
+  expect(html).toContain('.content{height:100vh;height:100dvh;min-width:0;min-height:0;overflow-y:auto');
+  const shellCss = html.match(/<style>([\s\S]*)<\/style>/)[1];
+  expect(shellCss).not.toContain('1760px');
+  expect(shellCss).not.toContain('1180px');
+  expect(html).toContain('<main class="app-shell">');
+  const railAt = html.indexOf('class="tab-rail"');
+  const searchAt = html.indexOf('id="global-search"');
+  const navAt = html.indexOf('id="tab-nav"');
+  const contentAt = html.indexOf('class="content"');
+  expect(railAt).toBeGreaterThan(-1);
+  expect(searchAt).toBeGreaterThan(railAt);
+  expect(navAt).toBeGreaterThan(searchAt);
+  expect(contentAt).toBeGreaterThan(navAt);
   expect(html).toContain('*{box-sizing:border-box}');
   expect(html).toContain('overflow-wrap:anywhere');
   // cards shrink/stack instead of forcing min-content width
@@ -182,7 +198,7 @@ test("collapsed sections, env/gates split, global + section search", () => {
   expect(html).toContain("popstate");
   expect(html).toContain("body.searching .tab-panel");
   expect(html).toContain("@media(max-width:860px)");
-  expect(html).toContain("body.nav-open .tab-nav");
+  expect(html).toContain("body.nav-open .tab-rail");
   expect(html).toContain('aria-label="status"');
   expect(html).toContain('aria-label="auth"');
   expect(html).toContain('id="global-search"');
@@ -218,7 +234,7 @@ test("collapsed sections, env/gates split, global + section search", () => {
     expect(script).toContain(marker);
   expect(() => new Function(script)).not.toThrow();
   // mobile/auth preserved
-  expect(html).toContain('html,body{max-width:100%;overflow-x:hidden}');
+  expect(html).toContain('html,body{height:100%;max-width:100%;overflow:hidden}');
   expect(html).toContain('<div id="auth-passcode-field" hidden>');
   expect(html).toContain(".panel-section>summary");
 });
@@ -250,7 +266,7 @@ test("typography: headings wrap at word boundaries, badges never split (oz 2026-
   // labels/buttons/pill never split either; mobile actions stack full-width
   expect(rule(".auth-actions button")).not.toContain("anywhere");
   expect(rule(".under-dev")).not.toContain("anywhere");
-  expect(css).toContain(".search-actions{flex-direction:column}");
+  expect(css).toContain(".search-actions{display:grid;grid-template-columns:minmax(0,1fr)");
   expect(css).toContain(".section-title{flex-basis:100%}");
   expect(css).toContain("td::before{content:attr(data-label)");
   expect(css).toContain("overflow-wrap:normal;word-break:normal}");
