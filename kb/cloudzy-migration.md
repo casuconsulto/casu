@@ -99,3 +99,10 @@ exist before the boundary, not after):
 decommission only after all waves verified + oz call; if box dies
 first, waves execute from this inventory + snapshots + registry.
 
+
+egress absorb math 2026-12-20: cloudzy TX ~65GB/mo + ec2
+~149GB/mo naive = ~214GB/mo, ~114GB over aws free 100GB.
+compression implemented both boxes same evening; library.json
+poller was ~60GB/mo raw. waves must carry encode+access-log
+caddy shape to ec2 counterparts; audio delegate decision after
+7d access-log attribution. detail kb/egress.

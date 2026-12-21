@@ -37,3 +37,9 @@ stop, change type, volume 40GB gp3, start, growpart/resize2fs,
 verify imds/free/df/units/api health/panel, rollback = change
 type back (disk cannot shrink). downtime ~5-15 min, api host
 blinks. execution is oz go + window, never automatic.
+
+egress reduction 2026-12-20 (oz: absorb cloudzy + reduce
+egress): encode zstd/gzip + access logs all sites both boxes,
+library.json wire -85%, infra -83%. cloudzy egress ~65GB/mo,
+naive absorb ~214GB/mo. re-measure 7d post-encode; resize fits
+162d credits only if egress <=~100GB/mo. detail kb/egress.
