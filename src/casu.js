@@ -123,6 +123,29 @@ export function loadDiscordFeeds(dir = process.env.CASU_GITLOG_DIR || join(homed
   return { registry: new Set(registry || []), misc: new Set(misc || []) };
 }
 
+/**
+ * repo visibility from gh api (verifiable source, names only):
+ * "private" | "public" | null when gh/network cannot answer.
+ * private repos are correctly unhooked from public discord git
+ * logging (kb git-enrollment: private never hooked/named absent oz
+ * override), so doctor exempts them from discord-git-logging-missing
+ * only on a verified private answer; unknown stays flagged.
+ * cached per slug for the process.
+ */
+const _visibilityCache = new Map();
+export function repoVisibility(slug) {
+  if (!slug) return null;
+  if (_visibilityCache.has(slug)) return _visibilityCache.get(slug);
+  let v = null;
+  try {
+    const out = execFileSync("gh", ["api", `repos/${slug}`, "--jq", ".private"], { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "pipe"] });
+    if (out.trim() === "true") v = "private";
+    else if (out.trim() === "false") v = "public";
+  } catch { v = null; }
+  _visibilityCache.set(slug, v);
+  return v;
+}
+
 /** flag one project: index/docs/tests/plug-in/embed metadata/vercel residue/backend leak/git enrollment. */
 
 /**
@@ -207,7 +230,13 @@ export function flagProject(name, p, opts = {}) {
   const feeds = opts.discordFeeds !== undefined ? opts.discordFeeds : loadDiscordFeeds();
   if (!feeds) flags.push({ kind: "discord-git-logging-unverified", detail: "casu-gitlog feed sources unreadable; verify #git-log/#git-misc enrollment" });
   else if (!slug) flags.push({ kind: "discord-git-logging-unverified", detail: "no github remote slug to check against casu-gitlog feeds" });
-  else if (!feeds.registry.has(slug) && !feeds.misc.has(slug)) flags.push({ kind: "discord-git-logging-missing", detail: `${slug} in neither casu-gitlog registry allowlist (#git-log) nor misc-repos (#git-misc); enroll via git-enrollment workpath` });
+  else if (!feeds.registry.has(slug) && !feeds.misc.has(slug)) {
+    // fixture feeds (tests) never hit the network: visibility is
+    // checked live only on the real path, or via injected checker.
+    const visibility = opts.repoVisibility ? opts.repoVisibility(slug)
+      : opts.discordFeeds === undefined ? repoVisibility(slug) : null;
+    if (visibility !== "private") flags.push({ kind: "discord-git-logging-missing", detail: `${slug} in neither casu-gitlog registry allowlist (#git-log) nor misc-repos (#git-misc); enroll via git-enrollment workpath` });
+  }
   return flags;
 }
 
@@ -226,7 +255,7 @@ export function status(registry) {
 export function doctor(registry, opts = {}) {
   const projects = [];
   const debt = {};
-  const flagOpts = { ...(opts.discordFeeds !== undefined ? opts : { ...opts, discordFeeds: loadDiscordFeeds() }),
+  const flagOpts = { ...(opts.discordFeeds !== undefined ? opts : { ...opts, discordFeeds: loadDiscordFeeds(), repoVisibility: opts.repoVisibility || repoVisibility }),
     readmeEvals: [], _readmeCache: new Map(),
     readmeOverrides: opts.readmeOverrides || loadReadmeOverrides(opts.readmeOverridesPath) };
   for (const [name, p] of Object.entries(registry.projects)) {

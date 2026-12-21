@@ -67,6 +67,13 @@ test("discord feed verification from casu-gitlog sources", () => {
   expect(noSources).toContain("discord-git-logging-unverified");
   expect(loadDiscordFeeds("/nonexistent-gitlog")).toBeNull();
 });
+test("discord git logging: verified-private repo exempt, public/unknown flag", () => {
+  const feeds = { registry: new Set(), misc: new Set() };
+  const kinds = (v) => flagProject("x", { source_dir: ROOT }, { discordFeeds: feeds, repoVisibility: () => v }).map((f) => f.kind);
+  expect(kinds("private")).not.toContain("discord-git-logging-missing");
+  expect(kinds("public")).toContain("discord-git-logging-missing");
+  expect(kinds(null)).toContain("discord-git-logging-missing");
+});
 test("status and where", () => {
   expect(status(registry).projects).toBe(3);
   expect(where(registry, "dashboard").canonical_host).toContain("dashboard");
