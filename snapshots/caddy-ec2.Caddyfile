@@ -1,25 +1,70 @@
-# casu snapshot caddy-ec2 fetched 2026-12-20T23:45:54Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-21T02:43:19Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 # ssr host preview (dec 18, 2026) - explorer module #1, backend on :8032.
 ssr-host.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8032
 }
 
 tasks.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8016
 }
 
 # player api preview (dec 13 2026) - separate store, backend :8020.
 player.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8020
 }
 
 # the battery api preview (dec 14, 2026) - empty store, backend on :8026.
 cads.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8026
 }
 
 api.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# casu server read-only /casu ec2 :8034 no prefix strip
 	handle /casu* {
 		reverse_proxy 127.0.0.1:8034
@@ -181,6 +226,15 @@ api.casuconsulto.click {
 }
 
 audio.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# CORS for the la.playa visualizer (Dec 10, 2026): the player's
 	# <audio crossorigin="anonymous"> needs ACAO so a MediaElementSource
 	# can feed an analyser. audio is public, no credentials — echo the
@@ -196,6 +250,15 @@ audio.casuconsulto.click {
 }
 
 https://api.casuconsulto.click:8001 {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# flush_interval -1 (Dec 7, 2026): the /events SSE stream
 	# must not sit behind Caddy's proxy buffer or events stall.
 	reverse_proxy 127.0.0.1:8002 {
@@ -204,14 +267,41 @@ https://api.casuconsulto.click:8001 {
 }
 
 https://api.casuconsulto.click:8003 {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8004
 }
 
 add.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8471
 }
 
 bidipoqo.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# the submission page (Dec 9, 2026) — static files in
 	# /home/ubuntu/bidipoqo-page. the api lives under /bidipoqo
 	# on api.casuconsulto.click.
@@ -222,5 +312,14 @@ bidipoqo.casuconsulto.click {
 # casu-mcp (Dec 11, 2026) — shared MCP server, per-property
 # endpoints, backend on :8007. no prefix strip.
 mcp.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8007
 }

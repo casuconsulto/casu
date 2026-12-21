@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-20T23:45:51Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-21T02:43:18Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -18,6 +18,15 @@
 # domain name.
 
 :80 {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# Set this path to your site's directory.
 	root * /usr/share/caddy
 
@@ -40,6 +49,15 @@
 # ransom — audio ransom note say-driver (dec 12, 2026). prod
 # instance; preview is ransom-preview.service on :8086 (dec 13).
 ransom.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8077
 }
 
@@ -47,43 +65,115 @@ ransom.casuconsulto.click {
 # ransom preview instance (dec 13, 2026) - second service,
 # shared corpus via symlinks, own renders.
 ransom.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8086
 }
 
 # aohell preview (dec 13, 2026)
 aohell.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8079
 }
 
 # aohell prod origin (dec 13, 2026)
 aohell-prod.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8078
 }
 
 
 # blog preview (dec 13, 2026)
 blog.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8088
 }
 
 # blog prod origin (dec 13, 2026)
 blog-prod.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8087
 }
 
 # tunes prod origin (dec 18 2026)
 tunes-prod.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8094
 }
 
 # casu preview alias transition to infra (dec 19, 2026).
 casu.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	redir https://infra.preview.casuconsulto.click{uri} permanent
 }
 
 
 # sigsegv canonical (dec 19 2026, oz prod flip): ssr router switch, prod=ingest bundle
 sigsegv.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/sigsegv{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -92,25 +182,70 @@ sigsegv.casuconsulto.click {
 
 # infra admin panel preview (dec 19, 2026) - read/audit live server data, no actions, auth owed before canonical.
 infra.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8095
 }
 
 # infra admin panel dev (dec 19, 2026 casu stage1) - read/audit, unlimited nag route, dns *.dev owed porkbun.
 infra.dev.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8096
 }
 
 # casu-host cloudzy counterpart read-only inventory (stage4 dec 19 2026), preview only, no actions/secrets.
 casu-host.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8097
 }
 
 # infra admin panel canonical (casu stage5, flip only when fully functional per casu canonical) - read/audit public, private/actions passcode/passkey gated.
 infra.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8098
 }
 
 up.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# casu-deck edge mirror (dec 16 2026): oz machine dies
 	# mid-download from github assets; box serves zip+range.
 	handle /deck/* {
@@ -127,6 +262,15 @@ up.casuconsulto.click {
 # on the box until preview.casuconsulto.click dns exists.
 # docs: renoise-tracker/docs/preview-environment.md
 cloud.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# casu-deck prompt -> 343-harness (dec 16 2026): the api
 	# host relay is the only caller (auth + caps live there);
 	# everyone else gets 404. handle_path strips /harness.
@@ -166,6 +310,15 @@ cloud.casuconsulto.click {
 # dev preview environment canonical host (oz, dec 11 2026):
 # preview.casuconsulto.click/<project>/, legacy cloud path kept.
 preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# preview-host token+agent handles v2 (dec 14 2026)
 	handle /.deploy-token {
 		reverse_proxy 127.0.0.1:8013
@@ -298,6 +451,15 @@ preview.casuconsulto.click {
 # project, root-shaped staging. docs:
 # renoise-tracker/docs/preview-environment.md
 trackist.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8010
 }
 
@@ -305,6 +467,15 @@ trackist.preview.casuconsulto.click {
 # root subdomain (tunes), root-shaped staging on port 8012.
 # docs: renoise-tracker/docs/preview-environment.md
 tunes.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8012
 }
 
@@ -316,132 +487,420 @@ tunes.preview.casuconsulto.click {
 # /srv/preview/<label>/dist/, placeholder until first deploy.
 # docs: renoise-tracker/docs/preview-environment.md
 dashboard.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 wordspace.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 hub.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 glitch.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 rng.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 barback.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 themes.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 music.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 markus.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 daily.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 wiki.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8014
 }
 
 # living-wiki-explorer own label (dec 20 2026)
 explorer.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 343.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 suno.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 kinesys.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 plates.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 lyrics.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 journal.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 recomp.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 essays.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 ipa.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 orchestration.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 cybergnosis.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 retention-pond-page.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 baph.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 # docs preview vhost: existing preview-docs service (8011)
 docs.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8011
 }
 
 game.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 hardchats.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 roland-rack.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 agent.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 tacitus.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 ai-or-nah.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
@@ -450,10 +909,28 @@ ai-or-nah.preview.casuconsulto.click {
 # static from /srv/toys/<name>/ via toys-host. not part of the
 # deployment architecture; promotion path in ozmos343/toys.
 toys.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8016
 }
 
 *.toys.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	tls {
 		on_demand
 	}
@@ -461,6 +938,15 @@ toys.casuconsulto.click {
 }
 
 euthymia.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
@@ -468,6 +954,15 @@ euthymia.preview.casuconsulto.click {
 # cloudzy, /api/bouncer/* same-origin proxy to api host relay (ec2).
 # dns cname flip pending oz porkbun; cert issues on first hit after.
 hardchats.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	handle /api/bouncer* {
 		reverse_proxy https://api.casuconsulto.click {
 			header_up Host api.casuconsulto.click
@@ -487,6 +982,15 @@ hardchats.casuconsulto.click {
 
 
 343.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	root * /srv/343-prod/www
 	@images path /images/*
 	header @images Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
@@ -503,6 +1007,15 @@ hardchats.casuconsulto.click {
 # rollback: point dns back at the vercel-dns cname, remove blocks.
 
 rng.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	@fn path /api/* /s/*
 	handle @fn {
 		reverse_proxy 127.0.0.1:8090
@@ -516,6 +1029,15 @@ rng.casuconsulto.click {
 }
 
 trackist.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/trackist{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -523,6 +1045,15 @@ trackist.casuconsulto.click {
 }
 
 dashboard.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8090
 	}
@@ -539,6 +1070,15 @@ dashboard.casuconsulto.click {
 }
 
 wordspace.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/wordspace{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -546,6 +1086,15 @@ wordspace.casuconsulto.click {
 }
 
 glitch.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/glitch{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -553,6 +1102,15 @@ glitch.casuconsulto.click {
 }
 
 barback.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/barback{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -560,6 +1118,15 @@ barback.casuconsulto.click {
 }
 
 suno.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/suno{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -567,6 +1134,15 @@ suno.casuconsulto.click {
 }
 
 plates.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/plates{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -574,6 +1150,15 @@ plates.casuconsulto.click {
 }
 
 lyrics.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/lyrics{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -581,6 +1166,15 @@ lyrics.casuconsulto.click {
 }
 
 recomp.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/recomp{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -588,6 +1182,15 @@ recomp.casuconsulto.click {
 }
 
 ipa.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/ipa{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -595,6 +1198,15 @@ ipa.casuconsulto.click {
 }
 
 orchestration.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/orchestration{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -602,6 +1214,15 @@ orchestration.casuconsulto.click {
 }
 
 cybergnosis.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/cybergnosis{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -609,6 +1230,15 @@ cybergnosis.casuconsulto.click {
 }
 
 music.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8090
 	}
@@ -621,6 +1251,15 @@ music.casuconsulto.click {
 }
 
 markus.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/markus{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -628,6 +1267,15 @@ markus.casuconsulto.click {
 }
 
 kinesys.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/kinesys{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -635,6 +1283,15 @@ kinesys.casuconsulto.click {
 }
 
 roland-rack.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/roland-rack{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -642,6 +1299,15 @@ roland-rack.casuconsulto.click {
 }
 
 agent.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/agent-onboarding{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -649,6 +1315,15 @@ agent.casuconsulto.click {
 }
 
 tacitus.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/tacitus{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -656,6 +1331,15 @@ tacitus.casuconsulto.click {
 }
 
 ai-or-nah.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/ai-or-nah{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -663,6 +1347,15 @@ ai-or-nah.casuconsulto.click {
 }
 
 casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	handle /api/bouncer* {
 		header Cache-Control no-store
 		reverse_proxy https://api.casuconsulto.click {
@@ -695,10 +1388,28 @@ casuconsulto.click {
 }
 
 www.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	redir https://casuconsulto.click{uri} 308
 }
 
 iop.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	handle / {
 		rewrite * /ssr/projects-hub/iop/
 		reverse_proxy https://api.casuconsulto.click {
@@ -718,12 +1429,30 @@ iop.casuconsulto.click {
 
 # blog canonical shell (dec 18 2026): caddy -> switch proxy :8091, prod :8087 / preview :8088
 blog.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8091
 }
 
 
 # aohell canonical shell (dec 18 2026): caddy -> switch proxy :8092, prod :8078 / preview :8079
 aohell.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8092
 }
 
@@ -731,11 +1460,29 @@ aohell.casuconsulto.click {
 # canonical box-direct part 2 (dec 16 2026): middleware/static
 # tunes canonical shell (dec 18 2026): caddy -> switch proxy :8093, prod :8094 / preview :8012
 tunes.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8093
 }
 
 
 docs.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# preview-docs service serves under /docs prefix (fixed 2026-12-18: canonical 404)
 	rewrite * /docs{uri}
 	reverse_proxy 127.0.0.1:8011 {
@@ -744,6 +1491,15 @@ docs.casuconsulto.click {
 }
 
 themes.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	@fn path /selector.js /selector.css /catalogue.json /boot-snippet.txt /material.css /living-background.js /living-background.css /healthz /v1/* /v2/*
 	handle @fn {
 		reverse_proxy 127.0.0.1:8090
@@ -755,21 +1511,57 @@ themes.casuconsulto.click {
 }
 
 journal.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	root * /srv/preview/journal/dist
 	file_server
 }
 
 essays.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	root * /srv/preview/essays/dist
 	file_server
 }
 
 game.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	root * /srv/preview/game/dist
 	file_server
 }
 
 wiki.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# wiki face service (dec 20 2026): was file_server on
 	# /srv/preview/wiki/dist (explorer tree, staged perms 404)
 	reverse_proxy 127.0.0.1:8014 {
@@ -778,6 +1570,15 @@ wiki.casuconsulto.click {
 }
 
 daily.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	# driver deploy token (dec 18 2026); @fn rewrite would eat pathname
 	handle /cad-pems/.deploy-token {
 		reverse_proxy 127.0.0.1:8090
@@ -795,21 +1596,57 @@ daily.casuconsulto.click {
 }
 
 approve.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	root * /srv/approve-prod/www
 	header /sw.js Cache-Control no-store
 	file_server
 }
 
 poop-structures.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 sigsegv.preview.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	reverse_proxy 127.0.0.1:8013
 }
 
 # vercel exit dec 18 2026: tracker alias of trackist, queue dormant
 tracker.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	rewrite * /ssr/trackist{uri}
 	reverse_proxy https://api.casuconsulto.click {
 		header_up Host api.casuconsulto.click
@@ -817,5 +1654,14 @@ tracker.casuconsulto.click {
 }
 
 queue.casuconsulto.click {
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
 	respond "queue retired" 404
 }
