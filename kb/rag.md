@@ -52,7 +52,18 @@ keydrop pool file ~/.config/casu/gemini-keys.txt exists (one key per
 line, 600, CASU_EMBED_KEYS_FILE overrides; oz 2026-12-21 bulk
 encrypted keydrop, same keys feed 343 harness) (direct:
 batch 25, rotate keys on 429/dead-key before backoff 20/40/60 or
-retry-after; script honors 429 retryDelay capped 120s). no secret
+retry-after; script honors 429 retryDelay capped 120s). harness-client
+mode (2026-12-21): CASU_EMBED_HARNESS_URL set => 343 harness
+POST /v1/embeddings first ({input, model, provider?, role
+document|query, dimensions 256}, bearer CASU_EMBED_HARNESS_TOKEN
+when set; provider CASU_EMBED_HARNESS_PROVIDER omitted when unset).
+model pinned CASU_EMBED_HARNESS_MODEL or gemini-embedding-001 and
+verified against the returned model — mismatch or any harness
+failure falls back to the direct pool-file path unchanged, never a
+silent substitute. CASU_EMBED_SHADOW_LOG appends counts-only jsonl
+{ts, route harness|fallback, texts, vectors, dimensions, model,
+ok}, never text/titles/keys. search embeds with role query, index
+with role document. no secret
 printed ever. embedding failure => index still builds, succeeded
 slices kept (meta embeddings:partial + embedded count, reused next
 run by hash; zero embedded => unavailable + reason), never faked. wiki text to provider

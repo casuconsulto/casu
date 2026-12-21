@@ -24,7 +24,7 @@
  * --include-twins/--twins-only, unratified-inferred flag. provenance
  * origin is NOT a ranking multiplier; status weight stays.
  */
-import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, appendFileSync, statSync } from "node:fs";
 import { join, dirname, resolve, relative, basename } from "node:path";
 import { homedir } from "node:os";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -599,9 +599,22 @@ export function indexPath(opts = {}) {
 }
 
 /**
- * default embedder: env CASU_EMBED_API_KEY/GEMINI_API_KEY(S) direct fetch,
- * else scripts/embed-gemini.py (dynamic_credentials surrogate). throws
- * with a secret-free reason on failure; caller labels unavailable.
+ * embedders. harness-client mode (oz 2026-12-21): when
+ * opts.harnessUrl / CASU_EMBED_HARNESS_URL is set, defaultEmbedder
+ * tries the 343 harness POST /v1/embeddings first (openai-shaped
+ * {input, model, provider?, role, dimensions} ->
+ * {data:[{index, embedding}], model, usage}; bearer auth when
+ * CASU_EMBED_HARNESS_TOKEN set), model pinned to
+ * opts.harnessModel / CASU_EMBED_HARNESS_MODEL / EMBED_MODEL and
+ * verified against the returned model — never silently substituted,
+ * a mismatch is a harness failure. any harness failure falls back to
+ * the existing direct path unchanged: env CASU_EMBED_API_KEY/
+ * GEMINI_API_KEY(S) direct fetch, else scripts/embed-gemini.py
+ * (dynamic_credentials surrogate). CASU_EMBED_SHADOW_LOG, when set,
+ * appends counts-only jsonl per harness-mode call
+ * {ts, route, texts, vectors, dimensions, model, ok} — never text
+ * content, titles, or keys. throws with a secret-free reason when
+ * every route fails; caller labels unavailable.
  */
 export function embedKeys(opts = {}) {
   if (opts.keys) return [...new Set(opts.keys.filter(Boolean))];
@@ -623,7 +636,77 @@ export function embedKeys(opts = {}) {
   return [...new Set(keys.filter(Boolean))];
 }
 
+/** counts-only shadow log append (best-effort; never content/keys). */
+function shadowLog(opts, entry) {
+  const file = opts.shadowLog || process.env.CASU_EMBED_SHADOW_LOG;
+  if (!file) return;
+  try {
+    const path = resolve(expandHome(file));
+    mkdirSync(dirname(path), { recursive: true });
+    appendFileSync(path, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + "\n");
+  } catch { /* shadow logging must never break embedding */ }
+}
+
+/**
+ * harness embedder: POST <harnessUrl>/v1/embeddings (a harnessUrl
+ * already ending /v1 or /v1/embeddings is honored as-is). throws on
+ * any failure — http, shape, dimension, or model-pin mismatch — so
+ * the caller can fall back; reasons are secret-free.
+ */
+async function harnessEmbedder(texts, opts, pin) {
+  const base = String(opts.harnessUrl || process.env.CASU_EMBED_HARNESS_URL).replace(/\/+$/, "");
+  const url = base.endsWith("/v1/embeddings") ? base
+    : base.endsWith("/v1") ? `${base}/embeddings` : `${base}/v1/embeddings`;
+  const provider = opts.harnessProvider || process.env.CASU_EMBED_HARNESS_PROVIDER;
+  const token = opts.harnessToken || process.env.CASU_EMBED_HARNESS_TOKEN;
+  const dimensions = opts.dimensions || 256;
+  const doFetch = opts.fetch || fetch;
+  const res = await doFetch(url, { method: "POST",
+    headers: { "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ input: texts, model: pin,
+      ...(provider ? { provider } : {}),
+      role: opts.role || "document", dimensions }) });
+  if (!res.ok) throw new Error(`harness embeddings http ${res.status}`);
+  const data = await res.json();
+  if (data.model !== pin)
+    throw new Error(`harness embeddings model mismatch: pinned ${pin}, got ${data.model || "none"}`);
+  const rows = Array.isArray(data.data) ? [...data.data].sort((a, b) => a.index - b.index) : [];
+  const vectors = rows.map((r) => r.embedding);
+  if (vectors.length !== texts.length || !vectors.every((v) => Array.isArray(v) && v.length === dimensions))
+    throw new Error("harness embeddings: missing/short/wrong-dimension vectors");
+  return { vectors, model: pin };
+}
+
 export async function defaultEmbedder(texts, opts = {}) {
+  const harnessUrl = opts.harnessUrl || process.env.CASU_EMBED_HARNESS_URL;
+  if (!harnessUrl) return directEmbedder(texts, opts);
+  const pin = opts.harnessModel || process.env.CASU_EMBED_HARNESS_MODEL || EMBED_MODEL;
+  const dimensions = opts.dimensions || 256;
+  try {
+    const out = await harnessEmbedder(texts, opts, pin);
+    shadowLog(opts, { route: "harness", texts: texts.length,
+      vectors: out.vectors.length, dimensions, model: pin, ok: true });
+    return out;
+  } catch {
+    shadowLog(opts, { route: "harness", texts: texts.length,
+      vectors: 0, dimensions, model: pin, ok: false });
+  }
+  try {
+    const out = await directEmbedder(texts, opts);
+    shadowLog(opts, { route: "fallback", texts: texts.length,
+      vectors: out.vectors.length,
+      dimensions: out.vectors[0]?.length || dimensions,
+      model: out.model || EMBED_MODEL, ok: true });
+    return out;
+  } catch (e) {
+    shadowLog(opts, { route: "fallback", texts: texts.length,
+      vectors: 0, dimensions, model: EMBED_MODEL, ok: false });
+    throw e;
+  }
+}
+
+async function directEmbedder(texts, opts = {}) {
   // direct-fetch keys: CASU_EMBED_API_KEY, GEMINI_API_KEY,
   // GEMINI_API_KEYS (comma/whitespace separated, oz has several),
   // plus the keydrop pool file (see embedKeys).
@@ -892,7 +975,7 @@ export async function search(index, query, opts = {}) {
   if (vecChunks.length && opts.embed !== false) {
     try {
       const embedder = opts.embedder || defaultEmbedder;
-      const { vectors } = await embedder([String(query)]);
+      const { vectors } = await embedder([String(query)], { role: "query" });
       const qv = vectors[0];
       const best = new Map();
       for (const c of vecChunks) {

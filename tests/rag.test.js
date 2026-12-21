@@ -72,6 +72,22 @@ const fakeEmbedder = (counter) => async (texts) => {
   }) };
 };
 
+
+const HARNESS_ENV = ["CASU_EMBED_HARNESS_URL", "CASU_EMBED_HARNESS_MODEL",
+  "CASU_EMBED_HARNESS_PROVIDER", "CASU_EMBED_HARNESS_TOKEN", "CASU_EMBED_SHADOW_LOG"];
+/** run fn with harness env exactly as given (no ambient leakage), restore after. */
+const withHarnessEnv = async (env, fn) => {
+  const saved = Object.fromEntries(HARNESS_ENV.map((k) => [k, process.env[k]]));
+  for (const k of HARNESS_ENV) delete process.env[k];
+  Object.assign(process.env, env);
+  try { return await fn(); }
+  finally {
+    for (const k of HARNESS_ENV)
+      if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
+  }
+};
+const vec256 = (v) => new Array(256).fill(v);
+
 describe("casu rag schema", () => {
   test("legacy wiki id/status normalize, legacy preserved as alias+field", () => {
     expect(normalizeWikiId("topic:provenance")).toBe("wiki:topic/provenance");
@@ -291,6 +307,107 @@ describe("casu rag retrieval", () => {
         if (saved[k] === undefined) delete process.env[k];
         else process.env[k] = saved[k];
     }
+  });
+  test("harness embedder: success, request shape + model pin, counts-only shadow log", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "casu-harness-"));
+    const shadow = join(dir, "shadow.jsonl");
+    const calls = [];
+    const fakeFetch = async (url, init) => {
+      calls.push({ url, init });
+      // rows deliberately out of order: index field decides
+      return { ok: true, status: 200, headers: { get: () => null },
+        json: async () => ({ model: "gemini-embedding-001",
+          data: [{ index: 1, embedding: vec256(0.2) }, { index: 0, embedding: vec256(0.1) }],
+          usage: { total_tokens: 3 } }) };
+    };
+    await withHarnessEnv({ CASU_EMBED_HARNESS_TOKEN: "tok-test" }, async () => {
+      const out = await defaultEmbedder(["zqx secret title", "other text"], {
+        harnessUrl: "http://harness.test", harnessProvider: "gemini",
+        role: "query", keys: ["key-a"], fetch: fakeFetch, shadowLog: shadow });
+      expect(out.model).toBe("gemini-embedding-001");
+      expect(out.vectors.map((v) => v[0])).toEqual([0.1, 0.2]); // sorted by index
+      expect(calls.length).toBe(1); // direct keys path never touched
+      expect(calls[0].url).toBe("http://harness.test/v1/embeddings");
+      expect(calls[0].init.method).toBe("POST");
+      expect(calls[0].init.headers.Authorization).toBe("Bearer tok-test");
+      expect(JSON.parse(calls[0].init.body)).toEqual({
+        input: ["zqx secret title", "other text"], model: "gemini-embedding-001",
+        provider: "gemini", role: "query", dimensions: 256 });
+    });
+    // explicit pin wins over the EMBED_MODEL default; provider omitted when unset
+    const pinCalls = [];
+    await withHarnessEnv({}, async () => {
+      const out = await defaultEmbedder(["hello"], {
+        harnessUrl: "http://harness.test/v1/", harnessModel: "custom-model-x",
+        fetch: async (url, init) => { pinCalls.push({ url, init });
+          return { ok: true, status: 200, headers: { get: () => null },
+            json: async () => ({ model: "custom-model-x",
+              data: [{ index: 0, embedding: vec256(0.3) }] }) }; } });
+      expect(out.model).toBe("custom-model-x");
+    });
+    expect(pinCalls[0].url).toBe("http://harness.test/v1/embeddings");
+    expect(JSON.parse(pinCalls[0].init.body)).toEqual({
+      input: ["hello"], model: "custom-model-x", role: "document", dimensions: 256 });
+    expect(pinCalls[0].init.headers.Authorization).toBeUndefined();
+    const lines = readFileSync(shadow, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    expect(lines.length).toBe(1);
+    expect(Object.keys(lines[0]).sort()).toEqual(
+      ["dimensions", "model", "ok", "route", "texts", "ts", "vectors"]);
+    expect(lines[0]).toMatchObject({ route: "harness", texts: 2, vectors: 2,
+      dimensions: 256, model: "gemini-embedding-001", ok: true });
+    expect(readFileSync(shadow, "utf8")).not.toContain("zqx");
+    expect(readFileSync(shadow, "utf8")).not.toContain("key-a");
+    expect(readFileSync(shadow, "utf8")).not.toContain("tok-test");
+  });
+  test("harness failure falls back to direct keys path unchanged", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "casu-harness-"));
+    const shadow = join(dir, "shadow.jsonl");
+    const urls = [];
+    const fakeFetch = async (url, init) => {
+      urls.push(url);
+      if (url.startsWith("http://harness.test"))
+        return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}) };
+      expect(url).toContain(":batchEmbedContents");
+      expect(init.headers["x-goog-api-key"]).toBe("key-a");
+      const n = JSON.parse(init.body).requests.length;
+      return { ok: true, status: 200, headers: { get: () => null },
+        json: async () => ({ embeddings: Array.from({ length: n },
+          () => ({ values: [0.5, 0.6] })) }) };
+    };
+    await withHarnessEnv({}, async () => {
+      const out = await defaultEmbedder(["hello", "world"], {
+        harnessUrl: "http://harness.test", keys: ["key-a"],
+        fetch: fakeFetch, shadowLog: shadow });
+      expect(out.model).toBe("gemini-embedding-001");
+      expect(out.vectors).toEqual([[0.5, 0.6], [0.5, 0.6]]);
+    });
+    expect(urls).toEqual(["http://harness.test/v1/embeddings",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents"]);
+    const lines = readFileSync(shadow, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    expect(lines.map((l) => [l.route, l.ok])).toEqual([["harness", false], ["fallback", true]]);
+    expect(lines[1]).toMatchObject({ texts: 2, vectors: 2, model: "gemini-embedding-001" });
+    expect(readFileSync(shadow, "utf8")).not.toContain("hello");
+    expect(readFileSync(shadow, "utf8")).not.toContain("key-a");
+  });
+  test("harness model mismatch is never substituted: falls back", async () => {
+    const urls = [];
+    const fakeFetch = async (url, init) => {
+      urls.push(url);
+      if (url.startsWith("http://harness.test"))
+        return { ok: true, status: 200, headers: { get: () => null },
+          json: async () => ({ model: "some-other-model",
+            data: [{ index: 0, embedding: vec256(0.9) }] }) };
+      return { ok: true, status: 200, headers: { get: () => null },
+        json: async () => ({ embeddings: [{ values: [0.5, 0.6] }] }) };
+    };
+    await withHarnessEnv({}, async () => {
+      const out = await defaultEmbedder(["hello"], {
+        harnessUrl: "http://harness.test", keys: ["key-a"], fetch: fakeFetch });
+      expect(out.vectors).toEqual([[0.5, 0.6]]); // direct path, not the 0.9 harness vector
+      expect(out.model).toBe("gemini-embedding-001");
+    });
+    expect(urls.length).toBe(2);
+    expect(urls[1]).toContain(":batchEmbedContents");
   });
 });
 
