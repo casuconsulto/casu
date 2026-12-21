@@ -124,6 +124,30 @@ export function loadDiscordFeeds(dir = process.env.CASU_GITLOG_DIR || join(homed
 }
 
 /** flag one project: index/docs/tests/plug-in/embed metadata/vercel residue/backend leak/git enrollment. */
+
+/**
+ * test presence: tests/ or test/ dir, or a test file at the root or
+ * one level down (tools/test-pool.js). naming conventions in the
+ * wild: x.test.js, x_test.py, test_x.py, test-x.mjs. the old regex
+ * /_test\.|\.test\./ missed the test_/test- prefixes, flagging
+ * casu-clown and gigglebitch as testless (doctor batch 2026-12-21).
+ */
+const TEST_FILE = /(^|[-_.])tests?([-_.]|$)/i;
+export function hasTests(dir) {
+  if (existsSync(join(dir, "tests")) || existsSync(join(dir, "test"))) return true;
+  let entries;
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return false; }
+  for (const e of entries) {
+    if (e.isFile() && TEST_FILE.test(e.name)) return true;
+    if (e.isDirectory() && !["node_modules", ".git", "__pycache__", "assets"].includes(e.name)) {
+      try {
+        if (readdirSync(join(dir, e.name)).some((f) => TEST_FILE.test(f))) return true;
+      } catch { /* unreadable subdir: not evidence */ }
+    }
+  }
+  return false;
+}
+
 export function flagProject(name, p, opts = {}) {
   const flags = [];
   const dir = expandHome(p.source_dir || "");
@@ -162,7 +186,7 @@ export function flagProject(name, p, opts = {}) {
       if (opts.readmeEvals) opts.readmeEvals.push({ ...ev, source_dir: dir });
       if (ev.flag) flags.push(ev.flag);
     }
-    if (!has("tests") && !has("test") && !readdirSync(dir).some((f) => /_test\.|\.test\./.test(f))) flags.push({ kind: "missing-tests", detail: "no tests/ or test files" });
+    if (!hasTests(dir)) flags.push({ kind: "missing-tests", detail: "no tests/ or test files" });
     if (!has("casu-plugin.js") && !has("casu/plugin.js") && !p.casu_plugin) flags.push({ kind: "missing-plugin", detail: "no vendored casu plug-in declared" });
     const sigType = inferTypeFromSignature(dir);
     if (p.type && sigType && sigType !== p.type) flags.push({ kind: "type-signature-mismatch", detail: `declared ${p.type}, signature infers ${sigType}; fix manifest or structure (casu explain examples)` });

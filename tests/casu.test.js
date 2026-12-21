@@ -92,3 +92,20 @@ test("repo scaffold files exist", () => {
   for (const f of ["README.md", "index.md", "docs/spec.md", "docs/discussion-log.md", "scripts/docgen.js", "kb/git-enrollment.md"]) expect(existsSync(join(ROOT, f))).toBe(true);
   expect(readFileSync(join(ROOT, "docs/spec.md"), "utf8")).toContain("git enrollment through gh");
 });
+test("hasTests recognizes test_/test- prefixes and one-level-down tests", async () => {
+  const { hasTests } = await import("../src/casu.js");
+  const { mkdirSync } = await import("node:fs");
+  for (const f of ["test_clown_ai.py", "test-frontend-dsl.mjs", "x.test.js", "x_test.py"]) {
+    const dir = mkdtempSync(join(tmpdir(), "casu-tests-"));
+    writeFileSync(join(dir, f), "");
+    expect(hasTests(dir)).toBe(true);
+  }
+  const nested = mkdtempSync(join(tmpdir(), "casu-tests-"));
+  mkdirSync(join(nested, "tools"));
+  writeFileSync(join(nested, "tools", "test-pool.js"), "");
+  expect(hasTests(nested)).toBe(true);
+  const bare = mkdtempSync(join(tmpdir(), "casu-tests-"));
+  writeFileSync(join(bare, "index.html"), "");
+  writeFileSync(join(bare, "latest.js"), "");
+  expect(hasTests(bare)).toBe(false);
+});
