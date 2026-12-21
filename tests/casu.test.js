@@ -34,6 +34,17 @@ test("doctor flags vercel, backend leak, debt ledger", () => {
   expect(r.debt["backend-name-leak"]).toBe(1);
   expect(r.ledger[0].count).toBeGreaterThanOrEqual(r.ledger.at(-1).count);
 });
+test("vercel.json shell config is named exception, dead vercel files flag", () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-shell-"));
+  writeFileSync(join(dir, "vercel.json"), JSON.stringify({ rewrites: [{ source: "/", destination: "https://api.casuconsulto.click/ssr/x/" }] }));
+  const live = flagProject("x", { source_dir: dir, deploy_set: ["vercel.json"] }, { git: false, discordFeeds: null });
+  expect(live.map((f) => f.kind)).not.toContain("vercel-residue");
+  const dead = flagProject("x", { source_dir: dir, deploy_set: ["vercel.json", "other.vercel.json"] }, { git: false, discordFeeds: null });
+  expect(dead.map((f) => f.kind)).toContain("vercel-residue");
+  writeFileSync(join(dir, "vercel.json"), "{}");
+  const empty = flagProject("x", { source_dir: dir, deploy_set: ["vercel.json"] }, { git: false, discordFeeds: null });
+  expect(empty.map((f) => f.kind)).toContain("vercel-residue");
+});
 test("flagProject git enrollment flags", () => {
   const dir = mkdtempSync(join(tmpdir(), "casu-nogit-"));
   const flags = flagProject("x", { source_dir: dir });

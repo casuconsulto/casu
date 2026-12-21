@@ -128,7 +128,20 @@ export function flagProject(name, p, opts = {}) {
   const dir = expandHome(p.source_dir || "");
   const has = (rel) => dir && existsSync(join(dir, rel));
   if (p.vercel_project || p.vercel_link_dir) flags.push({ kind: "vercel-residue", detail: `vercel_project=${p.vercel_project || p.vercel_link_dir}` });
-  if ((p.deploy_set || []).some((x) => /vercel/.test(x)) || (p.preview_set || []).some((x) => /vercel/.test(x))) flags.push({ kind: "vercel-residue", detail: "vercel file in deploy/preview set" });
+  // vercel.json in a deploy/preview set is not residue when the file
+  // exists and carries rewrites/headers: it is the shell routing
+  // config the box shim consumes today (legacy filename, current
+  // architecture; named exception, kb vercel-exit, doctor debt
+  // batch 2026-12-20). missing/dead vercel files still flag.
+  const setFiles = [...(p.deploy_set || []), ...(p.preview_set || [])].filter((x) => /vercel/.test(x));
+  const deadVercel = setFiles.filter((x) => {
+    if (!/(^|\/)vercel\.json$/.test(x) || !has(x)) return true;
+    try {
+      const cfg = JSON.parse(readFileSync(join(dir, x), "utf8"));
+      return !(cfg.rewrites || cfg.headers || cfg.redirects);
+    } catch { return true; }
+  });
+  if (deadVercel.length) flags.push({ kind: "vercel-residue", detail: `dead vercel file in deploy/preview set: ${[...new Set(deadVercel)].join(", ")}` });
   for (const host of [p.canonical_host, p.preview_host]) {
     if (host && BACKEND_NAMES.some((b) => host.startsWith(b + "."))) flags.push({ kind: "backend-name-leak", detail: host });
   }
