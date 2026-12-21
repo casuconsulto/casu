@@ -29,7 +29,7 @@ bytes -> human unit, e.g. 15470994742 -> "14.4 GB".
 
 kibibytes (meminfo shape) -> human unit.
 
-ratio 0..1 -> percent text.
+ratio 0..1 -> whole percent text (oz: percentages, not decimals).
 
 number trimmed to at most 3 decimals, no trailing zeros.
 
@@ -104,6 +104,8 @@ partial preset (preferred), full battery (advised against).
 
 whole host-audit section over captured data {ec2, cloudzy}.
 choices: {"host:collector": viewerId} from viewer switching.
+selectedHost: host selector (oz 2026-12-21 tab layout) — one host
+at a time, audit list jumps to collector cards.
 
 audit viewer css, interpolated into panel style. patterns are
 hatch angles/dots so series identity is never color alone.
@@ -627,6 +629,12 @@ data comes from casu library functions: status, doctor, explain/kb, workpaths.
 
 environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts.
 
+tab layout (oz 2026-12-21, cpanel-like): sections are tabs,
+cards inside tabs; slug per tab, spa pushState routing, mobile
+slide-in hamburger nav. search spans all tabs. full app shell
+(oz 2026-12-21 00:38 cst): 100vw x 100vh, left tab bar anchored
+full height with search at its top, content fills the rest.
+
 escape text for html rendering. registry/kb/audit are data, never markup.
 
 searchable item attrs: global + section filter match on data-search text.
@@ -848,6 +856,54 @@ human summary rendering for cli verbs.
 
 cli dispatch for `casu rag <sub> ...`. opts carry workpaths +
 test overrides. returns plain object; casu.js renders json/human.
+
+## src/readme-freshness.js
+
+readme freshness doctor check (oz 2026-12-21 01:12 cst).
+
+flag a project whose README has not been updated within the
+interval (30 days, oz-proposed). an override is a recorded
+decision with date + reason (`casu readme override <project>
+--reason "..."`): it suppresses the flag for one interval from
+the recorded date, then the flag returns (reflag) unless the
+readme was updated or a new override recorded. overrides live
+in snapshots/readme-overrides.json (git-side record, committed
+with the feature set that records them) and every recording
+also appends an audit record via the cli.
+
+"updated" means last git commit touching the readme when the
+source dir is a git repo and the readme is committed clean;
+an uncommitted readme edit counts by file mtime (labeled), and
+a non-git source dir falls back to mtime (labeled). checkout
+mtime alone never counts as an update in a git repo.
+
+percentages are whole percent (oz 2026-12-21): age as percent
+of interval per flag, stale/fresh/overridden shares in the
+doctor summary. no decimals.
+
+whole percent of part/whole; 0 when whole is 0. never decimals.
+
+load recorded overrides; missing/unreadable file is empty, labeled.
+
+record an override for a project: date + reason required,
+history preserved, reflag date = recorded + interval.
+returns the stored entry. caller appends the audit record.
+
+latest override matching a project name or its source_dir, else null.
+
+readme file at project root: README.md, then readme.md, else null.
+
+when the readme was last updated + how that is known.
+git commit date when tracked clean; mtime when the readme has
+uncommitted edits or the dir is not a git repo. null: no readme.
+
+evaluate one project's readme freshness.
+status: missing | fresh | stale | overridden (stale readme,
+live override) | stale-override-expired. flag is non-null only
+when doctor should flag: stale or expired override.
+
+sweep summary over evaluated projects, deduped by source_dir
+(registry faces of one repo count once). whole percentages.
 
 ## src/scaffold.js
 

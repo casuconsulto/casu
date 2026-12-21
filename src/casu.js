@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { hostingFor } from "./migration.js";
 import { evaluateEmbed } from "./embed.js";
 import { tabulaStale } from "./automation.js";
+import { evaluateReadme, loadReadmeOverrides, readmeSummary, readmeUpdatedAt, readmeFile, recordReadmeOverride, README_INTERVAL_DAYS } from "./readme-freshness.js";
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
 export const KB_DIR = join(ROOT, "kb");
@@ -149,6 +150,18 @@ export function flagProject(name, p, opts = {}) {
   else {
     if (!has("index.md")) flags.push({ kind: "missing-index", detail: "no index.md at project root" });
     if (!has("README.md") && !has("readme.md") && !has("docs")) flags.push({ kind: "missing-docs", detail: "no README.md or docs/" });
+    if (opts.readmeFreshness !== false) {
+      // readme freshness (oz 2026-12-21): 30d interval, recorded
+      // override suppresses one interval then reflags. kb readme-freshness.
+      const cache = opts._readmeCache || (opts._readmeCache = new Map());
+      if (!cache.has(dir)) cache.set(dir, readmeFile(dir) ? readmeUpdatedAt(dir) : null);
+      const ev = evaluateReadme({ name, sourceDir: dir, now: opts.now,
+        intervalDays: opts.readmeIntervalDays || README_INTERVAL_DAYS,
+        overrides: opts.readmeOverrides || loadReadmeOverrides(opts.readmeOverridesPath),
+        updated: cache.get(dir) || undefined });
+      if (opts.readmeEvals) opts.readmeEvals.push({ ...ev, source_dir: dir });
+      if (ev.flag) flags.push(ev.flag);
+    }
     if (!has("tests") && !has("test") && !readdirSync(dir).some((f) => /_test\.|\.test\./.test(f))) flags.push({ kind: "missing-tests", detail: "no tests/ or test files" });
     if (!has("casu-plugin.js") && !has("casu/plugin.js") && !p.casu_plugin) flags.push({ kind: "missing-plugin", detail: "no vendored casu plug-in declared" });
     const sigType = inferTypeFromSignature(dir);
@@ -189,7 +202,9 @@ export function status(registry) {
 export function doctor(registry, opts = {}) {
   const projects = [];
   const debt = {};
-  const flagOpts = opts.discordFeeds !== undefined ? opts : { ...opts, discordFeeds: loadDiscordFeeds() };
+  const flagOpts = { ...(opts.discordFeeds !== undefined ? opts : { ...opts, discordFeeds: loadDiscordFeeds() }),
+    readmeEvals: [], _readmeCache: new Map(),
+    readmeOverrides: opts.readmeOverrides || loadReadmeOverrides(opts.readmeOverridesPath) };
   for (const [name, p] of Object.entries(registry.projects)) {
     const flags = flagProject(name, p, flagOpts);
     for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
@@ -201,7 +216,8 @@ export function doctor(registry, opts = {}) {
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
-  const result = { projects: projects.length, gh, hosting, debt, tabula_stale: tabula, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, deadline: deadlineFor(kind) })), items: projects };
+  const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
+  const result = { projects: projects.length, gh, hosting, debt, tabula_stale: tabula, readme_freshness, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, percent: projects.length ? Math.round(100 * count / projects.length) : 0, deadline: deadlineFor(kind) })), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed });
   return result;
 }
@@ -212,6 +228,7 @@ export function deadlineFor(kind) {
   if (kind.startsWith("embed-")) return "dev: nag; preview: flag generous deadline; prod: immediate block (public web)";
   if (kind.startsWith("git-")) return "preview: generous; prod: strict";
   if (kind === "vercel-residue") return "core migration wave 0";
+  if (kind === "readme-stale") return "30d freshness: update readme or recorded override (casu readme override); override reflags after interval; nag, no prod block";
   if (kind === "tabula-stale") return "doc drift: update docs/tabula-rasa.md same feature set; no prod block";
   return "preview: generous flag; prod: immediate block for docs/tests";
 }
@@ -245,6 +262,7 @@ export const WORKPATHS = {
   "export-import": { purpose: "portable map + rebuild strategy backup of agentic knowledge store (casu kb/docs/workpaths, registry, living wiki), not a data dump (oz 2026-12-20)", prerequisites: ["casu + living-wiki + deploy-budget checkouts present", "gh/ssh access to private living-wiki for restore clone", "embeddings route optional (BM25-only without)"], steps: ["casu export (private manifest ~/.cache/casu/exports/<date>/, ids+hashes+pointers only; --scope public strips private, leak-checked)", "casu import <manifest> (dry-run verify hashes, missing/diverged/extra, plan)", "casu import <manifest> --apply (clone missing, checkout manifest HEADs, casu rag index, rag doctor; diverged private refused without --force-diverged)", "weekly cron casu-export-weekly: casu export --retain 8, silent on success"], route: "vm local; manifest private/local, never committed to public casu repo", verification: "import dry-run clean + digest ok after restore; public-scope leak check empty", audit: "export/import records (counts only)", rollback: "manifest is read-only map; restore checkout returns repos to manifest HEAD, untracked extras untouched" },
   "snapshots": { purpose: "periodic git-side snapshots closing tabula-rasa g3 dns zone / g5 caddy / g6 switch positions (oz 2026-12-20)", prerequisites: ["registry readable", "casu ssh hosts cloudzy+ec2 reachable for caddy", "deploy-budget switch.py for live switch positions"], steps: ["casu snapshot all (dns derived+DoH-observed, caddy live fetch scrubbed, switches positions only)", "read residuals: dns non-derivable records need porkbun api/browser; caddy acme state undocumented; switches derived-labeled if ledger api down", "git diff snapshots/ — write-if-changed, diff means real change; commit batched with feature set", "hourly casu-maintenance cron runs casu snapshot all, surfaces failures only"], route: "vm casu snapshots module; caddy via casu ssh explicit key, switches via driver/switch.py, dns derived+DoH", verification: "snapshot files carry generated_at/source/residual; caddy header date fresh; grep outputs for token/password/key values empty", audit: "snapshot record (parts, counts, changed, live)", rollback: "snapshots are read-only exports; revert file in git, live systems untouched" },
   "store-inventory": { purpose: "per-property store inventory (gap g2): kind/location/backup/restore/verification per property, honest unknowns, no secret values", prerequisites: ["registry readable", "server casu stores endpoints reachable or labeled unreachable"], steps: ["casu stores (live both hosts; --no-live labels live unchecked)", "read counts by backup status + stateful unknowns list", "casu stores --write refreshes snapshots/stores.json", "close unknowns one property at a time: document backup/restore or record not-backed-up with evidence, never guess"], route: "vm casu core; live adapter reads api.casuconsulto.click/casu/stores.json + casu-host.preview.casuconsulto.click/stores.json names/sizes only", verification: "every registry entry + unregistered live entries named, counts sum to entries, stateful unknowns listed, snapshot regenerated", audit: "none (read-only; snapshot is the record)", rollback: "read-only inventory; snapshot revert via git" },
+  "readme-freshness": { purpose: "readme freshness (oz 2026-12-21): flag readme not updated within 30d; recorded override date+reason suppresses one interval, then reflags", prerequisites: ["registry readable", "snapshots/readme-overrides.json record store"], steps: ["casu doctor (readme-stale flags + readme_freshness summary, whole percentages)", "casu readme (sweep: fresh/stale/overridden per project)", "update the readme, or casu readme override <project> --reason \"...\" (date+reason recorded, audit appended)", "commit snapshots/readme-overrides.json with the feature set; reflag arrives after the interval"], route: "vm casu doctor/readme verb; git commit date authoritative, mtime labeled fallback", verification: "doctor re-run: readme-stale cleared or overridden count moved, percentages read", audit: "readme-override record + doctor record", rollback: "override record is data; remove entry in git, flag returns" },
   "git-enrollment": { purpose: "enroll project into git through gh, deterministic", prerequisites: ["gh auth status ok", "index/docs/tests scaffold present", "public/private decided (public default)"], steps: ["git init", "initial commit batched feature set", "gh repo create ozmos343/<name> --public --source=. --remote=origin", "git push -u origin main", "discord git logging: public non-registry -> #git-misc + #git-projects via casu-gitlog, registry -> #git-log", "branch/environment policy: main, dev/preview/prod gates", "casu doctor verify remote/unpushed/feed"], route: "gh cli, no manual web steps", verification: "gh repo view, git status clean, upstream set, doctor git flags clear", audit: "enrollment record", rollback: "gh repo delete only oz call; local repo retained" },
 };
 
@@ -337,6 +355,42 @@ export async function main(argv = process.argv.slice(2)) {
       } else {
         out = { ...result, problems: result.problems.slice(0, limit), shown: Math.min(limit, result.problems.length) };
         appendAudit({ verb: "problems", counts: result.counts, top: result.problems.slice(0, 5).map((p) => p.id), rules_version: result.rules_version, live_checked: live });
+      }
+    }
+    else if (verb === "readme") {
+      const registry = loadRegistry();
+      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+      if (arg === "override") {
+        const project = args[2];
+        const entry = registry.projects[project];
+        if (!entry) out = { error: `unknown project ${project}; casu readme lists registry projects` };
+        else {
+          out = { ok: true, override: recordReadmeOverride({ project,
+            sourceDir: entry.source_dir || null, reason: flag("--reason"),
+            recordedAt: flag("--date") || undefined,
+            recordedBy: flag("--by") || "tacitus",
+            path: flag("--overrides") || undefined }) };
+          appendAudit({ verb: "readme-override", project,
+            reason: out.override.reason, recorded_at: out.override.recorded_at,
+            reflag_at: out.override.reflag_at, recorded_by: out.override.recorded_by });
+        }
+      } else if (arg === "overrides") {
+        out = loadReadmeOverrides(flag("--overrides") || undefined);
+      } else {
+        const doc = doctor(registry, { audit: false });
+        const evals = doc.items.map((i) => ({ project: i.name,
+          flag: i.flags.find((f) => f.kind === "readme-stale") || null }));
+        out = { interval_days: doc.readme_freshness.interval_days,
+          summary: doc.readme_freshness,
+          stale: evals.filter((e) => e.flag).map((e) => ({ project: e.project, detail: e.flag.detail, readme: e.flag.readme })),
+          usage: 'casu readme | casu readme overrides | casu readme override <project> --reason "..." [--date ISO] [--by name]' };
+        if (arg) out.stale = out.stale.filter((e) => e.project === arg);
+      }
+      if (!json && !out.error) {
+        if (out.override) console.log(`casu readme override: ${out.override.project} recorded ${out.override.recorded_at.slice(0, 10)} reflags ${out.override.reflag_at.slice(0, 10)} reason: ${out.override.reason}`);
+        else if (out.summary) { const s = out.summary; console.log(`casu readme: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), ${s.missing} missing, interval ${s.interval_days}d`); for (const e of out.stale) console.log(`  ▲ ${e.project}: ${e.detail}`); }
+        else console.log(JSON.stringify(out, null, 2));
+        return 0;
       }
     }
     else if (verb === "audit") {
@@ -474,10 +528,10 @@ export async function main(argv = process.argv.slice(2)) {
       if (proj) out = { ...out, entries: out.entries.filter((e) => e.property === proj) };
       if (!json) { console.log(formatStores(out)); if (out.snapshot) console.log(`  snapshot: ${out.snapshot}`); return 0; }
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns [arg] [--json]; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns"] };
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns|readme [arg] [--json]; readme: casu readme|overrides|override <project> --reason <text>; problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns", "readme"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
-  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.deadline})`); }
+  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } }
   else if (verb === "problems") { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); }
   else if (verb === "advisory") { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); }
   else if (verb === "decide") console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`);

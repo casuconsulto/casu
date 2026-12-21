@@ -169,6 +169,18 @@ def _table(head, rows):
     return ('<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0">'
             f'<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>')
 
+def _readme_freshness_html(doc):
+    """readme freshness summary line (oz 2026-12-21): whole percentages."""
+    rf = (doc or {}).get("readme_freshness") or {}
+    if not rf:
+        return ""
+    return (f'<p data-search-item data-search="readme freshness stale overridden interval">'
+            f'◆ readme freshness: {esc(rf.get("checked"))} checked · '
+            f'{esc(rf.get("fresh"))} fresh ({esc(rf.get("fresh_percent"))}%) · '
+            f'▲ {esc(rf.get("stale"))} stale ({esc(rf.get("stale_percent"))}%) · '
+            f'{esc(rf.get("overridden"))} overridden ({esc(rf.get("overridden_percent"))}%) · '
+            f'{esc(rf.get("missing"))} missing · interval {esc(rf.get("interval_days"))}d</p>')
+
 def render_registry_doctor_html(rd):
     """status/doctor/git-discord/projects fragments from live payload."""
     st, doc = rd.get("status") or {}, rd.get("doctor") or {}
@@ -185,6 +197,7 @@ def render_registry_doctor_html(rd):
     debt_rows = "".join(
         f'<tr data-search-item data-search="{esc("flag " + str(l.get("kind")) + " " + str(l.get("deadline"))).lower()}">'
         f'<td data-label="flag">▲ {esc(l.get("kind"))}</td><td data-label="count">{esc(l.get("count"))}</td>'
+        f'<td data-label="share">{esc(str(l.get("percent")) + "%" if l.get("percent") is not None else "")}</td>'
         f'<td data-label="deadline / gate">{esc(l.get("deadline"))}</td></tr>'
         for l in doc.get("ledger") or [])
     git_rows = "".join(
@@ -209,7 +222,7 @@ def render_registry_doctor_html(rd):
           f'<td data-label="flags">{flags}</td></tr>')
     return {
         "status": status_html,
-        "doctor": _table("<th>flag</th><th>count</th><th>deadline / gate</th>", debt_rows),
+        "doctor": _readme_freshness_html(doc) + _table("<th>flag</th><th>count</th><th>share</th><th>deadline / gate</th>", debt_rows),
         "git-discord": _table("<th>flag</th><th>count</th><th>deadline / gate</th>", git_rows),
         "projects": _table("<th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th>", proj_rows),
     }
