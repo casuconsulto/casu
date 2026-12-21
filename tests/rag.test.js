@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { normalizeNode, normalizeWikiId, mapStatus, parseFrontmatter, chunkNode,
   buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText,
-  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins } from "../src/rag.js";
+  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder } from "../src/rag.js";
 
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "casu-rag-"));
@@ -210,6 +210,67 @@ describe("casu rag retrieval", () => {
     expect(index.meta.embeddings.reason).toContain("provider down");
     const out = await search(index, "deploy", { embed: false });
     expect(out.results.length).toBeGreaterThan(0);
+  });
+  test("embedding partial failure: succeeded slices kept, reused next build", async () => {
+    const { opts, casu } = fixture();
+    // >32 embeddable chunks so buildIndex makes at least two slices
+    for (let i = 0; i < 40; i++)
+      writeFileSync(join(casu, "kb", `extra-${i}.md`),
+        `# extra ${i}\n\nunique filler topic number ${i} with distinct words zqx${i}.\n`);
+    let calls = 0;
+    const flaky = async (texts) => {
+      calls++;
+      if (calls > 1) throw new Error("gemini http 429 quota");
+      return fakeEmbedder(null)(texts);
+    };
+    const first = await buildIndex({ ...opts, embedder: flaky });
+    expect(first.meta.counts.primary_chunks).toBeGreaterThan(32);
+    expect(first.meta.embeddings.status).toBe("partial");
+    expect(first.meta.embeddings.embedded).toBe(32);
+    expect(first.meta.embeddings.reason).toContain("429");
+    const kept = first.chunks.filter((c) => !c.twin && c.vector).length;
+    expect(kept).toBe(32);
+    // next build reuses the kept 32 by hash, embeds only the rest
+    const counter = { texts: 0 };
+    const second = await buildIndex({ ...opts, embedder: fakeEmbedder(counter) });
+    expect(second.meta.embeddings.status).toBe("ok");
+    // >=32: a duplicate-hash chunk can share a kept vector
+    expect(second.meta.embeddings.reused).toBeGreaterThanOrEqual(32);
+    expect(counter.texts).toBe(
+      second.meta.counts.primary_chunks - second.meta.embeddings.reused);
+  });
+  test("direct embedder: rotates keys on 429 before backoff, secret-free", async () => {
+    const seen = [], sleeps = [];
+    const fakeFetch = async (url, init) => {
+      const key = init.headers["x-goog-api-key"];
+      seen.push(key);
+      expect(url).toContain(":batchEmbedContents");
+      if (key === "key-a")
+        return { ok: false, status: 429,
+          headers: { get: () => "30" }, json: async () => ({}) };
+      const n = JSON.parse(init.body).requests.length;
+      return { ok: true, status: 200, headers: { get: () => null },
+        json: async () => ({ embeddings: Array.from({ length: n },
+          () => ({ values: [0.1, 0.2] })) }) };
+    };
+    const out = await defaultEmbedder(["hello", "world"], {
+      keys: ["key-a", "key-b"], fetch: fakeFetch,
+      sleep: async (ms) => sleeps.push(ms) });
+    expect(out.vectors.length).toBe(2);
+    expect(seen).toEqual(["key-a", "key-b"]); // rotated, no retry on a
+    expect(sleeps).toEqual([]); // rotation before backoff
+    // all keys 429: backoff rounds, then rotation-exhausted, no key leak
+    sleeps.length = 0;
+    let err = null;
+    try {
+      await defaultEmbedder(["hello"], { keys: ["key-a", "key-b"],
+        fetch: async () => ({ ok: false, status: 429,
+          headers: { get: () => null }, json: async () => ({}) }),
+        sleep: async (ms) => sleeps.push(ms) });
+    } catch (e) { err = e; }
+    expect(err.message).toContain("key rotation exhausted");
+    expect(err.message).not.toContain("key-a");
+    expect(sleeps).toEqual([20000, 40000, 60000]);
   });
 });
 

@@ -599,24 +599,67 @@ export function indexPath(opts = {}) {
 }
 
 /**
- * default embedder: env GEMINI_API_KEY/CASU_EMBED_API_KEY direct fetch,
+ * default embedder: env CASU_EMBED_API_KEY/GEMINI_API_KEY(S) direct fetch,
  * else scripts/embed-gemini.py (dynamic_credentials surrogate). throws
  * with a secret-free reason on failure; caller labels unavailable.
  */
 export async function defaultEmbedder(texts, opts = {}) {
-  const key = process.env.CASU_EMBED_API_KEY || process.env.GEMINI_API_KEY;
-  if (key) {
+  // direct-fetch keys: CASU_EMBED_API_KEY, GEMINI_API_KEY, and
+  // GEMINI_API_KEYS (comma/whitespace separated, oz has several).
+  // rotate to next key on 429 (or dead-key 401/403) before any
+  // backoff; backoff only after every key 429s in one cycle.
+  // key material/counts never logged or thrown.
+  const keys = [...new Set(opts.keys || [
+    process.env.CASU_EMBED_API_KEY, process.env.GEMINI_API_KEY,
+    ...(process.env.GEMINI_API_KEYS || "").split(/[\s,]+/),
+  ].filter(Boolean))];
+  if (keys.length) {
+    // batchEmbedContents 25/batch + 429 backoff, mirroring
+    // scripts/embed-gemini.py: one request per text burns quota
+    // (oz 2026-12-21). retry-after header wins, capped 120s.
+    const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
+    const doFetch = opts.fetch || fetch;
     const vectors = [];
-    for (const text of texts) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:embedContent`,
-        { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({ model: `models/${EMBED_MODEL}`,
-            content: { parts: [{ text }] }, outputDimensionality: 256 }) });
-      if (!res.ok) throw new Error(`gemini embedContent http ${res.status}`);
-      const data = await res.json();
-      if (!data.embedding?.values) throw new Error("gemini embedContent: no embedding.values");
-      vectors.push(data.embedding.values);
+    let keyIdx = 0;
+    for (let i = 0; i < texts.length; i += 25) {
+      const part = texts.slice(i, i + 25);
+      let done = false;
+      for (let attempt = 0; !done; attempt++) {
+        let lastStatus = 0, retryAfter = 0;
+        for (let tried = 0; tried < keys.length; tried++) {
+          const res = await doFetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:batchEmbedContents`,
+            { method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": keys[keyIdx] },
+              body: JSON.stringify({ requests: part.map((text) => ({
+                model: `models/${EMBED_MODEL}`,
+                content: { parts: [{ text }] }, outputDimensionality: 256 })) }) });
+          if (res.ok) {
+            const data = await res.json();
+            const got = (data.embeddings || []).map((e) => e.values);
+            if (got.length !== part.length || !got.every(Boolean))
+              throw new Error("gemini batchEmbedContents: missing/short embeddings");
+            vectors.push(...got);
+            done = true;
+            break;
+          }
+          lastStatus = res.status;
+          if (res.status === 429) {
+            const ra = Number(res.headers?.get?.("retry-after"));
+            if (Number.isFinite(ra) && ra > 0) retryAfter = Math.min(ra, 120);
+          }
+          if (![429, 401, 403].includes(res.status))
+            throw new Error(`gemini batchEmbedContents http ${res.status}`);
+          keyIdx = (keyIdx + 1) % keys.length; // rotate before backoff
+        }
+        if (done) break;
+        if (lastStatus === 429 && attempt < 3) {
+          await sleep((retryAfter || 20 * (attempt + 1)) * 1000);
+          continue;
+        }
+        throw new Error(
+          `gemini batchEmbedContents http ${lastStatus} (key rotation exhausted)`);
+      }
     }
     return { vectors, model: EMBED_MODEL };
   }
@@ -659,6 +702,7 @@ export async function buildIndex(opts = {}) {
     const need = embeddable.filter((c) => !prevVectors.has(c.hash));
     for (const c of embeddable) if (prevVectors.has(c.hash)) c.vector = prevVectors.get(c.hash);
     embeddings.reused = embeddable.length - need.length;
+    let embedded = 0;
     try {
       if (need.length) {
         const embedder = opts.embedder || defaultEmbedder;
@@ -667,13 +711,16 @@ export async function buildIndex(opts = {}) {
           const slice = need.slice(i, i + BATCH);
           const { vectors } = await embedder(slice.map((c) => c.text.slice(0, 8000)));
           slice.forEach((c, j) => { c.vector = vectors[j]; });
+          embedded += slice.length;
         }
       }
-      embeddings = { status: "ok", model: EMBED_MODEL, embedded: need.length, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
+      embeddings = { status: "ok", model: EMBED_MODEL, embedded, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
     } catch (e) {
-      for (const c of embeddable) if (!prevVectors.has(c.hash)) delete c.vector;
-      embeddings = { status: "unavailable", reason: String(e.message || e).slice(0, 300),
-        model: EMBED_MODEL, embedded: 0, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
+      // keep succeeded slices: deleting them re-burns quota next run
+      // re-embedding work already paid for (oz 2026-12-21).
+      embeddings = { status: embedded ? "partial" : "unavailable",
+        reason: String(e.message || e).slice(0, 300),
+        model: EMBED_MODEL, embedded, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
     }
   } else {
     for (const c of embeddable) if (prevVectors.has(c.hash)) { c.vector = prevVectors.get(c.hash); embeddings.reused++; }
@@ -1113,6 +1160,9 @@ export async function ragDoctor(index, opts = {}) {
   else for (const w of stale.warnings) flag("index-stale", null, w);
   if (index?.meta.embeddings?.status === "unavailable")
     flag("embeddings-unavailable", null, index.meta.embeddings.reason || "unknown");
+  if (index?.meta.embeddings?.status === "partial")
+    flag("embeddings-partial", null,
+      `${index.meta.embeddings.embedded} embedded before failure: ${index.meta.embeddings.reason || "unknown"}`);
   const nodes = index?.nodes || [];
   const map = aliasMap(nodes);
   const twins = twinMap(nodes);

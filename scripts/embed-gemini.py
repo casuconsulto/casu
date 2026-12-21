@@ -9,6 +9,7 @@ batchEmbedContents first, falls back to sequential embedContent with
 a small gap. Errors: stdout {error: ...} secret-free, exit 1.
 """
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -52,7 +53,13 @@ def call(path, body, timeout=120):
     except urllib.error.HTTPError as e:
         detail = ""
         try:
-            detail = e.read().decode()[:300]
+            body = e.read().decode()[:10000]
+            detail = body[:300]
+            # retryDelay lives deep in the 429 error body; surface it
+            # past the truncation so backoff can honor it.
+            m = re.search(r'"retryDelay"\s*:\s*"([0-9.]+)s"', body)
+            if m:
+                detail += f' retryDelay={m.group(1)}s'
         except Exception:
             pass
         raise EmbedError(f"gemini http {e.code}: {detail}") from None
@@ -114,7 +121,9 @@ def main():
                     break
                 except EmbedError as e:
                     if "http 429" in str(e) and attempt < 3:
-                        time.sleep(20 * (attempt + 1))
+                        m = re.search(r"retryDelay=([0-9.]+)s", str(e))
+                        wait = min(float(m.group(1)), 120) if m else 20 * (attempt + 1)
+                        time.sleep(wait)
                         continue
                     if attempt == 0 and "http 429" not in str(e):
                         for i, text in enumerate(part):
