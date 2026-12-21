@@ -16,7 +16,7 @@ relations:
     to: casu:kb/verification-measures-the-real-thing
 aliases: []
 created: '2026-12-20'
-updated: '2026-12-20'
+updated: '2026-12-21'
 fields:
   twin_of: casu:kb/verification-measures-the-real-thing
 ---
@@ -114,4 +114,25 @@ diogenes funnel) does not and remains unpromoted by this node.
   1614 (oz catches fakes by use) as the line-pointed anchor; the
   stale/fake instances themselves carry no line pointers in the era
   file and are summary-level evidence.
+- verdict: current.
+
+## c6 — decompression audit
+
+- origin: joint
+- genesis: synthesis
+- evidence: merged 2026-12-21 from essays sweep #23 (casu decompression-audit extension), evidence secret-history section 5 and closing theses (collaborative asymmetry, rider present); wiki form wiki:method/decompression-audit promoted same cohort.
+- verdict: current.
+
+## c7 — weaponizing the void
+
+- origin: joint
+- genesis: synthesis
+- evidence: secret-history section 2, weaponized void; sweep #12/#23.
+- verdict: current.
+
+## c8 — semiotic gentrification of labels
+
+- origin: joint
+- genesis: synthesis
+- evidence: secret-history section 10 and closing theses; origin inside the collaboration, provenance preserved, not attributed to oz alone.
 - verdict: current.

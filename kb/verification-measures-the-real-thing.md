@@ -20,7 +20,7 @@ relations:
     to: casu:kb/docs-tests
 aliases: []
 created: '2026-12-20'
-updated: '2026-12-20'
+updated: '2026-12-21'
 fields:
   provenance_twin: casu:provenance/kb/verification-measures-the-real-thing
   claims:
@@ -34,6 +34,12 @@ fields:
       text: "audit representations against each other: independent representations of the same thing (log, index, files) must agree in composition, not only in count, and equality is re-verified from fresh pulls rather than from the copies that were just fixed."
     - id: c5
       text: "never fake a result the real system did not produce, and label stale as stale: a snapshot, a scripted stand-in, or an old copy presented as live is a false proof, worse than no proof."
+    - id: c6
+      text: "decompression audit: a compressed pointer (a label, a summary, a green check) challenged on its contents gets unpacked into evidence and steps, with claim and memory held fixed — rewriting either to dodge the challenge is goalpost-moving, not audit."
+    - id: c7
+      text: "weaponizing the void is a verification failure shape: absence of evidence treated as proof, where the missing item does the arguing and outcompetes what evidence exists."
+    - id: c8
+      text: "labels undergo semiotic gentrification: signifiers born in one context get worn as history-free aesthetic noise in another, so a label's current feel is not evidence about the thing it labels."
 ---
 
 # verification measures the real thing
@@ -112,3 +118,22 @@ pretended to answer. a stale marker honestly shown is information; a
 stale thing shown as current is a lie with good formatting. when the
 real system cannot be exercised, the report says so and names what
 would exercise it.
+
+## decompression audit
+
+decompression audit: a compressed pointer — a label, a summary, a
+green check — challenged on its contents gets unpacked into evidence
+and steps, with claim and memory held fixed. rewriting either to
+dodge the challenge is goalpost-moving, not audit. this is the
+representation audit applied to language: the pointer is a proxy, and
+the audit measures what it actually compresses.
+
+weaponizing the void is the companion failure shape: absence of
+evidence treated as proof, the missing item doing the arguing and
+outcompeting what evidence exists. a gap in the record is a gap, not
+a finding.
+
+labels also undergo semiotic gentrification: signifiers born in one
+context get worn as history-free aesthetic noise in another, so a
+label's current feel is not evidence about the thing it labels.
+audit the pointer's history before trusting its present connotation.
