@@ -243,7 +243,8 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None):
                 return self.gate_passkey(method)
             # everything else: session first, allowlist second.
             if not auth.authed(self.headers):
-                if method in ("GET", "HEAD") and not path.startswith("/api/"):
+                if method in ("GET", "HEAD") and not path.startswith(
+                        ("/api/", "/v1/")):
                     nxt = path + (("?" + parsed.query) if parsed.query else "")
                     from urllib.parse import quote
                     return self.send_bytes(
