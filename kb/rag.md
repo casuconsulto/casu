@@ -47,7 +47,10 @@ gemini-embedding-001 outputDimensionality 256. route:
 scripts/embed-gemini.py (stdin {texts} stdout {vectors,model},
 dynamic_credentials surrogate provider custom.gemini,
 batchEmbedContents else sequential embedContent), or direct fetch
-when CASU_EMBED_API_KEY/GEMINI_API_KEY/GEMINI_API_KEYS set (direct:
+when CASU_EMBED_API_KEY/GEMINI_API_KEY/GEMINI_API_KEYS set or the
+keydrop pool file ~/.config/casu/gemini-keys.txt exists (one key per
+line, 600, CASU_EMBED_KEYS_FILE overrides; oz 2026-12-21 bulk
+encrypted keydrop, same keys feed 343 harness) (direct:
 batch 25, rotate keys on 429/dead-key before backoff 20/40/60 or
 retry-after; script honors 429 retryDelay capped 120s). no secret
 printed ever. embedding failure => index still builds, succeeded

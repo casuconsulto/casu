@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { normalizeNode, normalizeWikiId, mapStatus, parseFrontmatter, chunkNode,
   buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText,
-  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder } from "../src/rag.js";
+  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder, embedKeys } from "../src/rag.js";
 
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "casu-rag-"));
@@ -271,6 +271,26 @@ describe("casu rag retrieval", () => {
     expect(err.message).toContain("key rotation exhausted");
     expect(err.message).not.toContain("key-a");
     expect(sleeps).toEqual([20000, 40000, 60000]);
+  });
+  test("embedKeys: keydrop pool file merges, dedupes, skips comments", () => {
+    const dir = mkdtempSync(join(tmpdir(), "casu-keys-"));
+    const file = join(dir, "gemini-keys.txt");
+    writeFileSync(file, "# pool\nkey-a\nkey-b, key-a\n\nkey-c\n");
+    const saved = { ...process.env };
+    delete process.env.CASU_EMBED_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEYS;
+    try {
+      expect(embedKeys({ keysFile: file })).toEqual(["key-a", "key-b", "key-c"]);
+      // explicit keys win outright, pool file not consulted
+      expect(embedKeys({ keys: ["only"], keysFile: file })).toEqual(["only"]);
+      // missing pool file is empty, not an error
+      expect(embedKeys({ keysFile: join(dir, "nope.txt") })).toEqual([]);
+    } finally {
+      for (const k of ["CASU_EMBED_API_KEY", "GEMINI_API_KEY", "GEMINI_API_KEYS"])
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+    }
   });
 });
 

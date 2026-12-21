@@ -603,16 +603,34 @@ export function indexPath(opts = {}) {
  * else scripts/embed-gemini.py (dynamic_credentials surrogate). throws
  * with a secret-free reason on failure; caller labels unavailable.
  */
+export function embedKeys(opts = {}) {
+  if (opts.keys) return [...new Set(opts.keys.filter(Boolean))];
+  const keys = [
+    process.env.CASU_EMBED_API_KEY, process.env.GEMINI_API_KEY,
+    ...(process.env.GEMINI_API_KEYS || "").split(/[\s,]+/),
+  ];
+  // keydrop pool: oz sends keys encrypted in bulk (2026-12-21), they
+  // land one per line in a 600 file the hourly/hook runs can read
+  // without env plumbing. CASU_EMBED_KEYS_FILE overrides the path.
+  const file = opts.keysFile || process.env.CASU_EMBED_KEYS_FILE ||
+    join(homedir(), ".config/casu/gemini-keys.txt");
+  try {
+    if (existsSync(file))
+      keys.push(...readFileSync(file, "utf8")
+        .split("\n").filter((l) => !l.trim().startsWith("#")).join("\n")
+        .split(/[\s,]+/).filter(Boolean));
+  } catch { /* unreadable pool file = no pool, surrogate route */ }
+  return [...new Set(keys.filter(Boolean))];
+}
+
 export async function defaultEmbedder(texts, opts = {}) {
-  // direct-fetch keys: CASU_EMBED_API_KEY, GEMINI_API_KEY, and
-  // GEMINI_API_KEYS (comma/whitespace separated, oz has several).
+  // direct-fetch keys: CASU_EMBED_API_KEY, GEMINI_API_KEY,
+  // GEMINI_API_KEYS (comma/whitespace separated, oz has several),
+  // plus the keydrop pool file (see embedKeys).
   // rotate to next key on 429 (or dead-key 401/403) before any
   // backoff; backoff only after every key 429s in one cycle.
   // key material/counts never logged or thrown.
-  const keys = [...new Set(opts.keys || [
-    process.env.CASU_EMBED_API_KEY, process.env.GEMINI_API_KEY,
-    ...(process.env.GEMINI_API_KEYS || "").split(/[\s,]+/),
-  ].filter(Boolean))];
+  const keys = embedKeys(opts);
   if (keys.length) {
     // batchEmbedContents 25/batch + 429 backoff, mirroring
     // scripts/embed-gemini.py: one request per text burns quota
