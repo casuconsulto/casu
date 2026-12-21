@@ -77,6 +77,15 @@ that trap cost one verify run).
   (preview-host as tacitus can, so previews work). counterpart
   chmod a+rX makes those three canonicals 200 on ec2; cloudzy
   itself left untouched.
+- fixed same day (oz go): chmod -R a+rX on cloudzy
+  journal/essays/game/themes dist (themes same shape, canonical
+  404) + ec2 themes dist; all four canonical + preview 200
+  byte-identical cloudzy, counterpart previews 200. root cause
+  was stale trees: last deploys dec 20 07:53 utc predated driver
+  preview rsync --chmod=a+rX (dec 20 21:39 utc, 799c8b1), so
+  durable ingest already existed; regression test pins it
+  (deploy-budget test_rsync_world_readable_chmod_for_caddy_statics)
+  and counterpart-sync chmod list now includes themes.
 
 ## what does not fit / not wave1, and why
 

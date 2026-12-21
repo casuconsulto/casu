@@ -11,3 +11,5 @@ routes:
 - `casu deploy rollback <project> [dev|preview]` — autonomous, redeploy previous known-good through driver, previous token recorded, new token verified changed + health.
 
 success = driver token observed live (public, or labeled box-local for dev pre-dns) + health ok. counts read from test batteries (bun + python), never conclusion alone. workpath: `casu workpath deploy-routes`.
+
+perms contract (dec 20-21 2026): preview dist ingest rsyncs `--chmod=a+rX` (generic + service preview), sudo caddy-static sync sets too; plain service syncs stay tight. staged 660/770 modes 404 caddy file_server canonical roots under `/srv/preview/<label>/dist` (journal/essays/game/themes) while preview-host as tacitus masks it on previews — canonical 404 + preview 200 is that signature. trees deployed before the chmod landed stay broken until chmod -R a+rX or redeploy; regression test in deploy-budget pins the flag.
