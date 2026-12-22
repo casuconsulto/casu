@@ -5,9 +5,11 @@ import { join } from "node:path";
 import { computeState, doctor, loadEvents } from "../src/affect.js";
 import {
   buildReadout, correction, deployVerification, loadCountsFromState,
-  loadSnapshot, produce, produceCli, publishReadout, tallyImport,
+  loadPublishState, loadSnapshot, produce, produceAndPublish, produceCli,
+  publishAfterEvent, publishReadout, tallyImport,
   unexaminedAgreement, verification,
 } from "../src/affect-producers.js";
+import { affectCli } from "../src/affect.js";
 
 const dir = () => mkdtempSync(join(tmpdir(), "casu-affect-prod-"));
 const T0 = "2026-12-22T12:00:00Z";
@@ -148,13 +150,15 @@ test("publish: token ingest posts readout; blocked publish named, never faked", 
 test("cli dispatch: produce + publish --dry-run through produceCli", async () => {
   const d = dir();
   const r = await produceCli(["produce", "deploy-verified", "--ref", "tok9",
-    "--project", "corner", "--dir", d, "--ts", T0]);
+    "--project", "corner", "--dir", d, "--ts", T0, "--no-publish"]);
   expect(r.ok).toBe(true);
   expect(r.counts.appended).toBe(2);
-  const again = await produceCli(["produce", "deploy-verified", "--ref", "tok9", "--dir", d]);
+  expect(r.publish.skipped).toBe("no-publish");
+  const again = await produceCli(["produce", "deploy-verified", "--ref", "tok9", "--dir", d, "--no-publish"]);
   expect(again.counts.skipped).toBe(2);
+  expect(again.publish.skipped).toBe("nothing-appended");
   const load = await produceCli(["produce", "load-snapshot",
-    "--owed-by-tacitus", "4", "--owed-by-oz", "2", "--dir", d, "--ts", T0]);
+    "--owed-by-tacitus", "4", "--owed-by-oz", "2", "--dir", d, "--ts", T0, "--no-publish"]);
   expect(load.ok).toBe(true);
   const pub = await produceCli(["publish", "--dry-run", "--dir", d, "--at", T0]);
   expect(pub.dry_run).toBe(true);
@@ -162,4 +166,72 @@ test("cli dispatch: produce + publish --dry-run through produceCli", async () =>
   expect(pub.percentages.load).toBe(30);
   const bad = await produceCli(["produce", "nope", "--dir", d]);
   expect(bad.ok).toBe(false);
+});
+
+const okFetchCounting = (box) => async (url, init) => {
+  box.calls++; box.body = JSON.parse(init.body);
+  return { ok: true, status: 200, text: async () => JSON.stringify({ ok: true }) };
+};
+
+test("publish-on-event: produce appends then publishes shadow readout", async () => {
+  const d = dir(); const box = { calls: 0 };
+  const r = await produceAndPublish(
+    [deployVerification({ project: "x", ok: true, ref: "p1", ts: T0 })],
+    { dir: d, at: T0, now: T0, token: "t", fetchFn: okFetchCounting(box) });
+  expect(r.counts.appended).toBe(2);
+  expect(r.publish.published).toBe(true);
+  expect(r.publish.shadow).toBe(true);
+  expect(box.calls).toBe(1);
+  expect(box.body.percentages.momentum).toBe(25);
+  expect(loadPublishState({ dir: d }).pending_since).toBe(null);
+  expect(loadPublishState({ dir: d }).last_published_at).toBe("2026-12-22T12:00:00.000Z");
+});
+
+test("publish failure isolation: append lands, pending set for hourly fallback", async () => {
+  const d = dir();
+  const r = await produceAndPublish([correction({ ref: "f1", ts: T0 })],
+    { dir: d, at: T0, now: T0, token: "t",
+      fetchFn: async () => { throw new Error("network down"); } });
+  expect(r.counts.appended).toBe(1); // append never failed by publish
+  expect(loadEvents({ dir: d }).events.length).toBe(1);
+  expect(r.publish.published).toBe(false);
+  expect(r.publish.pending).toBe(true);
+  expect(r.publish.blocker).toContain("unreachable");
+  expect(loadPublishState({ dir: d }).pending_since).toBe("2026-12-22T12:00:00.000Z");
+  // batch fallback (hourly maintenance publish) clears pending
+  const box = { calls: 0 };
+  const fb = await publishReadout({ dir: d, at: T0, now: T0, token: "t", fetchFn: okFetchCounting(box) });
+  expect(fb.published).toBe(true);
+  expect(loadPublishState({ dir: d }).pending_since).toBe(null);
+});
+
+test("debounce: burst within window skips, pending set, force publishes", async () => {
+  const d = dir(); const box = { calls: 0 };
+  const opts = { dir: d, token: "t", fetchFn: okFetchCounting(box), debounceMs: 30000 };
+  const first = await publishAfterEvent({ ...opts, at: T0, now: T0 });
+  expect(first.published).toBe(true);
+  const burst = await publishAfterEvent({ ...opts, at: "2026-12-22T12:00:10Z", now: "2026-12-22T12:00:10Z" });
+  expect(burst.debounced).toBe(true);
+  expect(burst.pending).toBe(true);
+  expect(box.calls).toBe(1);
+  const later = await publishAfterEvent({ ...opts, at: "2026-12-22T12:01:00Z", now: "2026-12-22T12:01:00Z" });
+  expect(later.published).toBe(true);
+  expect(box.calls).toBe(2);
+  expect(loadPublishState({ dir: d }).pending_since).toBe(null);
+});
+
+test("event + adjust cli publish on append; privacy rejection publishes nothing", async () => {
+  const d = dir(); const box = { calls: 0 };
+  const opts = { dir: d, token: "t", fetchFn: okFetchCounting(box), now: T0, debounceMs: 0 };
+  const ev = await affectCli(["event", "--kind", "pushback", "--source", "self", "--ref", "e1"], opts);
+  expect(ev.ok).toBe(true);
+  expect(ev.publish.published).toBe(true);
+  const adj = await affectCli(["adjust", "--dimension", "friction", "--delta-percent", "10"], opts);
+  expect(adj.ok).toBe(true);
+  expect(adj.event.kind).toBe("manual-adjust");
+  expect(adj.publish.published).toBe(true);
+  expect(box.calls).toBe(2);
+  const bad = await affectCli(["event", "--kind", "pushback", "--note", "battery trend"], opts);
+  expect(bad.ok).toBe(false);
+  expect(box.calls).toBe(2); // rejected append never publishes
 });

@@ -210,14 +210,42 @@ function publishToken(opts = {}) {
   return null;
 }
 
+// publish automation (oz 2026-12-22 01:17 cst): publish on every
+// affect event, hourly casu maintenance as batch fallback. publish
+// state (last success / pending) lives beside the log so debounce
+// and pending survive short-lived CLI processes; a debounced or
+// failed publish leaves pending set for the hourly fallback.
+export const PUBLISH_DEBOUNCE_MS = 30000;
+const publishStatePath = (opts = {}) => join(affectDir(opts), "publish-state.json");
+export function loadPublishState(opts = {}) {
+  const p = publishStatePath(opts);
+  if (!existsSync(p)) return { last_published_at: null, last_attempt_at: null, pending_since: null, last_blocker: null };
+  try { return { last_published_at: null, last_attempt_at: null, pending_since: null, last_blocker: null,
+    ...JSON.parse(readFileSync(p, "utf8")) }; }
+  catch { return { last_published_at: null, last_attempt_at: null, pending_since: null, last_blocker: "publish-state unparseable" }; }
+}
+function writePublishState(patch, opts = {}) {
+  const dir = affectDir(opts); mkdirSync(dir, { recursive: true });
+  const next = { ...loadPublishState(opts), ...patch };
+  writeFileSync(publishStatePath(opts), JSON.stringify(next, null, 2) + "\n");
+  return next;
+}
+const publishClock = (opts = {}) => opts.now ? new Date(opts.now) : opts.at ? new Date(opts.at) : new Date();
+
 export async function publishReadout(opts = {}) {
   const r = buildReadout(opts);
   const local = writeLocalReadout(r, opts);
   const base = { ok: true, cmd: "publish", ...r, local_readout: local, readout_url: READOUT_URL };
   if (opts.dryRun) return { ...base, published: false, dry_run: true };
+  const attemptedAt = publishClock(opts).toISOString();
+  const fail = (blocker) => {
+    const st = loadPublishState(opts);
+    writePublishState({ last_attempt_at: attemptedAt,
+      pending_since: st.pending_since || attemptedAt, last_blocker: blocker }, opts);
+    return { ...base, published: false, blocker, pending: true };
+  };
   const token = publishToken(opts);
-  if (!token) return { ...base, published: false,
-    blocker: `no ingest token ($AFFECT_WRITE_TOKEN or ${TOKEN_FILE}); local readout written, nothing published` };
+  if (!token) return fail(`no ingest token ($AFFECT_WRITE_TOKEN or ${TOKEN_FILE}); local readout written, nothing published`);
   const fetchFn = opts.fetchFn || fetch;
   try {
     const resp = await fetchFn(opts.publishUrl || PUBLISH_URL, {
@@ -228,12 +256,53 @@ export async function publishReadout(opts = {}) {
     const text = await resp.text();
     let reply = null;
     try { reply = JSON.parse(text); } catch { /* non-json reply named below */ }
-    if (!resp.ok) return { ...base, published: false,
-      blocker: `ingest ${resp.status}: ${(reply?.error || text || "").slice(0, 200)}` };
-    return { ...base, published: true, ingest_reply: reply };
+    if (!resp.ok) return fail(`ingest ${resp.status}: ${(reply?.error || text || "").slice(0, 200)}`);
+    writePublishState({ last_attempt_at: attemptedAt, last_published_at: attemptedAt,
+      pending_since: null, last_blocker: null }, opts);
+    return { ...base, published: true, pending: false, ingest_reply: reply };
   } catch (e) {
-    return { ...base, published: false, blocker: `ingest unreachable: ${String(e.message || e)}` };
+    return fail(`ingest unreachable: ${String(e.message || e)}`);
   }
+}
+
+// after a successful event append: recompute + publish, debounced.
+// never throws — publish failure must not fail the append (partial
+// progress); pending stays set so the hourly fallback retries.
+export async function publishAfterEvent(opts = {}) {
+  if (opts.noPublish || opts.publish === false)
+    return { published: false, skipped: "no-publish" };
+  const now = publishClock(opts);
+  const debounceMs = opts.debounceMs ?? (process.env.CASU_AFFECT_PUBLISH_DEBOUNCE_MS
+    ? Number(process.env.CASU_AFFECT_PUBLISH_DEBOUNCE_MS) : PUBLISH_DEBOUNCE_MS);
+  const st = loadPublishState(opts);
+  if (!opts.forcePublish && st.last_published_at && debounceMs > 0 &&
+      now - new Date(st.last_published_at) < debounceMs) {
+    writePublishState({ pending_since: st.pending_since || now.toISOString() }, opts);
+    return { published: false, debounced: true, pending: true,
+      last_published_at: st.last_published_at, debounce_ms: debounceMs,
+      note: "burst debounced; hourly casu maintenance publish is the batch fallback" };
+  }
+  try {
+    const r = await publishReadout(opts);
+    return { published: r.published, pending: !!r.pending,
+      ...(r.blocker ? { blocker: r.blocker } : {}),
+      generated_at: r.generated_at, shadow: r.shadow, readout_url: r.readout_url };
+  } catch (e) {
+    const blocker = `publish failed: ${String(e.message || e)}`;
+    try { writePublishState({ last_attempt_at: now.toISOString(),
+      pending_since: st.pending_since || now.toISOString(), last_blocker: blocker }, opts); } catch { /* log is truth */ }
+    return { published: false, pending: true, blocker };
+  }
+}
+
+// produce + publish-on-event. publish only when something actually
+// appended; duplicates/rejections alone don't move the readout.
+export async function produceAndPublish(eventGroups, opts = {}) {
+  const result = produce(eventGroups, opts);
+  const publish = result.counts.appended > 0
+    ? await publishAfterEvent(opts)
+    : { published: false, skipped: "nothing-appended" };
+  return { ...result, publish };
 }
 
 // --- CLI: casu affect produce|publish --------------------------------------
@@ -264,7 +333,11 @@ export async function produceCli(args, opts = {}) {
       // explicit hooks default source:self inside their constructors;
       // passing source:undefined would override that default.
       if (input.source === undefined) delete input.source;
-      const result = produce([make(input)], dirOpts);
+      const result = await produceAndPublish([make(input)], { ...dirOpts,
+        noPublish: args.includes("--no-publish") || opts.noPublish,
+        publishUrl: flag(args, "--url") || opts.publishUrl,
+        token: opts.token, tokenFile: opts.tokenFile, fetchFn: opts.fetchFn,
+        now: opts.now, debounceMs: opts.debounceMs, forcePublish: args.includes("--force-publish") });
       return { ok: result.counts.rejected === 0, cmd, producer: name, ...result };
     }
     return { ok: false, cmd, error: "usage: casu affect produce|publish (kb affect-state)" };

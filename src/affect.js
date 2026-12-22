@@ -302,17 +302,27 @@ export function affectCli(args, opts = {}) {
     if (cmd === "log") { const { events, errors } = loadEvents(dirOpts);
       const limit = num(args, "--limit") || 20;
       return { ok: errors.length === 0, cmd, count: events.length, parse_errors: errors, events: events.slice(-limit) }; }
-    if (cmd === "event") return { ok: true, cmd, event: appendEvent({
-      kind: flag(args, "--kind"), source: flag(args, "--source") || "self",
-      ref: flag(args, "--ref"), note: flag(args, "--note"),
-      weight: num(args, "--weight") ?? 1, ts: flag(args, "--ts") || undefined,
-      dimension: flag(args, "--dimension") || undefined,
-      delta: num(args, "--delta") ?? undefined,
-      owed_by_tacitus: num(args, "--owed-by-tacitus") ?? undefined,
-      owed_by_oz: num(args, "--owed-by-oz") ?? undefined }, dirOpts) };
-    if (cmd === "adjust") return { ok: true, cmd, event: appendEvent({
-      kind: "manual-adjust", source: "oz", dimension: flag(args, "--dimension"),
-      delta: (num(args, "--delta-percent") || 0) / 100, note: flag(args, "--note") }, dirOpts) };
+    // event/adjust publish-on-append (oz 2026-12-22): async via
+    // producers module; publish failure never fails the append.
+    if (cmd === "event" || cmd === "adjust") {
+      const event = appendEvent(cmd === "event" ? {
+        kind: flag(args, "--kind"), source: flag(args, "--source") || "self",
+        ref: flag(args, "--ref"), note: flag(args, "--note"),
+        weight: num(args, "--weight") ?? 1, ts: flag(args, "--ts") || undefined,
+        dimension: flag(args, "--dimension") || undefined,
+        delta: num(args, "--delta") ?? undefined,
+        owed_by_tacitus: num(args, "--owed-by-tacitus") ?? undefined,
+        owed_by_oz: num(args, "--owed-by-oz") ?? undefined } : {
+        kind: "manual-adjust", source: "oz", dimension: flag(args, "--dimension"),
+        delta: (num(args, "--delta-percent") || 0) / 100, note: flag(args, "--note") }, dirOpts);
+      return import("./affect-producers.js").then(async (m) => ({ ok: true, cmd, event,
+        publish: await m.publishAfterEvent({ ...dirOpts,
+          noPublish: args.includes("--no-publish") || opts.noPublish,
+          publishUrl: flag(args, "--url") || opts.publishUrl,
+          token: opts.token, tokenFile: opts.tokenFile, fetchFn: opts.fetchFn,
+          now: opts.now, debounceMs: opts.debounceMs,
+          forcePublish: args.includes("--force-publish") }) }));
+    }
     if (cmd === "replay") { const { events } = loadEvents(dirOpts);
       return { ok: true, cmd, ...replay(events, { from: flag(args, "--from") || undefined,
         to: flag(args, "--to") || undefined, at: flag(args, "--at") || flag(args, "--to") || undefined,

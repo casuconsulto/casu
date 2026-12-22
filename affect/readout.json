@@ -3,14 +3,14 @@
   "persona": "tacitus-main",
   "mode": "shadow",
   "shadow": true,
-  "generated_at": "2026-12-22T03:08:19.213Z",
+  "generated_at": "2026-12-22T07:18:19.275Z",
   "stale_after_seconds": 3600,
   "percentages": {
     "uncertainty": 0,
     "friction": 0,
     "staleness": 0,
     "load": 0,
-    "momentum": 25,
+    "momentum": 23,
     "unexamined_agreement": 0
   },
   "dimensions": {
@@ -31,8 +31,8 @@
     "staleness": {
       "value": 0,
       "percent": 0,
-      "updated_at": "2026-12-22T03:08:18.917Z",
-      "evidence": 1,
+      "updated_at": "2026-12-22T07:18:19.269Z",
+      "evidence": 2,
       "confidence": "low"
     },
     "load": {
@@ -43,8 +43,8 @@
       "confidence": "unknown"
     },
     "momentum": {
-      "value": 0.25,
-      "percent": 25,
+      "value": 0.2292,
+      "percent": 23,
       "updated_at": "2026-12-22T03:08:18.910Z",
       "evidence": 1,
       "confidence": "low"
@@ -60,6 +60,6 @@
   "rules_in_force": [],
   "threshold_crossings": [],
   "load_detail": null,
-  "events_considered": 3,
+  "events_considered": 4,
   "note": "shadow: computed/logged, not injected, no behavior modulation"
 }

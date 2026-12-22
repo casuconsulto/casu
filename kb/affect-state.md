@@ -1,7 +1,11 @@
 # affect-state chassis
 
 pointer node. spec: casuconsulto/specs `affect-state-chassis.md`
-(v0.4). track-1 chassis built shadow-only 2026-12-21 (oz go
+(v0.5). readout publish automation oz 2026-12-22 01:17 cst:
+publish on every affect event (30s debounce, pending in
+`affect/publish-state.json`, failure never fails append),
+hourly casu maintenance step 6 batch fallback. track-1 chassis
+built shadow-only 2026-12-21 (oz go
 19:37 cst): `src/affect.js`, `casu affect
 show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode`,
 data `affect/` (events.jsonl truth, baseline.jsonl, shadow.jsonl,
