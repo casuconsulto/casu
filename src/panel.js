@@ -231,8 +231,16 @@ export function renderLoginHtml(opts = {}) {
 <meta property="og:description" content="casu admin panel login: passkey or passcode.">
 <meta property="og:url" content="https://infra.casuconsulto.click/login">
 <meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
+<meta property="og:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/assets/favicon.svg">
+<meta name="twitter:title" content="casu admin panel — login">
+<meta name="twitter:description" content="casu admin panel login: passkey or passcode.">
+<meta name="twitter:image" content="https://infra.casuconsulto.click/assets/og.png">
+<meta name="twitter:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <meta name="theme-color" content="#0d1014">
 <style>

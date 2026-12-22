@@ -55,7 +55,7 @@ const ENTRY_CANDIDATES = [
   "templates/index.html", "src/render.js", "src/panel.js",
   "module.js",
 ];
-const MAX_ENTRY_BYTES = 512 * 1024;
+const MAX_ENTRY_BYTES = 2 * 1024 * 1024; // panel snapshot entry ~800k (2026-12-22)
 
 /** expand a leading ~/ in a path. */
 function expandHome(p) { return p?.startsWith("~/") ? join(homedir(), p.slice(2)) : p; }

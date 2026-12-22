@@ -57,7 +57,7 @@ test("panel audit section: advice, buttons, trend shape+number, spark", () => {
       trend: { key: "load_per_core", last: 0.5, previous: 0.4, delta_previous: 0.1, spark: [0.4, 0.5] },
       detail: {} } } },
     cloudzy: { live: false, error: "Timeout" } });
-  for (const marker of ["partial audits preferred", "advises against",
+  for (const marker of ["partial audits preferred", "advised against",
     'data-audit-run="load"', 'data-audit-run="full"', "last run",
     "▲ +10% vs previous", 'data-audit-host-select="cloudzy"'])
     expect(html).toContain(marker);
