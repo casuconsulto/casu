@@ -53,7 +53,20 @@ line, 600, CASU_EMBED_KEYS_FILE overrides; oz 2026-12-21 bulk
 encrypted keydrop, same keys feed 343 harness) (direct:
 batch 25, rotate keys on 429/dead-key before backoff 20/40/60 or
 retry-after; script honors 429 retryDelay capped 120s). harness-client
-mode (2026-12-21): CASU_EMBED_HARNESS_URL set => 343 harness
+mode (2026-12-21, standing config 2026-12-22 oz "get that working"):
+~/.config/casu/rag.json {harnessSshHost: cloudzy, harnessTokenFile,
+shadowLog, rerank: true} — hook/hourly runs inherit it, env/opts
+override. harness is loopback-only on cloudzy and the api relay route
+exposes only chat/health/models (embeddings/rerank not routed there;
+hardchats relay extension is the long-term door), so standing
+transport is an on-demand ssh tunnel (casu ssh registry) to
+127.0.0.1:8085, health-checked and reused. harness preferred, direct
+pool fallback, failure labeled in shadow log counts-only. search
+reranks top 20 via harness /v1/rerank (cohere rerank-v5.0-fast),
+fusion order fallback. direct path sends gemini taskType
+RETRIEVAL_DOCUMENT/QUERY by role (was symmetric, fixed 2026-12-22);
+index meta embeddings.space stamps model/task/dims and vector reuse
+is gated on it — space change re-embeds, never mixes. CASU_EMBED_HARNESS_URL set => 343 harness
 POST /v1/embeddings first ({input, model, provider?, role
 document|query, dimensions 256}, bearer CASU_EMBED_HARNESS_TOKEN
 when set; provider CASU_EMBED_HARNESS_PROVIDER omitted when unset).

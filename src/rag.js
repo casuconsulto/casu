@@ -27,10 +27,13 @@
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, appendFileSync, statSync } from "node:fs";
 import { join, dirname, resolve, relative, basename } from "node:path";
 import { homedir } from "node:os";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawnSync, spawn } from "node:child_process";
+import { sshArgs, resolveHost } from "./ssh.js";
 import { createHash } from "node:crypto";
 
 export const EMBED_MODEL = "gemini-embedding-001";
+/** vector-space version: model + task pairing + dims. reuse across versions is mixing spaces. */
+export const EMBED_SPACE = "gemini-embedding-001/retrieval-task/256";
 export const STATUS_WEIGHT = { current: 1, ephemeral: 0.7, draft: 0.6, superseded: 0.35, archived: 0.3, excluded: 0.2 };
 /** provenance origins seen in corpus (synthesis = agent-synthesized from recorded material). label/filter vocabulary, never a ranking weight. */
 export const PROVENANCE_ORIGINS = ["oz", "tacitus", "joint", "external", "legacy", "synthesis"];
@@ -616,6 +619,60 @@ export function indexPath(opts = {}) {
  * content, titles, or keys. throws with a secret-free reason when
  * every route fails; caller labels unavailable.
  */
+/** standing rag embed config: ~/.config/casu/rag.json (env/opts override).
+ * {harnessUrl, harnessSshHost, harnessTokenFile, shadowLog, rerank}.
+ * hook/hourly runs have no env plumbing, so standing config lives in a
+ * file; absent file = direct pool path exactly as before. */
+export function ragConfig(opts = {}) {
+  let file = {};
+  const path = opts.configFile || process.env.CASU_RAG_CONFIG ||
+    join(homedir(), ".config/casu/rag.json");
+  try { if (existsSync(path)) file = JSON.parse(readFileSync(path, "utf8")); } catch { file = {}; }
+  const cfg = { ...file, ...opts };
+  if (!cfg.harnessUrl && process.env.CASU_EMBED_HARNESS_URL) cfg.harnessUrl = process.env.CASU_EMBED_HARNESS_URL;
+  if (!cfg.harnessToken && process.env.CASU_EMBED_HARNESS_TOKEN) cfg.harnessToken = process.env.CASU_EMBED_HARNESS_TOKEN;
+  if (!cfg.harnessToken && cfg.harnessTokenFile) {
+    try { cfg.harnessToken = readFileSync(expandHome(cfg.harnessTokenFile), "utf8").trim(); } catch { /* no token file: harness will 401, fallback covers */ }
+  }
+  if (!cfg.shadowLog && process.env.CASU_EMBED_SHADOW_LOG) cfg.shadowLog = process.env.CASU_EMBED_SHADOW_LOG;
+  return cfg;
+}
+
+let tunnelReady = null;
+/** harness is loopback-only on cloudzy; the api relay route does not
+ * expose /v1/embeddings yet. standing transport = ssh tunnel to the
+ * harness loopback, spawned on demand, health-checked, reused while
+ * alive. failure throws -> caller falls back to direct pool. */
+export async function ensureHarnessUrl(cfg) {
+  if (cfg.harnessUrl) return cfg.harnessUrl;
+  if (!cfg.harnessSshHost) return null;
+  const port = cfg.harnessTunnelPort || 18085;
+  const base = `http://127.0.0.1:${port}`;
+  const healthy = async () => {
+    try { const r = await (cfg.fetch || fetch)(`${base}/health`, { signal: AbortSignal.timeout(1500) }); return r.ok; }
+    catch { return false; }
+  };
+  if (await healthy()) return base;
+  if (!tunnelReady) {
+    tunnelReady = (async () => {
+      const host = resolveHost(cfg.harnessSshHost);
+      const args = sshArgs(host, []);
+      // sshArgs ends with target; insert tunnel flags before it
+      const target = args.pop();
+      const child = spawn("ssh", [...args, "-N", "-o", "ExitOnForwardFailure=yes",
+        "-o", "ServerAliveInterval=30", "-L", `127.0.0.1:${port}:127.0.0.1:8085`, target],
+        { detached: true, stdio: "ignore" });
+      child.unref();
+      for (let i = 0; i < 40; i++) {
+        if (await healthy()) return base;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      throw new Error("harness ssh tunnel did not come up");
+    })().catch((e) => { tunnelReady = null; throw e; });
+  }
+  return tunnelReady;
+}
+
 export function embedKeys(opts = {}) {
   if (opts.keys) return [...new Set(opts.keys.filter(Boolean))];
   const keys = [
@@ -654,11 +711,14 @@ function shadowLog(opts, entry) {
  * the caller can fall back; reasons are secret-free.
  */
 async function harnessEmbedder(texts, opts, pin) {
-  const base = String(opts.harnessUrl || process.env.CASU_EMBED_HARNESS_URL).replace(/\/+$/, "");
+  const cfg = ragConfig(opts);
+  const harnessUrl = await ensureHarnessUrl(cfg);
+  if (!harnessUrl) throw new Error("harness route not configured");
+  const base = String(harnessUrl).replace(/\/+$/, "");
   const url = base.endsWith("/v1/embeddings") ? base
     : base.endsWith("/v1") ? `${base}/embeddings` : `${base}/v1/embeddings`;
-  const provider = opts.harnessProvider || process.env.CASU_EMBED_HARNESS_PROVIDER;
-  const token = opts.harnessToken || process.env.CASU_EMBED_HARNESS_TOKEN;
+  const provider = cfg.harnessProvider || process.env.CASU_EMBED_HARNESS_PROVIDER;
+  const token = cfg.harnessToken;
   const dimensions = opts.dimensions || 256;
   const doFetch = opts.fetch || fetch;
   const res = await doFetch(url, { method: "POST",
@@ -679,8 +739,9 @@ async function harnessEmbedder(texts, opts, pin) {
 }
 
 export async function defaultEmbedder(texts, opts = {}) {
-  const harnessUrl = opts.harnessUrl || process.env.CASU_EMBED_HARNESS_URL;
-  if (!harnessUrl) return directEmbedder(texts, opts);
+  const cfg = ragConfig(opts);
+  if (!cfg.harnessUrl && !cfg.harnessSshHost) return directEmbedder(texts, opts);
+  opts = cfg;
   const pin = opts.harnessModel || process.env.CASU_EMBED_HARNESS_MODEL || EMBED_MODEL;
   const dimensions = opts.dimensions || 256;
   try {
@@ -704,6 +765,25 @@ export async function defaultEmbedder(texts, opts = {}) {
       vectors: 0, dimensions, model: EMBED_MODEL, ok: false });
     throw e;
   }
+}
+
+/** harness rerank (cohere via pool). throws on any failure; search
+ * labels rerank unavailable and keeps fusion order. never faked. */
+export async function harnessRerank(query, documents, opts = {}) {
+  const cfg = ragConfig(opts);
+  const harnessUrl = await ensureHarnessUrl(cfg);
+  if (!harnessUrl) throw new Error("harness route not configured");
+  const base = String(harnessUrl).replace(/\/+$/, "");
+  const url = base.endsWith("/v1") ? `${base}/rerank` : `${base}/v1/rerank`;
+  const res = await (cfg.fetch || fetch)(url, { method: "POST",
+    headers: { "Content-Type": "application/json",
+      ...(cfg.harnessToken ? { Authorization: `Bearer ${cfg.harnessToken}` } : {}) },
+    body: JSON.stringify({ query, documents, top_n: documents.length }) });
+  if (!res.ok) throw new Error(`harness rerank http ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data.results) || data.results.length !== documents.length)
+    throw new Error("harness rerank: missing/short results");
+  return { results: data.results, model: data.model || "unknown" };
 }
 
 async function directEmbedder(texts, opts = {}) {
@@ -734,7 +814,8 @@ async function directEmbedder(texts, opts = {}) {
               headers: { "Content-Type": "application/json", "x-goog-api-key": keys[keyIdx] },
               body: JSON.stringify({ requests: part.map((text) => ({
                 model: `models/${EMBED_MODEL}`,
-                content: { parts: [{ text }] }, outputDimensionality: 256 })) }) });
+                content: { parts: [{ text }] }, outputDimensionality: 256,
+                taskType: opts.role === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT" })) }) });
           if (res.ok) {
             const data = await res.json();
             const got = (data.embeddings || []).map((e) => e.values);
@@ -797,8 +878,12 @@ export async function buildIndex(opts = {}) {
   let prev = null;
   if (existsSync(path)) { try { prev = JSON.parse(readFileSync(path, "utf8")); } catch { prev = null; } }
   const prevVectors = new Map();
-  for (const c of prev?.chunks || []) if (c.vector) prevVectors.set(c.hash, c.vector);
-  let embeddings = { status: "unavailable", reason: "disabled (--no-embed)", model: EMBED_MODEL, embedded: 0, reused: 0, twins_excluded: chunks.length - embeddable.length };
+  // reuse only within the same vector space: model/task/dims change
+  // invalidates every stored vector (mixing spaces silently corrupts
+  // cosine). legacy indexes without a space stamp re-embed once.
+  const prevSpaceOk = prev?.meta?.embeddings?.space === EMBED_SPACE;
+  if (prevSpaceOk) for (const c of prev?.chunks || []) if (c.vector) prevVectors.set(c.hash, c.vector);
+  let embeddings = { status: "unavailable", reason: "disabled (--no-embed)", model: EMBED_MODEL, space: EMBED_SPACE, embedded: 0, reused: 0, twins_excluded: chunks.length - embeddable.length };
   if (opts.embed !== false) {
     const need = embeddable.filter((c) => !prevVectors.has(c.hash));
     for (const c of embeddable) if (prevVectors.has(c.hash)) c.vector = prevVectors.get(c.hash);
@@ -810,23 +895,23 @@ export async function buildIndex(opts = {}) {
         const BATCH = 32;
         for (let i = 0; i < need.length; i += BATCH) {
           const slice = need.slice(i, i + BATCH);
-          const { vectors } = await embedder(slice.map((c) => c.text.slice(0, 8000)));
+          const { vectors } = await embedder(slice.map((c) => c.text.slice(0, 8000)), { role: "document" });
           slice.forEach((c, j) => { c.vector = vectors[j]; });
           embedded += slice.length;
         }
       }
-      embeddings = { status: "ok", model: EMBED_MODEL, embedded, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
+      embeddings = { status: "ok", model: EMBED_MODEL, space: EMBED_SPACE, embedded, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
     } catch (e) {
       // keep succeeded slices: deleting them re-burns quota next run
       // re-embedding work already paid for (oz 2026-12-21).
       embeddings = { status: embedded ? "partial" : "unavailable",
         reason: String(e.message || e).slice(0, 300),
-        model: EMBED_MODEL, embedded, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
+        model: EMBED_MODEL, space: EMBED_SPACE, embedded, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
     }
   } else {
     for (const c of embeddable) if (prevVectors.has(c.hash)) { c.vector = prevVectors.get(c.hash); embeddings.reused++; }
     if (embeddings.reused) embeddings = { status: "reused-only", reason: "--no-embed; prior vectors reused by hash",
-      model: EMBED_MODEL, embedded: 0, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
+      model: EMBED_MODEL, space: EMBED_SPACE, embedded: 0, reused: embeddings.reused, twins_excluded: chunks.length - embeddable.length };
   }
   const index = {
     meta: { version: 1, indexed_at: new Date().toISOString(), embeddings,
@@ -1015,7 +1100,25 @@ export async function search(index, query, opts = {}) {
     rows.push(row);
   }
   rows.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
-  return { query, corpus: opts.corpus || "both", scope, semantic,
+  // rerank top candidates through harness when configured (oz
+  // 2026-12-22: get the embedding routing working end to end).
+  // fusion order is the fallback; rerank failure labeled, never faked.
+  let rerank = "not configured";
+  const cfg = ragConfig(opts);
+  if ((opts.rerank ?? cfg.rerank) && rows.length > 1 && opts.embed !== false) {
+    const top = rows.slice(0, Math.max(limit, 20));
+    try {
+      const rr = opts.reranker || harnessRerank;
+      const { results, model } = await rr(String(query),
+        top.map((r) => `${r.title}\n${r.summary || ""}`.slice(0, 2000)), opts);
+      const order = new Map(results.map((h) => [h.index, h.relevance_score]));
+      top.forEach((r, i) => { r.rerank_score = order.get(i); r.why = [...r.why, `rerank ${model} ${Number(order.get(i)).toFixed(3)}`]; });
+      top.sort((a, b) => (b.rerank_score ?? -1) - (a.rerank_score ?? -1));
+      rows.splice(0, top.length, ...top);
+      rerank = `ok (${model}, top ${top.length})`;
+    } catch (e) { rerank = `unavailable: ${String(e.message || e).slice(0, 160)}`; }
+  }
+  return { query, corpus: opts.corpus || "both", scope, semantic, rerank,
     ...(opts.provenance ? { provenance_filter: opts.provenance } : {}),
     ...(opts.includeTwins ? { include_twins: true } : {}),
     ...(opts.twinsOnly ? { twins_only: true } : {}),
@@ -1335,8 +1438,12 @@ export async function ragDoctor(index, opts = {}) {
   }
   const counts = {};
   for (const f of flags) counts[f.kind] = (counts[f.kind] || 0) + 1;
+  const cfg = ragConfig(opts);
   return { indexed_at: index?.meta.indexed_at || null, stale: stale.stale,
-    nodes: nodes.length, counts, flags };
+    nodes: nodes.length, counts, flags,
+    embeddings: { ...(index?.meta.embeddings || {}),
+      route: cfg.harnessUrl ? "harness-url" : cfg.harnessSshHost ? `harness-ssh-tunnel:${cfg.harnessSshHost}` : "direct-pool",
+      rerank_configured: Boolean(cfg.rerank) } };
 }
 
 /**
@@ -1387,7 +1494,7 @@ export function formatRag(sub, out) {
     lines.push(`  embeddings: ${out.embeddings.status}${out.embeddings.reason ? ` (${out.embeddings.reason})` : ""} model=${out.embeddings.model} embedded=${out.embeddings.embedded} reused=${out.embeddings.reused} twins_excluded=${out.embeddings.twins_excluded ?? 0}`);
     lines.push(`  indexed_at=${out.indexed_at} casu=${out.source_commits.casu?.slice(0, 8)} wiki=${out.source_commits["living-wiki"]?.slice(0, 8)} -> ${out.index_path}`);
   } else if (sub === "search" || sub === "related") {
-    lines.push(`casu rag ${sub}${out.query ? ` "${out.query}"` : ` ${out.id}`}: ${out.count} result(s) scope=${out.scope}${out.semantic ? ` semantic=${out.semantic}` : ""} indexed_at=${out.indexed_at}${staleNote}`);
+    lines.push(`casu rag ${sub}${out.query ? ` "${out.query}"` : ` ${out.id}`}: ${out.count} result(s) scope=${out.scope}${out.semantic ? ` semantic=${out.semantic}` : ""}${out.rerank ? ` rerank=${out.rerank}` : ""} indexed_at=${out.indexed_at}${staleNote}`);
     for (const r of out.results) {
       lines.push(`  [${r.score}] ${r.id} (${r.corpus}/${r.kind}/${r.visibility}/${r.status}) [provenance: ${r.provenance_label}]${r.unratified_inferred ? " ⚠ unratified-inferred" : ""} ${r.title}`);
       if (r.summary) lines.push(`      ${r.summary.slice(0, 160)}`);

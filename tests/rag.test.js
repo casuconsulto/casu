@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+process.env.CASU_RAG_CONFIG = "/nonexistent/casu-rag-test-config.json"; // isolate from standing ~/.config/casu/rag.json
 import { normalizeNode, normalizeWikiId, mapStatus, parseFrontmatter, chunkNode,
   buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText,
-  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder, embedKeys } from "../src/rag.js";
+  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder, embedKeys, ragConfig, EMBED_SPACE } from "../src/rag.js";
 
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "casu-rag-"));
@@ -615,5 +616,62 @@ describe("casu rag doctor near-duplicate topics", () => {
     // origin/essay pair (non-subset, jaccard 0.50) flags; subset pairs vs living-wiki do not
     expect(near.length).toBe(1);
     expect(near[0].detail).toContain("living-wiki-essay");
+  });
+});
+
+describe("casu rag harness routing (oz 2026-12-22)", () => {
+  test("standing config file: harness ssh host + token file + rerank", () => {
+    const dir = mkdtempSync(join(tmpdir(), "casu-ragcfg-"));
+    writeFileSync(join(dir, "token"), "tok-file-value\n");
+    writeFileSync(join(dir, "rag.json"), JSON.stringify({
+      harnessSshHost: "cloudzy", harnessTokenFile: join(dir, "token"), rerank: true }));
+    const cfg = ragConfig({ configFile: join(dir, "rag.json") });
+    expect(cfg.harnessSshHost).toBe("cloudzy");
+    expect(cfg.harnessToken).toBe("tok-file-value");
+    expect(cfg.rerank).toBe(true);
+  });
+  test("direct path sends retrieval taskType by role", async () => {
+    const bodies = [];
+    const fakeFetch = async (url, init) => { bodies.push(JSON.parse(init.body));
+      return { ok: true, status: 200, headers: { get: () => null },
+        json: async () => ({ embeddings: [{ values: [0.1] }] }) }; };
+    await defaultEmbedder(["q"], { keys: ["k"], fetch: fakeFetch, role: "query" });
+    await defaultEmbedder(["d"], { keys: ["k"], fetch: fakeFetch, role: "document" });
+    expect(bodies[0].requests[0].taskType).toBe("RETRIEVAL_QUERY");
+    expect(bodies[1].requests[0].taskType).toBe("RETRIEVAL_DOCUMENT");
+  });
+  test("rerank reorders top candidates; failure keeps fusion order labeled", async () => {
+    const f = fixture();
+    const index = await buildIndex({ ...f.opts, embedder: async (texts) =>
+      ({ vectors: texts.map(() => Array(256).fill(0.01)), model: "gemini-embedding-001" }) });
+    expect(index.meta.embeddings.space).toBe(EMBED_SPACE);
+    const ok = await search(index, "deploy driver", { embedder: async () =>
+      ({ vectors: [Array(256).fill(0.01)] }), rerank: true,
+      reranker: async (q, docs) => ({ model: "rerank-test",
+        results: docs.map((d, i) => ({ index: i, relevance_score: docs.length - i })).reverse() }) });
+    expect(ok.rerank).toContain("ok (rerank-test");
+    expect(ok.results[0].why.join(" ")).toContain("rerank rerank-test");
+    const bad = await search(index, "deploy driver", { embedder: async () =>
+      ({ vectors: [Array(256).fill(0.01)] }), rerank: true,
+      reranker: async () => { throw new Error("down"); } });
+    expect(bad.rerank).toContain("unavailable: down");
+    expect(bad.results.length).toBeGreaterThan(0);
+  });
+  test("vector reuse gated on embed space stamp", async () => {
+    const f = fixture();
+    const embedder = async (texts) => ({ vectors: texts.map(() => Array(256).fill(0.02)), model: "gemini-embedding-001" });
+    const first = await buildIndex({ ...f.opts, embedder });
+    const second = await buildIndex({ ...f.opts, embedder });
+    expect(second.meta.embeddings.reused).toBeGreaterThan(0);
+    expect(second.meta.embeddings.embedded).toBe(0);
+    // legacy index without space stamp: no reuse, full re-embed
+    const idxPath = join(f.base || "", "x");
+    const { readFileSync: rf, writeFileSync: wf } = await import("node:fs");
+    const raw = JSON.parse(rf(first.meta.index_path, "utf8"));
+    delete raw.meta.embeddings.space;
+    wf(first.meta.index_path, JSON.stringify(raw));
+    const third = await buildIndex({ ...f.opts, embedder });
+    expect(third.meta.embeddings.reused).toBe(0);
+    expect(third.meta.embeddings.embedded).toBeGreaterThan(0);
   });
 });
