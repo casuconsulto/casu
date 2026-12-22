@@ -44,10 +44,12 @@ test("render html markers, expandable, auth gate controls, no forms", () => {
   expect(html).toContain('.auth-actions{display:grid;grid-template-columns:minmax(0,1fr)');
   expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
   expect(html).toContain('aria-live="polite"');
-  // oz 2026-12-22: hamburger static icon only, fixed follows scroll
+  // oz 2026-12-22 revised: hamburger bound at top, icon only, no
+  // menu wording, not fixed / does not follow scroll
   expect(html).toContain('aria-controls="tab-rail">☰</button>');
   expect(html).not.toContain('☰ menu');
-  expect(html).toContain('.hamburger{display:block;position:fixed;');
+  expect(html).toContain('.hamburger{display:block;width:52px;height:52px;flex:0 0 auto}');
+  expect(html).not.toContain('.hamburger{display:block;position:fixed;');
   expect(html).toContain('checking passcode');
   expect(html).toContain('unauthorized — passcode not accepted');
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];

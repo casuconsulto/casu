@@ -551,14 +551,15 @@ body.searching .tab-panel{display:block!important}
 .drawer-scrim{display:none}
 @media(max-width:860px){
   main.app-shell{grid-template-columns:minmax(0,1fr)}
-  /* oz 2026-12-22: hamburger is a static icon only, fixed so it
-     follows scroll and can open/close nav anytime on mobile */
-  .hamburger{display:block;position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:31;width:52px;height:52px}
+  /* oz 2026-12-22 (revised same day): hamburger bound at the top
+     in the topbar, icon only, no menu wording; not fixed, does
+     not follow scroll */
+  .hamburger{display:block;width:52px;height:52px;flex:0 0 auto}
   .tab-rail{position:fixed;top:0;left:0;bottom:0;width:min(320px,88vw);z-index:30;border-right:2px solid #555;transform:translateX(-105%);transition:transform .2s ease}
   body.nav-open .tab-rail{transform:translateX(0)}
   body.nav-open .drawer-scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.6)}
   .tab-nav button{min-height:52px}
-  .content{padding:74px 12px 76px}
+  .content{padding:16px 12px 76px}
 }
 @media(prefers-color-scheme:light){.hamburger,.tab-nav button{background:#fff;color:#111}.tab-rail{background:#fff}}
 ${AUDIT_CSS}
