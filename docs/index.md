@@ -1,6 +1,7 @@
 # docs
 
 - spec.md: casu spec draft v0.1 plus git-enrollment addendum.
+- history.md: history/design notes; former README preserved verbatim (stage build order, original rationale, panel/canonical status as written), moved in the newcomer readme pass.
 - discussion-log.md: oz claims, reconstructions, weak spots provenance.
 - code.md: generated docstring docs via scripts/docgen.js.
 - spec.md stage2 addendum: example templates every type + scaffold.

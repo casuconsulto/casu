@@ -7,7 +7,7 @@ what it is (harness-gate): passkey front door to the 343-harness shell.
 
 agents: read this first. casu v1 doctor-core, bun/js front gate/librarian.
 
-- README.md: form/function/rationale, use.
+- README.md: newcomer readme — what casu is/does, how it works, structure, run/use, status/notes; history/design notes in docs/history.md.
 - src/: cli core. open src/index.md.
 - kb/: explain topics markdown truth. open kb/index.md.
 - docs/: spec, discussion log, generated code docs. open docs/index.md.
