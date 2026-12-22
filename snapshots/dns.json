@@ -2,22 +2,29 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-21T19:41:30Z",
+  "generated_at": "2026-12-22T02:47:27Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 46,
-    "wildcard_covered": 55,
-    "observed_mismatch": 2,
-    "unobserved": 0
+    "records": 48,
+    "wildcard_covered": 59,
+    "observed_mismatch": 4,
+    "unobserved": 4
   },
   "observed_mismatches": [
     "euthymia.casuconsulto.click",
-    "rd2000.casuconsulto.click"
+    "metapoiesis.casuconsulto.click",
+    "rd2000.casuconsulto.click",
+    "reaction-prosthesis.casuconsulto.click"
   ],
-  "unobserved": [],
+  "unobserved": [
+    "*.dev.casuconsulto.click",
+    "*.preview.casuconsulto.click",
+    "343.casuconsulto.click",
+    "add.casuconsulto.click"
+  ],
   "records": [
     {
       "name": "*.dev.casuconsulto.click",
@@ -26,14 +33,8 @@
       "box": "cloudzy",
       "wildcard": true,
       "provenance": "porkbun 2026-12-19 with infra flip (docs/spec.md stage5): *.dev a 172.86.85.253 ttl600",
-      "observed": {
-        "a": [
-          "172.86.85.253"
-        ],
-        "cname": []
-      },
-      "observed_via": "casu-snapshot-probe.dev.casuconsulto.click",
-      "observed_matches_derived": true
+      "observed": null,
+      "observed_matches_derived": null
     },
     {
       "name": "*.preview.casuconsulto.click",
@@ -42,14 +43,8 @@
       "box": "cloudzy",
       "wildcard": true,
       "provenance": "tabula stage4: preview wildcard, every preview label resolves with no per-project dns step",
-      "observed": {
-        "a": [
-          "172.86.85.253"
-        ],
-        "cname": []
-      },
-      "observed_via": "casu-snapshot-probe.preview.casuconsulto.click",
-      "observed_matches_derived": true
+      "observed": null,
+      "observed_matches_derived": null
     },
     {
       "name": "343.casuconsulto.click",
@@ -57,15 +52,8 @@
       "target": "172.86.85.253",
       "box": "cloudzy",
       "provenance": "registry canonical_host of ozmos-343; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
-      "observed": {
-        "a": [
-          "172.86.85.253"
-        ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
-      },
-      "observed_matches_derived": true
+      "observed": null,
+      "observed_matches_derived": null
     },
     {
       "name": "add.casuconsulto.click",
@@ -73,15 +61,8 @@
       "target": "54.204.96.124",
       "box": "ec2",
       "provenance": "registry canonical_host of retention-pond; manifest service ssh_host is ec2",
-      "observed": {
-        "a": [
-          "54.204.96.124"
-        ],
-        "cname": [
-          "audio.casuconsulto.click"
-        ]
-      },
-      "observed_matches_derived": true
+      "observed": null,
+      "observed_matches_derived": null
     },
     {
       "name": "agent.casuconsulto.click",
@@ -472,6 +453,18 @@
       "observed_matches_derived": true
     },
     {
+      "name": "metapoiesis.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of metapoiesis; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
+    },
+    {
       "name": "music.casuconsulto.click",
       "type_derived": "A",
       "target": "172.86.85.253",
@@ -553,6 +546,18 @@
       "target": "172.86.85.253",
       "box": "cloudzy",
       "provenance": "registry canonical_host of rd2000-image-player; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
+    },
+    {
+      "name": "reaction-prosthesis.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of reaction-prosthesis; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
       "observed": {
         "a": [],
         "cname": []
@@ -893,6 +898,16 @@
       "provenance": "registry preview_host of markus-mirror"
     },
     {
+      "name": "metapoiesis.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry dev_host of metapoiesis"
+    },
+    {
+      "name": "metapoiesis.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of metapoiesis"
+    },
+    {
       "name": "music.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of music"
@@ -931,6 +946,16 @@
       "name": "rd2000.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of rd2000-image-player"
+    },
+    {
+      "name": "reaction-prosthesis.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry dev_host of reaction-prosthesis"
+    },
+    {
+      "name": "reaction-prosthesis.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of reaction-prosthesis"
     },
     {
       "name": "recomp.preview.casuconsulto.click",
