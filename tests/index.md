@@ -23,5 +23,6 @@
 
 run bun test, read counts.
 - test_server.py: server structure/stores/logs no-content, status auth note, host audit collectors/cooldown/storage-audit budget/trends, registry-doctor stale labeling.
+- test_panel_action_runner.py: ed25519 rfc8032 vector + sign/verify/tamper, pubkey formats, expiry/allowlist/param/origin refusals, fixed argv mapping, ssh pinning, idempotency + delivery-retry + dry-run writes nothing, report compose whole percentages.
 - test_preview_server.py: live bundle render/inject/merge/health/fallback + problems banner + stage5 auth synthetic ES256 register/login/refusals, passcode/session/rate-limit, http gate flow, prod pill strip, live registry/doctor injection + stale fallback, audit render/advice/buttons.
 run python3 -m unittest discover -s tests -p 'test_*.py', read counts.
