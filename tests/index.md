@@ -1,5 +1,6 @@
 # tests
 
+- affect.test.js: decay, thresholds, edit-as-event, privacy doctor, shadow labeling, replay determinism/counterfactual, import provenance, partial progress, baseline rates.
 - casu.test.js: cli/doctor/explain/workpath/where/index/audit/git-enrollment flags.
 - deploy.test.js: host naming, dev nag/preview approval+deadline/prod strict gates, driver routing token/health, dev box-local fallback, rollback token change.
 - panel.test.js: panel data/render/handler/read-only/audit parsing, auth gate controls.

@@ -20,6 +20,7 @@
 - dns-porkbun.js: porkbun adapter, api v3 shapes/headers/ttl floor confined here, env-name credentials server-side. kb dns.
 - readme-freshness.js: readme freshness doctor check (oz 2026-12-21): 30d interval, git-commit-date authoritative (mtime labeled fallback), recorded override date+reason in snapshots/readme-overrides.json suppresses one interval then reflags, whole percentages, casu readme sweep/override cli. kb readme-freshness.
 - delegate.js: delegate model v1 (oz 2026-12-21), one file no deps both sides: host report (disk/services/applied-registry, typed signed ed25519 evidence-hashed redacted) + vm desired/ingest/doctor/spot-check, casu delegate status|doctor|ingest verb. kb delegates.
+- affect.js: track-1 affect-state chassis (oz go 2026-12-21, shadow only through baseline 2026-12-22..2027-01-05): append-only event log truth in affect/, derived six-dimension state, decay at read, deterministic replay + counterfactual weights, imported-event provenance, baseline daily log, doctor privacy check (oz battery never feeds state), kill switch, readout.json for dash/corner pet. kb affect-state.
 - scaffold.js: stage2 examples/templates every type, verify (manifest/plug-in/index/signature inference/tests/gates), casu new copy+rename scaffold from base structure.
 
 tips: read-only except audit append on doctor/deploy/problems/advisory/decide/canonical (records only, no execution); deploy routes through driver; canonical flip only casu canonical flip_ready + dns + service channel + switch prod. registry path CASU_REGISTRY override for tests.

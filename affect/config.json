@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "persona": "tacitus-main",
+  "affect": "shadow",
+  "baseline": { "from": "2026-12-22", "to": "2027-01-05", "tz": "America/Chicago" }
+}

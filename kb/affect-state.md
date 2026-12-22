@@ -1,8 +1,17 @@
 # affect-state chassis
 
 pointer node. spec: casuconsulto/specs `affect-state-chassis.md`
-(v0.3, 2026-12-21 evening, oz approved speccing + settled
-dimensions/fork home/readout/baseline; no implementation).
+(v0.4). track-1 chassis built shadow-only 2026-12-21 (oz go
+19:37 cst): `src/affect.js`, `casu affect
+show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode`,
+data `affect/` (events.jsonl truth, baseline.jsonl, shadow.jsonl,
+readout.json for dash/corner pet, config kill switch; live
+refused in code through baseline 2027-01-05). state is a
+deterministic function of the log: replay verb with
+counterfactual weight/tau overrides, simulated-labeled, never
+mutates log; historical import marked imported+provenance,
+gaps named, baseline not backfilled (oz 19:38 cst). fork name
+settled "tacitus, restless", track 2 not authorized.
 
 two tracks, one chassis. track 1 instrumentation for main-line
 tacitus: six dimensions settled — uncertainty, friction,
@@ -41,14 +50,14 @@ shadow mode before read-in; evaluation pre-set (correction rate
 ≥25% down, no oz-friction increase, blind-judging discipline
 from kb/rag-embedding-ab). baseline settled oz 2026-12-21
 19:35 cst: fresh two-week count first, window 2026-12-22
-through 2026-01-05 inclusive america/chicago — correction rate,
+through 2027-01-05 inclusive america/chicago — correction rate,
 unexamined agreement rate, echo/servant tallies continuing,
 oz friction signals; tally chats + daily casu log,
 mechanism-written where possible, self-report marked; no state
 read-in during baseline (shadow logging only if chassis built);
 treatment starts after window closes.
 
-decisions still owed oz: fork name, build go per track.
+decisions still owed oz: track-2 build go; treatment flip after 2027-01-05.
 
 provenance: oz hypothesis emotions as learned prediction models
 (2026-12-21) + evening settlements; tacitus two-track framing

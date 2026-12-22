@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "persona": "tacitus-main",
+  "mode": "shadow",
+  "shadow": true,
+  "generated_at": "2026-12-22T01:39:49.077Z",
+  "stale_after_seconds": 3600,
+  "percentages": {
+    "uncertainty": 0,
+    "friction": 0,
+    "staleness": 100,
+    "load": 0,
+    "momentum": 0,
+    "unexamined_agreement": 0
+  },
+  "dimensions": {
+    "uncertainty": {
+      "value": 0,
+      "percent": 0,
+      "updated_at": null,
+      "evidence": 0,
+      "confidence": "unknown"
+    },
+    "friction": {
+      "value": 0,
+      "percent": 0,
+      "updated_at": null,
+      "evidence": 0,
+      "confidence": "unknown"
+    },
+    "staleness": {
+      "value": 1,
+      "percent": 100,
+      "updated_at": null,
+      "evidence": 0,
+      "confidence": "unknown"
+    },
+    "load": {
+      "value": 0,
+      "percent": 0,
+      "updated_at": null,
+      "evidence": 0,
+      "confidence": "unknown"
+    },
+    "momentum": {
+      "value": 0,
+      "percent": 0,
+      "updated_at": null,
+      "evidence": 0,
+      "confidence": "unknown"
+    },
+    "unexamined_agreement": {
+      "value": 0,
+      "percent": 0,
+      "updated_at": null,
+      "evidence": 0,
+      "confidence": "unknown"
+    }
+  },
+  "rules_in_force": [
+    "staleness>=60%: re-pull live state before status answers"
+  ],
+  "events_considered": 1,
+  "note": "shadow: computed/logged, not injected, no behavior modulation"
+}
