@@ -56,6 +56,17 @@ export function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/** generated time in oz local time (america/chicago), plain label
+ * for header/footer chrome (oz 2026-12-22: no snapshot/registry/
+ * filesystem narration in production ui). */
+export function localTimeLabel(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "unknown";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago",
+    month: "short", day: "numeric", year: "numeric", hour: "numeric",
+    minute: "2-digit", timeZoneName: "short" }).format(d).toLowerCase();
+}
+
 /** searchable item attrs: global + section filter match on data-search text. */
 export const searchAttrs = (text) => `data-search-item data-search="${esc(String(text).toLowerCase())}"`;
 /** collapsed major section: expandable heading, count badge, no-results line. */
@@ -82,7 +93,7 @@ export function collectPanelData(opts = {}) {
   const gitDiscordKinds = ["not-in-git", "git-no-remote", "git-unpushed", "git-remote-mismatch", "discord-git-logging-unverified", "discord-git-logging-missing"];
   return {
     generated_at: new Date().toISOString(),
-    mode: "login required; sensitive sections/payloads absent logged out (passcode/passkey)",
+    mode: "login required",
     status: status(registry),
     doctor: doc,
     gitDiscord: doc.ledger.filter((l) => gitDiscordKinds.includes(l.kind)),
@@ -119,7 +130,7 @@ const counts = (obj) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).ma
 
 /** render detailed live server casu bundle. source/freshness labels, no secrets/log content/process args. */
 export function renderLiveServer(server, label = "ec2") {
-  if (!server) return `<p class="muted">▲ live server casu (${esc(label)}) unavailable at render; fallback snapshot only.</p>`;
+  if (!server) return `<p class="muted">▲ ${esc(label)} unavailable</p>`;
   const st = server.status || server;
   const structure = server.structure?.items || [];
   const processes = Object.entries(server.processes?.by_name || {}).sort((a,b)=>b[1]-a[1]).slice(0,20);
@@ -141,7 +152,7 @@ export function renderLiveServer(server, label = "ec2") {
 
 /** render ranked problems/advisory section. records only, no actions; shape+text labels. */
 export function renderProblems(problems) {
-  if (!problems) return `<p class="muted">▲ problems unavailable in this snapshot</p>`;
+  if (!problems) return `<p class="muted">▲ problems unavailable</p>`;
   const rows = (problems.problems || []).map((p) => `<tr ${searchAttrs(`problem ${p.project} ${p.kind} ${p.band_name} ${p.action} ${p.route} ${p.fix_workpath}`)}><td data-label="band">${p.band}</td><td data-label="band name">${esc(p.band_name)}</td><td data-label="score">${p.score}</td><td data-label="project"><strong>${esc(p.project)}</strong></td><td data-label="kind">▲ ${esc(p.kind)}</td><td data-label="detail">${esc(p.detail || "")}</td><td data-label="action/route">${esc(p.action)}/${esc(p.route)}</td><td data-label="authority">${esc(p.authority?.mode || "")}</td><td data-label="fix workpath">${esc(p.fix_workpath)}</td></tr>`).join("");
   const adv = (problems.advisory?.assignments || []).map((a) => `<li ${searchAttrs(`advisory ${a.project} ${a.kind} ${a.action} ${a.route} ${a.status}`)}>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
   const rf = problems.readme_freshness;
@@ -156,7 +167,7 @@ export function renderProblems(problems) {
 
 /** render stage4 hosts/migration section. plan only, source labels, triggers/guardrails. */
 export function renderMigration(mig) {
-  if (!mig) return `<p class="muted">▲ migration plan unavailable in this snapshot</p>`;
+  if (!mig) return `<p class="muted">▲ migration plan unavailable</p>`;
   const waves = mig.waves.map((w) => `<tr ${searchAttrs(`migration wave ${w.wave} ${w.name} ${Array.isArray(w.items) ? w.items.join(" ") : w.items}`)}><td data-label="wave">${esc(w.wave)}</td><td data-label="name"><strong>${esc(w.name)}</strong></td><td data-label="items">${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td data-label="proof">${esc(w.proof)}</td></tr>`).join("");
   const te = mig.trigger_evaluation;
   const guard = (te.ec2_guardrails?.checks || []).map((c) => `<li ${searchAttrs(`guardrail ${c.id} ${c.detail}`)}>${c.ok ? "●" : "▲"} ${esc(c.id)}: ${esc(c.detail)}</li>`).join("");
@@ -190,7 +201,7 @@ export function authUiState(authed, enrolled, configured) {
  * server-side (oz 2026-12-22); this section is the login surface. */
 export function renderAuthSection() {
   return `<section aria-label="auth"><h2>◆ auth — login gate</h2>
-<p class="muted">login required: sensitive sections and payloads are absent logged out, not disabled. status: <strong id="auth-status">checking…</strong></p>
+<p class="muted">status: <strong id="auth-status">checking…</strong></p>
 <div id="auth-passcode-field" hidden>
 <label class="auth-label" for="auth-passcode">passcode</label>
 <input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode" enterkeyhint="go">
@@ -241,7 +252,7 @@ h1{font-size:28px;overflow-wrap:normal;word-break:normal}
 .under-dev{margin:0 0 18px;padding:10px 14px;border:2px dashed #0f8;border-radius:12px;font-weight:700}
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}#auth-passcode{background:#fff;color:#111}}
 </style></head><body><main>
-${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview</div>` : ""}
+${opts.preview ? `<div class="under-dev" aria-label="preview">◆ preview</div>` : ""}
 <h1>casu admin panel — login</h1>
 ${renderAuthSection()}
 <a class="open-panel" id="open-panel" href="/overview" hidden>■ open panel</a>
@@ -366,7 +377,7 @@ export function renderActionsSection() {
 <p class="action-result" data-action-result="${a.id}" role="status" aria-live="polite"></p>
 </div>`;
   const hostSelect = (id, both) => `<select id="${id}"><option value="cloudzy">cloudzy</option><option value="ec2">ec2</option>${both ? `<option value="both">both</option>` : ""}</select>`;
-  return `<p class="muted">login required (passcode/passkey, overview tab) · every action needs a confirm step and is audit-logged server-side · vm actions queue a signed request for the vm runner (202 queued, result below) · result shown in place · hosted panel only (local bun panel is read/audit)</p>
+  return `<p class="muted">every action needs a confirm step · result shown in place</p>
 <p><strong id="actions-auth-state">▲ checking login…</strong></p>
 <div class="action-tabbar" role="tablist" aria-label="actions">${PANEL_ACTIONS.map((a) => `<button type="button" role="tab" data-action-tab="${a.id}" aria-selected="${a.id === "audit-run"}">${esc(a.id)}</button>`).join("")}</div>
 <div class="cards action-cards">
@@ -405,7 +416,7 @@ ${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-
 <div id="actions-schedules" role="status" aria-live="polite"><p class="action-result">▲ login, then open actions tab to load</p></div></details>
 <details ${searchAttrs("actions reports infra report generate")}><summary>■ reports</summary>
 <p class="action-result" id="actions-reports" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>
-<details ${searchAttrs("actions audit log recent panel-action")}><summary>■ recent action audit (login required)</summary>
+<details ${searchAttrs("actions audit log recent panel-action")}><summary>■ recent action audit</summary>
 <p class="action-result" id="actions-audit" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>`;
 }
 
@@ -608,7 +619,7 @@ ${AUDIT_CSS}
 }
 @media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}.card,details,tr,.global-search{background:#fff}.search-actions button{background:#eee;color:#111}th{background:#e8e8e0}input{background:#fff;color:#111}}
 </style></head><body><main class="app-shell">
-${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview · live server data</div>` : ""}
+${opts.preview ? `<div class="under-dev" aria-label="preview">◆ preview</div>` : ""}
 <aside class="tab-rail" id="tab-rail" aria-label="panel navigation">
 <section class="global-search" aria-label="search and filter panel"><h2>▸ search / filter</h2>
 <label>search everything <input id="global-search" type="search" placeholder="project, flag, workpath, kb, problem, log, store, process"></label>
@@ -621,8 +632,8 @@ ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" d
 </aside>
 <div class="drawer-scrim" id="drawer-scrim" hidden></div>
 <div class="content" id="content">
-<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰</button><h1>casu admin panel</h1></div><p class="muted">login required · sensitive sections absent logged out · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
-<p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor: build snapshot ${esc(data.snapshot_generated_at || data.generated_at)} (hosted panel fetches live registry/doctor at request time; snapshot is fallback only, labeled stale)<!--casu-registry-doctor-source:end--></p></header>
+<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰</button><h1>casu admin panel</h1></div>
+<p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor stale · generated ${esc(localTimeLabel(data.snapshot_generated_at || data.generated_at))}<!--casu-registry-doctor-source:end--></p></header>
 <div class="tab-panels">
 <div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
 <section aria-label="status"><h2>■ status</h2><!--casu-status:start--><div class="cards">
@@ -655,7 +666,7 @@ ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nod
 ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
 </div>
-<footer class="muted">casu admin panel: login required, sensitive sections/payloads absent logged out. actions: audit-run, registry-doctor-refresh, cloudzy-watch panel-side; rag-reindex, delegate-ingest, publish-doctor, report-generate queued signed for the vm; schedule-create, schedule-cancel — login + confirm, audit-logged. no deploy/dns/secrets/canonical actions. secrets never rendered.</footer>
+<footer class="muted">${opts.preview ? "preview" : "canonical"} · generated ${esc(localTimeLabel(data.generated_at))}</footer>
 </div></main><script>
 ${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
@@ -937,20 +948,20 @@ function actionParams(id){
 function actionSummary(id,params){
   if(id==='audit-run'){
     const heavy=params.collectors==='full'||params.collectors.includes('storage-audit');
-    return 'run '+(params.collectors==='full'?'FULL battery ▲ heavy, advised against':params.collectors.join(', '))+' on '+params.host+(heavy?' (includes heavy storage-audit, daily-cached)':'')+'. audit-logged.';
+    return 'run '+(params.collectors==='full'?'FULL battery ▲ heavy, advised against':params.collectors.join(', '))+' on '+params.host+(heavy?' (includes heavy storage-audit, daily-cached)':'')+'.';
   }
-  if(id==='registry-doctor-refresh')return 're-fetch vm-published registry/doctor from both hosts and report age/live. refresh only, no republish. audit-logged.';
-  if(id==='cloudzy-watch')return 'evaluate cloudzy watch tripwire from live bundles + audit history. report only, no migration. audit-logged.';
-  if(id==='rag-reindex')return 'queue signed vm request: rag reindex'+(params.embed?' with embeddings refresh':' (no embeddings)')+'. result in the results queue. audit-logged.';
-  if(id==='delegate-ingest')return 'queue signed vm request: delegate ingest from '+params.host+'. result in the results queue. audit-logged.';
-  if(id==='publish-doctor')return 'queue signed vm request: publish doctor (recompute + republish registry/doctor on the vm). audit-logged.';
-  if(id==='report-generate')return 'queue signed vm request: generate '+params.kind+' report; it shows under reports. audit-logged.';
+  if(id==='registry-doctor-refresh')return 'refresh registry/doctor.';
+  if(id==='cloudzy-watch')return 'cloudzy watch check. report only.';
+  if(id==='rag-reindex')return 'rag reindex (queued)'+(params.embed?' with embeddings refresh':' (no embeddings)')+'.';
+  if(id==='delegate-ingest')return 'delegate ingest from '+params.host+'.';
+  if(id==='publish-doctor')return 'publish doctor (queued).';
+  if(id==='report-generate')return 'generate '+params.kind+' report (queued); it shows under reports.';
   if(id==='schedule-create'){
     const sc=params.params;
-    return 'schedule '+sc.action+' '+JSON.stringify(sc.params)+' · '+sc.cadence+(sc.cadence==='interval'?' every '+sc.interval_hours+'h':'')+' · first run '+sc.at+'. audit-logged.';
+    return 'schedule '+sc.action+' '+JSON.stringify(sc.params)+' · '+sc.cadence+(sc.cadence==='interval'?' every '+sc.interval_hours+'h':'')+' · first run '+sc.at+'.';
   }
-  if(id==='schedule-cancel')return 'cancel schedule '+params.schedule_id+'; it will not fire again. audit-logged.';
-  return id+'. audit-logged.';
+  if(id==='schedule-cancel')return 'cancel schedule '+params.schedule_id+'; it will not fire again.';
+  return id+'.';
 }
 for(const b of document.querySelectorAll('[data-action-run]')){
   b.addEventListener('click',()=>{
@@ -984,7 +995,7 @@ for(const b of document.querySelectorAll('[data-action-go]')){
       const {r,d}=await fetchJson('/api/actions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:id,confirm:true,...params})},70000);
       if(!r.ok)throw new Error((d.error||('HTTP '+r.status))+(r.status===401?' — login required':''));
       const lines=(d.result&&d.result.lines)||['● '+id+' complete'];
-      result.textContent=lines.join('\\n')+'\\n■ audit-logged '+(d.audit?d.audit.ts:'');
+      result.textContent=lines.join('\\n')+'\\n■ '+(d.audit?d.audit.ts:'');
       actionsStateLoaded=false;loadActionsState();
     }catch(e){result.textContent='▲ '+id+' failed: '+e.message;}
     b.disabled=false;

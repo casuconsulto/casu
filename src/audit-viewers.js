@@ -397,7 +397,7 @@ export function renderCollectorCard(host, c, choice) {
 <div class="audit-meta muted">last run ${escA(fmtWhen(c.last_run))} · ${escA(fmtDuration(c.age_seconds))} ago · trigger ${escA(c.trigger || "-")} · took ${escA(fmtDuration((c.duration_ms || 0) / 1000))}</div>
 <div class="audit-viewer-switch" role="group" aria-label="viewer for ${escA(c.collector)} on ${escA(host)}">${switcher}</div>
 <div class="audit-viewer-body" data-audit-viewer-body>${AUDIT_VIEWERS[active].render(c)}</div>
-<div class="search-actions"><button type="button" data-audit-run="${escA(c.collector)}" data-audit-host="${escA(host)}">◆ run ${escA(c.collector)} on ${escA(host)}${heavy ? " (heavy, login required, daily-cached — advised against ad hoc)" : ""}</button></div></div>`;
+<div class="search-actions"><button type="button" data-audit-run="${escA(c.collector)}" data-audit-host="${escA(host)}">◆ run ${escA(c.collector)} on ${escA(host)}${heavy ? " (heavy — advised against ad hoc)" : ""}</button></div></div>`;
 }
 
 /** host summary strip: the four numbers oz glances at, labeled. */
@@ -425,7 +425,7 @@ export function runControlsHtml(host, a) {
 <div class="search-actions">
 <button type="button" data-audit-run-selected="${escA(host)}">◆ run selected on ${escA(host)}</button>
 <button type="button" data-audit-run="load,memory,storage" data-audit-host="${escA(host)}">◆ run partial (load, memory, storage) — preferred</button>
-<button type="button" data-audit-run="full" data-audit-host="${escA(host)}">▲ run full battery (login required — advised against, heavy)</button>
+<button type="button" data-audit-run="full" data-audit-host="${escA(host)}">▲ run full battery (heavy — advised against)</button>
 </div></fieldset>`;
 }
 
@@ -434,9 +434,9 @@ export function runControlsHtml(host, a) {
  * selectedHost: host selector (oz 2026-12-21 tab layout) — one host
  * at a time, audit list jumps to collector cards. */
 export function renderAuditSection(audit, choices, selectedHost) {
-  const advice = `<p>◆ partial audits preferred ad hoc — run one collector or a selected subset, not everything. ▲ full battery + ad hoc storage-audit are heavy (storage walk), daily-cached, incident/migration use; interface advises against routine full runs. heavy runs require login (passcode/passkey session).</p>
-<p class="muted" id="audit-status" role="status" aria-live="polite">● audit results cached per collector; cooldown returns cached labeled, never faked fresh · viewers render the same captured data, switch freely</p>`;
-  if (!audit) return advice + `<p class="muted">▲ host audit unavailable in this snapshot; hosted panel fetches live audit at request time.</p>`;
+  const advice = `<p>◆ partial audits preferred ad hoc — run one collector or a selected subset, not everything. ▲ full battery + ad hoc storage-audit are heavy; advised against routine full runs.</p>
+<p class="muted" id="audit-status" role="status" aria-live="polite">● audit results cached per collector · viewers render the same captured data, switch freely</p>`;
+  if (!audit) return advice + `<p class="muted">▲ host audit unavailable.</p>`;
   const hostHtml = (label, a) => {
     if (!a || a.live === false) return `<h3>▲ ${escA(label)} host audit unavailable (${escA(a?.error || "no data")})</h3>
 <div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${escA(label)}">◆ run partial (load, memory, storage) on ${escA(label)}</button></div>`;

@@ -32,7 +32,16 @@ test("collect panel data from casu core", () => {
 });
 test("render html markers, expandable, auth gate controls, no forms", () => {
   const html = renderPanelHtml(fixtureData());
-  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "login required", "auth — login gate", "unlock with passkey", "enroll passkey on this device", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
+  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "auth — login gate", "unlock with passkey", "enroll passkey on this device", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
+  // oz 2026-12-22: header/footer chrome plain — canonical/preview +
+  // generated local time, no mockup/implementation narration
+  const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
+  const footer = html.match(/<footer[^>]*>[\s\S]*?<\/footer>/)[0];
+  expect(footer).toMatch(/^<footer class="muted">canonical · generated [a-z]{3} \d{1,2}, \d{4}, \d{1,2}:\d{2} [ap]m c[sd]t<\/footer>$/);
+  for (const leak of ["login required", "sensitive sections", "snapshot generated",
+    "live server fetched", "registry /home", "secrets never rendered",
+    "audit-logged", "signed request for the vm"])
+    expect(header + footer).not.toContain(leak);
   expect(html).toContain("<details>");
   expect(html).not.toContain("<form");
   expect(html).toContain('id="auth-passcode-login"');
@@ -95,8 +104,12 @@ test("preview snapshot build pill markers no actions", () => {
   const out = buildPanelPreview(dir, fixtureData());
   expect(out.projects).toBe(2);
   const html = readFileSync(join(dir, "index.html"), "utf8");
-  expect(html).toContain("under development");
-  expect(html).toContain("live server data");
+  expect(html).toContain('aria-label="preview">◆ preview</div>');
+  // kb tab content may discuss these words; chrome may not carry them
+  expect(html).not.toContain('aria-label="under development"');
+  expect(html.match(/<header>[\s\S]*?<\/header>/)[0]).not.toContain("live server");
+  expect(html.match(/<footer[^>]*>[\s\S]*?<\/footer>/)[0])
+    .toMatch(/^<footer class="muted">preview · generated /);
   expect(html).toContain("casu-live-server:start");
   expect(html).not.toContain("<form");
   expect(JSON.parse(readFileSync(join(dir, "api/panel.json"), "utf8")).status.projects).toBe(2);
@@ -137,7 +150,7 @@ test("auth ui state matrix: only applicable controls, passcode field hidden when
   expect(() => new Function(script)).not.toThrow();
   // login page (oz 2026-12-22): own slug surface, no sensitive data
   const login = renderLoginHtml({ preview: true });
-  for (const marker of ["casu admin panel — login", "unlock with passkey", "unlock with passcode", "enroll passkey on this device", "under development"])
+  for (const marker of ["casu admin panel — login", "unlock with passkey", "unlock with passcode", "enroll passkey on this device", 'aria-label="preview">◆ preview</div>'])
     expect(login).toContain(marker);
   for (const sensitive of ["doctor debt ledger", "projects type/tier", "host audit — ec2", "audit log", "◆ workpaths"])
     expect(login).not.toContain(sensitive);
@@ -309,7 +322,7 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
     "run host audit collectors", "refresh registry/doctor",
     "cloudzy watch check", "rag reindex (vm)", "delegate ingest (vm)",
     "publish doctor (vm)", "generate report (vm)", "schedule an action",
-    "cancel a schedule", "login required", "confirm and run",
+    "cancel a schedule", "confirm and run",
     "full battery ▲ heavy, advised against", "recent action audit",
     "vm queue — pending signed requests", "vm results", "schedules",
     "reports", 'id="action-rag-embed"', 'id="action-delegate-host"',

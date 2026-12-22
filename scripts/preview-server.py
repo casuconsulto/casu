@@ -60,6 +60,21 @@ _cache = {"at": 0.0, "bundle": None, "bundles": None}
 def now_iso():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
+def local_time_label(iso):
+    """generated time in oz local time (america/chicago), plain
+    label for header/footer chrome (oz 2026-12-22)."""
+    try:
+        dt = datetime.datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        from zoneinfo import ZoneInfo
+        local = dt.astimezone(ZoneInfo("America/Chicago"))
+    except Exception:
+        return "unknown"
+    hour = local.strftime("%I").lstrip("0") or "12"
+    return (local.strftime("%b %-d, %Y, ").lower() + hour +
+            local.strftime(":%M %p %Z").lower())
+
 def _fetch_one(arg):
     base, name = arg
     req = urllib.request.Request(f"{base}/{name}.json", headers={"cache-control": "no-cache", "user-agent": "casu-panel-preview"})
@@ -130,7 +145,7 @@ def esc(v):
 def render_live_html(bundle, label="ec2"):
     """render detailed live server section matching src/panel.js shape, source-labeled."""
     if not bundle or not bundle.get("live"):
-        return f'<p class="muted">▲ live server casu ({esc(label)}) unavailable at request time ({esc((bundle or {}).get("error", "unknown"))}); fallback snapshot below build time. source {esc((bundle or {}).get("endpoint", HOST_BASES.get(label, BASE) + "/status.json"))} · attempted {esc((bundle or {}).get("fetched_at", ""))}</p>'
+        return f'<p class="muted">▲ {esc(label)} unavailable</p>'
     st = bundle.get("status", {})
     structure = bundle.get("structure", {}).get("items", [])
     processes = sorted(bundle.get("processes", {}).get("by_name", {}).items(), key=lambda kv: -kv[1])[:20]
@@ -260,17 +275,13 @@ def inject_registry_doctor(page, rd, snapshot_generated_at=None):
     if rd and rd.get("live") and rd.get("doctor"):
         for name, inner in render_registry_doctor_html(rd).items():
             page = _replace_marker(page, name, inner)
-        source = (f'● registry/doctor live: vm-computed {esc(rd.get("generated_at"))} '
-                  f'(age {esc(rd.get("age_seconds"))}s, stale after {esc(rd.get("stale_after_seconds"))}s), '
-                  f'fetched at request time from server casu ({esc(rd.get("fetched_from"))}) · '
+        source = (f'● registry/doctor live · generated '
+                  f'{esc(local_time_label(rd.get("generated_at")))} · '
                   f'{esc((rd.get("status") or {}).get("projects"))} projects')
     else:
-        if rd and rd.get("generated_at"):
-            why = f'stale: generated {esc(rd.get("generated_at"))} age {esc(rd.get("age_seconds"))}s'
-        else:
-            why = f'unavailable ({esc((rd or {}).get("error", "no payload"))})'
-        source = (f'▲ registry/doctor live source {why}; showing build snapshot '
-                  f'{esc(snapshot_generated_at or "unknown")} — stale fallback, not current')
+        generated = (rd or {}).get("generated_at") or snapshot_generated_at
+        source = (f'▲ registry/doctor stale · generated '
+                  f'{esc(local_time_label(generated))}')
     return _replace_marker(page, "registry-doctor-source", source)
 
 def inject_audit(page, audit):
@@ -315,7 +326,7 @@ def health_payload(bundle, bundles=None, auth=None, snapshot_generated_at=None):
         except Exception:
             snap_age = None
     return {"ok": bool(bundle.get("live")), "service": "casu-admin-panel",
-            "mode": f"login required; sensitive absent logged out ({env}) live-server",
+            "mode": "login required",
             "environment": env,
             "auth_configured": bool((auth or {}).get("configured")) if auth is not None else None,
             "snapshot_generated_at": snapshot_generated_at, "snapshot_age_seconds": snap_age,
@@ -1742,12 +1753,14 @@ def verify_signature(stored, signed, sig):
     return False
 
 def inject_environment(page, environment):
-    """canonical instance serves the same dist without the preview pill."""
+    """canonical instance serves the same dist without the preview
+    pill; footer reads canonical instead of preview (oz 2026-12-22:
+    plain canonical/preview + generated local time, nothing else)."""
     if environment != "prod":
         return page
-    page = re.sub(r'<div aria-label="under development"[^>]*>.*?</div>', "", page, flags=re.S)
-    return page.replace("under development · preview · live server data",
-                        "canonical · live server data")
+    page = re.sub(r'<div[^>]*aria-label="(?:under development|preview)"[^>]*>.*?</div>',
+                  "", page, flags=re.S)
+    return page.replace(">preview · generated ", ">canonical · generated ")
 
 
 STATIC_MIME = {".png": "image/png", ".jpg": "image/jpeg",
@@ -1803,7 +1816,7 @@ def make_handler(root, token, auth=None):
                     summ = auth.summary()
                     return self.send_json(200, {"ok": True,
                         "service": "casu-admin-panel",
-                        "mode": "login required; sensitive absent logged out",
+                        "mode": "login required",
                         "environment": summ["environment"],
                         "auth_configured": summ["configured"]}, head)
                 bundles = fetch_live_bundles()
@@ -1985,7 +1998,7 @@ def make_handler(root, token, auth=None):
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",
-                        "detail": "login required: sensitive payload absent logged out"})
+                        "detail": "login required"})
                 bundles = fetch_live_bundles()
                 return self.send_json(200, {"ok": True, "audit": bundles.get("audit"),
                     "registry_doctor": {k: (bundles.get("registry_doctor") or {}).get(k) for k in
@@ -2001,7 +2014,7 @@ def make_handler(root, token, auth=None):
                 if host not in HOST_BASES or not collectors:
                     return self.send_json(400, {"ok": False, "error": "host ec2|cloudzy and collectors list or full required; partial preferred"})
                 if not auth.authed(self.headers):
-                    return self.send_json(401, {"ok": False, "error": "▲ login required: audit runs are sensitive, absent logged out. full battery / storage-audit are heavy, daily-cached, advised against ad hoc."})
+                    return self.send_json(401, {"ok": False, "error": "▲ login required. full battery / storage-audit are heavy, advised against ad hoc."})
                 coll = "full" if collectors == "full" else ",".join(str(c) for c in collectors)
                 try:
                     run = _fetch_json_url(f"{HOST_BASES[host]}/audit/run.json?collectors={coll}&trigger=panel", timeout=60)
@@ -2019,7 +2032,7 @@ def make_handler(root, token, auth=None):
             if path == "/api/panel.json":
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",
-                        "detail": "login required: sensitive payload absent logged out"}, head)
+                        "detail": "login required"}, head)
                 snap_file = root / "api" / "panel.json"
                 if not snap_file.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
                 bundles = fetch_live_bundles(); merged = merge_panel_json(json.loads(snap_file.read_text()), bundles["ec2"], bundles)

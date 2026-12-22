@@ -33,7 +33,7 @@ class PreviewLiveTest(unittest.TestCase):
         self.assertEqual(mod.inject_problems_banner(page, BUNDLE), page)
     def test_fallback_labeled_not_live(self):
         h = mod.render_live_html({"live": False, "error": "Timeout", "fetched_at": "t"})
-        self.assertIn("unavailable", h); self.assertIn("fallback snapshot", h)
+        self.assertIn("unavailable", h); self.assertNotIn("fallback snapshot", h)
 
 class ActionsV2Test(unittest.TestCase):
     def _server(self, tmp):
@@ -437,9 +437,14 @@ class AuthTest(unittest.TestCase):
                          {"infra.casuconsulto.click": 1,
                           "casuconsulto.click (legacy apex)": 1})
     def test_prod_pill_strip(self):
-        page = 'x<div aria-label="under development" style="p">◆ under development · preview · live server data</div>y'
-        self.assertNotIn("under development", mod.inject_environment(page, "prod"))
-        self.assertIn("under development", mod.inject_environment(page, "preview"))
+        page = ('x<div class="under-dev" aria-label="preview">◆ preview</div>'
+                '<footer class="muted">preview · generated dec 22, 2026, 3:07 am cst</footer>y')
+        prod = mod.inject_environment(page, "prod")
+        self.assertNotIn("◆ preview", prod)
+        self.assertIn(">canonical · generated dec 22, 2026, 3:07 am cst</footer>", prod)
+        self.assertIn("◆ preview", mod.inject_environment(page, "preview"))
+        self.assertEqual(mod.local_time_label("2026-12-22T09:07:45.663Z"),
+                         "dec 22, 2026, 3:07 am cst")
 
 class AuthHttpTest(unittest.TestCase):
     def test_http_gate_flow(self):
@@ -590,7 +595,8 @@ class LiveRegistryDoctorAuditTest(unittest.TestCase):
                 "<!--casu-projects:start-->oldprojects<!--casu-projects:end-->"
                 "<!--casu-git-discord:start-->oldgit<!--casu-git-discord:end-->")
         out = mod.inject_registry_doctor(page, RD_LIVE, "2026-12-20T00:00:00Z")
-        self.assertIn("registry/doctor live", out); self.assertIn("67 projects", out)
+        self.assertIn("registry/doctor live · generated dec 20, 2026, 2:00 pm cst · 67 projects", out)
+        self.assertNotIn("vm-computed", out); self.assertNotIn("fetched at request", out)
         self.assertIn("missing-index", out); self.assertIn("casu", out)
         self.assertNotIn("oldstatus", out); self.assertNotIn("olddoctor", out)
     def test_stale_keeps_snapshot_labeled_not_current(self):
@@ -598,9 +604,12 @@ class LiveRegistryDoctorAuditTest(unittest.TestCase):
                 "<!--casu-doctor:start-->snapshotdoctor<!--casu-doctor:end-->")
         rd = dict(RD_LIVE, live=False, stale=True, age_seconds=99999)
         out = mod.inject_registry_doctor(page, rd, "2026-12-20T00:00:00Z")
-        self.assertIn("stale fallback, not current", out); self.assertIn("snapshotdoctor", out)
-        out2 = mod.inject_registry_doctor(page, {"live": False, "error": "Timeout"}, "snap")
-        self.assertIn("unavailable", out2); self.assertIn("snapshotdoctor", out2)
+        self.assertIn("registry/doctor stale · generated dec 20, 2026, 2:00 pm cst", out)
+        self.assertIn("snapshotdoctor", out)
+        out2 = mod.inject_registry_doctor(page, {"live": False, "error": "Timeout"},
+                                          "2026-12-20T00:00:00Z")
+        self.assertIn("registry/doctor stale · generated dec 19, 2026, 6:00 pm cst", out2)
+        self.assertIn("snapshotdoctor", out2)
     def test_audit_data_embed_for_client_viewers(self):
         # viewer layer is client-side (src/audit-viewers.js); hosted
         # server embeds captured data only, no python markup mirror

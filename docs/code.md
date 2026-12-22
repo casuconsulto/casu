@@ -717,6 +717,10 @@ full height with search at its top, content fills the rest.
 
 escape text for html rendering. registry/kb/audit are data, never markup.
 
+generated time in oz local time (america/chicago), plain label
+for header/footer chrome (oz 2026-12-22: no snapshot/registry/
+filesystem narration in production ui).
+
 searchable item attrs: global + section filter match on data-search text.
 
 collapsed major section: expandable heading, count badge, no-results line.

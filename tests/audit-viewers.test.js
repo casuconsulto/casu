@@ -87,7 +87,7 @@ test("collector card: switcher, meta human, run button, choice honored", () => {
   expect(card).toContain("last run 2026-12-20 00:00 utc");
   expect(card).toContain("1h 0m ago");
   expect(card).toContain('data-audit-run="storage-audit"');
-  expect(card).toContain("heavy, login required");
+  expect(card).toContain("heavy — advised against ad hoc");
   const treeCard = renderCollectorCard("ec2", storageAudit, "tree");
   expect(treeCard).toContain("audit-tree");
   expect(treeCard).not.toContain("audit-treemap\"");
@@ -103,7 +103,7 @@ test("section: summary strip, subset controls, data embed, no raw dump", () => {
         detail: {} },
       "storage-audit": storageAudit } },
     cloudzy: { live: false, error: "Timeout" } });
-  for (const marker of ["partial audits preferred", "advises against",
+  for (const marker of ["partial audits preferred", "advised against",
     "load / core", "run selected on ec2", 'data-audit-select="ec2"',
     'data-audit-run="full"', 'id="audit-data"',
     'data-audit-host-select="cloudzy"', "audits on ec2",
