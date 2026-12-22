@@ -256,7 +256,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/art-plates",
+      "source_dir": "~/workspace/taskitus/art-plates",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -747,7 +747,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/cybergnosis",
+      "source_dir": "~/workspace/taskitus/cybergnosis",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -773,7 +773,7 @@
         "preview",
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/daily",
+      "source_dir": "~/workspace/taskitus/daily",
       "store_kind": "json",
       "stateful": true,
       "location_class": "cloudzy-box",
@@ -803,7 +803,7 @@
         "preview",
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/dashboard",
+      "source_dir": "~/workspace/taskitus/dashboard",
       "store_kind": "json",
       "stateful": true,
       "location_class": "external-kv+box",
@@ -1044,7 +1044,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/essays-reader",
+      "source_dir": "~/workspace/taskitus/essays-reader",
       "store_kind": "unknown",
       "stateful": true,
       "location_class": "unknown",
@@ -1119,7 +1119,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/gigglebitch",
+      "source_dir": "~/workspace/taskitus/gigglebitch",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -1282,7 +1282,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/ipa-playground",
+      "source_dir": "~/workspace/taskitus/ipa-playground",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -1307,7 +1307,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/journal-reader",
+      "source_dir": "~/workspace/taskitus/journal-reader",
       "store_kind": "unknown",
       "stateful": true,
       "location_class": "unknown",
@@ -1332,7 +1332,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/kinesys",
+      "source_dir": "~/workspace/taskitus/kinesys",
       "store_kind": "sqlite",
       "stateful": true,
       "location_class": "ec2-box",
@@ -1367,7 +1367,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/living-wiki-explorer",
+      "source_dir": "~/workspace/taskitus/living-wiki-explorer",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -1392,7 +1392,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/lyrics-database",
+      "source_dir": "~/workspace/taskitus/lyrics-database",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -1417,7 +1417,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/markus-mirror",
+      "source_dir": "~/workspace/taskitus/markus-mirror",
       "store_kind": "unknown",
       "stateful": true,
       "location_class": "unknown",
@@ -1443,7 +1443,7 @@
         "preview",
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/music",
+      "source_dir": "~/workspace/taskitus/music",
       "store_kind": "unknown",
       "stateful": true,
       "location_class": "cloudzy-box",
@@ -1472,7 +1472,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/orchestration",
+      "source_dir": "~/workspace/taskitus/orchestration",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -1522,7 +1522,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/player",
+      "source_dir": "~/workspace/taskitus/player",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-box",
@@ -1551,7 +1551,7 @@
       "channels": [
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/player",
+      "source_dir": "~/workspace/taskitus/player",
       "store_kind": "files",
       "stateful": true,
       "location_class": "ec2-box",
@@ -1580,7 +1580,7 @@
       "channels": [
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/player",
+      "source_dir": "~/workspace/taskitus/player",
       "store_kind": "files",
       "stateful": true,
       "location_class": "ec2-box",
@@ -1609,7 +1609,7 @@
       "channels": [
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/player",
+      "source_dir": "~/workspace/taskitus/player",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-box",
@@ -1693,7 +1693,7 @@
         "preview",
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/projects-hub",
+      "source_dir": "~/workspace/taskitus/projects-hub",
       "store_kind": "unknown",
       "stateful": true,
       "location_class": "cloudzy-box",
@@ -1817,7 +1817,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/recomp-launcher",
+      "source_dir": "~/workspace/taskitus/recomp-launcher",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -2005,7 +2005,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/rhymecrafter",
+      "source_dir": "~/workspace/taskitus/rhymecrafter",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -2031,7 +2031,7 @@
         "preview",
         "service"
       ],
-      "source_dir": "~/workspace/vercel-apps/rng",
+      "source_dir": "~/workspace/taskitus/rng",
       "store_kind": "unknown",
       "stateful": true,
       "location_class": "cloudzy-box",
@@ -2144,7 +2144,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/suno-explorer",
+      "source_dir": "~/workspace/taskitus/suno-explorer",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
@@ -2441,7 +2441,7 @@
       "channels": [
         "preview"
       ],
-      "source_dir": "~/workspace/vercel-apps/wordspace",
+      "source_dir": "~/workspace/taskitus/wordspace",
       "store_kind": "none-known",
       "stateful": false,
       "location_class": "cloudzy-preview-dist",
