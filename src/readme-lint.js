@@ -181,7 +181,13 @@ function isDefined(term, proseText, firstSentence, glossary) {
 
 /** undefined estate jargon findings: one per term, first use. heuristic warn. */
 function jargonFindings(lines, name) {
-  const proseLines = lines.filter((l) => !l.code);
+  // the H1 title is the project's name (the subject), not jargon use
+  let titleSkipped = false;
+  const proseLines = lines.filter((l) => {
+    if (l.code) return false;
+    if (!titleSkipped && /^#\s/.test(l.prose.trim())) { titleSkipped = true; return false; }
+    return true;
+  });
   // normalize markdown emphasis so "**registry** —" reads as a gloss
   const proseText = proseLines.map((l) => l.prose.replace(/[*_]/g, "")).join("\n");
   const glossary = glossaryText(lines);

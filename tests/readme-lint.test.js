@@ -113,6 +113,9 @@ casu checks projects against the registry and the kb.
 - kb: knowledge base notes.
 `;
   expect(kinds(glossary, { name: "casu" })).not.toContain("readme-undefined-jargon");
+  // a term that only appears in the H1 title is the project name
+  expect(kinds("# cloudzy-widget\n\ncloudzy-widget renders widgets.\n"))
+    .not.toContain("readme-undefined-jargon");
   // jargon inside code/inline code is a command, not prose
   expect(kinds("# w\n\nw renders widgets.\n\n    casu doctor\n\nrun `casu doctor`.\n"))
     .not.toContain("readme-undefined-jargon");
