@@ -62,3 +62,50 @@ decisions still owed oz: track-2 build go; treatment flip after 2027-01-05.
 provenance: oz hypothesis emotions as learned prediction models
 (2026-12-21) + evening settlements; tacitus two-track framing
 and all mechanics.
+
+slice A producers + readout publishing (2026-12-21, shadow only):
+`src/affect-producers.js`, verbs `casu affect produce|publish`
+(standalone `scripts/affect-produce.js` same path minus casu audit
+append, for cron/mechanism call sites). mechanism events require
+a ref and dedupe by (kind, ref) — re-running a producer is a
+no-op; batches keep partial progress, one bad input costs that
+input only. call sites:
+
+- deploy verification: `casu affect produce deploy-verified
+  --ref <deploy-token> --project <slug>` -> verified-live +
+  verification (staleness reset); `deploy-failed` on failure;
+  `clean-ship` for a ship with no live proof (no staleness reset).
+- any live-state check: `produce verification --ref <id>`
+  (staleness reset); `produce claim-verified --ref <id>` also
+  discharges uncertainty.
+- load: `produce load-snapshot --owed-by-tacitus N --owed-by-oz M`
+  or `--state-file <casu/dashboard state json>` (counts extracted,
+  counts only — titles/content never enter the event; ref defaults
+  to the snapshot date so daily re-runs dedupe).
+- explicit hooks, source:self where no mechanism exists (ref =
+  message id when available): `correction`, `self-caught-error`,
+  `verify-failed`, `unexamined-agreement`, `checked-agreement`,
+  `pushback`, `weak-spot`, `tool-failed`, `decision-closed`,
+  `stall`.
+- tally import: correction/agreement/pushback rows via
+  `casu affect import --file` (provenance required, marked
+  imported, deduped, gaps named, baseline never backfilled).
+  echo/servant tallies have no affect kind by design — they are
+  baseline counts (`casu affect baseline --echo/--servant`), not
+  dimensions.
+
+readout publishing follows the digest pattern: affect-api
+service (~/workspace/affect-api, ec2 :8029, caddy
+`handle /affect*`), public CORS read
+`https://api.casuconsulto.click/affect/readout.json` for corner
+pet + dash, bearer ingest `POST /affect/readout`, token
+`~/.config/affect/write-token` (driver-minted, mode 600).
+`casu affect publish` computes from the log, writes local
+`affect/readout.json` (shadow:true, generated_at,
+stale_after_seconds, percentages, dimensions evidence/confidence,
+rules_in_force, threshold_crossings), then POSTs; a blocked
+publish is named as a blocker, never faked. publish rides
+producer cadence + at least hourly in shadow (consumers
+stale-label past 3600s). remains: baseline daily entries from
+2026-12-22, treatment flip decision after 2027-01-05, track 2
+not authorized.

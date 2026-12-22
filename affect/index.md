@@ -8,4 +8,4 @@ affect-state-chassis.md, kb affect-state.
 - events.jsonl: append-only event log, source of truth. state recomputes/replays from it.
 - baseline.jsonl: daily fresh-baseline counts, gaps named never backfilled.
 - shadow.jsonl: shadow computations, labeled, never injected.
-- readout.json: live readout numeric json for dash/corner pet, stale-labeled.
+- readout.json: live readout numeric json for dash/corner pet, stale-labeled; published by `casu affect publish` to https://api.casuconsulto.click/affect/readout.json (affect-api, digest pattern). producers: src/affect-producers.js, kb affect-state slice A call sites.

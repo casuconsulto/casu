@@ -585,7 +585,7 @@ export async function main(argv = process.argv.slice(2)) {
     }
     else if (verb === "affect") {
       const { affectCli, formatAffect } = await import("./affect.js");
-      out = affectCli(args.slice(1));
+      out = await affectCli(args.slice(1)); // produce|publish are async (producers module)
       appendAudit({ verb: "affect", cmd: out.cmd || arg || "show", ok: !!out.ok,
         mode: out.mode || out.config?.affect || null, shadow: out.shadow ?? null,
         percentages: out.percentages || null, events: out.events_considered ?? out.count ?? null });

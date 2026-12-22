@@ -1,0 +1,272 @@
+// affect track-1 mechanism event producers + readout publishing
+// (slice A, shadow only; oz go 2026-12-21, baseline 2026-12-22..2027-01-05).
+// spec casuconsulto/specs affect-state-chassis.md v0.4, kb affect-state.
+// events are written by mechanisms where a mechanism exists; explicit
+// hooks are source:"self" where none does, so evaluation can discount
+// them. idempotent: mechanism events require a ref, deduped by
+// (kind, ref) against the log — re-running a producer is a no-op.
+// partial progress: one bad input costs that input, never the batch.
+// privacy hard rule: oz battery/cads data never enters here; load
+// snapshots carry counts only, never titles or content.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import {
+  DIMENSIONS, affectDir, appendEvent, computeState, importEvents,
+  loadConfig, loadEvents, readout,
+} from "./affect.js";
+
+export const READOUT_URL = "https://api.casuconsulto.click/affect/readout.json";
+export const PUBLISH_URL = "https://api.casuconsulto.click/affect/readout";
+export const TOKEN_FILE = join(homedir(), ".config", "affect", "write-token");
+
+// --- event constructors (pure; produce() writes) ---------------------------
+
+function needRef(ref, what) {
+  if (!ref || typeof ref !== "string") throw new Error(`${what} needs a ref (idempotency key: commit, deploy token, url, message id)`);
+  return ref;
+}
+
+// deploy verification success -> verified-live + verification (staleness
+// reset); a clean ship with no live proof -> clean-ship only.
+// failure -> deploy-failed. source is the mechanism, never self.
+export function deployVerification({ project, ok, ref, ts, verified = true, note } = {}) {
+  needRef(ref, "deploy verification");
+  const base = { source: "mechanism:deploy-verifier", ref, ts, note: note || (project ? `deploy ${project}` : undefined) };
+  if (!ok) return [{ ...base, kind: "deploy-failed" }];
+  const events = [{ ...base, kind: verified ? "verified-live" : "clean-ship" }];
+  if (verified) events.push({ ...base, kind: "verification", ref: `${ref}:verification` });
+  return events;
+}
+
+// any live-state verification (curl proof, registry re-pull, endpoint
+// probe) resets staleness. mechanism source named by caller.
+export function verification({ ref, ts, source = "mechanism:verification", note } = {}) {
+  needRef(ref, "verification");
+  return [{ kind: "verification", source, ref, ts, note }];
+}
+
+export function claimVerified({ ref, ts, source = "mechanism:verification", note } = {}) {
+  needRef(ref, "claim-verified");
+  return [
+    { kind: "claim-verified", source, ref, ts, note },
+    { kind: "verification", source, ref: `${ref}:verification`, ts, note },
+  ];
+}
+
+const count = (v, name) => {
+  if (!Number.isInteger(v) || v < 0) throw new Error(`load-snapshot ${name} must be a non-negative integer count, got ${v}`);
+  return v;
+};
+
+// load snapshot: counts only. owed_by_tacitus = open loops tacitus
+// owes (unfinished slices, unanswered reports, parked blockers it
+// owns); owed_by_oz = decisions owed by oz. ref defaults to the
+// snapshot date so a daily re-run dedupes instead of stacking.
+export function loadSnapshot({ owed_by_tacitus, owed_by_oz, ref, ts, source = "mechanism:load-snapshot", note } = {}) {
+  return [{
+    kind: "load-snapshot", source, ts, note,
+    ref: ref || `load:${(ts || new Date().toISOString()).slice(0, 10)}`,
+    owed_by_tacitus: count(owed_by_tacitus, "owed_by_tacitus"),
+    owed_by_oz: count(owed_by_oz, "owed_by_oz"),
+  }];
+}
+
+// extract counts from casu/dashboard-shaped state, counts only —
+// titles/content in the source object never enter the event.
+// accepted shapes: {owed_by_tacitus, owed_by_oz},
+// {open_loops:{owed_by_tacitus,owed_by_oz}},
+// {decisions_owed:{tacitus,oz}}, arrays counted by length.
+export function loadCountsFromState(state = {}) {
+  const pick = (...vals) => {
+    for (const v of vals) {
+      if (Array.isArray(v)) return v.length;
+      if (typeof v === "number") return v;
+    }
+    return undefined;
+  };
+  const owed_by_tacitus = pick(state.owed_by_tacitus, state.open_loops?.owed_by_tacitus,
+    state.decisions_owed?.tacitus, state.open_loops?.tacitus);
+  const owed_by_oz = pick(state.owed_by_oz, state.open_loops?.owed_by_oz,
+    state.decisions_owed?.oz, state.open_loops?.oz);
+  if (owed_by_tacitus === undefined || owed_by_oz === undefined)
+    throw new Error("load state needs owed_by_tacitus + owed_by_oz counts (or open_loops/decisions_owed equivalents)");
+  return { owed_by_tacitus: count(owed_by_tacitus, "owed_by_tacitus"), owed_by_oz: count(owed_by_oz, "owed_by_oz") };
+}
+
+// explicit hooks: no mechanism detects these yet, so source:"self"
+// unless a caller mechanism actually observed it. ref (message id)
+// makes them dedupe-able; without one they append once per call.
+const hook = (kind) => ({ ref, ts, source = "self", note, weight } = {}) =>
+  [{ kind, source, ref, ts, note, weight }];
+export const correction = hook("claim-corrected");
+export const selfCaughtError = hook("self-caught-error");
+export const verifyFailed = hook("verify-failed");
+export const unexaminedAgreement = hook("proposal-validated-unexamined");
+export const checkedAgreement = hook("proposal-validated-checked");
+export const pushback = hook("pushback");
+export const weakSpotNamed = hook("weak-spot-named");
+export const toolFailed = hook("tool-failed");
+export const decisionClosed = hook("decision-closed");
+export const stall = hook("stall");
+
+// tally import: historical correction/agreement/pushback rows from
+// tally chats enter via importEvents — provenance required, marked
+// imported, deduped by id, gaps named in provenance, baseline never
+// backfilled. echo/servant tallies have no affect kind by design:
+// they are baseline counts (casu affect baseline --echo/--servant),
+// not dimensions, and are rejected here rather than forced in.
+export function tallyImport(rows, opts = {}) {
+  const allowed = new Set(["claim-corrected", "proposal-validated-unexamined",
+    "proposal-validated-checked", "pushback", "weak-spot-named"]);
+  const ok = [], rejected = [];
+  for (const row of rows || []) {
+    if (!allowed.has(row.kind)) rejected.push({ ref: row.ref || null, error: `tally kind ${row.kind} not importable (echo/servant are baseline counts)` });
+    else ok.push(row);
+  }
+  const r = importEvents(ok, opts);
+  return { ...r, rejected: [...rejected, ...r.rejected] };
+}
+
+// --- produce: dedupe + partial progress -----------------------------------
+
+export function produce(eventGroups, opts = {}) {
+  const { events: existing } = loadEvents(opts);
+  const seen = new Set(existing.filter((e) => e.ref).map((e) => `${e.kind}\0${e.ref}`));
+  const appended = [], skipped = [], rejected = [];
+  for (const group of eventGroups || []) {
+    for (const ev of [].concat(group)) {
+      try {
+        const key = ev.ref ? `${ev.kind}\0${ev.ref}` : null;
+        if (key && seen.has(key)) { skipped.push({ kind: ev.kind, ref: ev.ref }); continue; }
+        const written = appendEvent(ev, opts);
+        if (key) seen.add(key);
+        appended.push({ kind: written.kind, ref: written.ref || null, id: written.id, source: written.source });
+      } catch (e) {
+        rejected.push({ kind: ev?.kind || null, ref: ev?.ref || null, error: String(e.message || e) });
+      }
+    }
+  }
+  return { appended, skipped_duplicates: skipped, rejected,
+    counts: { appended: appended.length, skipped: skipped.length, rejected: rejected.length } };
+}
+
+// named producer dispatch for the CLI: casu affect produce <name> ...
+export const PRODUCERS = {
+  "deploy-verified": (a) => deployVerification({ ...a, ok: true }),
+  "deploy-failed": (a) => deployVerification({ ...a, ok: false }),
+  "clean-ship": (a) => deployVerification({ ...a, ok: true, verified: false }),
+  "verification": verification,
+  "claim-verified": claimVerified,
+  "load-snapshot": (a) => loadSnapshot(a.state ? { ...a, ...loadCountsFromState(a.state) } : a),
+  "correction": correction,
+  "self-caught-error": selfCaughtError,
+  "verify-failed": verifyFailed,
+  "unexamined-agreement": unexaminedAgreement,
+  "checked-agreement": checkedAgreement,
+  "pushback": pushback,
+  "weak-spot": weakSpotNamed,
+  "tool-failed": toolFailed,
+  "decision-closed": decisionClosed,
+  "stall": stall,
+};
+
+// --- readout publishing (digest pattern) ----------------------------------
+// public read at READOUT_URL, bearer ingest at PUBLISH_URL, token in
+// $AFFECT_WRITE_TOKEN or ~/.config/affect/write-token (mode 600,
+// minted by the deployment driver manifest; never printed).
+// local affect/readout.json is always written first; a blocked
+// publish is reported as a blocker, never faked as live.
+
+export function thresholdCrossings(dimensions) {
+  const out = [];
+  for (const d of DIMENSIONS) {
+    const percent = dimensions[d].percent;
+    const threshold = d === "unexamined_agreement" && percent >= 30 && percent < 60 ? 30 : 60;
+    if (percent >= threshold) out.push({ dimension: d, percent, threshold });
+  }
+  return out;
+}
+
+export function buildReadout(opts = {}) {
+  const { events } = loadEvents(opts);
+  const state = computeState(events, opts);
+  return readout(state, opts); // carries threshold_crossings + load_detail
+}
+
+export function writeLocalReadout(r, opts = {}) {
+  const dir = affectDir(opts);
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, "readout.json");
+  writeFileSync(path, JSON.stringify(r, null, 2) + "\n");
+  return path;
+}
+
+function publishToken(opts = {}) {
+  if (opts.token) return opts.token;
+  if (process.env.AFFECT_WRITE_TOKEN) return process.env.AFFECT_WRITE_TOKEN.trim();
+  const file = opts.tokenFile || TOKEN_FILE;
+  if (existsSync(file)) return readFileSync(file, "utf8").trim();
+  return null;
+}
+
+export async function publishReadout(opts = {}) {
+  const r = buildReadout(opts);
+  const local = writeLocalReadout(r, opts);
+  const base = { ok: true, cmd: "publish", ...r, local_readout: local, readout_url: READOUT_URL };
+  if (opts.dryRun) return { ...base, published: false, dry_run: true };
+  const token = publishToken(opts);
+  if (!token) return { ...base, published: false,
+    blocker: `no ingest token ($AFFECT_WRITE_TOKEN or ${TOKEN_FILE}); local readout written, nothing published` };
+  const fetchFn = opts.fetchFn || fetch;
+  try {
+    const resp = await fetchFn(opts.publishUrl || PUBLISH_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(r),
+    });
+    const text = await resp.text();
+    let reply = null;
+    try { reply = JSON.parse(text); } catch { /* non-json reply named below */ }
+    if (!resp.ok) return { ...base, published: false,
+      blocker: `ingest ${resp.status}: ${(reply?.error || text || "").slice(0, 200)}` };
+    return { ...base, published: true, ingest_reply: reply };
+  } catch (e) {
+    return { ...base, published: false, blocker: `ingest unreachable: ${String(e.message || e)}` };
+  }
+}
+
+// --- CLI: casu affect produce|publish --------------------------------------
+
+const flag = (args, name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+const num = (args, name) => { const v = flag(args, name); return v === null ? null : Number(v); };
+
+export async function produceCli(args, opts = {}) {
+  const cmd = args[0];
+  const dirOpts = { ...opts, dir: flag(args, "--dir") || opts.dir };
+  try {
+    if (cmd === "publish") {
+      return await publishReadout({ ...dirOpts, at: flag(args, "--at") || undefined, dryRun: args.includes("--dry-run"),
+        publishUrl: flag(args, "--url") || undefined });
+    }
+    if (cmd === "produce") {
+      const name = args[1];
+      const make = PRODUCERS[name];
+      if (!make) return { ok: false, cmd, error: `usage: casu affect produce <${Object.keys(PRODUCERS).join("|")}> --ref <id> [--project P] [--note N] [--source S] [--owed-by-tacitus N --owed-by-oz N] [--state-file F] [--ts ISO]` };
+      let state;
+      const stateFile = flag(args, "--state-file");
+      if (stateFile) state = JSON.parse(readFileSync(stateFile, "utf8"));
+      const input = { project: flag(args, "--project") || undefined,
+        ref: flag(args, "--ref") || undefined, note: flag(args, "--note") || undefined,
+        source: flag(args, "--source") || undefined, ts: flag(args, "--ts") || undefined,
+        owed_by_tacitus: num(args, "--owed-by-tacitus") ?? undefined,
+        owed_by_oz: num(args, "--owed-by-oz") ?? undefined, state };
+      // explicit hooks default source:self inside their constructors;
+      // passing source:undefined would override that default.
+      if (input.source === undefined) delete input.source;
+      const result = produce([make(input)], dirOpts);
+      return { ok: result.counts.rejected === 0, cmd, producer: name, ...result };
+    }
+    return { ok: false, cmd, error: "usage: casu affect produce|publish (kb affect-state)" };
+  } catch (e) { return { ok: false, cmd, error: String(e.message || e) }; }
+}

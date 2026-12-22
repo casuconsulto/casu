@@ -199,6 +199,12 @@ export function readout(state, opts = {}) {
     generated_at: state.at, stale_after_seconds: 3600,
     percentages: Object.fromEntries(DIMENSIONS.map((d) => [d, state.dimensions[d].percent])),
     dimensions: state.dimensions, rules_in_force: state.rules_in_force,
+    threshold_crossings: DIMENSIONS.flatMap((d) => {
+      const percent = state.dimensions[d].percent;
+      const threshold = d === "unexamined_agreement" && percent >= 30 && percent < 60 ? 30 : 60;
+      return percent >= threshold ? [{ dimension: d, percent, threshold }] : [];
+    }),
+    load_detail: state.load_detail || null,
     events_considered: state.events_considered,
     note: cfg.affect === "shadow" ? "shadow: computed/logged, not injected, no behavior modulation" : cfg.affect };
 }
@@ -279,6 +285,10 @@ const flag = (args, name) => { const i = args.indexOf(name); return i >= 0 ? arg
 const num = (args, name) => { const v = flag(args, name); return v === null ? null : Number(v); };
 export function affectCli(args, opts = {}) {
   const cmd = args[0] || "show";
+  // producers + publishing live in affect-producers.js (slice A);
+  // dynamic import avoids a cycle, so these two cmds return a promise.
+  if (cmd === "produce" || cmd === "publish")
+    return import("./affect-producers.js").then((m) => m.produceCli(args, opts));
   const dirOpts = { ...opts, dir: flag(args, "--dir") || opts.dir };
   try {
     if (cmd === "show" || cmd === "readout") {
@@ -326,7 +336,7 @@ export function affectCli(args, opts = {}) {
     if (cmd === "shadow") return { ok: true, cmd, ...shadowLog(dirOpts) };
     if (cmd === "config") return { ok: true, cmd, config: loadConfig(dirOpts) };
     if (cmd === "set-mode") return { ok: true, cmd, config: setMode(args[1], { ...dirOpts, force: args.includes("--force") }) };
-    return { ok: false, cmd, error: "usage: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state)" };
+    return { ok: false, cmd, error: "usage: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode|produce|publish] (kb affect-state)" };
   } catch (e) { return { ok: false, cmd, error: String(e.message || e) }; }
 }
 export function formatAffect(out) {
