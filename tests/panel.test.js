@@ -338,6 +338,21 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
     expect(html).toContain(`data-action-result="${a.id}" role="status" aria-live="polite"`);
   }
   expect(html).not.toContain("no executable actions yet");
+  // oz 2026-12-22 mobile actions: horizontal scrolling tab bar,
+  // one action body at a time; conditional schedule fields;
+  // datetime picker constrained to card
+  for (const a of PANEL_ACTIONS) {
+    expect(html).toContain(`data-action-tab="${a.id}"`);
+    expect(html).toContain(`data-action-card="${a.id}"`);
+  }
+  expect(html).toContain(".action-tabbar{display:flex;gap:8px;overflow-x:auto;");
+  expect(html).toContain(".action-card{display:none}");
+  expect(html).toContain(".action-card.action-active{display:block}");
+  expect(html).toContain('input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;');
+  for (const f of ["interval", "embed", "host"])
+    expect(html).toContain(`data-schedule-field="${f}" hidden`);
+  expect(html).not.toContain("interval cadence only");
+  expect(html).not.toContain("host (delegate-ingest");
   // mobile: action buttons full-width stacked tap targets, never split
   expect(html).toContain(".action-actions{display:grid;grid-template-columns:minmax(0,1fr)");
   expect(html).toContain(".action-actions button{display:block;width:100%;max-width:100%;min-height:58px");
@@ -347,6 +362,9 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
   expect(script).toContain("confirm:true");
   expect(script).toContain("setActionButtons");
   expect(script).toContain("loadActionsState");
+  expect(script).toContain("activateAction");
+  expect(script).toContain("syncScheduleFields");
+  expect(script).toContain("cadence.value==='interval'");
   expect(script).toContain("data-schedule-cancel-id");
   expect(() => new Function(script)).not.toThrow();
 });

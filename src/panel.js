@@ -352,7 +352,7 @@ export function renderActionsSection() {
   const collectorBoxes = PANEL_COLLECTORS.map((c) =>
     `<label class="action-check"><input type="checkbox" data-action-collector value="${c}"${c === "storage-audit" ? "" : " checked"}> ${c}${c === "storage-audit" ? " ▲ heavy" : ""}</label>`).join("");
   const byId = Object.fromEntries(PANEL_ACTIONS.map((a) => [a.id, a]));
-  const card = (a, extra = "") => `<div class="card wide action-card" ${searchAttrs(`action ${a.id} ${a.label} ${a.detail}`)}>
+  const card = (a, extra = "") => `<div class="card wide action-card${a.id === "audit-run" ? " action-active" : ""}" data-action-card="${a.id}" ${searchAttrs(`action ${a.id} ${a.label} ${a.detail}`)}>
 <h3>${esc(a.label)}</h3><p>${esc(a.detail)}</p>${extra}
 <div class="action-actions">
 <button type="button" class="action-run" data-action-run="${a.id}" disabled>◆ ${esc(a.id)}…</button>
@@ -368,7 +368,8 @@ export function renderActionsSection() {
   const hostSelect = (id, both) => `<select id="${id}"><option value="cloudzy">cloudzy</option><option value="ec2">ec2</option>${both ? `<option value="both">both</option>` : ""}</select>`;
   return `<p class="muted">login required (passcode/passkey, overview tab) · every action needs a confirm step and is audit-logged server-side · vm actions queue a signed request for the vm runner (202 queued, result below) · result shown in place · hosted panel only (local bun panel is read/audit)</p>
 <p><strong id="actions-auth-state">▲ checking login…</strong></p>
-<div class="cards">
+<div class="action-tabbar" role="tablist" aria-label="actions">${PANEL_ACTIONS.map((a) => `<button type="button" role="tab" data-action-tab="${a.id}" aria-selected="${a.id === "audit-run"}">${esc(a.id)}</button>`).join("")}</div>
+<div class="cards action-cards">
 ${card(byId["audit-run"], `<label class="auth-label" for="action-audit-host">host</label>
 ${hostSelect("action-audit-host", false)}
 <fieldset class="action-collectors"><legend>collectors (subset preferred; full battery advised against)</legend>${collectorBoxes}
@@ -387,11 +388,11 @@ ${card(byId["schedule-create"], `<label class="auth-label" for="action-schedule-
 <select id="action-schedule-cadence"><option value="once">once</option><option value="daily">daily</option><option value="weekly">weekly</option><option value="interval">interval</option></select>
 <label class="auth-label" for="action-schedule-at">first run at</label>
 <input id="action-schedule-at" type="datetime-local">
-<label class="auth-label" for="action-schedule-interval">interval hours (interval cadence only)</label>
-<input id="action-schedule-interval" type="number" min="1" max="8784" step="1" placeholder="e.g. 6">
-<label class="action-check"><input type="checkbox" id="action-schedule-embed"> embed (rag-reindex)</label>
-<label class="auth-label" for="action-schedule-host">host (delegate-ingest / audit-run)</label>
-${hostSelect("action-schedule-host", true)}
+<div data-schedule-field="interval" hidden><label class="auth-label" for="action-schedule-interval">interval hours</label>
+<input id="action-schedule-interval" type="number" min="1" max="8784" step="1" placeholder="e.g. 6"></div>
+<div data-schedule-field="embed" hidden><label class="action-check"><input type="checkbox" id="action-schedule-embed"> embed — also refresh embeddings</label></div>
+<div data-schedule-field="host" hidden><label class="auth-label" for="action-schedule-host">host</label>
+${hostSelect("action-schedule-host", true)}</div>
 <p class="muted">scheduled audit-run uses the cheap collector subset; scheduled times are your local time, sent as iso.</p>`)}
 ${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-cancel-id">schedule id</label>
 <input id="action-schedule-cancel-id" type="text" placeholder="schedule id from the schedules list">`)}
@@ -521,7 +522,12 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .action-collectors{border:1px solid #555;border-radius:10px;padding:10px 14px;margin:12px 0;display:grid;gap:8px}
 .action-check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
 .action-check input{width:24px;height:24px;min-height:24px;flex:0 0 auto}
-select{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-size:16px;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
+select{width:100%;max-width:100%;min-width:0;min-height:52px;padding:10px;font:inherit;font-size:16px;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
+input{min-width:0}
+/* oz 2026-12-22: ios datetime-local intrinsic width overflows card;
+   constrain to container */
+input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
+.action-tabbar{display:none}
 .under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:normal;word-break:normal;z-index:10}
 [hidden]{display:none!important}
 
@@ -560,8 +566,17 @@ body.searching .tab-panel{display:block!important}
   body.nav-open .drawer-scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.6)}
   .tab-nav button{min-height:52px}
   .content{padding:16px 12px 76px}
+  /* oz 2026-12-22: mobile actions tabbed — horizontal scrolling
+     tab bar at top, one action body at a time */
+  .action-tabbar{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 2px 12px;max-width:100%}
+  .action-tabbar button{flex:0 0 auto;white-space:nowrap;min-height:48px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#181818;color:#eee;border:2px solid #444;border-radius:999px;touch-action:manipulation}
+  .action-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c;border-color:#0f8}
+  .action-cards{display:block}
+  .action-card{display:none}
+  .action-card.action-active{display:block}
+  body.searching .action-card{display:block;margin-bottom:12px}
 }
-@media(prefers-color-scheme:light){.hamburger,.tab-nav button{background:#fff;color:#111}.tab-rail{background:#fff}}
+@media(prefers-color-scheme:light){.hamburger,.tab-nav button,.action-tabbar button{background:#fff;color:#111}.action-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c}.tab-rail{background:#fff}}
 ${AUDIT_CSS}
 @media(max-width:760px){
   h2{margin-top:26px}
@@ -817,6 +832,34 @@ $('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
 // actions client: login-gated, confirm step, result in place,
 // queue/results/schedules/reports from GET /api/actions.
 // server enforces login + confirm:true + audit log regardless of ui.
+// mobile (oz 2026-12-22): horizontal action tab bar, one body at a
+// time (css hides the rest; desktop shows all cards).
+function activateAction(id){
+  for(const b of document.querySelectorAll('[data-action-tab]'))b.setAttribute('aria-selected',String(b.dataset.actionTab===id));
+  for(const c of document.querySelectorAll('[data-action-card]'))c.classList.toggle('action-active',c.dataset.actionCard===id);
+}
+for(const b of document.querySelectorAll('[data-action-tab]')){
+  b.addEventListener('click',()=>{activateAction(b.dataset.actionTab);
+    b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});});
+}
+// conditional schedule fields (oz 2026-12-22): interval only for
+// interval cadence; embed only rag-reindex; host only
+// delegate-ingest/audit-run.
+function syncScheduleFields(){
+  const target=document.querySelector('#action-schedule-action');
+  const cadence=document.querySelector('#action-schedule-cadence');
+  if(!target||!cadence)return;
+  const show={interval:cadence.value==='interval',
+    embed:target.value==='rag-reindex',
+    host:target.value==='delegate-ingest'||target.value==='audit-run'};
+  for(const el of document.querySelectorAll('[data-schedule-field]'))
+    el.hidden=!show[el.dataset.scheduleField];
+}
+for(const id of ['#action-schedule-action','#action-schedule-cadence']){
+  const el=document.querySelector(id);
+  if(el)el.addEventListener('change',syncScheduleFields);
+}
+syncScheduleFields();
 function setActionButtons(){
   const state=document.querySelector('#actions-auth-state');
   if(state)state.textContent=!statusKnown?'▲ checking login…':authed?'● logged in — actions available, confirm step per action':'▲ login required — /login first';
@@ -848,6 +891,7 @@ async function loadActionsState(){
       for(const b of schedEl.querySelectorAll('[data-schedule-cancel-id]')){
         b.addEventListener('click',()=>{
           document.querySelector('#action-schedule-cancel-id').value=b.dataset.scheduleCancelId;
+          activateAction('schedule-cancel');
           document.querySelector('[data-action-run="schedule-cancel"]').click();
           document.querySelector('[data-action-confirm="schedule-cancel"]').scrollIntoView({block:'center'});
         });
