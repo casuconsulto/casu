@@ -41,7 +41,8 @@ class ActionsV2Test(unittest.TestCase):
         from http.server import ThreadingHTTPServer
         root = _Path(tmp) / "dist" / "preview-dist"
         (root / "api").mkdir(parents=True)
-        (root / "index.html").write_text("<main>casu admin panel</main>")
+        (root / "index.html").write_text("<main>casu admin panel doctor debt ledger</main>")
+        (root / "login.html").write_text("<main>casu admin panel — login unlock with passkey</main>")
         (root / "api" / "panel.json").write_text(
             '{"generated_at":"2026-12-21T00:00:00Z","watch_thresholds":'
             '{"load_per_core":{"near":1.5,"watch":2.0,"fired":"x"},'
@@ -333,10 +334,10 @@ class AuthTest(unittest.TestCase):
         # login public, mints session flag for handler
         code, opts = self.auth.passkey_action({"action": "login-options"}, authed=False)
         self.assertEqual(code, 200)
-        self.assertEqual(len(opts["options"]["allowCredentials"]), 1)
-        # hybrid hint = cross-device QR flow on desktop; bogus filtered
-        self.assertEqual(opts["options"]["allowCredentials"][0]["transports"],
-                         ["hybrid", "internal"])
+        # discoverable/usernameless (oz 2026-12-22): empty allowlist,
+        # platform offers any selectable casuconsulto.click passkey;
+        # store-id allowlist offered nothing on iphone
+        self.assertEqual(opts["options"]["allowCredentials"], [])
         cred = authn.login_credential(opts["options"]["challenge"])
         code, out = self.auth.passkey_action(
             {"action": "login", "token": opts["token"], "credential": cred}, authed=False)
@@ -373,7 +374,7 @@ class AuthTest(unittest.TestCase):
         cred["id"] = mod.b64u(b"unknown-credential")
         code, out = self.auth.passkey_action(
             {"action": "login", "token": opts["token"], "credential": cred}, False)
-        self.assertEqual((code, out["error"]), (401, "unknown passkey"))
+        self.assertEqual(code, 401); self.assertIn("enroll passkey on this device", out["error"])
     def test_prod_pill_strip(self):
         page = 'x<div aria-label="under development" style="p">◆ under development · preview · live server data</div>y'
         self.assertNotIn("under development", mod.inject_environment(page, "prod"))
@@ -386,7 +387,8 @@ class AuthHttpTest(unittest.TestCase):
         tmp = _Path(tempfile.mkdtemp())
         root = tmp / "dist" / "preview-dist"
         (root / "api").mkdir(parents=True)
-        (root / "index.html").write_text("<main>casu admin panel</main>")
+        (root / "index.html").write_text("<main>casu admin panel doctor debt ledger</main>")
+        (root / "login.html").write_text("<main>casu admin panel — login unlock with passkey</main>")
         (root / "api" / "panel.json").write_text('{"generated_at":"2026-12-19T00:00:00Z"}')
         token = tmp / ".deploy-token"; token.write_text("token=test\n")
         auth = make_auth(str(tmp))
@@ -405,7 +407,33 @@ class AuthHttpTest(unittest.TestCase):
                     return r.status, _json.loads(r.read() or b"{}"), r.headers.get("set-cookie")
             except urllib.error.HTTPError as e:
                 return e.code, _json.loads(e.read() or b"{}"), e.headers.get("set-cookie")
+        def raw(path, cookie=None):
+            req = urllib.request.Request(base + path, headers={**( {"cookie": cookie} if cookie else {})})
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, *a, **k): return None
+            opener = urllib.request.build_opener(NoRedirect)
+            try:
+                with opener.open(req, timeout=5) as r:
+                    return r.status, r.read().decode(), r.headers.get("location")
+            except urllib.error.HTTPError as e:
+                return e.code, e.read().decode(), e.headers.get("location")
         try:
+            # logged out: sensitive absent (oz 2026-12-22) — panel
+            # routes redirect to /login, payloads 401, health minimal
+            code, body, loc = raw("/")
+            self.assertEqual((code, loc), (302, "/login?next=overview"))
+            self.assertNotIn("doctor", body)
+            code, body, loc = raw("/host-audit")
+            self.assertEqual((code, loc), (302, "/login?next=host-audit"))
+            code, body, _ = raw("/login")
+            self.assertEqual(code, 200); self.assertIn("login", body)
+            self.assertNotIn("doctor debt", body)
+            self.assertEqual(call("/api/panel.json")[0], 401)
+            self.assertEqual(call("/api/audit.json")[0], 401)
+            self.assertEqual(call("/api/audit/run", "POST", {"host": "ec2", "collectors": ["cpu"]})[0], 401)
+            code, out, _ = call("/healthz")
+            self.assertTrue(out["auth_configured"])
+            self.assertNotIn("structure_count", out)
             self.assertEqual(call("/api/private.json")[0], 401)
             self.assertEqual(call("/api/actions", "POST", {})[0], 401)
             code, out, _ = call("/api/auth")
@@ -424,7 +452,10 @@ class AuthHttpTest(unittest.TestCase):
             self.assertEqual((code, out["options"]["rpId"]), (200, "casuconsulto.click"))
             self.assertEqual(call("/api/auth/passkey", "POST",
                                   {"action": "register-options"})[0], 401)
-            code, out, _ = call("/healthz")
+            code, body, _ = raw("/", cookie=session)
+            self.assertEqual(code, 200); self.assertIn("doctor debt", body)
+            self.assertEqual(call("/api/panel.json", cookie=session)[0], 200)
+            code, out, _ = call("/healthz", cookie=session)
             self.assertTrue(out["auth_configured"])
         finally:
             server.shutdown()

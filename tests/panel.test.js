@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, renderPanelHtml, ENVIRONMENTS, PANEL_ACTIONS, PANEL_TABS } from "../src/panel.js";
+import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, renderLoginHtml, renderPanelHtml, ENVIRONMENTS, PANEL_ACTIONS, PANEL_TABS } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
 import { buildPanelPreview } from "../scripts/build-panel-preview.js";
 import { readFileSync, existsSync } from "node:fs";
@@ -21,7 +21,7 @@ const fixtureData = () => collectPanelData({ registry, auditLog: auditFixture(),
 
 test("collect panel data from casu core", () => {
   const d = fixtureData();
-  expect(d.mode).toContain("read/audit");
+  expect(d.mode).toContain("login required");
   expect(d.status.projects).toBe(2);
   expect(d.doctor.ledger.map((l) => l.kind)).toContain("vercel-residue");
   expect(d.workpaths.map((w) => w.name)).toContain("git-enrollment");
@@ -32,7 +32,7 @@ test("collect panel data from casu core", () => {
 });
 test("render html markers, expandable, auth gate controls, no forms", () => {
   const html = renderPanelHtml(fixtureData());
-  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "read/audit public", "auth — private / actions gate", "unlock with passkey", "enroll passkey", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
+  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "login required", "auth — login gate", "unlock with passkey", "enroll passkey on this device", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
   expect(html).toContain("<details>");
   expect(html).not.toContain("<form");
   expect(html).toContain('id="auth-passcode-login"');
@@ -91,21 +91,25 @@ test("preview snapshot build pill markers no actions", () => {
   expect(html).not.toContain("<form");
   expect(JSON.parse(readFileSync(join(dir, "api/panel.json"), "utf8")).status.projects).toBe(2);
   expect(JSON.parse(readFileSync(join(dir, "healthz.json"), "utf8")).ok).toBe(true);
+  const login = readFileSync(join(dir, "login.html"), "utf8");
+  expect(login).toContain("casu admin panel — login");
+  expect(login).toContain("enroll passkey on this device");
+  expect(login).not.toContain("doctor debt ledger");
   expect(existsSync(join(dir, "assets/og.png"))).toBe(true);
   expect(existsSync(join(dir, "assets/manifest.webmanifest"))).toBe(true);
   expect(existsSync(join(ROOT, "scripts/preview-server.py"))).toBe(true);
 });
 
 test("auth ui state matrix: only applicable controls, passcode field hidden when logged in", () => {
-  // logged in + passkey enrolled: log out only, field hidden entirely
-  expect(authUiState(true, 1, true)).toEqual({ showPasscodeField: false, buttons: ["logout"], status: "● logged in" });
-  expect(authUiState(true, 3, true).buttons).toEqual(["logout"]);
-  // logged in + no passkey: enroll + log out, field hidden entirely
+  // logged in: enroll-this-device + log out always (oz 2026-12-22:
+  // store count is not this device; 2 enrolled hid enroll on iphone)
+  expect(authUiState(true, 1, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · 1 passkey enrolled in store" });
+  expect(authUiState(true, 2, true).buttons).toEqual(["enroll", "logout"]);
   expect(authUiState(true, 0, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · no passkey enrolled" });
-  // logged out + passkey enrolled: passkey + passcode fallback, field shown
-  expect(authUiState(false, 1, true)).toEqual({ showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" });
-  // logged out + none enrolled: passcode only, no passkey offer
-  expect(authUiState(false, 0, true)).toEqual({ showPasscodeField: true, buttons: ["passcode"], status: "▲ locked" });
+  // logged out: discoverable passkey + passcode fallback regardless
+  // of store count (empty allowCredentials server-side)
+  expect(authUiState(false, 2, true)).toEqual({ showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" });
+  expect(authUiState(false, 0, true)).toEqual({ showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" });
   // unconfigured: nothing offered
   expect(authUiState(false, 0, false)).toEqual({ showPasscodeField: false, buttons: [], status: "▲ auth not configured" });
   const html = renderPanelHtml(fixtureData());
@@ -121,6 +125,15 @@ test("auth ui state matrix: only applicable controls, passcode field hidden when
   expect(script).toContain("authUiState");
   expect(script).toContain("$('#auth-passcode-field').hidden=!st.showPasscodeField");
   expect(() => new Function(script)).not.toThrow();
+  // login page (oz 2026-12-22): own slug surface, no sensitive data
+  const login = renderLoginHtml({ preview: true });
+  for (const marker of ["casu admin panel — login", "unlock with passkey", "unlock with passcode", "enroll passkey on this device", "under development"])
+    expect(login).toContain(marker);
+  for (const sensitive of ["doctor debt ledger", "projects type/tier", "host audit — ec2", "audit log", "◆ workpaths"])
+    expect(login).not.toContain(sensitive);
+  const loginScript = login.match(/<script>([\s\S]*)<\/script>/)[1];
+  expect(() => new Function(loginScript)).not.toThrow();
+  expect(loginScript).toContain("nextTab");
 });
 
 test("mobile viewport: page fits, tables stack labeled, scroll only contained", () => {

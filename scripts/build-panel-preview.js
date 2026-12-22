@@ -2,7 +2,7 @@
 /** build preview shell/snapshot of casu admin panel. preview server refetches live server casu at request time. */
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { collectPanelData, renderPanelHtml } from "../src/panel.js";
+import { collectPanelData, renderLoginHtml, renderPanelHtml } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
 
 export const SERVER_ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"];
@@ -47,6 +47,8 @@ export function buildPanelPreview(outDir = join(ROOT, "preview-dist"), data = co
   }
   const enriched = { ...data, snapshot_generated_at: data.generated_at, live_server_fetched_at: data.server?.fetched_at || null, data_sources: { registry_doctor: "build snapshot fallback, labeled stale; hosted panel fetches live /registry-doctor.json at request time", host_audit: "build bundle fallback; hosted panel fetches live audit at request time", kb_audit_migration_problems: "build snapshot", server_ec2: "live api.casuconsulto.click/casu/*.json fetched at preview request time, build bundle fallback", server_cloudzy: "live casu-host.preview.casuconsulto.click/*.json fetched at preview request time, build bundle fallback" } };
   writeFileSync(join(outDir, "index.html"), renderPanelHtml(enriched, { preview: true }));
+  // login page: only surface served logged out (oz 2026-12-22)
+  writeFileSync(join(outDir, "login.html"), renderLoginHtml({ preview: true }));
   writeFileSync(join(outDir, "api", "panel.json"), JSON.stringify(enriched, null, 2) + "\n");
   writeFileSync(join(outDir, "healthz.json"), JSON.stringify({ ok: true, service: "casu-admin-panel", mode: "read/audit v1 preview live-server", generated_at: data.generated_at }) + "\n");
   return { outDir, generated_at: data.generated_at, projects: data.status.projects };

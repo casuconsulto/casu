@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 /**
  * casu admin panel — read/audit web representation interfacing casu core.
- * public read/audit; private/actions gated by passcode+passkey auth
- * (stage5, server scripts/preview-server.py; local bun panel is
- * read/audit only and says so). actions v2 (oz 2026-12-21): proven
+ * hosted: login required (oz 2026-12-22) — /login own page,
+ * sensitive sections/payloads absent logged out, server
+ * scripts/preview-server.py gates; local bun panel is loopback
+ * read/audit only and says so. actions v2 (oz 2026-12-21): proven
  * safe gated actions only (PANEL_ACTIONS), login + confirm step,
  * audit-logged server-side, result in place. no raw deploy/dns/
  * secrets/canonical flips; vm-only actions named not-wired.
@@ -80,7 +81,7 @@ export function collectPanelData(opts = {}) {
   const gitDiscordKinds = ["not-in-git", "git-no-remote", "git-unpushed", "git-remote-mismatch", "discord-git-logging-unverified", "discord-git-logging-missing"];
   return {
     generated_at: new Date().toISOString(),
-    mode: "read/audit public + gated private/actions (passcode/passkey, stage5)",
+    mode: "login required; sensitive sections/payloads absent logged out (passcode/passkey)",
     status: status(registry),
     doctor: doc,
     gitDiscord: doc.ledger.filter((l) => gitDiscordKinds.includes(l.kind)),
@@ -167,25 +168,28 @@ export function renderMigration(mig) {
 
 
 
-/** auth ui state matrix (oz 2026-12-19 19:28 cst): show only the
- * controls that apply. logged in: passcode field hidden entirely;
- * +passkey enrolled -> log out only; no passkey -> enroll + log out.
- * logged out: passcode field shown; +passkey enrolled -> passkey +
- * passcode fallback; none enrolled -> passcode only, no passkey offer.
- * self-contained: source is inlined into the panel script verbatim. */
+/** auth ui state matrix (oz 2026-12-19 19:28 cst; revised oz
+ * 2026-12-22 iphone): enrolled is a store-wide count, not this
+ * device — 2 enrolled elsewhere hid enroll on the phone and the
+ * allowlist picker offered nothing selectable. logged in: enroll
+ * (this device) + log out always, passcode field hidden entirely.
+ * logged out: discoverable passkey login (empty allowCredentials,
+ * platform offers any casuconsulto.click passkey) + passcode
+ * fallback, regardless of store count. self-contained: source is
+ * inlined into panel + login scripts verbatim. */
 export function authUiState(authed, enrolled, configured) {
   if (configured === false) return { showPasscodeField: false, buttons: [], status: "▲ auth not configured" };
-  if (authed && enrolled > 0) return { showPasscodeField: false, buttons: ["logout"], status: "● logged in" };
-  if (authed) return { showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · no passkey enrolled" };
-  if (enrolled > 0) return { showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" };
-  return { showPasscodeField: true, buttons: ["passcode"], status: "▲ locked" };
+  if (authed) return { showPasscodeField: false, buttons: ["enroll", "logout"],
+    status: enrolled > 0 ? `● logged in · ${enrolled} passkey${enrolled === 1 ? "" : "s"} enrolled in store` : "● logged in · no passkey enrolled" };
+  return { showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" };
 }
 
 /** auth section: state-aware controls, all hidden until status known
- * so no wrong-state flash. public read/audit stays open. */
+ * so no wrong-state flash. hosted panel + payloads login-gated
+ * server-side (oz 2026-12-22); this section is the login surface. */
 export function renderAuthSection() {
-  return `<section aria-label="auth"><h2>◆ auth — private / actions gate</h2>
-<p class="muted">public read/audit needs no login. status: <strong id="auth-status">checking…</strong></p>
+  return `<section aria-label="auth"><h2>◆ auth — login gate</h2>
+<p class="muted">login required: sensitive sections and payloads are absent logged out, not disabled. status: <strong id="auth-status">checking…</strong></p>
 <div id="auth-passcode-field" hidden>
 <label class="auth-label" for="auth-passcode">passcode</label>
 <input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode" enterkeyhint="go">
@@ -193,10 +197,122 @@ export function renderAuthSection() {
 <div class="auth-actions">
 <button id="auth-passkey-login" type="button" hidden>◆ unlock with passkey</button>
 <button id="auth-passcode-login" type="button" hidden>◆ unlock with passcode</button>
-<button id="auth-passkey-enroll" type="button" hidden>◆ enroll passkey</button>
+<button id="auth-passkey-enroll" type="button" hidden>◆ enroll passkey on this device</button>
 <button id="auth-logout" type="button" hidden>◆ log out</button>
 </div>
 <p class="auth-note" id="auth-note" role="status" aria-live="polite"></p></section>`;
+}
+
+/** login page (oz 2026-12-22): own /login slug, the only surface
+ * served logged out — no sensitive sections, no panel payload.
+ * discoverable passkey login + passcode fallback; logged in here
+ * shows enroll-this-device + log out + open panel. ?next=<tab>
+ * returns to that tab after login (slug allowlisted client-side,
+ * server only ever redirects to /login?next=<tab slug>). */
+export function renderLoginHtml(opts = {}) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>casu admin panel — login</title>
+<meta name="description" content="casu admin panel login: passkey or passcode.">
+<link rel="canonical" href="https://infra.casuconsulto.click/login">
+<meta property="og:title" content="casu admin panel — login">
+<meta property="og:description" content="casu admin panel login: passkey or passcode.">
+<meta property="og:url" content="https://infra.casuconsulto.click/login">
+<meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="manifest" href="/assets/manifest.webmanifest">
+<meta name="theme-color" content="#0d1014">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:#0d1014;color:#eee;font:16px/1.5 system-ui,sans-serif}
+main{width:min(560px,100vw);margin:0 auto;padding:28px 18px 48px}
+h1{font-size:28px;overflow-wrap:normal;word-break:normal}
+.muted{opacity:.75}
+.auth-label{display:block;font-weight:700;margin:18px 0 8px}
+#auth-passcode{width:100%;min-height:58px;padding:14px 16px;font-size:18px;border:2px solid #555;border-radius:12px;background:#181818;color:#eee}
+.auth-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
+.auth-actions button,.open-panel{display:block;width:100%;max-width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation;overflow-wrap:normal;word-break:normal;text-decoration:none}
+.auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
+.auth-actions button:focus-visible,#auth-passcode:focus-visible,.open-panel:focus-visible{outline:3px solid #ff0;outline-offset:3px}
+.auth-note{min-height:1.5em;font-weight:700}
+.under-dev{margin:0 0 18px;padding:10px 14px;border:2px dashed #0f8;border-radius:12px;font-weight:700}
+@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}#auth-passcode{background:#fff;color:#111}}
+</style></head><body><main>
+${opts.preview ? `<div class="under-dev" aria-label="under development">◆ under development · preview</div>` : ""}
+<h1>casu admin panel — login</h1>
+${renderAuthSection()}
+<a class="open-panel" id="open-panel" href="/overview" hidden>■ open panel</a>
+</main><script>
+const $=id=>document.querySelector(id);
+const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
+const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};
+let authed=false,enrolled=0,configured=true,statusKnown=false;
+const authUiState=${authUiState.toString()};
+const TAB_IDS=${JSON.stringify(PANEL_TAB_IDS)};
+const nextTab=(()=>{const n=new URLSearchParams(location.search).get('next')||'';return TAB_IDS.includes(n)?n:'overview';})();
+$('#open-panel').href='/'+nextTab;
+const b64uToBuf=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
+const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+function setAuthButtons(busy=false){
+  const st=statusKnown?authUiState(authed,enrolled,configured):{showPasscodeField:false,buttons:[]};
+  $('#auth-passcode-field').hidden=!st.showPasscodeField;
+  for(const name of Object.keys(authButtons)){
+    const b=authButtons[name],show=st.buttons.includes(name);
+    b.hidden=!show;b.disabled=busy||!show;b.setAttribute('aria-busy',busy?'true':'false');
+  }
+  $('#open-panel').hidden=!(statusKnown&&authed);
+}
+async function fetchJson(url,opts={},timeoutMs=10000){
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+  try{const r=await fetch(url,{...opts,signal:ctl.signal});let d={};try{d=await r.json();}catch(e){}
+    return {r,d};}finally{clearTimeout(timer);}
+}
+async function authStatus(){
+  try{const {r,d}=await fetchJson('/api/auth');
+    if(!r.ok)throw new Error('auth status HTTP '+r.status);
+    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
+    authStatusEl.textContent=authUiState(authed,enrolled,configured).status;
+  }catch(e){authed=false;configured=true;statusKnown=true;authStatusEl.textContent='▲ status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
+  setAuthButtons(false);
+}
+async function passkeyCall(action,extra={}){const {r,d}=await fetchJson('/api/auth/passkey',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...extra})});
+  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
+async function passcodeLogin(){
+  const code=$('#auth-passcode').value.trim();
+  if(!code){authNote.textContent='▲ enter passcode first';$('#auth-passcode').focus();return;}
+  setAuthButtons(true);authNote.textContent='◆ checking passcode…';
+  try{const {r,d}=await fetchJson('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
+    if(r.ok){authNote.textContent='● logged in';$('#auth-passcode').value='';location.assign('/'+nextTab);return;}
+    authNote.textContent='▲ unauthorized — passcode not accepted (HTTP '+r.status+(d.error?': '+d.error:'')+')';
+  }catch(e){authNote.textContent='▲ passcode request failed: '+(e.name==='AbortError'?'request timed out':e.message);}
+  await authStatus();
+}
+$('#auth-passcode-login').addEventListener('click',passcodeLogin);
+$('#auth-passcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();passcodeLogin();}});
+$('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting for passkey…';try{
+  const d=await passkeyCall('login-options');const o=d.options;
+  o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
+  const cred=await navigator.credentials.get({publicKey:o});
+  await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
+  authNote.textContent='● logged in';location.assign('/'+nextTab);return;
+}catch(e){authNote.textContent='▲ passkey login failed: '+e.message;}await authStatus();});
+$('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting to enroll passkey…';try{
+  const d=await passkeyCall('register-options');const o=d.options;
+  o.challenge=b64uToBuf(o.challenge);o.user.id=b64uToBuf(o.user.id);
+  o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
+  const cred=await navigator.credentials.create({publicKey:o});
+  const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',transports:(cred.response.getTransports?cred.response.getTransports():[]),credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
+  authNote.textContent=out.already?'● that passkey is already enrolled':'● passkey enrolled on this device';
+}catch(e){authNote.textContent='▲ enroll failed: '+e.message+' — if this device/provider already holds an enrolled passkey, it cannot enroll twice';}await authStatus();});
+$('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
+  const {r}=await fetchJson('/api/auth',{method:'DELETE'});
+  authNote.textContent=r.ok?'◆ logged out':'▲ log out failed (HTTP '+r.status+')';
+}catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
+setAuthButtons(false);
+authStatus();
+</script></body></html>`;
 }
 
 /** actions v2 catalog (oz 2026-12-21): proven safe only, existing
@@ -450,7 +566,7 @@ ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" d
 </aside>
 <div class="drawer-scrim" id="drawer-scrim" hidden></div>
 <div class="content" id="content">
-<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰ menu</button><h1>casu admin panel</h1></div><p class="muted">read/audit public · private/actions gated (passcode/passkey) · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
+<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰ menu</button><h1>casu admin panel</h1></div><p class="muted">login required · sensitive sections absent logged out · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
 <p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor: build snapshot ${esc(data.snapshot_generated_at || data.generated_at)} (hosted panel fetches live registry/doctor at request time; snapshot is fallback only, labeled stale)<!--casu-registry-doctor-source:end--></p></header>
 <div class="tab-panels">
 <div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
@@ -484,7 +600,7 @@ ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nod
 ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
 </div>
-<footer class="muted">casu admin panel: public read/audit, private/actions gated by passcode/passkey session. actions v2: audit-run, registry-doctor-refresh, cloudzy-watch — login + confirm, audit-logged. no deploy/dns/secrets/canonical actions. secrets never rendered.</footer>
+<footer class="muted">casu admin panel: login required, sensitive sections/payloads absent logged out. actions v2: audit-run, registry-doctor-refresh, cloudzy-watch — login + confirm, audit-logged. no deploy/dns/secrets/canonical actions. secrets never rendered.</footer>
 </div></main><script>
 ${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
@@ -630,7 +746,7 @@ async function passcodeLogin(){
   if(!code){authNote.textContent='▲ enter passcode first';$('#auth-passcode').focus();return;}
   setAuthButtons(true);authNote.textContent='◆ checking passcode…';
   try{const {r,d}=await fetchJson('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
-    if(r.ok){authNote.textContent='● logged in';$('#auth-passcode').value='';}
+    if(r.ok){authNote.textContent='● logged in';$('#auth-passcode').value='';location.reload();return;}
     else authNote.textContent='▲ unauthorized — passcode not accepted (HTTP '+r.status+(d.error?': '+d.error:'')+')';
   }catch(e){authNote.textContent='▲ passcode request failed: '+(e.name==='AbortError'?'request timed out':e.message);}
   await authStatus();
@@ -642,7 +758,7 @@ $('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true)
   o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
   const cred=await navigator.credentials.get({publicKey:o});
   await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
-  authNote.textContent='● logged in';
+  authNote.textContent='● logged in';location.reload();return;
 }catch(e){authNote.textContent='▲ passkey login failed: '+e.message;}await authStatus();});
 $('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting to enroll passkey…';try{
   const d=await passkeyCall('register-options');const o=d.options;
@@ -650,18 +766,19 @@ $('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true
   o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
   const cred=await navigator.credentials.create({publicKey:o});
   const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',transports:(cred.response.getTransports?cred.response.getTransports():[]),credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
-  authNote.textContent='● passkey enrolled';
-}catch(e){authNote.textContent='▲ enroll failed: '+e.message;}await authStatus();});
+  authNote.textContent=out.already?'● that passkey is already enrolled':'● passkey enrolled on this device';
+}catch(e){authNote.textContent='▲ enroll failed: '+e.message+' — if this device/provider already holds an enrolled passkey, it cannot enroll twice';}await authStatus();});
 $('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
   const {r}=await fetchJson('/api/auth',{method:'DELETE'});
-  authNote.textContent=r.ok?'◆ logged out':'▲ log out failed (HTTP '+r.status+')';
+  if(r.ok){location.assign('/login');return;}
+  authNote.textContent='▲ log out failed (HTTP '+r.status+')';
 }catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
 
 // actions v2 client: login-gated, confirm step, result in place.
 // server enforces login + confirm:true + audit log regardless of ui.
 function setActionButtons(){
   const state=document.querySelector('#actions-auth-state');
-  if(state)state.textContent=!statusKnown?'▲ checking login…':authed?'● logged in — actions available, confirm step per action':'▲ login required — unlock on the overview tab first';
+  if(state)state.textContent=!statusKnown?'▲ checking login…':authed?'● logged in — actions available, confirm step per action':'▲ login required — /login first';
   for(const b of document.querySelectorAll('[data-action-run]'))b.disabled=!(statusKnown&&authed);
   if(statusKnown&&authed)loadActionsAudit();
 }
@@ -740,6 +857,7 @@ export function createPanelHandler(opts = {}) {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("local panel read/audit only; auth/private/actions on hosted instance\n", { status: 405, headers: { allow: "GET, HEAD" } });
     if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit public (local panel; auth on hosted instances)" });
     if (url.pathname === "/api/panel.json") return Response.json(data());
+    if (url.pathname === "/login") return new Response(renderLoginHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/" || PANEL_TAB_IDS.includes(url.pathname.replace(/^\//, ""))) return new Response(renderPanelHtml(data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname.startsWith("/assets/")) {
       const assetsRoot = resolve(ROOT, "assets");

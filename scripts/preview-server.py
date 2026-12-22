@@ -5,14 +5,17 @@ registry/doctor fetched live at request time from server casu
 /registry-doctor.json (vm-computed, publish-doctor hourly, age/stale
 labeled; build snapshot fallback only, labeled stale/unavailable).
 host audit collectors (docs/audit-spec.md) fetched live both hosts,
-per-collector/subset run via /api/audit/run (partial public, full +
-storage-audit session-gated, advised against).
+per-collector/subset run via /api/audit/run (login required;
+full + storage-audit heavy, advised against).
 server structure/process/store/log/host/unit data is fetched per request
 (5s cache) from both hosts, source-labeled: ec2
 api.casuconsulto.click/casu/*.json + cloudzy counterpart
 casu-host.preview.casuconsulto.click/*.json (stage4), injected into
 html/api/healthz.
-public read/audit; private/actions gated by passcode+passkey auth
+login required (oz 2026-12-22): /login own page is the only
+surface logged out; sensitive sections/payloads absent, not
+disabled — panel html, /api/panel.json, /api/audit.json,
+/api/audit/run, full /healthz all session-gated. passcode+passkey auth
 (stage5, dashboard pattern: sha256 passcode hash, hmac session cookie,
 webauthn rp casuconsulto.click, attestation none, ES256/EdDSA/RS256
 verified stdlib-only). no secrets/log content/process args rendered;
@@ -305,7 +308,7 @@ def health_payload(bundle, bundles=None, auth=None, snapshot_generated_at=None):
         except Exception:
             snap_age = None
     return {"ok": bool(bundle.get("live")), "service": "casu-admin-panel",
-            "mode": f"read/audit public + gated private/actions ({env}) live-server",
+            "mode": f"login required; sensitive absent logged out ({env}) live-server",
             "environment": env,
             "auth_configured": bool((auth or {}).get("configured")) if auth is not None else None,
             "snapshot_generated_at": snapshot_generated_at, "snapshot_age_seconds": snap_age,
@@ -788,18 +791,18 @@ class Auth:
         try:
             if action == "login-options":
                 challenge, token = self.challenge_token("login")
-                # transports: internal = synced/platform copy on this
-                # device, hybrid = cross-device QR to the phone holding
-                # the passkey (github shape). without the hybrid hint
-                # desktop browsers only look locally and oz is forced to
-                # enroll per device. stored transports union in.
-                allow = [{"type": "public-key", "id": c["id"],
-                          "transports": sorted(set(c.get("transports") or [])
-                                               | {"internal", "hybrid"})}
-                         for c in self.load_creds()]
+                # discoverable/usernameless login (oz 2026-12-22
+                # iphone): empty allowCredentials, platform offers
+                # any casuconsulto.click passkey it can select —
+                # sync provider, this device, or cross-device.
+                # the old allowlist of store ids offered nothing
+                # selectable when the phone's credential/provider
+                # did not match those ids. server still verifies
+                # the returned credential against the store;
+                # unknown gets enroll guidance, never a session.
                 return 200, {"ok": True, "token": token, "options": {
                     "challenge": challenge, "rpId": self.rp_id, "timeout": 60000,
-                    "userVerification": "preferred", "allowCredentials": allow}}
+                    "userVerification": "preferred", "allowCredentials": []}}
             if action == "login":
                 cred = body.get("credential") or {}
                 resp = cred.get("response") or {}
@@ -811,7 +814,7 @@ class Auth:
                 creds = self.load_creds()
                 stored = next((c for c in creds if c["id"] == cred.get("id")), None)
                 if not stored:
-                    return 401, {"ok": False, "error": "unknown passkey"}
+                    return 401, {"ok": False, "error": "unknown passkey for infra — log in with passcode, then enroll passkey on this device"}
                 signed = auth_data + hashlib.sha256(client_data).digest()
                 if not verify_signature(stored, signed, unb64u(resp.get("signature"))):
                     return 401, {"ok": False, "error": "passkey verification failed"}
@@ -1148,12 +1151,25 @@ def make_handler(root, token, auth=None):
             self.end_headers()
             if not head:
                 self.wfile.write(body)
+        def send_redirect(self, location, head=False):
+            self.send_response(302)
+            self.send_header("location", location)
+            self.send_header("cache-control", "no-store")
+            self.send_header("content-length", "0")
+            self.end_headers()
         def handle_req(self, head=False):
             path = self.path.split("?", 1)[0]
             method = self.command
             if path == "/.deploy-token" and method in ("GET", "HEAD"):
                 return self.send_file(token, "text/plain; charset=utf-8", head)
             if path == "/healthz" and method in ("GET", "HEAD"):
+                if not auth.authed(self.headers):
+                    summ = auth.summary()
+                    return self.send_json(200, {"ok": True,
+                        "service": "casu-admin-panel",
+                        "mode": "login required; sensitive absent logged out",
+                        "environment": summ["environment"],
+                        "auth_configured": summ["configured"]}, head)
                 bundles = fetch_live_bundles()
                 snap = None
                 snap_file = root / "api" / "panel.json"
@@ -1290,6 +1306,9 @@ def make_handler(root, token, auth=None):
                                          "result": result})
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required: sensitive payload absent logged out"})
                 bundles = fetch_live_bundles()
                 return self.send_json(200, {"ok": True, "audit": bundles.get("audit"),
                     "registry_doctor": {k: (bundles.get("registry_doctor") or {}).get(k) for k in
@@ -1304,9 +1323,8 @@ def make_handler(root, token, auth=None):
                 host = body.get("host"); collectors = body.get("collectors")
                 if host not in HOST_BASES or not collectors:
                     return self.send_json(400, {"ok": False, "error": "host ec2|cloudzy and collectors list or full required; partial preferred"})
-                heavy = collectors == "full" or "storage-audit" in (collectors or [])
-                if heavy and not auth.authed(self.headers):
-                    return self.send_json(401, {"ok": False, "error": "▲ full battery / storage-audit are heavy, daily-cached, advised against ad hoc; login (passcode/passkey) required. partial cheap collectors run without login."})
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "▲ login required: audit runs are sensitive, absent logged out. full battery / storage-audit are heavy, daily-cached, advised against ad hoc."})
                 coll = "full" if collectors == "full" else ",".join(str(c) for c in collectors)
                 try:
                     run = _fetch_json_url(f"{HOST_BASES[host]}/audit/run.json?collectors={coll}&trigger=panel", timeout=60)
@@ -1319,9 +1337,12 @@ def make_handler(root, token, auth=None):
                 return self.send_json(200, {"ok": True, "host": host, "run": run,
                     "cached": cached, "audit": bundles.get("audit")})
             if method not in ("GET", "HEAD"):
-                return self.send_bytes(405, b"public read/audit; private/actions gated at /api/auth\n",
+                return self.send_bytes(405, b"login required; auth at /login and /api/auth\n",
                                        "text/plain")
             if path == "/api/panel.json":
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required: sensitive payload absent logged out"}, head)
                 snap_file = root / "api" / "panel.json"
                 if not snap_file.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
                 bundles = fetch_live_bundles(); merged = merge_panel_json(json.loads(snap_file.read_text()), bundles["ec2"], bundles)
@@ -1339,7 +1360,15 @@ def make_handler(root, token, auth=None):
                         and target.is_file()):
                     return self.send_file(target, mime, head)
                 return self.send_bytes(404, b"not found\n", "text/plain", head)
+            if path == "/login":
+                login = root / "login.html"
+                if not login.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
+                page = inject_environment(login.read_text(), auth.environment)
+                return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
             if path == "/" or path.strip("/") in TAB_SLUGS:
+                if not auth.authed(self.headers):
+                    nxt = path.strip("/") if path.strip("/") in TAB_SLUGS else "overview"
+                    return self.send_redirect(f"/login?next={nxt}", head)
                 index = root / "index.html"
                 if not index.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
                 bundles = fetch_live_bundles(); bundle = bundles["ec2"]
