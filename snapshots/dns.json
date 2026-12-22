@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-22T03:42:04Z",
+  "generated_at": "2026-12-22T04:41:55Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
     "records": 48,
-    "wildcard_covered": 59,
+    "wildcard_covered": 61,
     "observed_mismatch": 4,
     "unobserved": 0
   },
@@ -982,6 +982,16 @@
       "name": "recomp.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of recomp-launcher"
+    },
+    {
+      "name": "redline.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry dev_host of redline"
+    },
+    {
+      "name": "redline.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of redline"
     },
     {
       "name": "registry.preview.casuconsulto.click",

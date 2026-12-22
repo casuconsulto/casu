@@ -1,13 +1,13 @@
 {
   "kind": "casu-snapshot-switches",
   "gap": "g6",
-  "generated_at": "2026-12-20T23:45:05Z",
+  "generated_at": "2026-12-22T04:41:59Z",
   "live": true,
   "source": "deploy-budget driver/switch.py status -> GET api.casuconsulto.click/budget/switch (bearer inside switch.py, never read by casu); positions only, flip reasons/by omitted",
   "counts": {
-    "switches": 35,
+    "switches": 36,
     "prod": 30,
-    "preview": 5
+    "preview": 6
   },
   "switches": [
     {
@@ -139,6 +139,11 @@
       "slug": "recomp",
       "mode": "prod",
       "updated_at": "2026-12-13T10:27:38Z"
+    },
+    {
+      "slug": "redline",
+      "mode": "preview",
+      "updated_at": "2026-12-22T03:55:27Z"
     },
     {
       "slug": "rng",
