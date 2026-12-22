@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-22T02:47:37Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-22T03:42:07Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# casu-egress 2026-12-20: compression + access log for egress attribution
@@ -34,6 +34,11 @@ cads.preview.casuconsulto.click {
 
 
 api.casuconsulto.click {
+	# affect api (dec 21, 2026) - tacitus track-1 readout, shadow only, backend on :8029. no prefix strip.
+	handle /affect* {
+		reverse_proxy 127.0.0.1:8029
+	}
+
 	# casu-egress 2026-12-20: compression + access log for egress attribution
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
