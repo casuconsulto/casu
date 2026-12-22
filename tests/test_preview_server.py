@@ -75,7 +75,17 @@ class ActionsV2Test(unittest.TestCase):
         for aid in mod.ACTION_IDS:
             self.assertIn(f'id: "{aid}"', panel_js)
         self.assertEqual(mod.ACTION_IDS,
-                         ["audit-run", "registry-doctor-refresh", "cloudzy-watch"])
+                         ["audit-run", "registry-doctor-refresh", "cloudzy-watch",
+                          "rag-reindex", "delegate-ingest", "publish-doctor",
+                          "report-generate", "schedule-create",
+                          "schedule-cancel"])
+        self.assertEqual(mod.VM_ACTIONS,
+                         ["rag-reindex", "delegate-ingest", "publish-doctor",
+                          "report-generate"])
+        for src in ("src/panel.js", "scripts/preview-server.py"):
+            text = (Path(__file__).parent.parent / src).read_text().lower()
+            self.assertNotIn("not wired", text, src)
+            self.assertNotIn("not-wired", text, src)
         self.assertIn('"actions"', panel_js)
         self.assertIn('"actions"', (Path(__file__).parent.parent /
                         "scripts" / "preview-server.py").read_text().split("TAB_SLUGS")[1][:400])
@@ -126,8 +136,10 @@ class ActionsV2Test(unittest.TestCase):
                 code, out, _ = self._call(base, "/api/actions", cookie=session)
                 self.assertEqual(code, 200)
                 self.assertEqual([a["id"] for a in out["actions"]], mod.ACTION_IDS)
-                self.assertTrue(any(n["id"] == "rag-reindex"
-                                    for n in out["not_wired"]))
+                self.assertEqual(out["queue"], [])
+                self.assertEqual(out["results"], [])
+                self.assertEqual(out["schedules"], [])
+                self.assertEqual(out["reports"], [])
                 # confirm step enforced server-side
                 code, out, _ = self._call(base, "/api/actions", "POST",
                     {"action": "cloudzy-watch"}, cookie=session)
@@ -612,3 +624,272 @@ class LiveRegistryDoctorAuditTest(unittest.TestCase):
         self.assertTrue(h["registry_doctor"]["live"]); self.assertEqual(h["registry_doctor"]["projects"], 67)
         self.assertEqual(h["audit"]["ec2"]["collectors_with_data"], 2)
         self.assertEqual(h["audit"]["ec2"]["storage_audit_last_run"], "2026-12-20T00:00:00Z")
+
+
+class PanelActionsWiringTest(unittest.TestCase):
+    """panel-actions queue/schedules (oz 2026-12-22): signed vm
+    requests, schedule materialize, enqueue validation refusals."""
+    def setUp(self):
+        import os
+        self._env = dict(os.environ)
+        os.environ.pop("CASU_PANEL_ACTIONS_DIR", None)
+        mod._actions_last.clear()
+    def tearDown(self):
+        import os
+        os.environ.clear(); os.environ.update(self._env)
+        mod._actions_last.clear()
+
+    def test_signing_canonical_and_tamper_refused(self):
+        seed = bytes(range(32))
+        self.assertEqual(mod.canonical_json({"b": 1, "a": {"d": 2, "c": 3}}),
+                         b'{"a":{"c":3,"d":2},"b":1}')
+        req = {"v": 1, "id": "x", "action": "rag-reindex",
+               "params": {"embed": True}, "nonce": "n"}
+        signed, pub = mod.sign_panel_action_request(seed, req)
+        # cross-checked by the independent passkey eddsa verifier
+        self.assertTrue(mod.verify_panel_action_request(signed, pub))
+        self.assertFalse(mod.verify_panel_action_request(
+            {**signed, "params": {"embed": False}}, pub))
+        self.assertFalse(mod.verify_panel_action_request(
+            {**signed, "action": "publish-doctor"}, pub))
+        self.assertFalse(mod.verify_panel_action_request(req, pub))
+
+    def test_enqueue_validation_refusals(self):
+        for action, params in [
+                ("rag-reindex", {"embed": "yes"}),
+                ("rag-reindex", {"embed": 1}),
+                ("delegate-ingest", {"host": "moon"}),
+                ("report-generate", {"kind": "weekly"}),
+                ("publish-doctor", {"force": True}),
+                ("audit-run", {"host": "both", "collectors": ["load"]}),
+                ("deploy", {})]:
+            with self.assertRaises(ValueError, msg=f"{action} {params}"):
+                mod.validate_action_params(action, params)
+        self.assertEqual(mod.validate_action_params("rag-reindex", {}),
+                         {"embed": False})
+        self.assertEqual(mod.validate_action_params("delegate-ingest", {}),
+                         {"host": "both"})
+        self.assertEqual(mod.validate_action_params("report-generate", {}),
+                         {"kind": "infra"})
+
+    def test_enqueue_signed_outbox_key_layout_and_state(self):
+        import os, stat
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _Path(tmp) / "dist" / "preview-dist"
+            auth = make_auth(tmp)
+            first = mod.enqueue_vm_action(root, auth, "rag-reindex",
+                                          {"embed": True},
+                                          origin_host="infra.example")
+            second = mod.enqueue_vm_action(root, auth, "delegate-ingest",
+                                           {"host": "both"},
+                                           origin_host="infra.example")
+            queue_dir = _Path(tmp) / "panel-actions"
+            self.assertEqual(mod.panel_actions_dir(root, auth), queue_dir)
+            outbox = [_json.loads(l) for l in
+                      (queue_dir / "outbox.jsonl").read_text().splitlines()]
+            self.assertEqual([r["id"] for r in outbox],
+                             [first["id"], second["id"]])
+            for req in outbox:
+                self.assertEqual(set(req), {"v", "id", "action", "params",
+                    "created_at", "expires_at", "nonce", "origin_host",
+                    "signature"})
+                self.assertEqual(req["v"], 1)
+                self.assertEqual(req["origin_host"], "infra.example")
+                self.assertGreater(req["expires_at"], req["created_at"])
+            # private beside auth store 0600, never in the queue dir;
+            # public panel-actions.pub beside it and copied into dir
+            priv = _Path(tmp) / "panel-actions.key"
+            pub_file = _Path(tmp) / "panel-actions.pub"
+            self.assertTrue(priv.is_file())
+            self.assertEqual(stat.S_IMODE(priv.stat().st_mode), 0o600)
+            self.assertFalse((queue_dir / "panel-actions.key").exists())
+            self.assertEqual(pub_file.read_text(),
+                             (queue_dir / "panel-actions.pub").read_text())
+            pub = mod.unb64u(pub_file.read_text().strip())
+            self.assertEqual(len(pub), 32)
+            for req in outbox:
+                self.assertTrue(mod.verify_panel_action_request(req, pub))
+            # vm result + report: queue drops completed, report surfaces
+            with (queue_dir / "results.jsonl").open("a") as f:
+                f.write(_json.dumps({
+                    "id": first["id"], "action": "report-generate",
+                    "ok": True, "finished_at": "2026-12-22T01:00:00Z",
+                    "lines": ["infra report", "● doctor ok"]}) + "\n")
+            state = mod.actions_state(root, auth)
+            self.assertEqual([q["id"] for q in state["queue"]],
+                             [second["id"]])
+            self.assertEqual(len(state["results"]), 1)
+            self.assertEqual(state["reports"][0]["report"],
+                             "infra report\n● doctor ok")
+            self.assertEqual(state["schedules"], [])
+
+    def test_actions_dir_env_override_key_stays_beside_auth(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _Path(tmp) / "dist"
+            auth = make_auth(tmp)
+            custom = _Path(tmp) / "custom-queue"
+            os.environ["CASU_PANEL_ACTIONS_DIR"] = str(custom)
+            try:
+                mod.enqueue_vm_action(root, auth, "publish-doctor", {})
+            finally:
+                os.environ.pop("CASU_PANEL_ACTIONS_DIR", None)
+            self.assertTrue((custom / "outbox.jsonl").is_file())
+            self.assertTrue((_Path(tmp) / "panel-actions.key").is_file())
+            self.assertFalse((custom / "panel-actions.key").exists())
+
+    def test_schedule_validation_refusals(self):
+        now = 1_800_000_000
+        future = mod._iso(now + 3600)
+        base = {"action": "rag-reindex", "params": {"embed": False},
+                "cadence": "daily", "at": future}
+        self.assertEqual(mod.validate_schedule_spec(base, now=now)["at"],
+                         future)
+        for spec in [{**base, "action": "deploy"},
+                     {**base, "action": "schedule-create"},
+                     {**base, "cadence": "hourly"},
+                     {**base, "at": mod._iso(now - 60)},
+                     {**base, "at": "not-a-time"},
+                     {**base, "params": {"embed": "yes"}},
+                     {**base, "cadence": "interval"},
+                     {**base, "cadence": "interval", "interval_hours": 0},
+                     {**base, "interval_hours": 6}]:
+            with self.assertRaises(ValueError, msg=str(spec)):
+                mod.validate_schedule_spec(spec, now=now)
+        ok = mod.validate_schedule_spec(
+            {**base, "cadence": "interval", "interval_hours": 6}, now=now)
+        self.assertEqual(ok["interval_hours"], 6)
+
+    def test_schedule_materialize_vm_once_and_panel_daily(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _Path(tmp) / "dist"
+            auth = make_auth(tmp)
+            t0 = 1_800_000_000
+            once = mod.create_schedule(root, auth, {
+                "action": "rag-reindex", "params": {"embed": True},
+                "cadence": "once", "at": mod._iso(t0 + 10)}, now=t0)
+            self.assertEqual(mod.materialize_due_schedules(
+                root, auth, now=t0 + 5), [])
+            fired = mod.materialize_due_schedules(root, auth, now=t0 + 20)
+            self.assertEqual(len(fired), 1)
+            self.assertEqual((fired[0]["status"], fired[0]["queued"]),
+                             (202, True))
+            outbox = [_json.loads(l) for l in
+                      (_Path(tmp) / "panel-actions" / "outbox.jsonl")
+                      .read_text().splitlines()]
+            self.assertEqual(outbox[0]["id"], fired[0]["id"])
+            self.assertEqual(outbox[0]["params"], {"embed": True})
+            sched = mod.load_schedules(root, auth)[0]
+            self.assertEqual(sched["id"], once["id"])
+            self.assertFalse(sched["enabled"])  # once disables after fire
+            self.assertIsNone(sched["next_run"])
+            self.assertEqual(mod.materialize_due_schedules(
+                root, auth, now=t0 + 30), [])
+            # daily panel-side: missed slots skipped, fires once
+            mod.create_schedule(root, auth, {
+                "action": "cloudzy-watch", "params": {},
+                "cadence": "daily", "at": mod._iso(t0 + 10)}, now=t0)
+            calls = []
+            def runner(action, body, root_):
+                calls.append(action)
+                return 200, {"lines": ["● ok"]}
+            fired = mod.materialize_due_schedules(
+                root, auth, now=t0 + 10 + 2 * 86400, panel_runner=runner)
+            self.assertEqual(calls, ["cloudzy-watch"])
+            self.assertEqual(len(fired), 1)
+            sched = [s for s in mod.load_schedules(root, auth)
+                     if s["action"] == "cloudzy-watch"][0]
+            self.assertTrue(sched["enabled"])
+            self.assertEqual(sched["next_run"], mod._iso(t0 + 10 + 3 * 86400))
+            self.assertTrue(sched["last_result"]["ok"])
+            audit = mod.read_actions_audit(root, auth)
+            self.assertTrue(any(r["actor"] == "panel-schedule"
+                                for r in audit))
+            # interval advance
+            mod.create_schedule(root, auth, {
+                "action": "publish-doctor", "params": {},
+                "cadence": "interval", "at": mod._iso(t0 + 3600),
+                "interval_hours": 6}, now=t0)
+            mod.materialize_due_schedules(root, auth,
+                                          now=t0 + 3600 + 13 * 3600)
+            sched = [s for s in mod.load_schedules(root, auth)
+                     if s["action"] == "publish-doctor"][0]
+            self.assertEqual(sched["next_run"],
+                             mod._iso(t0 + 3600 + 18 * 3600))
+            # cancel: disables, unknown refused
+            cancelled = mod.cancel_schedule(root, auth, sched["id"])
+            self.assertFalse(cancelled["enabled"])
+            with self.assertRaises(ValueError):
+                mod.cancel_schedule(root, auth, "no-such-id")
+
+    def test_http_enqueue_schedule_and_refusals(self):
+        import time as _time
+        helper = ActionsV2Test()
+        with tempfile.TemporaryDirectory() as tmp:
+            server, root, auth, base = helper._server(tmp)
+            try:
+                code, _, cookie = helper._call(
+                    base, "/api/auth", "POST",
+                    {"passcode": "test-passcode-123"})
+                self.assertEqual(code, 200)
+                session = cookie.split(";")[0]
+                # vm enqueue: 202 queued with id, visible in queue
+                code, out, _ = helper._call(base, "/api/actions", "POST", {
+                    "action": "rag-reindex", "confirm": True,
+                    "embed": True}, cookie=session)
+                self.assertEqual(code, 202, out)
+                self.assertTrue(out["queued"])
+                self.assertEqual(out["id"], out["result"]["id"])
+                code, out, _ = helper._call(base, "/api/actions",
+                                            cookie=session)
+                self.assertEqual([q["action"] for q in out["queue"]],
+                                 ["rag-reindex"])
+                self.assertEqual(out["queue"][0]["origin_host"], "127.0.0.1")
+                # validation refusals (before cooldown: rag just ran)
+                for body in [
+                        {"action": "rag-reindex", "confirm": True,
+                         "embed": "yes"},
+                        {"action": "delegate-ingest", "confirm": True,
+                         "host": "moon"},
+                        {"action": "report-generate", "confirm": True,
+                         "kind": "weekly"},
+                        {"action": "publish-doctor", "confirm": True,
+                         "params": {"force": True}},
+                        {"action": "schedule-cancel", "confirm": True,
+                         "schedule_id": "nope"}]:
+                    code, out, _ = helper._call(base, "/api/actions", "POST",
+                                                body, cookie=session)
+                    self.assertEqual(code, 400, body)
+                # schedule create (nested spec) + cancel immediate
+                future = mod._iso(_time.time() + 3600)
+                code, out, _ = helper._call(base, "/api/actions", "POST", {
+                    "action": "schedule-create", "confirm": True,
+                    "params": {"action": "delegate-ingest",
+                               "params": {"host": "both"},
+                               "cadence": "daily", "at": future,
+                               "interval_hours": None}}, cookie=session)
+                self.assertEqual(code, 200, out)
+                schedule_id = out["result"]["schedule_id"]
+                code, out, _ = helper._call(base, "/api/actions",
+                                            cookie=session)
+                self.assertEqual([s["id"] for s in out["schedules"]],
+                                 [schedule_id])
+                self.assertTrue(out["schedules"][0]["enabled"])
+                code, out, _ = helper._call(base, "/api/actions", "POST", {
+                    "action": "schedule-cancel", "confirm": True,
+                    "schedule_id": schedule_id}, cookie=session)
+                self.assertEqual(code, 200, out)
+                self.assertFalse(out["result"]["enabled"])
+                # schedule refusals: unschedulable target, past at
+                for spec in [
+                        {"action": "deploy", "params": {},
+                         "cadence": "once", "at": future},
+                        {"action": "rag-reindex", "params": {},
+                         "cadence": "once",
+                         "at": mod._iso(_time.time() - 60)}]:
+                    code, out, _ = helper._call(base, "/api/actions", "POST", {
+                        "action": "schedule-create", "confirm": True,
+                        "params": spec}, cookie=session)
+                    self.assertEqual(code, 400, spec)
+            finally:
+                server.shutdown()

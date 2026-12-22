@@ -22,17 +22,23 @@ verified stdlib-only). no secrets/log content/process args rendered;
 auth fails closed when hash/secret env is absent. same server serves
 dev/preview/canonical instances; CASU_PANEL_ENV=prod strips the
 under-development pill.
-actions v2 (oz 2026-12-21): POST /api/actions executes only proven
-safe actions with existing paths from this host — audit-run subset
-(server casu collectors), registry-doctor-refresh (re-fetch, never
-republish), cloudzy-watch (evaluateWatch port, thresholds from build
-snapshot). login required, confirm:true required server-side, every
-attempt audit-logged jsonl beside the instance. no raw deploy/dns/
-secrets/canonical flips; rag reindex + delegate ingest + publish-doctor
-republish are vm-only with no authenticated panel->vm path, named
-not-wired in the catalog instead of faked.
+actions (oz 2026-12-21, panel-actions wiring oz 2026-12-22):
+POST /api/actions, login + confirm:true, every attempt audit-logged
+jsonl beside the instance, cooldown brake. panel-side immediate:
+audit-run subset (server casu collectors), registry-doctor-refresh
+(re-fetch), cloudzy-watch (evaluateWatch port). vm-bound: rag-reindex,
+delegate-ingest, publish-doctor, report-generate enqueue an ed25519
+signed request {v,id,action,params,created_at,expires_at,nonce,
+origin_host,signature} to panel-actions/outbox.jsonl beside the auth
+store (CASU_PANEL_ACTIONS_DIR override); vm runner executes the
+allowlist and appends results.jsonl (reports ride in results).
+schedule-create/schedule-cancel are panel-side immediate; schedules
+materialize due entries into the outbox (vm actions) or execute
+panel-side (existing actions) via a 60s background thread + on api
+hit. GET /api/actions returns catalog+queue+results+schedules+
+reports. no raw deploy/dns/secrets/canonical flips.
 """
-import argparse, base64, calendar, hashlib, hmac, html, json, os, re, secrets, threading, time, urllib.request
+import argparse, base64, calendar, datetime, hashlib, hmac, html, json, os, re, secrets, socket, threading, time, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -332,42 +338,82 @@ def health_payload(bundle, bundles=None, auth=None, snapshot_generated_at=None):
                         "load_per_core": czst.get("host", {}).get("load_per_core"),
                         "source": f"{CLOUDZY_BASE}/status.json"}}
 
-# ------------------------------------------------------------- actions v2 --
-# proven safe only (oz 2026-12-21): each action rides an existing path
-# reachable from the panel host. catalog ids mirror src/panel.js
-# PANEL_ACTIONS (python test pins the two lists equal).
+# ------------------------------------------------------------ actions --
+# panel-side immediate + vm-bound signed queue + schedules
+# (oz 2026-12-21, wiring oz 2026-12-22). catalog ids mirror
+# src/panel.js PANEL_ACTIONS (python test pins the two lists equal).
 COLLECTOR_IDS = ["specs", "memory", "cpu", "load", "uptime", "storage",
                  "storage-audit", "historical"]
 CHEAP_COLLECTORS = [c for c in COLLECTOR_IDS if c != "storage-audit"]
 ACTION_CATALOG = [
     {"id": "audit-run", "label": "◆ run host audit collectors",
-     "confirm": True, "cooldown_s": 15,
+     "kind": "panel", "confirm": True, "cooldown_s": 15,
+     "params": {"host": "ec2|cloudzy",
+                "collectors": "full|subset of collector ids"},
      "detail": "run a collector subset (or full battery) on ec2/cloudzy "
                "via server casu /audit/run.json; results cached per "
                "collector server-side, heavy storage-audit daily-cached "
                "and advised against ad hoc"},
     {"id": "registry-doctor-refresh", "label": "◆ refresh registry/doctor",
-     "confirm": True, "cooldown_s": 5,
+     "kind": "panel", "confirm": True, "cooldown_s": 5, "params": {},
      "detail": "bust panel cache and re-fetch vm-published "
                "registry-doctor.json from both hosts, report age/live; "
-               "refresh only — republishing is vm publish-doctor hourly"},
+               "refresh only — republishing is the publish-doctor action"},
     {"id": "cloudzy-watch", "label": "◆ cloudzy watch check",
-     "confirm": True, "cooldown_s": 5,
+     "kind": "panel", "confirm": True, "cooldown_s": 5, "params": {},
      "detail": "evaluate cloudzy migration tripwire signals (load, "
                "storage, memory, failed units, reachability) from live "
                "bundles + audit history; report only, no migration"},
+    {"id": "rag-reindex", "label": "◆ rag reindex (vm)",
+     "kind": "vm", "confirm": True, "cooldown_s": 60,
+     "params": {"embed": "bool"},
+     "detail": "queue a signed vm request to rebuild the casu rag "
+               "index on the vm; embed:true also refreshes embeddings; "
+               "result lands in the results queue below"},
+    {"id": "delegate-ingest", "label": "◆ delegate ingest (vm)",
+     "kind": "vm", "confirm": True, "cooldown_s": 60,
+     "params": {"host": "cloudzy|ec2|both"},
+     "detail": "queue a signed vm request to ingest delegate reports "
+               "from the chosen host(s); result lands in the results "
+               "queue below"},
+    {"id": "publish-doctor", "label": "◆ publish doctor (vm)",
+     "kind": "vm", "confirm": True, "cooldown_s": 60, "params": {},
+     "detail": "queue a signed vm request to recompute and republish "
+               "registry/doctor from the vm; result lands in the "
+               "results queue below"},
+    {"id": "report-generate", "label": "◆ generate report (vm)",
+     "kind": "vm", "confirm": True, "cooldown_s": 60,
+     "params": {"kind": "infra"},
+     "detail": "queue a signed vm request to generate an infra "
+               "report; the report rides back in results and shows "
+               "under reports below"},
+    {"id": "schedule-create", "label": "◆ schedule an action",
+     "kind": "schedule", "confirm": True, "cooldown_s": 5,
+     "params": {"action": "vm allowlist or audit-run/cloudzy-watch/"
+                          "registry-doctor-refresh",
+                "params": "params for that action",
+                "cadence": "once|daily|weekly|interval",
+                "at": "iso timestamp of first run",
+                "interval_hours": "required for interval cadence"},
+     "detail": "schedule a vm or panel-side action once, daily, "
+               "weekly, or every interval_hours; due schedules "
+               "materialize into the vm outbox or execute panel-side"},
+    {"id": "schedule-cancel", "label": "◆ cancel a schedule",
+     "kind": "schedule", "confirm": True, "cooldown_s": 5,
+     "params": {"schedule_id": "id from schedules list"},
+     "detail": "disable a schedule by id; it stays listed, "
+               "disabled, and never fires again"},
 ]
 ACTION_IDS = [a["id"] for a in ACTION_CATALOG]
-ACTIONS_NOT_WIRED = [
-    {"id": "rag-reindex", "reason": "vm-only (casu rag index); no "
-     "authenticated panel->vm path exists, not faked"},
-    {"id": "delegate-ingest", "reason": "vm-only (casu delegate ingest); "
-     "no authenticated panel->vm path exists, not faked"},
-    {"id": "publish-doctor-republish", "reason": "vm-only (casu "
-     "publish-doctor, hourly); panel refresh re-fetches, never republishes"},
-    {"id": "deploy-dns-secrets-canonical", "reason": "never panel actions; "
-     "driver/cli + oz authority only"},
-]
+# vm runner allowlist (shared contract, oz 2026-12-22): the vm only
+# executes these, only from signed, unexpired outbox requests.
+VM_ACTIONS = ["rag-reindex", "delegate-ingest", "publish-doctor",
+              "report-generate"]
+PANEL_SIDE_ACTIONS = ["audit-run", "registry-doctor-refresh",
+                      "cloudzy-watch"]
+SCHEDULABLE_ACTIONS = VM_ACTIONS + PANEL_SIDE_ACTIONS
+SCHEDULE_CADENCES = ["once", "daily", "weekly", "interval"]
+REQUEST_TTL_S = 7 * 24 * 60 * 60
 # fallback only; build snapshot panel.json watch_thresholds (from
 # src/migration.js WATCH_THRESHOLDS) is the source when present.
 DEFAULT_WATCH_THRESHOLDS = {
@@ -408,6 +454,549 @@ def read_actions_audit(root, auth, limit=20):
         except Exception:
             continue
     return out[-limit:][::-1]
+
+# panel-actions queue + schedules (oz 2026-12-22) ----------------------
+# layout: panel-actions dir beside the auth store
+# (CASU_PANEL_ACTIONS_DIR override) holding outbox.jsonl (signed vm
+# requests), results.jsonl (vm results, reports ride inside),
+# schedules.json. the ed25519 private key lives beside the auth
+# store, outside the queue dir (the dir is the panel<->vm channel;
+# the private key never enters it), mode 0600, base64url seed text.
+# public key file panel-actions.pub (base64url raw 32-byte key) sits
+# beside the auth store and is copied into the queue dir for the vm
+# runner. signature: ed25519 over canonical json (sorted keys,
+# compact separators, utf-8) of the request excluding "signature";
+# signature and nonce are base64url.
+_materialize_lock = threading.Lock()
+_scheduler_keys = set()
+_scheduler_lock = threading.Lock()
+
+def _auth_store_dir(root, auth=None):
+    if auth is not None and getattr(auth, "store", None):
+        return Path(auth.store).parent
+    return Path(root).resolve().parent.parent
+
+def panel_actions_dir(root, auth=None):
+    env = os.environ.get("CASU_PANEL_ACTIONS_DIR")
+    if env:
+        return Path(env)
+    return _auth_store_dir(root, auth) / "panel-actions"
+
+def panel_action_key_paths(root, auth=None):
+    base = _auth_store_dir(root, auth)
+    return base / "panel-actions.key", base / "panel-actions.pub"
+
+def canonical_json(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False).encode()
+
+def _ed_encode_point(x, y):
+    b = bytearray(y.to_bytes(32, "little"))
+    if x & 1:
+        b[31] |= 0x80
+    return bytes(b)
+
+def _ed_mul_fast(k, point):
+    """scalar mul in extended coordinates (a=-1 twisted edwards);
+    same curve as verify_eddsa below, fast enough to sign inline."""
+    q, d = _ED_Q, _ED_D
+    def add(p, r):
+        x1, y1, z1, t1 = p
+        x2, y2, z2, t2 = r
+        a_ = (y1 - x1) * (y2 - x2) % q
+        b_ = (y1 + x1) * (y2 + x2) % q
+        c_ = 2 * d * t1 * t2 % q
+        d_ = 2 * z1 * z2 % q
+        e_, f_, g_, h_ = b_ - a_, d_ - c_, d_ + c_, b_ + a_
+        return e_ * f_ % q, g_ * h_ % q, f_ * g_ % q, e_ * h_ % q
+    result = (0, 1, 1, 0)
+    addend = (point[0], point[1], 1, point[0] * point[1] % q)
+    while k:
+        if k & 1:
+            result = add(result, addend)
+        addend = add(addend, addend)
+        k >>= 1
+    x, y, z, _t = result
+    zinv = pow(z, -1, q)
+    return x * zinv % q, y * zinv % q
+
+def ed25519_sign(seed, msg):
+    """rfc 8032 sign from a 32-byte seed; returns (public, signature)."""
+    if len(seed) != 32:
+        raise ValueError("ed25519 seed must be 32 bytes")
+    h = hashlib.sha512(seed).digest()
+    a = int.from_bytes(h[:32], "little")
+    a &= (1 << 254) - 8
+    a |= 1 << 254
+    pub = _ed_encode_point(*_ed_mul_fast(a, _ED_B))
+    r = int.from_bytes(hashlib.sha512(h[32:] + msg).digest(),
+                       "little") % _ED_L
+    r_enc = _ed_encode_point(*_ed_mul_fast(r, _ED_B))
+    k = int.from_bytes(hashlib.sha512(r_enc + pub + msg).digest(), "little")
+    s = (r + k * a) % _ED_L
+    return pub, r_enc + s.to_bytes(32, "little")
+
+def _read_seed(path):
+    raw = path.read_bytes().strip()
+    if len(raw) == 32:
+        return raw
+    try:
+        seed = unb64u(raw.decode())
+    except Exception:
+        try:
+            seed = bytes.fromhex(raw.decode())
+        except Exception:
+            raise ValueError("panel-actions private key unreadable")
+    if len(seed) != 32:
+        raise ValueError("panel-actions private key unreadable")
+    return seed
+
+def ensure_panel_action_key(root, auth=None):
+    """generate the panel-side keypair on first use; private 0600
+    beside the auth store, public panel-actions.pub beside it and
+    copied into the queue dir. returns (seed, public_bytes)."""
+    priv_path, pub_path = panel_action_key_paths(root, auth)
+    queue_dir = panel_actions_dir(root, auth)
+    with _actions_lock:
+        priv_path.parent.mkdir(parents=True, exist_ok=True)
+        if priv_path.is_file():
+            seed = _read_seed(priv_path)
+            try:
+                os.chmod(priv_path, 0o600)
+            except OSError:
+                pass
+        else:
+            seed = secrets.token_bytes(32)
+            try:
+                fd = os.open(priv_path,
+                             os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                # sibling instance (preview/canonical sharing the
+                # auth store) generated first; adopt its key
+                for _ in range(50):
+                    try:
+                        seed = _read_seed(priv_path)
+                        break
+                    except (ValueError, OSError):
+                        time.sleep(0.02)
+                else:
+                    raise
+            else:
+                try:
+                    os.write(fd, (b64u(seed) + "\n").encode())
+                finally:
+                    os.close(fd)
+                os.chmod(priv_path, 0o600)
+        pub, _sig = ed25519_sign(seed, b"")
+        queue_dir.mkdir(parents=True, exist_ok=True)
+        for target in (pub_path, queue_dir / "panel-actions.pub"):
+            if not target.is_file() or target.read_text().strip() != b64u(pub):
+                target.write_text(b64u(pub) + "\n")
+        return seed, pub
+
+def sign_panel_action_request(seed, request):
+    pub, sig = ed25519_sign(seed, canonical_json(request))
+    return {**request, "signature": b64u(sig)}, pub
+
+def verify_panel_action_request(request, pub):
+    """vm-side check, mirrored here for tests: signature over
+    canonical json excluding the signature field itself."""
+    if not isinstance(request, dict) or not request.get("signature"):
+        return False
+    unsigned = {k: v for k, v in request.items() if k != "signature"}
+    try:
+        return verify_eddsa(pub, canonical_json(unsigned),
+                            unb64u(request["signature"]))
+    except Exception:
+        return False
+
+def validate_action_params(action_id, params):
+    """normalize + validate params for one vm/panel-side action.
+    unknown keys and bad values are refusals, never coerced."""
+    if params is None:
+        params = {}
+    if not isinstance(params, dict):
+        raise ValueError("params must be an object")
+    allowed = {
+        "audit-run": {"host", "collectors"},
+        "registry-doctor-refresh": set(),
+        "cloudzy-watch": set(),
+        "rag-reindex": {"embed"},
+        "delegate-ingest": {"host"},
+        "publish-doctor": set(),
+        "report-generate": {"kind"},
+    }
+    if action_id not in allowed:
+        raise ValueError(f"unknown action; catalog: {', '.join(ACTION_IDS)}")
+    unknown = sorted(set(params) - allowed[action_id])
+    if unknown:
+        raise ValueError(f"unknown params for {action_id}: "
+                         f"{', '.join(unknown)}")
+    if action_id == "audit-run":
+        host, collectors = params.get("host"), params.get("collectors")
+        if host not in HOST_BASES:
+            raise ValueError("host must be ec2 or cloudzy")
+        if collectors == "full":
+            return {"host": host, "collectors": "full"}
+        if isinstance(collectors, list) and collectors and \
+                all(c in COLLECTOR_IDS for c in collectors):
+            return {"host": host,
+                    "collectors": list(dict.fromkeys(collectors))}
+        raise ValueError("collectors must be full or a non-empty subset "
+                         f"of {','.join(COLLECTOR_IDS)}")
+    if action_id == "rag-reindex":
+        embed = params.get("embed", False)
+        if type(embed) is not bool:
+            raise ValueError("embed must be a bool")
+        return {"embed": embed}
+    if action_id == "delegate-ingest":
+        host = params.get("host", "both")
+        if host not in ("cloudzy", "ec2", "both"):
+            raise ValueError("host must be cloudzy, ec2, or both")
+        return {"host": host}
+    if action_id == "report-generate":
+        kind = params.get("kind", "infra")
+        if kind != "infra":
+            raise ValueError("kind must be infra")
+        return {"kind": kind}
+    return {}
+
+def _iso(epoch):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(epoch))
+
+def _parse_iso(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("at must be an iso timestamp")
+    text = value.strip()
+    try:
+        dt = datetime.datetime.fromisoformat(
+            text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text)
+    except ValueError:
+        raise ValueError("at must be an iso timestamp")
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.timestamp()
+
+def _read_jsonl(path):
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            out.append(json.loads(line))
+        except Exception:
+            continue
+    return out
+
+def _append_jsonl(path, record):
+    with _actions_lock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as f:
+            f.write(json.dumps(record) + "\n")
+
+def enqueue_vm_action(root, auth, action_id, params, origin_host=None,
+                      now=None):
+    """sign + append one vm-bound request to outbox.jsonl (202)."""
+    if action_id not in VM_ACTIONS:
+        raise ValueError(f"{action_id} is not a vm action; "
+                         f"vm allowlist: {', '.join(VM_ACTIONS)}")
+    params = validate_action_params(action_id, params)
+    now = time.time() if now is None else now
+    seed, _pub = ensure_panel_action_key(root, auth)
+    request = {
+        "v": 1,
+        "id": str(uuid.uuid4()),
+        "action": action_id,
+        "params": params,
+        "created_at": _iso(now),
+        "expires_at": _iso(now + REQUEST_TTL_S),
+        "nonce": b64u(secrets.token_bytes(16)),
+        # env pin wins: the vm runner refuses origin_host != the
+        # instance host, so deployment pins it per instance
+        "origin_host": os.environ.get("CASU_PANEL_ORIGIN_HOST") or
+            origin_host or socket.gethostname(),
+    }
+    signed, _pub = sign_panel_action_request(seed, request)
+    _append_jsonl(panel_actions_dir(root, auth) / "outbox.jsonl", signed)
+    return {**signed, "queued": True,
+            "lines": [f"◆ queued {action_id} for the vm · id {signed['id']}",
+                      f"◆ signed request expires {signed['expires_at']}; "
+                      "result lands in the results queue"]}
+
+def load_schedules(root, auth=None):
+    path = panel_actions_dir(root, auth) / "schedules.json"
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text())
+    except Exception:
+        return []
+    if isinstance(data, dict):
+        data = data.get("schedules") or []
+    return data if isinstance(data, list) else []
+
+def save_schedules(root, auth, schedules):
+    path = panel_actions_dir(root, auth) / "schedules.json"
+    with _actions_lock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"v": 1, "schedules": schedules},
+                                  indent=2) + "\n")
+        tmp.replace(path)
+    return path
+
+def validate_schedule_spec(spec, now=None):
+    """normalize a schedule-create spec; refusals raise ValueError."""
+    if not isinstance(spec, dict):
+        raise ValueError("schedule spec must be an object")
+    now = time.time() if now is None else now
+    action = spec.get("action")
+    if action not in SCHEDULABLE_ACTIONS:
+        raise ValueError("scheduled action must be one of "
+                         f"{', '.join(SCHEDULABLE_ACTIONS)}")
+    params = validate_action_params(action, spec.get("params") or {})
+    cadence = spec.get("cadence")
+    if cadence not in SCHEDULE_CADENCES:
+        raise ValueError(f"cadence must be one of "
+                         f"{', '.join(SCHEDULE_CADENCES)}")
+    at_epoch = _parse_iso(spec.get("at"))
+    if at_epoch <= now:
+        raise ValueError("at must be in the future")
+    interval = spec.get("interval_hours")
+    if cadence == "interval":
+        if isinstance(interval, bool) or \
+                not isinstance(interval, (int, float)) or \
+                not 0 < interval <= 24 * 366:
+            raise ValueError("interval_hours must be a number in "
+                             "(0, 8784] for interval cadence")
+        if float(interval).is_integer():
+            interval = int(interval)
+    elif interval is not None:
+        raise ValueError("interval_hours only applies to interval cadence")
+    return {"action": action, "params": params, "cadence": cadence,
+            "at": _iso(at_epoch), "interval_hours": interval}
+
+def create_schedule(root, auth, spec, origin_host=None, now=None):
+    now = time.time() if now is None else now
+    norm = validate_schedule_spec(spec, now=now)
+    schedule = {
+        "id": str(uuid.uuid4()),
+        **norm,
+        "next_run": norm["at"],
+        "enabled": True,
+        "created_at": _iso(now),
+        "last_run": None,
+        "last_result": None,
+        # env pin wins: the vm runner refuses origin_host != the
+        # instance host, so deployment pins it per instance
+        "origin_host": os.environ.get("CASU_PANEL_ORIGIN_HOST") or
+            origin_host or socket.gethostname(),
+    }
+    schedules = load_schedules(root, auth)
+    schedules.append(schedule)
+    save_schedules(root, auth, schedules)
+    return {**schedule, "schedule_id": schedule["id"],
+            "lines": [f"◆ scheduled {schedule['action']} "
+                      f"({schedule['cadence']}) · id {schedule['id']}",
+                      f"◆ next run {schedule['next_run']}"]}
+
+def cancel_schedule(root, auth, schedule_id, now=None):
+    if not isinstance(schedule_id, str) or not schedule_id.strip():
+        raise ValueError("schedule_id required")
+    schedules = load_schedules(root, auth)
+    target = next((s for s in schedules if s.get("id") == schedule_id),
+                  None)
+    if target is None:
+        raise ValueError(f"unknown schedule_id {schedule_id}")
+    if target.get("enabled"):
+        target["enabled"] = False
+        target["next_run"] = None
+        target["cancelled_at"] = _iso(time.time() if now is None else now)
+        save_schedules(root, auth, schedules)
+        lines = [f"◆ cancelled schedule {schedule_id} "
+                 f"({target.get('action')}); it will not fire again"]
+    else:
+        lines = [f"◆ schedule {schedule_id} already disabled"]
+    return {**target, "schedule_id": schedule_id, "lines": lines}
+
+def _advance_next_run(schedule, now):
+    """next_run after a fire; once disables, repeating cadences skip
+    missed slots (fire once, next slot strictly after now)."""
+    if schedule["cadence"] == "once":
+        schedule["enabled"] = False
+        schedule["next_run"] = None
+        return
+    step = {"daily": 86400, "weekly": 7 * 86400}.get(schedule["cadence"])
+    if step is None:
+        step = float(schedule["interval_hours"]) * 3600
+    prev = _parse_iso(schedule["next_run"])
+    nxt = prev + step * (int((now - prev) // step) + 1)
+    schedule["next_run"] = _iso(nxt)
+
+def materialize_due_schedules(root, auth, now=None, panel_runner=None):
+    """fire every due schedule: vm actions enqueue signed requests,
+    panel-side actions execute via run_action. each fire audit-logged
+    (actor panel-schedule) and persisted before the next, so a crash
+    costs one slice, never the whole pass. reentry-guarded."""
+    if not _materialize_lock.acquire(blocking=False):
+        return []
+    try:
+        now = time.time() if now is None else now
+        fired = []
+        schedules = load_schedules(root, auth)
+        for schedule in schedules:
+            if not schedule.get("enabled") or not schedule.get("next_run"):
+                continue
+            try:
+                due = _parse_iso(schedule["next_run"]) <= now
+            except ValueError:
+                due = False
+            if not due:
+                continue
+            action = schedule.get("action")
+            status, summary = 200, {}
+            try:
+                if action in VM_ACTIONS:
+                    queued = enqueue_vm_action(
+                        root, auth, action, schedule.get("params") or {},
+                        origin_host=schedule.get("origin_host"), now=now)
+                    status = 202
+                    summary = {"ok": True, "queued": True,
+                               "id": queued["id"], "action": action}
+                elif action in PANEL_SIDE_ACTIONS:
+                    runner = panel_runner or run_action
+                    status, result = runner(
+                        action, dict(schedule.get("params") or {}), root)
+                    summary = {"ok": status < 300, "action": action,
+                               "lines": (result or {}).get("lines", [])[:8]}
+                else:
+                    raise ValueError(f"unschedulable action {action}")
+            except Exception as e:
+                status = 400 if isinstance(e, ValueError) else 502
+                summary = {"ok": False, "action": action,
+                           "error": str(e)[:300]}
+            schedule["last_run"] = _iso(now)
+            schedule["last_result"] = summary
+            _advance_next_run(schedule, now)
+            save_schedules(root, auth, schedules)
+            try:
+                append_actions_audit(root, auth, {
+                    "ts": _iso(now), "verb": "panel-action",
+                    "action": action, "environment":
+                        getattr(auth, "environment", None),
+                    "actor": "panel-schedule",
+                    "schedule_id": schedule.get("id"),
+                    "params": schedule.get("params") or {},
+                    "ok": bool(summary.get("ok")), "status": status,
+                    **({"error": summary["error"]}
+                       if summary.get("error") else {})})
+            except Exception:
+                pass  # schedule state already persisted; audit is a copy
+            fired.append({"schedule_id": schedule.get("id"),
+                          "action": action, "status": status, **summary})
+        return fired
+    finally:
+        _materialize_lock.release()
+
+def ensure_scheduler(root, auth):
+    """60s background materialize thread, one per queue dir; also
+    fires once immediately so an api hit materializes due schedules."""
+    key = str(panel_actions_dir(root, auth))
+    with _scheduler_lock:
+        if key in _scheduler_keys:
+            return False
+        _scheduler_keys.add(key)
+    def loop():
+        while True:
+            try:
+                materialize_due_schedules(root, auth)
+            except Exception:
+                pass
+            time.sleep(60)
+    threading.Thread(target=loop, daemon=True,
+                     name="casu-panel-scheduler").start()
+    return True
+
+def actions_state(root, auth=None):
+    """queue/results/schedules/reports for GET /api/actions. queue =
+    outbox requests with no result yet; reports ride in results."""
+    queue_dir = panel_actions_dir(root, auth)
+    outbox = _read_jsonl(queue_dir / "outbox.jsonl")
+    results = _read_jsonl(queue_dir / "results.jsonl")
+    done_ids = {r.get("id") for r in results if isinstance(r, dict)}
+    queue = [{k: r.get(k) for k in
+              ("v", "id", "action", "params", "created_at", "expires_at",
+               "origin_host")}
+             for r in outbox if isinstance(r, dict)
+             and r.get("id") not in done_ids]
+    reports = [{"id": r.get("id"), "action": r.get("action"),
+                "finished_at": r.get("finished_at") or r.get("at") or
+                r.get("ts"), "ok": r.get("ok"), "status": r.get("status"),
+                # vm runner reports ride in result lines; an explicit
+                # report field wins when present
+                "report": r.get("report") if r.get("report") is not None
+                          else "\n".join(r.get("lines") or [])}
+               for r in reversed(results)
+               if isinstance(r, dict) and (r.get("report") is not None or
+                                           r.get("action") ==
+                                           "report-generate")]
+    return {"queue": queue[-100:], "results": results[-50:][::-1],
+            "schedules": load_schedules(root, auth),
+            "reports": reports[:20]}
+
+def _extract_params(action_id, body):
+    if isinstance(body.get("params"), dict):
+        return body["params"]
+    if body.get("params") is not None:
+        raise ValueError("params must be an object")
+    keys = ("host", "collectors", "embed", "kind")
+    return {k: body[k] for k in keys if k in body}
+
+def _schedule_spec_from_body(body):
+    params = body.get("params")
+    if isinstance(params, dict) and ("cadence" in params or "at" in params):
+        return params
+    return {"action": body.get("target_action") or
+            body.get("schedule_action") or body.get("scheduled_action"),
+            "params": params or {}, "cadence": body.get("cadence"),
+            "at": body.get("at"),
+            "interval_hours": body.get("interval_hours")}
+
+def validate_dispatch(action_id, body, root, auth):
+    """validate one POST /api/actions body before cooldown/execute;
+    returns the normalized payload execute_dispatch consumes."""
+    if action_id in VM_ACTIONS or action_id in PANEL_SIDE_ACTIONS:
+        return validate_action_params(action_id,
+                                      _extract_params(action_id, body))
+    if action_id == "schedule-create":
+        return validate_schedule_spec(_schedule_spec_from_body(body))
+    if action_id == "schedule-cancel":
+        params = body.get("params") if isinstance(body.get("params"),
+                                                  dict) else {}
+        schedule_id = body.get("schedule_id") or params.get("schedule_id")
+        if not isinstance(schedule_id, str) or not schedule_id.strip():
+            raise ValueError("schedule_id required")
+        if not any(s.get("id") == schedule_id
+                   for s in load_schedules(root, auth)):
+            raise ValueError(f"unknown schedule_id {schedule_id}")
+        return {"schedule_id": schedule_id}
+    raise ValueError(f"unknown action; catalog: {', '.join(ACTION_IDS)}")
+
+def execute_dispatch(action_id, normalized, root, auth, origin_host=None):
+    """execute one validated action; returns (status, result). vm
+    actions queue (202), schedule actions + panel-side immediate."""
+    if action_id in VM_ACTIONS:
+        return 202, enqueue_vm_action(root, auth, action_id, normalized,
+                                      origin_host=origin_host)
+    if action_id == "schedule-create":
+        return 200, create_schedule(root, auth, normalized,
+                                    origin_host=origin_host)
+    if action_id == "schedule-cancel":
+        return 200, cancel_schedule(root, auth, normalized["schedule_id"])
+    return run_action(action_id, normalized, root)
+
 
 def _pct(ratio):
     return f"{round(ratio * 100)}%" if isinstance(ratio, (int, float)) else "unknown"
@@ -566,7 +1155,7 @@ def run_action(action_id, body, root):
             f"◆ {(rd.get('status') or {}).get('projects')} projects · "
             f"doctor debt {json.dumps(doc.get('debt') or {})}",
             "◆ refresh only: panel re-fetched vm-published data; "
-            "republish stays vm publish-doctor hourly",
+            "republish is the publish-doctor vm action (also hourly on the vm)",
         ]
         return 200, {"live": bool(rd.get("live")), "stale": bool(rd.get("stale")),
                      "generated_at": rd.get("generated_at"),
@@ -1282,16 +1871,24 @@ def make_handler(root, token, auth=None):
                                          "created": c.get("created"),
                                          "label": c.get("label", "")}
                                         for c in auth.load_creds()],
-                        "actions": ACTION_CATALOG,
-                        "actions_not_wired": ACTIONS_NOT_WIRED}, head)
+                        "actions": ACTION_CATALOG}, head)
                 if path == "/api/actions" and method in ("GET", "HEAD"):
+                    # api hit materializes due schedules (60s thread
+                    # too); guarded + off-thread so a panel-side
+                    # scheduled run never blocks this read
+                    ensure_scheduler(root, auth)
+                    threading.Thread(
+                        target=lambda: materialize_due_schedules(root, auth),
+                        daemon=True).start()
                     return self.send_json(200, {"ok": True,
                         "actions": ACTION_CATALOG,
-                        "not_wired": ACTIONS_NOT_WIRED,
                         "collectors": COLLECTOR_IDS,
+                        **actions_state(root, auth),
                         "recent_audit": read_actions_audit(root, auth),
-                        "detail": "actions v2: login + confirm:true required, "
-                                  "every attempt audit-logged; no deploy/dns/"
+                        "detail": "login + confirm:true required, every "
+                                  "attempt audit-logged; vm actions queue "
+                                  "signed requests (202), schedules "
+                                  "materialize due entries; no deploy/dns/"
                                   "secrets/canonical actions"}, head)
                 if path == "/api/actions" and method == "POST":
                     # csrf brake: json content-type + origin allowlist
@@ -1311,8 +1908,15 @@ def make_handler(root, token, auth=None):
                               "action": action_id if isinstance(action_id, str) else None,
                               "environment": auth.environment,
                               "actor": "panel-session",
-                              "params": {k: body.get(k) for k in ("host", "collectors")
-                                         if k in body}}
+                              "params": {k: body.get(k) for k in
+                                         ("host", "collectors", "embed",
+                                          "kind", "schedule_id", "cadence",
+                                          "at", "interval_hours",
+                                          "target_action")
+                                         if k in body} |
+                                        ({"params": body["params"]}
+                                         if isinstance(body.get("params"),
+                                                       dict) else {})}
                     def finish(code, payload):
                         record["ok"] = bool(payload.get("ok"))
                         record["status"] = code
@@ -1332,8 +1936,19 @@ def make_handler(root, token, auth=None):
                         return finish(400, {"ok": False,
                             "error": "confirm_required: actions need an explicit "
                                      "confirm step (confirm:true)"})
+                    # validation refusals land before the cooldown
+                    # brake, so a bad request never consumes it
+                    try:
+                        normalized = validate_dispatch(action_id, body,
+                                                       root, auth)
+                    except ValueError as e:
+                        return finish(400, {"ok": False, "error": str(e)})
+                    record["params"] = normalized
                     spec = next(a for a in ACTION_CATALOG if a["id"] == action_id)
-                    cool_key = action_id + ":" + str(body.get("host") or "")
+                    cool_disc = (normalized.get("host") or
+                                 normalized.get("schedule_id") or
+                                 normalized.get("action") or "")
+                    cool_key = action_id + ":" + str(cool_disc)
                     now = time.time()
                     wait = spec["cooldown_s"] - (now - _actions_last.get(cool_key, 0))
                     if wait > 0:
@@ -1342,19 +1957,30 @@ def make_handler(root, token, auth=None):
                                      f"retry in {int(wait) + 1}s",
                             "retry_after_s": int(wait) + 1})
                     _actions_last[cool_key] = now
+                    ensure_scheduler(root, auth)
+                    origin_host = (self.headers.get("host") or "").split(":")[0] or None
                     try:
-                        code, result = run_action(action_id, body, root)
+                        code, result = execute_dispatch(
+                            action_id, normalized, root, auth,
+                            origin_host=origin_host)
                     except ValueError as e:
                         return finish(400, {"ok": False, "error": str(e)})
-                    except RuntimeError as e:
+                    except (RuntimeError, OSError) as e:
                         return finish(502, {"ok": False, "error": str(e)})
                     record["result"] = {
                         k: result.get(k) for k in
                         ("host", "collectors", "heavy", "cached", "live",
                          "generated_at", "age_seconds", "projects",
-                         "overall", "tripwire") if k in result}
-                    return finish(code, {"ok": True, "action": action_id,
-                                         "result": result})
+                         "overall", "tripwire", "id", "queued",
+                         "schedule_id", "next_run", "enabled")
+                        if k in result}
+                    payload = {"ok": True, "action": action_id,
+                               "result": result}
+                    if result.get("id"):
+                        payload["id"] = result["id"]
+                    if result.get("queued"):
+                        payload["queued"] = True
+                    return finish(code, payload)
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
@@ -1444,7 +2070,11 @@ def make_handler(root, token, auth=None):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", required=True); ap.add_argument("--token", required=True); ap.add_argument("--port", type=int, default=8095); a = ap.parse_args()
-    ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(Path(a.root).resolve(), Path(a.token))).serve_forever()
+    root = Path(a.root).resolve()
+    auth = Auth(root=root)
+    ensure_scheduler(root, auth)
+    ThreadingHTTPServer(("127.0.0.1", a.port),
+                        make_handler(root, Path(a.token), auth=auth)).serve_forever()
 
 if __name__ == "__main__":
     main()

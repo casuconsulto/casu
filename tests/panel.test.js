@@ -293,19 +293,40 @@ test("typography: headings wrap at word boundaries, badges never split (oz 2026-
   expect(css).toContain("overflow-wrap:normal;word-break:normal}");
 });
 
-test("actions v2 tab: gated catalog, confirm step, not-wired named, buttons start disabled", () => {
-  expect(PANEL_ACTIONS.map((a) => a.id)).toEqual(["audit-run", "registry-doctor-refresh", "cloudzy-watch"]);
+test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons start disabled", () => {
+  const catalog = ["audit-run", "registry-doctor-refresh", "cloudzy-watch",
+    "rag-reindex", "delegate-ingest", "publish-doctor", "report-generate",
+    "schedule-create", "schedule-cancel"];
+  expect(PANEL_ACTIONS.map((a) => a.id)).toEqual(catalog);
   expect(PANEL_TABS.map((t) => t.id)).toContain("actions");
   const d = fixtureData();
-  expect(d.actions).toEqual(["audit-run", "registry-doctor-refresh", "cloudzy-watch"]);
+  expect(d.actions).toEqual(catalog);
   expect(d.watch_thresholds.disk_free_ratio).toEqual({ watch: 0.2, near: 0.15, fired: 0.1 });
   const html = renderPanelHtml(d);
-  for (const marker of ["actions — gated, proven safe only", "run host audit collectors",
-    "refresh registry/doctor", "cloudzy watch check", "login required",
-    "confirm and run", "not wired here", "rag-reindex", "delegate-ingest",
-    "publish-doctor-republish", "deploy-dns-secrets-canonical",
-    "full battery ▲ heavy, advised against", "recent action audit"])
+  for (const marker of ["actions — gated panel + vm queue + schedules",
+    "run host audit collectors", "refresh registry/doctor",
+    "cloudzy watch check", "rag reindex (vm)", "delegate ingest (vm)",
+    "publish doctor (vm)", "generate report (vm)", "schedule an action",
+    "cancel a schedule", "login required", "confirm and run",
+    "full battery ▲ heavy, advised against", "recent action audit",
+    "vm queue — pending signed requests", "vm results", "schedules",
+    "reports", 'id="action-rag-embed"', 'id="action-delegate-host"',
+    'id="action-report-kind"', 'id="action-schedule-action"',
+    'id="action-schedule-cadence"', 'id="action-schedule-at"',
+    'id="action-schedule-interval"', 'id="action-schedule-cancel-id"',
+    'id="actions-queue"', 'id="actions-results"', 'id="actions-schedules"',
+    'id="actions-reports"'])
     expect(html).toContain(marker);
+  // delegate host select offers both; schedule action select is the
+  // vm allowlist + panel-side actions, never schedule management itself
+  expect(html).toContain('<option value="both">both</option>');
+  for (const id of ["rag-reindex", "delegate-ingest", "publish-doctor",
+    "report-generate", "audit-run", "cloudzy-watch", "registry-doctor-refresh"])
+    expect(html).toContain(`<option value="${id}">${id}</option>`);
+  expect(html).not.toContain('<option value="schedule-create">schedule-create</option>');
+  // no leftover unwired wording anywhere in the rendered panel
+  expect(html.toLowerCase()).not.toContain("not wired");
+  expect(html.toLowerCase()).not.toContain("not-wired");
   // every run button starts disabled until auth status known + logged in
   for (const a of PANEL_ACTIONS)
     expect(html).toContain(`data-action-run="${a.id}" disabled`);
@@ -318,9 +339,12 @@ test("actions v2 tab: gated catalog, confirm step, not-wired named, buttons star
   // mobile: action buttons full-width stacked tap targets, never split
   expect(html).toContain(".action-actions{display:grid;grid-template-columns:minmax(0,1fr)");
   expect(html).toContain(".action-actions button{display:block;width:100%;max-width:100%;min-height:58px");
-  // client script: confirm:true sent, login state gates buttons
+  // client script: confirm:true sent, login state gates buttons,
+  // queue/results/schedules/reports load from GET /api/actions
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
   expect(script).toContain("confirm:true");
   expect(script).toContain("setActionButtons");
+  expect(script).toContain("loadActionsState");
+  expect(script).toContain("data-schedule-cancel-id");
   expect(() => new Function(script)).not.toThrow();
 });

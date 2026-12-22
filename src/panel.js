@@ -4,10 +4,11 @@
  * hosted: login required (oz 2026-12-22) — /login own page,
  * sensitive sections/payloads absent logged out, server
  * scripts/preview-server.py gates; local bun panel is loopback
- * read/audit only and says so. actions v2 (oz 2026-12-21): proven
- * safe gated actions only (PANEL_ACTIONS), login + confirm step,
- * audit-logged server-side, result in place. no raw deploy/dns/
- * secrets/canonical flips; vm-only actions named not-wired.
+ * read/audit only and says so. actions (oz 2026-12-21, wiring
+ * oz 2026-12-22): gated catalog (PANEL_ACTIONS) — panel-side
+ * immediate, vm-bound signed queue, schedules — login + confirm
+ * step, audit-logged server-side, result in place, queue/results/
+ * schedules/reports shown. no raw deploy/dns/secrets/canonical.
  * data comes from casu library functions: status, doctor, explain/kb, workpaths.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -315,32 +316,42 @@ authStatus();
 </script></body></html>`;
 }
 
-/** actions v2 catalog (oz 2026-12-21): proven safe only, existing
- * paths from the panel host. ids mirror scripts/preview-server.py
- * ACTION_CATALOG (tests pin both lists). login + confirm required,
- * every attempt audit-logged server-side. */
+/** actions catalog (oz 2026-12-21, wiring oz 2026-12-22): ids
+ * mirror scripts/preview-server.py ACTION_CATALOG (tests pin both
+ * lists). kind panel = immediate on the panel host, vm = signed
+ * request queued for the vm runner, schedule = panel-side schedule
+ * management. login + confirm required, audit-logged server-side. */
 export const PANEL_ACTIONS = [
-  { id: "audit-run", label: "◆ run host audit collectors",
+  { id: "audit-run", kind: "panel", label: "◆ run host audit collectors",
     detail: "run a collector subset (or full battery) on ec2/cloudzy via server casu; cached per collector server-side, heavy storage-audit daily-cached and advised against ad hoc" },
-  { id: "registry-doctor-refresh", label: "◆ refresh registry/doctor",
-    detail: "bust panel cache and re-fetch vm-published registry/doctor from both hosts, report age/live; refresh only — republishing is vm publish-doctor hourly" },
-  { id: "cloudzy-watch", label: "◆ cloudzy watch check",
+  { id: "registry-doctor-refresh", kind: "panel", label: "◆ refresh registry/doctor",
+    detail: "bust panel cache and re-fetch vm-published registry/doctor from both hosts, report age/live; refresh only — republishing is the publish-doctor action" },
+  { id: "cloudzy-watch", kind: "panel", label: "◆ cloudzy watch check",
     detail: "evaluate cloudzy migration tripwire signals (load, storage, memory, failed units, reachability) from live bundles + audit history; report only, no migration" },
+  { id: "rag-reindex", kind: "vm", label: "◆ rag reindex (vm)",
+    detail: "queue a signed vm request to rebuild the casu rag index on the vm; embed also refreshes embeddings; result lands in the results queue below" },
+  { id: "delegate-ingest", kind: "vm", label: "◆ delegate ingest (vm)",
+    detail: "queue a signed vm request to ingest delegate reports from the chosen host(s); result lands in the results queue below" },
+  { id: "publish-doctor", kind: "vm", label: "◆ publish doctor (vm)",
+    detail: "queue a signed vm request to recompute and republish registry/doctor from the vm; result lands in the results queue below" },
+  { id: "report-generate", kind: "vm", label: "◆ generate report (vm)",
+    detail: "queue a signed vm request to generate an infra report; the report rides back in results and shows under reports below" },
+  { id: "schedule-create", kind: "schedule", label: "◆ schedule an action",
+    detail: "schedule a vm or panel-side action once, daily, weekly, or every interval hours; due schedules materialize into the vm outbox or execute panel-side" },
+  { id: "schedule-cancel", kind: "schedule", label: "◆ cancel a schedule",
+    detail: "disable a schedule by id (from the schedules list below); it stays listed, disabled, and never fires again" },
 ];
-export const PANEL_ACTIONS_NOT_WIRED = [
-  { id: "rag-reindex", reason: "vm-only (casu rag index); no authenticated panel→vm path exists, not faked" },
-  { id: "delegate-ingest", reason: "vm-only (casu delegate ingest); no authenticated panel→vm path exists, not faked" },
-  { id: "publish-doctor-republish", reason: "vm-only (casu publish-doctor, hourly); panel refresh re-fetches, never republishes" },
-  { id: "deploy-dns-secrets-canonical", reason: "never panel actions; driver/cli + oz authority only" },
-];
+export const PANEL_SCHEDULABLE = ["rag-reindex", "delegate-ingest", "publish-doctor", "report-generate", "audit-run", "cloudzy-watch", "registry-doctor-refresh"];
 export const PANEL_COLLECTORS = ["specs", "memory", "cpu", "load", "uptime", "storage", "storage-audit", "historical"];
 
 /** actions tab: cards inside tab, confirm step per action, result in
  * place (aria-live). buttons start disabled until auth status known
- * and logged in; server enforces login + confirm regardless. */
+ * and logged in; server enforces login + confirm regardless.
+ * queue/results/schedules/reports load from GET /api/actions. */
 export function renderActionsSection() {
   const collectorBoxes = PANEL_COLLECTORS.map((c) =>
     `<label class="action-check"><input type="checkbox" data-action-collector value="${c}"${c === "storage-audit" ? "" : " checked"}> ${c}${c === "storage-audit" ? " ▲ heavy" : ""}</label>`).join("");
+  const byId = Object.fromEntries(PANEL_ACTIONS.map((a) => [a.id, a]));
   const card = (a, extra = "") => `<div class="card wide action-card" ${searchAttrs(`action ${a.id} ${a.label} ${a.detail}`)}>
 <h3>${esc(a.label)}</h3><p>${esc(a.detail)}</p>${extra}
 <div class="action-actions">
@@ -354,19 +365,45 @@ export function renderActionsSection() {
 </div></div>
 <p class="action-result" data-action-result="${a.id}" role="status" aria-live="polite"></p>
 </div>`;
-  return `<p class="muted">login required (passcode/passkey, overview tab) · every action needs a confirm step and is audit-logged server-side · result shown in place · hosted panel only (local bun panel is read/audit)</p>
+  const hostSelect = (id, both) => `<select id="${id}"><option value="cloudzy">cloudzy</option><option value="ec2">ec2</option>${both ? `<option value="both">both</option>` : ""}</select>`;
+  return `<p class="muted">login required (passcode/passkey, overview tab) · every action needs a confirm step and is audit-logged server-side · vm actions queue a signed request for the vm runner (202 queued, result below) · result shown in place · hosted panel only (local bun panel is read/audit)</p>
 <p><strong id="actions-auth-state">▲ checking login…</strong></p>
 <div class="cards">
-${card(PANEL_ACTIONS[0], `<label class="auth-label" for="action-audit-host">host</label>
-<select id="action-audit-host"><option value="cloudzy">cloudzy</option><option value="ec2">ec2</option></select>
+${card(byId["audit-run"], `<label class="auth-label" for="action-audit-host">host</label>
+${hostSelect("action-audit-host", false)}
 <fieldset class="action-collectors"><legend>collectors (subset preferred; full battery advised against)</legend>${collectorBoxes}
 <label class="action-check"><input type="checkbox" id="action-audit-full"> full battery ▲ heavy, advised against</label></fieldset>`)}
-${card(PANEL_ACTIONS[1])}
-${card(PANEL_ACTIONS[2])}
+${card(byId["registry-doctor-refresh"])}
+${card(byId["cloudzy-watch"])}
+${card(byId["rag-reindex"], `<label class="action-check"><input type="checkbox" id="action-rag-embed"> embed — also refresh embeddings</label>`)}
+${card(byId["delegate-ingest"], `<label class="auth-label" for="action-delegate-host">host</label>
+${hostSelect("action-delegate-host", true)}`)}
+${card(byId["publish-doctor"])}
+${card(byId["report-generate"], `<label class="auth-label" for="action-report-kind">kind</label>
+<select id="action-report-kind"><option value="infra">infra</option></select>`)}
+${card(byId["schedule-create"], `<label class="auth-label" for="action-schedule-action">action</label>
+<select id="action-schedule-action">${PANEL_SCHEDULABLE.map((id) => `<option value="${id}">${id}</option>`).join("")}</select>
+<label class="auth-label" for="action-schedule-cadence">cadence</label>
+<select id="action-schedule-cadence"><option value="once">once</option><option value="daily">daily</option><option value="weekly">weekly</option><option value="interval">interval</option></select>
+<label class="auth-label" for="action-schedule-at">first run at</label>
+<input id="action-schedule-at" type="datetime-local">
+<label class="auth-label" for="action-schedule-interval">interval hours (interval cadence only)</label>
+<input id="action-schedule-interval" type="number" min="1" max="8784" step="1" placeholder="e.g. 6">
+<label class="action-check"><input type="checkbox" id="action-schedule-embed"> embed (rag-reindex)</label>
+<label class="auth-label" for="action-schedule-host">host (delegate-ingest / audit-run)</label>
+${hostSelect("action-schedule-host", true)}
+<p class="muted">scheduled audit-run uses the cheap collector subset; scheduled times are your local time, sent as iso.</p>`)}
+${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-cancel-id">schedule id</label>
+<input id="action-schedule-cancel-id" type="text" placeholder="schedule id from the schedules list">`)}
 </div>
-<details ${searchAttrs("actions not wired rag reindex delegate ingest publish-doctor deploy dns secrets canonical")}><summary>▲ not wired here — named, not faked</summary><ul>
-${PANEL_ACTIONS_NOT_WIRED.map((n) => `<li>▲ <strong>${esc(n.id)}</strong>: ${esc(n.reason)}</li>`).join("")}
-</ul></details>
+<details ${searchAttrs("actions queue vm outbox pending signed requests")}><summary>◆ vm queue — pending signed requests</summary>
+<p class="action-result" id="actions-queue" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>
+<details ${searchAttrs("actions results vm completed")}><summary>● vm results</summary>
+<p class="action-result" id="actions-results" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>
+<details ${searchAttrs("actions schedules scheduled next run cadence")} open><summary>◆ schedules</summary>
+<div id="actions-schedules" role="status" aria-live="polite"><p class="action-result">▲ login, then open actions tab to load</p></div></details>
+<details ${searchAttrs("actions reports infra report generate")}><summary>■ reports</summary>
+<p class="action-result" id="actions-reports" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>
 <details ${searchAttrs("actions audit log recent panel-action")}><summary>■ recent action audit (login required)</summary>
 <p class="action-result" id="actions-audit" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>`;
 }
@@ -590,7 +627,7 @@ ${panelSection("server-ec2", "◆ server casu — live (ec2)", "live", `<!--casu
 ${panelSection("server-cloudzy", "◆ server casu — cloudzy counterpart live", "live", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`, "cloudzy structure, processes, stores, logs")}
 ${panelSection("migration", "◆ hosts / cloudzy-to-ec2 migration plan", "plan only", renderMigration(data.migration), "migration waves and guardrails")}
 ${panelSection("host-audit", "◆ host audit — ec2 + cloudzy collectors", "8 collectors × 2 hosts", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit)}</div><!--casu-audit:end-->`, "audit collectors load memory cpu storage uptime specs historical")}
-${panelSection("actions", "◆ actions — gated, proven safe only", `${PANEL_ACTIONS.length} actions`, renderActionsSection(), "actions")}
+${panelSection("actions", "◆ actions — gated panel + vm queue + schedules", `${PANEL_ACTIONS.length} actions`, renderActionsSection(), "actions")}
 ${panelSection("workpaths", "◆ workpaths", `${data.workpaths.length} workpaths`, workpaths, "workpaths")}
 ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "index unavailable", `<ul>
 <li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
@@ -602,7 +639,7 @@ ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nod
 ${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
 ${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
 </div>
-<footer class="muted">casu admin panel: login required, sensitive sections/payloads absent logged out. actions v2: audit-run, registry-doctor-refresh, cloudzy-watch — login + confirm, audit-logged. no deploy/dns/secrets/canonical actions. secrets never rendered.</footer>
+<footer class="muted">casu admin panel: login required, sensitive sections/payloads absent logged out. actions: audit-run, registry-doctor-refresh, cloudzy-watch panel-side; rag-reindex, delegate-ingest, publish-doctor, report-generate queued signed for the vm; schedule-create, schedule-cancel — login + confirm, audit-logged. no deploy/dns/secrets/canonical actions. secrets never rendered.</footer>
 </div></main><script>
 ${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
@@ -776,29 +813,81 @@ $('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
   authNote.textContent='▲ log out failed (HTTP '+r.status+')';
 }catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
 
-// actions v2 client: login-gated, confirm step, result in place.
+// actions client: login-gated, confirm step, result in place,
+// queue/results/schedules/reports from GET /api/actions.
 // server enforces login + confirm:true + audit log regardless of ui.
 function setActionButtons(){
   const state=document.querySelector('#actions-auth-state');
   if(state)state.textContent=!statusKnown?'▲ checking login…':authed?'● logged in — actions available, confirm step per action':'▲ login required — /login first';
   for(const b of document.querySelectorAll('[data-action-run]'))b.disabled=!(statusKnown&&authed);
-  if(statusKnown&&authed)loadActionsAudit();
+  if(statusKnown&&authed)loadActionsState();
 }
-let actionsAuditLoaded=false;
-async function loadActionsAudit(){
-  if(actionsAuditLoaded)return;actionsAuditLoaded=true;
-  const el=document.querySelector('#actions-audit');if(!el)return;
+let actionsStateLoaded=false;
+const escHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadActionsState(){
+  if(actionsStateLoaded)return;actionsStateLoaded=true;
+  const set=(id,text)=>{const el=document.querySelector(id);if(el)el.textContent=text;};
   try{const {r,d}=await fetchJson('/api/actions');
     if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-    const rows=(d.recent_audit||[]).map(e=>(e.ok?'●':'▲')+' '+e.ts+' '+e.action+' ['+e.status+']'+(e.error?' '+e.error:''));
-    el.textContent=rows.length?rows.join('\\n'):'● no panel actions logged yet on this instance';
-  }catch(e){actionsAuditLoaded=false;el.textContent='▲ action audit unavailable: '+e.message;}
+    const queue=(d.queue||[]).map(q=>'◆ queued '+q.action+' · id '+q.id+' · created '+q.created_at+' · expires '+q.expires_at+' · params '+JSON.stringify(q.params||{}));
+    set('#actions-queue',queue.length?queue.join('\\n'):'● vm queue empty — nothing pending');
+    const results=(d.results||[]).map(e=>(e.ok===false?'▲':'●')+' '+e.action+' · id '+e.id+' · '+(e.finished_at||e.at||e.ts||'')+(e.status?' ['+e.status+']':'')+(e.error?' '+e.error:'')+((e.lines||[]).length?'\\n  '+e.lines.join('\\n  '):''));
+    set('#actions-results',results.length?results.join('\\n'):'● no vm results yet');
+    const reports=(d.reports||[]).map(e=>'■ '+(e.report&&e.report.kind?e.report.kind+' report':'report')+' · '+(e.finished_at||'')+' · id '+e.id+'\\n'+(typeof e.report==='string'?e.report:JSON.stringify(e.report,null,2)));
+    set('#actions-reports',reports.length?reports.join('\\n\\n'):'● no reports yet — generate one above');
+    const rows=(d.recent_audit||[]).map(e=>(e.ok?'●':'▲')+' '+e.ts+' '+e.action+' ['+e.status+']'+(e.actor&&e.actor!=='panel-session'?' · '+e.actor:'')+(e.error?' '+e.error:''));
+    set('#actions-audit',rows.length?rows.join('\\n'):'● no panel actions logged yet on this instance');
+    const schedEl=document.querySelector('#actions-schedules');
+    if(schedEl){
+      const scheds=d.schedules||[];
+      schedEl.innerHTML=scheds.length?scheds.map(sc=>{
+        const last=sc.last_result?(' · last '+(sc.last_run||'')+' '+(sc.last_result.ok?'● ok':'▲ '+(sc.last_result.error||'failed'))+(sc.last_result.id?' queued '+sc.last_result.id:'')):'';
+        return '<p class="action-result">'+(sc.enabled?'◆':'▲ disabled')+' '+escHtml(sc.action)+' ('+escHtml(sc.cadence)+') · next '+(sc.next_run||'—')+' · params '+escHtml(JSON.stringify(sc.params||{}))+escHtml(last)+'\\n  id '+escHtml(sc.id)+(sc.enabled?' <button type="button" class="action-schedule-cancel-btn" data-schedule-cancel-id="'+escHtml(sc.id)+'">▲ cancel this schedule</button>':'')+'</p>';
+      }).join(''):'<p class="action-result">● no schedules yet — create one above</p>';
+      for(const b of schedEl.querySelectorAll('[data-schedule-cancel-id]')){
+        b.addEventListener('click',()=>{
+          document.querySelector('#action-schedule-cancel-id').value=b.dataset.scheduleCancelId;
+          document.querySelector('[data-action-run="schedule-cancel"]').click();
+          document.querySelector('[data-action-confirm="schedule-cancel"]').scrollIntoView({block:'center'});
+        });
+      }
+    }
+  }catch(e){actionsStateLoaded=false;
+    for(const id of ['#actions-queue','#actions-results','#actions-reports','#actions-audit'])set(id,'▲ actions state unavailable: '+e.message);
+    const schedEl=document.querySelector('#actions-schedules');
+    if(schedEl)schedEl.innerHTML='<p class="action-result">▲ schedules unavailable: '+escHtml(e.message)+'</p>';
+  }
+}
+function scheduledParams(target){
+  if(target==='rag-reindex')return {embed:document.querySelector('#action-schedule-embed').checked};
+  if(target==='delegate-ingest')return {host:document.querySelector('#action-schedule-host').value};
+  if(target==='report-generate')return {kind:'infra'};
+  if(target==='audit-run'){
+    const host=document.querySelector('#action-schedule-host').value;
+    return {host:host==='both'?'cloudzy':host,collectors:['specs','memory','cpu','load','uptime','storage','historical']};
+  }
+  return {};
 }
 function actionParams(id){
-  if(id!=='audit-run')return {};
-  const full=document.querySelector('#action-audit-full').checked;
-  const picked=[...document.querySelectorAll('[data-action-collector]:checked')].map(i=>i.value);
-  return {host:document.querySelector('#action-audit-host').value,collectors:full?'full':picked};
+  if(id==='audit-run'){
+    const full=document.querySelector('#action-audit-full').checked;
+    const picked=[...document.querySelectorAll('[data-action-collector]:checked')].map(i=>i.value);
+    return {host:document.querySelector('#action-audit-host').value,collectors:full?'full':picked};
+  }
+  if(id==='rag-reindex')return {embed:document.querySelector('#action-rag-embed').checked};
+  if(id==='delegate-ingest')return {host:document.querySelector('#action-delegate-host').value};
+  if(id==='report-generate')return {kind:document.querySelector('#action-report-kind').value};
+  if(id==='schedule-create'){
+    const target=document.querySelector('#action-schedule-action').value;
+    const cadence=document.querySelector('#action-schedule-cadence').value;
+    const atRaw=document.querySelector('#action-schedule-at').value;
+    const intervalRaw=document.querySelector('#action-schedule-interval').value;
+    return {params:{action:target,params:scheduledParams(target),cadence:cadence,
+      at:atRaw?new Date(atRaw).toISOString():'',
+      interval_hours:cadence==='interval'&&intervalRaw?Number(intervalRaw):null}};
+  }
+  if(id==='schedule-cancel')return {schedule_id:document.querySelector('#action-schedule-cancel-id').value.trim()};
+  return {};
 }
 function actionSummary(id,params){
   if(id==='audit-run'){
@@ -806,7 +895,17 @@ function actionSummary(id,params){
     return 'run '+(params.collectors==='full'?'FULL battery ▲ heavy, advised against':params.collectors.join(', '))+' on '+params.host+(heavy?' (includes heavy storage-audit, daily-cached)':'')+'. audit-logged.';
   }
   if(id==='registry-doctor-refresh')return 're-fetch vm-published registry/doctor from both hosts and report age/live. refresh only, no republish. audit-logged.';
-  return 'evaluate cloudzy watch tripwire from live bundles + audit history. report only, no migration. audit-logged.';
+  if(id==='cloudzy-watch')return 'evaluate cloudzy watch tripwire from live bundles + audit history. report only, no migration. audit-logged.';
+  if(id==='rag-reindex')return 'queue signed vm request: rag reindex'+(params.embed?' with embeddings refresh':' (no embeddings)')+'. result in the results queue. audit-logged.';
+  if(id==='delegate-ingest')return 'queue signed vm request: delegate ingest from '+params.host+'. result in the results queue. audit-logged.';
+  if(id==='publish-doctor')return 'queue signed vm request: publish doctor (recompute + republish registry/doctor on the vm). audit-logged.';
+  if(id==='report-generate')return 'queue signed vm request: generate '+params.kind+' report; it shows under reports. audit-logged.';
+  if(id==='schedule-create'){
+    const sc=params.params;
+    return 'schedule '+sc.action+' '+JSON.stringify(sc.params)+' · '+sc.cadence+(sc.cadence==='interval'?' every '+sc.interval_hours+'h':'')+' · first run '+sc.at+'. audit-logged.';
+  }
+  if(id==='schedule-cancel')return 'cancel schedule '+params.schedule_id+'; it will not fire again. audit-logged.';
+  return id+'. audit-logged.';
 }
 for(const b of document.querySelectorAll('[data-action-run]')){
   b.addEventListener('click',()=>{
@@ -814,6 +913,12 @@ for(const b of document.querySelectorAll('[data-action-run]')){
     const result=document.querySelector('[data-action-result="'+id+'"]');
     if(id==='audit-run'&&params.collectors!=='full'&&!params.collectors.length){
       result.textContent='▲ select at least one collector, or full battery';return;}
+    if(id==='schedule-create'&&!params.params.at){
+      result.textContent='▲ pick a first-run time for the schedule';return;}
+    if(id==='schedule-create'&&params.params.cadence==='interval'&&!params.params.interval_hours){
+      result.textContent='▲ interval cadence needs interval hours';return;}
+    if(id==='schedule-cancel'&&!params.schedule_id){
+      result.textContent='▲ enter a schedule id, or use cancel beside a schedule below';return;}
     document.querySelector('[data-action-confirm-text="'+id+'"]').textContent=actionSummary(id,params);
     document.querySelector('[data-action-confirm="'+id+'"]').hidden=false;
     document.querySelector('[data-action-go="'+id+'"]').focus();
@@ -835,12 +940,16 @@ for(const b of document.querySelectorAll('[data-action-go]')){
       if(!r.ok)throw new Error((d.error||('HTTP '+r.status))+(r.status===401?' — login required':''));
       const lines=(d.result&&d.result.lines)||['● '+id+' complete'];
       result.textContent=lines.join('\\n')+'\\n■ audit-logged '+(d.audit?d.audit.ts:'');
-      actionsAuditLoaded=false;loadActionsAudit();
+      actionsStateLoaded=false;loadActionsState();
     }catch(e){result.textContent='▲ '+id+' failed: '+e.message;}
     b.disabled=false;
     document.querySelector('[data-action-confirm="'+id+'"]').hidden=true;
   });
 }
+// default first schedule run: one hour out, local time
+(()=>{const at=document.querySelector('#action-schedule-at');if(!at||at.value)return;
+  const d=new Date(Date.now()+3600000);const pad=n=>String(n).padStart(2,'0');
+  at.value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());})();
 setAuthButtons(false);
 authStatus();
 </script></body></html>`;
