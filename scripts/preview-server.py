@@ -17,7 +17,7 @@ surface logged out; sensitive sections/payloads absent, not
 disabled — panel html, /api/panel.json, /api/audit.json,
 /api/audit/run, full /healthz all session-gated. passcode+passkey auth
 (stage5, dashboard pattern: sha256 passcode hash, hmac session cookie,
-webauthn rp casuconsulto.click, attestation none, ES256/EdDSA/RS256
+webauthn rp per property host (oz 2026-12-22), attestation none, ES256/EdDSA/RS256
 verified stdlib-only). no secrets/log content/process args rendered;
 auth fails closed when hash/secret env is absent. same server serves
 dev/preview/canonical instances; CASU_PANEL_ENV=prod strips the
@@ -36,6 +36,7 @@ import argparse, base64, calendar, hashlib, hmac, html, json, os, re, secrets, t
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 BASE = os.environ.get("CASU_SERVER_BASE", "https://api.casuconsulto.click/casu")
 CLOUDZY_BASE = os.environ.get("CASU_CLOUDZY_BASE", "https://casu-host.preview.casuconsulto.click")
@@ -607,9 +608,19 @@ def run_action(action_id, body, root):
 # _passkey.js, dec 17 2026): passcode checked against sha256 hex hash env,
 # session is hmac-signed {v,exp} cookie 24h, passkey enrollment only from
 # a session (passcode is bootstrap + fallback forever), login mints the
-# identical session. rp id casuconsulto.click (dashboard apex choice, so
-# one authenticator can enroll per property; credential stores stay
-# per-property files, public keys only). origins allowlisted per property.
+# identical session. rp id is the property host itself (oz 2026-12-22:
+# shared apex rp casuconsulto.click superseded — same rp + same user
+# handle means one resident-credential slot, so enrolling infra would
+# overwrite the harness credential and the picker offered the harness
+# passkey at infra). each surface host is its own rp
+# (infra.casuconsulto.click, infra.preview..., harness...); shared
+# auth shape stays (residentKey required, transports internal/hybrid),
+# credential store may be shared but records are keyed by rp_id and
+# every ceremony/list/remove is scoped to the request host's rp.
+# legacy records without rp_id are apex-rp credentials: dead for
+# per-host surfaces, re-enroll once per surface via passcode bootstrap.
+# origins allowlisted per property; rp derives from the allowlisted
+# origin/host, never from client-supplied rp fields.
 # python stdlib has no ecdsa/ed25519 verify, so ES256/EdDSA/RS256
 # verification is implemented here directly; synthetic-authenticator
 # tests in tests/test_preview_server.py prove register->login + refusals.
@@ -638,7 +649,9 @@ class Auth:
         self.secret = e.get("CASU_UI_SECRET") or self.passcode_hash
         self.configured = bool(self.passcode_hash and self.secret)
         self.environment = e.get("CASU_PANEL_ENV", "preview")
-        self.rp_id = e.get("CASU_RP_ID", "casuconsulto.click")
+        # explicit CASU_RP_ID pins one rp (tests/localhost escape
+        # hatch); unset = per-host rp derived from allowlisted origin.
+        self.rp_pin = (e.get("CASU_RP_ID") or "").strip() or None
         origins = (e.get("CASU_PASSKEY_ORIGINS") or "").strip()
         self.origins = [o.strip() for o in origins.split(",") if o.strip()] or list(DEFAULT_ORIGINS)
         store = e.get("CASU_AUTH_STORE")
@@ -647,10 +660,35 @@ class Auth:
         self.store = Path(store) if store else None
         self._fails = {}  # ip -> [timestamps], passcode brute-force brake
 
+    def rp_for(self, origin=None, host=None):
+        """rp id for a request: pinned env, else the allowlisted
+        origin's hostname, else an allowlisted Host, else the first
+        allowlisted origin's hostname (direct/local calls)."""
+        if self.rp_pin:
+            return self.rp_pin
+        hosts = [urlsplit(o).hostname for o in self.origins]
+        if origin in self.origins:
+            return urlsplit(origin).hostname
+        h = (host or "").split(":")[0].strip().lower()
+        if h in hosts:
+            return h
+        return hosts[0]
+
+    def creds_for(self, rp_id):
+        return [c for c in self.load_creds() if c.get("rp_id") == rp_id]
+
     def summary(self):
+        creds = self.load_creds() if self.configured else []
+        by_rp = {}
+        for c in creds:
+            by_rp[c.get("rp_id") or "casuconsulto.click (legacy apex)"] = \
+                by_rp.get(c.get("rp_id") or "casuconsulto.click (legacy apex)", 0) + 1
         return {"configured": self.configured, "environment": self.environment,
-                "rp_id": self.rp_id, "origins": self.origins,
-                "enrolled": len(self.load_creds()) if self.configured else None,
+                "rp_id": self.rp_pin or "per-host",
+                "rp_ids": [urlsplit(o).hostname for o in self.origins],
+                "origins": self.origins,
+                "enrolled": len(creds) if self.configured else None,
+                "enrolled_by_rp": by_rp,
                 "passcode": "sha256-hash env, fallback + enrollment bootstrap",
                 "session": f"{SESSION_COOKIE} hmac cookie {SESSION_TTL // 3600}h"}
 
@@ -737,16 +775,16 @@ class Auth:
         tmp.replace(self.store)
 
     # challenge (stateless hmac token, dashboard pattern) -----------------
-    def challenge_token(self, purpose):
+    def challenge_token(self, purpose, rp_id=None):
         nonce = secrets.token_bytes(32)
-        payload = b64u(json.dumps({"v": 1, "purpose": purpose,
+        payload = b64u(json.dumps({"v": 1, "purpose": purpose, "rp": rp_id,
                                    "exp": int(time.time()) + CHALLENGE_TTL,
                                    "n": b64u(nonce)}, separators=(",", ":")).encode())
         sig = b64u(hmac.new(self.secret.encode(), ("passkey:" + payload).encode(),
                             hashlib.sha256).digest())
         return b64u(nonce), f"{payload}.{sig}"
 
-    def verify_challenge(self, token, purpose, challenge):
+    def verify_challenge(self, token, purpose, challenge, rp_id=None):
         if not token or not self.configured:
             return False
         try:
@@ -761,6 +799,7 @@ class Auth:
             d = json.loads(unb64u(payload))
             return (d.get("v") == 1 and d.get("purpose") == purpose
                     and d.get("exp", 0) > time.time()
+                    and (rp_id is None or d.get("rp") == rp_id)
                     and hmac.compare_digest(str(d.get("n")), str(challenge)))
         except Exception:
             return False
@@ -772,49 +811,51 @@ class Auth:
             raise ValueError("wrong clientdata type")
         if cd.get("origin") not in self.origins:
             raise ValueError("origin not allowed")
-        if not self.verify_challenge(token, purpose, cd.get("challenge")):
+        # rp is the clientData origin's host: the ceremony the
+        # browser actually ran, bound into the challenge token.
+        rp_id = self.rp_for(origin=cd.get("origin"))
+        if not self.verify_challenge(token, purpose, cd.get("challenge"), rp_id):
             raise ValueError("challenge invalid or expired")
-        return cd
+        return cd, rp_id
 
-    def check_rp_flags(self, auth):
-        want = hashlib.sha256(self.rp_id.encode()).digest()
+    def check_rp_flags(self, auth, rp_id):
+        want = hashlib.sha256(rp_id.encode()).digest()
         if not hmac.compare_digest(auth["rp_id_hash"], want):
             raise ValueError("rp id mismatch")
         if not auth["flags"] & 0x01:
             raise ValueError("user presence missing")
 
-    def passkey_action(self, body, authed):
+    def passkey_action(self, body, authed, origin=None, host=None):
         """returns (status, payload). register/list/remove need session."""
         if not self.configured:
             return 503, {"ok": False, "error": "auth not configured"}
         action = body.get("action")
+        rp_id = self.rp_for(origin=origin, host=host)
         try:
             if action == "login-options":
-                challenge, token = self.challenge_token("login")
+                challenge, token = self.challenge_token("login", rp_id)
                 # discoverable/usernameless login (oz 2026-12-22
-                # iphone): empty allowCredentials, platform offers
-                # any casuconsulto.click passkey it can select —
-                # sync provider, this device, or cross-device.
-                # the old allowlist of store ids offered nothing
-                # selectable when the phone's credential/provider
-                # did not match those ids. server still verifies
-                # the returned credential against the store;
+                # iphone): empty allowCredentials; rpId is this
+                # host, so the platform offers only this surface's
+                # passkey — never a sibling's (harness at infra).
+                # server verifies against this rp's store records;
                 # unknown gets enroll guidance, never a session.
                 return 200, {"ok": True, "token": token, "options": {
-                    "challenge": challenge, "rpId": self.rp_id, "timeout": 60000,
+                    "challenge": challenge, "rpId": rp_id, "timeout": 60000,
                     "userVerification": "preferred", "allowCredentials": []}}
             if action == "login":
                 cred = body.get("credential") or {}
                 resp = cred.get("response") or {}
                 client_data = unb64u(resp.get("clientDataJSON"))
                 auth_data = unb64u(resp.get("authenticatorData"))
-                self.check_client_data(client_data, "webauthn.get", body.get("token"), "login")
+                _cd, rp_id = self.check_client_data(client_data, "webauthn.get", body.get("token"), "login")
                 auth = parse_auth_data(auth_data, False)
-                self.check_rp_flags(auth)
+                self.check_rp_flags(auth, rp_id)
                 creds = self.load_creds()
-                stored = next((c for c in creds if c["id"] == cred.get("id")), None)
+                stored = next((c for c in creds if c["id"] == cred.get("id")
+                               and c.get("rp_id") == rp_id), None)
                 if not stored:
-                    return 401, {"ok": False, "error": "unknown passkey for infra — log in with passcode, then enroll passkey on this device"}
+                    return 401, {"ok": False, "error": f"unknown passkey for {rp_id} — log in with passcode, then enroll passkey on this device"}
                 signed = auth_data + hashlib.sha256(client_data).digest()
                 if not verify_signature(stored, signed, unb64u(resp.get("signature"))):
                     return 401, {"ok": False, "error": "passkey verification failed"}
@@ -828,10 +869,10 @@ class Auth:
             if not authed:
                 return 401, {"ok": False, "error": "unauthorized"}
             if action == "register-options":
-                challenge, token = self.challenge_token("register")
+                challenge, token = self.challenge_token("register", rp_id)
                 return 200, {"ok": True, "token": token, "options": {
                     "challenge": challenge,
-                    "rp": {"id": self.rp_id, "name": "casuconsulto"},
+                    "rp": {"id": rp_id, "name": rp_id},
                     "user": {"id": b64u(b"oz"), "name": "oz", "displayName": "oz"},
                     "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in PASSKEY_ALGS],
                     "timeout": 60000, "attestation": "none",
@@ -845,41 +886,47 @@ class Auth:
                                             "transports": sorted(
                                                 set(c.get("transports") or [])
                                                 | {"internal", "hybrid"})}
-                                           for c in self.load_creds()]}}
+                                           for c in self.creds_for(rp_id)]}}
             if action == "register":
                 cred = body.get("credential") or {}
                 resp = cred.get("response") or {}
                 client_data = unb64u(resp.get("clientDataJSON"))
-                self.check_client_data(client_data, "webauthn.create", body.get("token"), "register")
+                _cd, rp_id = self.check_client_data(client_data, "webauthn.create", body.get("token"), "register")
                 att, _ = cbor_read(unb64u(resp.get("attestationObject")), 0)
                 if att.get("fmt") != "none":
                     raise ValueError("attestation format unsupported")
                 auth = parse_auth_data(att["authData"], True)
-                self.check_rp_flags(auth)
+                self.check_rp_flags(auth, rp_id)
                 key = cose_key(auth["cose"])
                 if key["alg"] not in PASSKEY_ALGS:
                     raise ValueError("unsupported alg")
                 cid = b64u(auth["cred_id"])
                 creds = self.load_creds()
-                if any(c["id"] == cid for c in creds):
-                    return 200, {"ok": True, "id": cid, "already": True}
+                if any(c["id"] == cid and c.get("rp_id") == rp_id for c in creds):
+                    return 200, {"ok": True, "id": cid, "already": True,
+                                 "count": len(self.creds_for(rp_id))}
                 transports = [t for t in (body.get("transports") or [])
                               if t in ("internal", "hybrid", "usb", "nfc", "ble")]
-                creds.append({"id": cid, **key, "counter": auth["counter"],
+                creds.append({"id": cid, **key, "rp_id": rp_id,
+                              "counter": auth["counter"],
                               "created": now_iso(), "transports": transports,
                               "label": str(body.get("label") or "")[:80]})
                 self.save_creds(creds)
-                return 200, {"ok": True, "id": cid, "count": len(creds)}
+                return 200, {"ok": True, "id": cid,
+                             "count": len(self.creds_for(rp_id))}
             if action == "list":
-                return 200, {"ok": True, "credentials": [
-                    {"id": c["id"], "alg": c["alg"], "created": c.get("created"),
+                return 200, {"ok": True, "rp_id": rp_id, "credentials": [
+                    {"id": c["id"], "alg": c["alg"], "rp_id": c.get("rp_id"),
+                     "created": c.get("created"),
                      "transports": c.get("transports", []),
                      "label": c.get("label", ""), "lastUsed": c.get("lastUsed")}
-                    for c in self.load_creds()]}
+                    for c in self.creds_for(rp_id)]}
             if action == "remove":
-                creds = [c for c in self.load_creds() if c["id"] != body.get("id")]
+                creds = [c for c in self.load_creds()
+                         if not (c["id"] == body.get("id")
+                                 and c.get("rp_id") == rp_id)]
                 self.save_creds(creds)
-                return 200, {"ok": True, "count": len(creds)}
+                return 200, {"ok": True, "count": len(self.creds_for(rp_id))}
             return 400, {"ok": False, "error": "unknown action"}
         except Exception as e:
             return 400, {"ok": False, "error": str(e) or "passkey error"}
@@ -1212,7 +1259,10 @@ def make_handler(root, token, auth=None):
                     body = self.read_json()
                 except Exception:
                     return self.send_json(400, {"ok": False, "error": "invalid json"})
-                code, payload = auth.passkey_action(body, auth.authed(self.headers))
+                code, payload = auth.passkey_action(
+                    body, auth.authed(self.headers),
+                    origin=self.headers.get("origin"),
+                    host=self.headers.get("host"))
                 cookie = None
                 if code == 200 and payload.pop("login", False):
                     token_s, exp = auth.sign_session()
@@ -1228,6 +1278,7 @@ def make_handler(root, token, auth=None):
                         "mode": "private (session)", "environment": auth.environment,
                         "auth": auth.summary(),
                         "credentials": [{"id": c["id"], "alg": c["alg"],
+                                         "rp_id": c.get("rp_id"),
                                          "created": c.get("created"),
                                          "label": c.get("label", "")}
                                         for c in auth.load_creds()],

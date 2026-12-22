@@ -174,13 +174,13 @@ export function renderMigration(mig) {
  * allowlist picker offered nothing selectable. logged in: enroll
  * (this device) + log out always, passcode field hidden entirely.
  * logged out: discoverable passkey login (empty allowCredentials,
- * platform offers any casuconsulto.click passkey) + passcode
+ * platform offers only this host's passkey; rp is the property host, oz 2026-12-22) + passcode
  * fallback, regardless of store count. self-contained: source is
  * inlined into panel + login scripts verbatim. */
 export function authUiState(authed, enrolled, configured) {
   if (configured === false) return { showPasscodeField: false, buttons: [], status: "▲ auth not configured" };
   if (authed) return { showPasscodeField: false, buttons: ["enroll", "logout"],
-    status: enrolled > 0 ? `● logged in · ${enrolled} passkey${enrolled === 1 ? "" : "s"} enrolled in store` : "● logged in · no passkey enrolled" };
+    status: enrolled > 0 ? `● logged in · ${enrolled} passkey${enrolled === 1 ? "" : "s"} enrolled for this host` : "● logged in · no passkey enrolled for this host" };
   return { showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" };
 }
 
@@ -272,7 +272,7 @@ async function fetchJson(url,opts={},timeoutMs=10000){
 async function authStatus(){
   try{const {r,d}=await fetchJson('/api/auth');
     if(!r.ok)throw new Error('auth status HTTP '+r.status);
-    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
+    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled_by_rp&&d.auth.enrolled_by_rp[location.hostname]||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
     authStatusEl.textContent=authUiState(authed,enrolled,configured).status;
   }catch(e){authed=false;configured=true;statusKnown=true;authStatusEl.textContent='▲ status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
   setAuthButtons(false);
@@ -734,7 +734,7 @@ async function fetchJson(url,opts={},timeoutMs=10000){
 async function authStatus(){
   try{const {r,d}=await fetchJson('/api/auth');
     if(!r.ok)throw new Error('auth status HTTP '+r.status);
-    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
+    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled_by_rp&&d.auth.enrolled_by_rp[location.hostname]||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
     authStatusEl.textContent=authUiState(authed,enrolled,configured).status;
   }catch(e){authed=false;configured=true;statusKnown=true;authStatusEl.textContent='▲ status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
   setAuthButtons(false);

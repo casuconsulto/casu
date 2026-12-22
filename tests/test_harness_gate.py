@@ -177,8 +177,8 @@ class GateTest(unittest.TestCase):
                                  {"action": "register-options"}, cookie=cookie)
         self.assertEqual(code, 200)
         opts = json.loads(body)
-        self.assertEqual(opts["options"]["rp"]["id"], "casuconsulto.click")
-        authr = tmod.SyntheticAuthenticator()
+        self.assertEqual(opts["options"]["rp"]["id"], "harness.casuconsulto.click")
+        authr = tmod.SyntheticAuthenticator(rp_id="harness.casuconsulto.click")
         cred = authr.register_credential(opts["options"]["challenge"],
                               "https://harness.casuconsulto.click")
         code, _, body = self.req("POST", "/gate/auth/passkey",
@@ -190,8 +190,8 @@ class GateTest(unittest.TestCase):
         code, _, body = self.req("POST", "/gate/auth/passkey",
                                  {"action": "login-options"})
         opts = json.loads(body)
-        self.assertEqual(opts["options"]["rpId"], "casuconsulto.click")
-        self.assertEqual(len(opts["options"]["allowCredentials"]), 1)
+        self.assertEqual(opts["options"]["rpId"], "harness.casuconsulto.click")
+        self.assertEqual(opts["options"]["allowCredentials"], [])  # discoverable, per-host rp
         cred = authr.login_credential(opts["options"]["challenge"],
                            "https://harness.casuconsulto.click")
         code, hdrs, body = self.req("POST", "/gate/auth/passkey",

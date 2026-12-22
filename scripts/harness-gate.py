@@ -5,7 +5,7 @@ oz 2026-12-20: harness.casuconsulto.click, passkey thing too.
 the harness itself stays loopback-only (127.0.0.1:8085); this gate is
 the only public surface. auth is the infra panel pattern reused, not
 reinvented: Auth from preview-server.py (passcode sha256 hash +
-passkey webauthn rp casuconsulto.click, attestation none, stdlib
+passkey webauthn rp harness.casuconsulto.click (per-host rp, oz 2026-12-22), attestation none, stdlib
 verify, enrollment only from a session, hmac session cookie 24h).
 passcode is the enrollment bootstrap + fallback; passkey is the
 daily login once oz enrolls from phone/lenovo.
@@ -290,7 +290,9 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None):
             except Exception:
                 return self.send_json(400, {"ok": False,
                                             "error": "invalid json"})
-            code, payload = auth.passkey_action(body, auth.authed(self.headers))
+            code, payload = auth.passkey_action(body, auth.authed(self.headers),
+                                                origin=self.headers.get("origin"),
+                                                host=self.headers.get("host"))
             cookie = None
             if code == 200 and payload.pop("login", False):
                 token, exp = auth.sign_session()

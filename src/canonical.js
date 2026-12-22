@@ -39,7 +39,7 @@ export function evaluateCanonical(facts = {}) {
       : "no preview deploy token observed; casu deploy infra preview first");
   const a = facts.auth || {};
   add("auth-passkey-passcode",
-    a.configured && a.privateUnauthStatus === 401 && a.loginOptionsRp === "casuconsulto.click"
+    a.configured && a.privateUnauthStatus === 401 && a.loginOptionsRp === CANONICAL_HOST
       && a.registerOptionsUnauthStatus === 401 ? "pass" : "block",
     a.configured
       ? `auth configured rp=${a.loginOptionsRp} enrolled=${a.enrolled} private unauth=${a.privateUnauthStatus} register-options unauth=${a.registerOptionsUnauthStatus}; mechanism synthetic-authenticator tested, oz login/enrollment is device proof owed`

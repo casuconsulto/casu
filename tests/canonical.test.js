@@ -10,7 +10,7 @@ const goodFacts = () => ({
     cloudzy: { live: true, structure_count: 78, load_per_core: 1.1, units_failed: [] } },
   previewToken: "infra-testtoken",
   auth: { configured: true, enrolled: 0, privateUnauthStatus: 401,
-    loginOptionsRp: "casuconsulto.click", registerOptionsUnauthStatus: 401 },
+    loginOptionsRp: "infra.casuconsulto.click", registerOptionsUnauthStatus: 401 },
   rollbackProof: "2026-12-19 token-a -> token-b",
   tests: { ran: true, pass: 90, fail: 0 },
   docs: { index: true, stale: false },

@@ -232,12 +232,12 @@ def _cbor_head(major, arg):
 
 class SyntheticAuthenticator:
     """ES256 passkey: register + login assertions, counter monotonic."""
-    def __init__(self, rp_id="casuconsulto.click", origin="https://infra.preview.casuconsulto.click"):
+    def __init__(self, rp_id="infra.preview.casuconsulto.click", origin="https://infra.preview.casuconsulto.click", cred_id=b"casu-test-credential-0001"):
         prime, a, _b, gx, gy, n = mod._P256
         self.prime, self.a, self.n = prime, a, n
         self.d = 0xC0FFEE1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF12345678 % n
         self.q = mod._ec_mul(self.d, (gx, gy), prime, a)
-        self.cred_id = b"casu-test-credential-0001"
+        self.cred_id = cred_id
         self.counter = 0
         self.rp_id, self.origin = rp_id, origin
     def _auth_data(self, flags, attested=False):
@@ -288,7 +288,8 @@ def make_auth(tmp, passcode="test-passcode-123"):
     env = {"CASU_UI_PASSCODE_HASH": hashlib.sha256(passcode.encode()).hexdigest(),
            "CASU_UI_SECRET": "test-secret-not-real",
            "CASU_AUTH_STORE": str(_Path(tmp) / "passkeys.json"),
-           "CASU_PANEL_ENV": "preview"}
+           "CASU_PANEL_ENV": "preview",
+           "CASU_PASSKEY_ORIGINS": "https://infra.preview.casuconsulto.click,https://infra.casuconsulto.click,https://harness.casuconsulto.click"}
     return mod.Auth(env=env)
 
 class AuthTest(unittest.TestCase):
@@ -321,7 +322,7 @@ class AuthTest(unittest.TestCase):
         self.assertEqual(code, 401)
         code, opts = self.auth.passkey_action({"action": "register-options"}, authed=True)
         self.assertEqual(code, 200)
-        self.assertEqual(opts["options"]["rp"]["id"], "casuconsulto.click")
+        self.assertEqual(opts["options"]["rp"]["id"], "infra.preview.casuconsulto.click")
         # discoverable required: one synced passkey, any device
         sel = opts["options"]["authenticatorSelection"]
         self.assertEqual(sel["residentKey"], "required")
@@ -335,7 +336,7 @@ class AuthTest(unittest.TestCase):
         code, opts = self.auth.passkey_action({"action": "login-options"}, authed=False)
         self.assertEqual(code, 200)
         # discoverable/usernameless (oz 2026-12-22): empty allowlist,
-        # platform offers any selectable casuconsulto.click passkey;
+        # platform offers only this host's passkey (per-host rp);
         # store-id allowlist offered nothing on iphone
         self.assertEqual(opts["options"]["allowCredentials"], [])
         cred = authn.login_credential(opts["options"]["challenge"])
@@ -375,6 +376,54 @@ class AuthTest(unittest.TestCase):
         code, out = self.auth.passkey_action(
             {"action": "login", "token": opts["token"], "credential": cred}, False)
         self.assertEqual(code, 401); self.assertIn("enroll passkey on this device", out["error"])
+    def test_per_host_rp_isolation(self):
+        # oz 2026-12-22: shared apex rp meant enrolling infra would
+        # overwrite the harness resident credential. per-host rp:
+        # infra enroll leaves harness slot/store scope untouched,
+        # legacy apex records are excluded, cross-host login refused.
+        infra = SyntheticAuthenticator(rp_id="infra.casuconsulto.click",
+                                       origin="https://infra.casuconsulto.click")
+        code, opts = self.auth.passkey_action(
+            {"action": "register-options"}, True,
+            origin="https://infra.casuconsulto.click")
+        self.assertEqual(opts["options"]["rp"]["id"], "infra.casuconsulto.click")
+        self.assertEqual(opts["options"]["excludeCredentials"], [])
+        cred = infra.register_credential(opts["options"]["challenge"])
+        code, out = self.auth.passkey_action(
+            {"action": "register", "token": opts["token"], "credential": cred}, True)
+        self.assertEqual((code, out["count"]), (200, 1), out)
+        stored = self.auth.load_creds()
+        self.assertEqual(stored[0]["rp_id"], "infra.casuconsulto.click")
+        # harness scope: no exclude of infra cred, login rp is harness
+        code, opts = self.auth.passkey_action(
+            {"action": "register-options"}, True,
+            origin="https://harness.casuconsulto.click")
+        self.assertEqual(opts["options"]["rp"]["id"], "harness.casuconsulto.click")
+        self.assertEqual(opts["options"]["excludeCredentials"], [])
+        code, out = self.auth.passkey_action(
+            {"action": "list"}, True, origin="https://harness.casuconsulto.click")
+        self.assertEqual(out["credentials"], [])
+        # infra credential cannot log in at harness origin
+        code, opts = self.auth.passkey_action(
+            {"action": "login-options"}, False,
+            origin="https://harness.casuconsulto.click")
+        self.assertEqual(opts["options"]["rpId"], "harness.casuconsulto.click")
+        cred = infra.login_credential(opts["options"]["challenge"],
+                                      origin="https://harness.casuconsulto.click")
+        code, out = self.auth.passkey_action(
+            {"action": "login", "token": opts["token"], "credential": cred}, False)
+        self.assertEqual(code, 400)  # rp id hash mismatch
+        # legacy apex record (no rp_id) never matches a per-host scope
+        creds = self.auth.load_creds()
+        creds.append({"id": "legacy-apex", "alg": -7, "counter": 1})
+        self.auth.save_creds(creds)
+        code, out = self.auth.passkey_action(
+            {"action": "list"}, True, origin="https://infra.casuconsulto.click")
+        self.assertEqual([c["id"] for c in out["credentials"]],
+                         [stored[0]["id"]])
+        self.assertEqual(self.auth.summary()["enrolled_by_rp"],
+                         {"infra.casuconsulto.click": 1,
+                          "casuconsulto.click (legacy apex)": 1})
     def test_prod_pill_strip(self):
         page = 'x<div aria-label="under development" style="p">◆ under development · preview · live server data</div>y'
         self.assertNotIn("under development", mod.inject_environment(page, "prod"))
@@ -449,7 +498,7 @@ class AuthHttpTest(unittest.TestCase):
             code, out, _ = call("/api/actions", "POST", {"action": "deploy"}, cookie=session)
             self.assertEqual(code, 400)  # unknown action refused, catalog only
             code, out, _ = call("/api/auth/passkey", "POST", {"action": "login-options"})
-            self.assertEqual((code, out["options"]["rpId"]), (200, "casuconsulto.click"))
+            self.assertEqual((code, out["options"]["rpId"]), (200, "infra.preview.casuconsulto.click"))
             self.assertEqual(call("/api/auth/passkey", "POST",
                                   {"action": "register-options"})[0], 401)
             code, body, _ = raw("/", cookie=session)
