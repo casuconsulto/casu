@@ -210,7 +210,9 @@ function jargonFindings(lines, name) {
     }
   };
   for (const [term, { gloss }] of Object.entries(ESTATE_JARGON))
-    check(term, new RegExp(`\\b${term.replace(/-/g, "\\-")}\\b`, "i"), gloss);
+    // standalone term only: a hyphenated compound (cloudzy-widget,
+    // casu-example-corpus) is a name, not jargon use
+    check(term, new RegExp(`(?<![\\w-])${term.replace(/-/g, "\\-")}(?![\\w-])`, "i"), gloss);
   // la.* local-agent modules: defined by spelling out local-agent once
   check("la.*", /\bla\.[a-z][\w-]*/i, "modules of the local agent (the program on the maintainer's own machine)");
   if (found.some((f) => f.term === "la.*") && /\blocal[- ]agent\b/i.test(proseText))
