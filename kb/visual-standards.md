@@ -1,3 +1,34 @@
+---
+id: casu:kb/visual-standards
+corpus: casu
+kind: kb
+title: visual standards
+summary: 'visual/aesthetic/stylistic standards for everything casu ships: panels, properties, spaces,
+  docs surfaces; provenance per rule, oz rules vs tacitus framing tagged inline.'
+visibility: public
+status: current
+provenance:
+  origin: joint
+  genesis: synthesis
+  date: '2026-12-22'
+topics:
+- visual
+- ui
+relations:
+- verb: related
+  to: casu:kb/embed
+- verb: related
+  to: casu:kb/themes-are-reskins
+aliases: []
+created: '2026-12-20'
+updated: '2026-12-22'
+fields:
+  provenance_twin: casu:provenance/kb/visual-standards
+  claims:
+  - id: c1
+    text: anything accepting file uploads supports drag-and-drop, not only a file picker.
+---
+
 # visual standards
 
 visual/aesthetic/stylistic standards for everything casu ships: panels, properties, spaces, docs surfaces. provenance per rule. `[oz]` = oz's rule, stated by him; `[tacitus]` = tacitus framing/implementation of an oz rule or standing practice, oz can overrule the framing without touching the rule under it.
@@ -26,6 +57,8 @@ visual/aesthetic/stylistic standards for everything casu ships: panels, properti
 
 - `[oz]` 2026-12-19 23:18–23:28 cst: buttons must read as buttons — full-width stacked tap targets on mobile, not tiny tags. auth controls are state-aware: only applicable buttons show (logged in + passkey enrolled = log out only; logged out + none enrolled = no passkey offer), and the passcode field is hidden entirely when logged in, not disabled.
 
+- `[oz]` 2026-12-04: anything accepting file uploads supports drag-and-drop, not just a picker — gigglebitch and everything else. a picker-only upload surface is unfinished.
+
 ## color / accessibility
 
 - `[oz]` recorded 2026-12-18: oz is color blind (protanomaly). nothing is depicted by color alone — always a non-color representation (shape/icon/pattern/label) alongside. status is shape + text (●/▲/◆ + words), never a bare red/green. colorblind filters/palettes for different types matter in things we build.
@@ -38,6 +71,8 @@ visual/aesthetic/stylistic standards for everything casu ships: panels, properti
 ## embed / identity
 
 - `[oz]` 2026-12-19 18:37 cst: embed/og identity is a deploy gate. web-facing projects declare it up front at scaffold/instantiation (title, description, og image/alt, twitter card, favicon/theme, canonical url, manifest when relevant) in the manifest/project declaration; templates generate rendered metadata from it; casu doctor/deploy validates declaration + rendered output + actual og asset/dimensions. dev nag, preview flag with deadline, prod immediate block for public web. detail: kb embed.
+
+- `[oz]` 2026-12-07: every actual project linked on the site gets one custom home-screen touch icon shared by all its pages. detail: kb embed.
 
 ## fonts / loading
 

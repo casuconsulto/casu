@@ -1,3 +1,38 @@
+---
+id: casu:kb/embed
+corpus: casu
+kind: kb
+title: embed — og / twitter / favicon / theme / manifest gate
+summary: 'embed/og identity as a deploy gate: declared up front, rendered from the declaration, validated
+  declaration + rendered output + actual asset; dev nag, preview flag, prod block for public web.'
+visibility: public
+status: current
+provenance:
+  origin: joint
+  genesis: synthesis
+  date: '2026-12-22'
+topics:
+- embed
+- deploy
+relations:
+- verb: related
+  to: casu:kb/visual-standards
+- verb: related
+  to: casu:kb/deploy
+aliases: []
+created: '2026-12-19'
+updated: '2026-12-22'
+fields:
+  provenance_twin: casu:provenance/kb/embed
+  claims:
+  - id: c1
+    text: every actual project linked on the site has one custom home-screen touch icon, shared by all
+      its pages, declared in the shared head template.
+  - id: c2
+    text: the touch icon is declared and validated like the favicon — asset exists in source, ships in
+      the deploy set, reachable live in preview proof.
+---
+
 # embed — og / twitter / favicon / theme / manifest gate
 
 provenance: oz 2026-12-19 18:37 cst — og image and embed information included in deployment; missing at least flag, maybe block prod. casu ruling implemented: dev nag, preview flag with generous deadline, prod immediate block for public/canonical web surfaces.
@@ -22,6 +57,9 @@ html entry (declared `embed.entry`, else index.html / public / dist / preview-di
 - `twitter:card` (summary_large_image target), `twitter:title`, `twitter:description`, `twitter:image`
 - link `rel=icon` favicon, meta `theme-color` hex
 - link `rel=manifest` required when `embed.pwa` or declared-web `client/app`; validated whenever linked (name/short_name, icons in source, theme_color hex)
+
+- link `rel=apple-touch-icon`: one custom home-screen touch icon per project, shared by all its pages, declared in the shared head template (oz, 2026-12-07) — per project, not per page, and not a generic default. `[tacitus]` (inferred, awaiting point-of-use ratification) declared/validated like the favicon: asset in source, ships in the deploy set, reachable in preview proof.
+
 
 ## asset proof
 
