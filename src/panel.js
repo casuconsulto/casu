@@ -181,7 +181,7 @@ export function authUiState(authed, enrolled, configured) {
   if (configured === false) return { showPasscodeField: false, buttons: [], status: "▲ auth not configured" };
   if (authed) return { showPasscodeField: false, buttons: ["enroll", "logout"],
     status: enrolled > 0 ? `● logged in · ${enrolled} passkey${enrolled === 1 ? "" : "s"} enrolled for this host` : "● logged in · no passkey enrolled for this host" };
-  return { showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" };
+  return { showPasscodeField: true, buttons: ["passcode", "passkey"], status: "▲ locked" }; // oz 2026-12-22 login order: passcode entry, unlock passcode beneath, passkey second
 }
 
 /** auth section: state-aware controls, all hidden until status known
@@ -195,8 +195,8 @@ export function renderAuthSection() {
 <input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode" enterkeyhint="go">
 </div>
 <div class="auth-actions">
-<button id="auth-passkey-login" type="button" hidden>◆ unlock with passkey</button>
 <button id="auth-passcode-login" type="button" hidden>◆ unlock with passcode</button>
+<button id="auth-passkey-login" type="button" hidden>◆ unlock with passkey</button>
 <button id="auth-passkey-enroll" type="button" hidden>◆ enroll passkey on this device</button>
 <button id="auth-logout" type="button" hidden>◆ log out</button>
 </div>
@@ -494,7 +494,7 @@ select{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-
    independently. no centered ceiling. mobile: bar becomes the
    slide-in hamburger drawer, content full viewport. */
 .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.hamburger{display:none;min-height:52px;min-width:52px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
+.hamburger{display:none;min-height:52px;min-width:52px;padding:10px;font:inherit;font-size:22px;line-height:1;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
 .hamburger:focus-visible,.tab-nav button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
 .tab-rail{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;background:#141414;border-right:2px solid #444;overflow:hidden}
 .global-search h2{font-size:16px;margin:0 0 4px;border-bottom:0;padding-bottom:0}
@@ -514,12 +514,14 @@ body.searching .tab-panel{display:block!important}
 .drawer-scrim{display:none}
 @media(max-width:860px){
   main.app-shell{grid-template-columns:minmax(0,1fr)}
-  .hamburger{display:block}
+  /* oz 2026-12-22: hamburger is a static icon only, fixed so it
+     follows scroll and can open/close nav anytime on mobile */
+  .hamburger{display:block;position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:31;width:52px;height:52px}
   .tab-rail{position:fixed;top:0;left:0;bottom:0;width:min(320px,88vw);z-index:30;border-right:2px solid #555;transform:translateX(-105%);transition:transform .2s ease}
   body.nav-open .tab-rail{transform:translateX(0)}
   body.nav-open .drawer-scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.6)}
   .tab-nav button{min-height:52px}
-  .content{padding:16px 12px 76px}
+  .content{padding:74px 12px 76px}
 }
 @media(prefers-color-scheme:light){.hamburger,.tab-nav button{background:#fff;color:#111}.tab-rail{background:#fff}}
 ${AUDIT_CSS}
@@ -566,7 +568,7 @@ ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" d
 </aside>
 <div class="drawer-scrim" id="drawer-scrim" hidden></div>
 <div class="content" id="content">
-<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰ menu</button><h1>casu admin panel</h1></div><p class="muted">login required · sensitive sections absent logged out · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
+<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰</button><h1>casu admin panel</h1></div><p class="muted">login required · sensitive sections absent logged out · snapshot generated ${esc(data.generated_at)} · live server fetched at request time · registry ${esc(data.status.registry)}</p>
 <p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor: build snapshot ${esc(data.snapshot_generated_at || data.generated_at)} (hosted panel fetches live registry/doctor at request time; snapshot is fallback only, labeled stale)<!--casu-registry-doctor-source:end--></p></header>
 <div class="tab-panels">
 <div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">

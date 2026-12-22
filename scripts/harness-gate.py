@@ -79,12 +79,12 @@ button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid
 </style></head><body><main>
 <h1>343-harness</h1>
 <p id="state">checking session…</p>
-<div id="passkey-box" class="hidden">
-<button id="passkey-btn" type="button">unlock with passkey</button></div>
 <div id="passcode-box" class="hidden">
 <label for="passcode">passcode</label>
 <input id="passcode" type="password" autocomplete="current-password">
 <button id="passcode-btn" type="button">unlock with passcode</button></div>
+<div id="passkey-box" class="hidden">
+<button id="passkey-btn" type="button">unlock with passkey</button></div>
 <div id="enroll-box" class="hidden">
 <button id="enroll-btn" type="button">enroll a passkey</button>
 <button id="enter-btn" type="button">enter the shell</button>

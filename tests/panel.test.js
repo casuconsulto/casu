@@ -36,10 +36,18 @@ test("render html markers, expandable, auth gate controls, no forms", () => {
   expect(html).toContain("<details>");
   expect(html).not.toContain("<form");
   expect(html).toContain('id="auth-passcode-login"');
+  // oz 2026-12-22 login order: passcode entry, unlock passcode
+  // beneath it, passkey second
+  expect(html.indexOf('id="auth-passcode"')).toBeLessThan(html.indexOf('id="auth-passcode-login"'));
+  expect(html.indexOf('id="auth-passcode-login"')).toBeLessThan(html.indexOf('id="auth-passkey-login"'));
   expect(html).toContain('class="auth-actions"');
   expect(html).toContain('.auth-actions{display:grid;grid-template-columns:minmax(0,1fr)');
   expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
   expect(html).toContain('aria-live="polite"');
+  // oz 2026-12-22: hamburger static icon only, fixed follows scroll
+  expect(html).toContain('aria-controls="tab-rail">☰</button>');
+  expect(html).not.toContain('☰ menu');
+  expect(html).toContain('.hamburger{display:block;position:fixed;');
   expect(html).toContain('checking passcode');
   expect(html).toContain('unauthorized — passcode not accepted');
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
@@ -103,13 +111,13 @@ test("preview snapshot build pill markers no actions", () => {
 test("auth ui state matrix: only applicable controls, passcode field hidden when logged in", () => {
   // logged in: enroll-this-device + log out always (oz 2026-12-22:
   // store count is not this device; 2 enrolled hid enroll on iphone)
-  expect(authUiState(true, 1, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · 1 passkey enrolled in store" });
+  expect(authUiState(true, 1, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · 1 passkey enrolled for this host" });
   expect(authUiState(true, 2, true).buttons).toEqual(["enroll", "logout"]);
-  expect(authUiState(true, 0, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · no passkey enrolled" });
+  expect(authUiState(true, 0, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · no passkey enrolled for this host" });
   // logged out: discoverable passkey + passcode fallback regardless
   // of store count (empty allowCredentials server-side)
-  expect(authUiState(false, 2, true)).toEqual({ showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" });
-  expect(authUiState(false, 0, true)).toEqual({ showPasscodeField: true, buttons: ["passkey", "passcode"], status: "▲ locked" });
+  expect(authUiState(false, 2, true)).toEqual({ showPasscodeField: true, buttons: ["passcode", "passkey"], status: "▲ locked" });
+  expect(authUiState(false, 0, true)).toEqual({ showPasscodeField: true, buttons: ["passcode", "passkey"], status: "▲ locked" });
   // unconfigured: nothing offered
   expect(authUiState(false, 0, false)).toEqual({ showPasscodeField: false, buttons: [], status: "▲ auth not configured" });
   const html = renderPanelHtml(fixtureData());
