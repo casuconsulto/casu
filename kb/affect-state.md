@@ -1,8 +1,8 @@
 # affect-state chassis
 
 pointer node. spec: casuconsulto/specs `affect-state-chassis.md`
-(v0.2, 2026-12-21 evening, oz approved speccing + settled
-dimensions/fork home/readout; no implementation).
+(v0.3, 2026-12-21 evening, oz approved speccing + settled
+dimensions/fork home/readout/baseline; no implementation).
 
 two tracks, one chassis. track 1 instrumentation for main-line
 tacitus: six dimensions settled — uncertainty, friction,
@@ -37,11 +37,18 @@ constraints that bind any future build: state lives in casu and
 survives the substrate; event log is truth, state recomputes from
 it; oz can read/edit everything, kill switch per track; oz's
 battery/cads data never feeds tacitus state (doctor check);
-shadow mode before read-in; evaluation pre-set (correction rate,
-blind-judging discipline from kb/rag-embedding-ab).
+shadow mode before read-in; evaluation pre-set (correction rate
+≥25% down, no oz-friction increase, blind-judging discipline
+from kb/rag-embedding-ab). baseline settled oz 2026-12-21
+19:35 cst: fresh two-week count first, window 2026-12-22
+through 2026-01-05 inclusive america/chicago — correction rate,
+unexamined agreement rate, echo/servant tallies continuing,
+oz friction signals; tally chats + daily casu log,
+mechanism-written where possible, self-report marked; no state
+read-in during baseline (shadow logging only if chassis built);
+treatment starts after window closes.
 
-decisions still owed oz: fork name, evaluation baseline
-(tally counts vs fresh two-week count), build go per track.
+decisions still owed oz: fork name, build go per track.
 
 provenance: oz hypothesis emotions as learned prediction models
 (2026-12-21) + evening settlements; tacitus two-track framing
