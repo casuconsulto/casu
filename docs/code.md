@@ -697,12 +697,14 @@ gather live watch inputs: bundles + cloudzy audit + history series.
 ## src/panel.js
 
 casu admin panel — read/audit web representation interfacing casu core.
-public read/audit; private/actions gated by passcode+passkey auth
-(stage5, server scripts/preview-server.py; local bun panel is
-read/audit only and says so). actions v2 (oz 2026-12-21): proven
-safe gated actions only (PANEL_ACTIONS), login + confirm step,
-audit-logged server-side, result in place. no raw deploy/dns/
-secrets/canonical flips; vm-only actions named not-wired.
+hosted: login required (oz 2026-12-22) — /login own page,
+sensitive sections/payloads absent logged out, server
+scripts/preview-server.py gates; local bun panel is loopback
+read/audit only and says so. actions (oz 2026-12-21, wiring
+oz 2026-12-22): gated catalog (PANEL_ACTIONS) — panel-side
+immediate, vm-bound signed queue, schedules — login + confirm
+step, audit-logged server-side, result in place, queue/results/
+schedules/reports shown. no raw deploy/dns/secrets/canonical.
 data comes from casu library functions: status, doctor, explain/kb, workpaths.
 
 environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts.
@@ -730,24 +732,37 @@ render ranked problems/advisory section. records only, no actions; shape+text la
 
 render stage4 hosts/migration section. plan only, source labels, triggers/guardrails.
 
-auth ui state matrix (oz 2026-12-19 19:28 cst): show only the
-controls that apply. logged in: passcode field hidden entirely;
-+passkey enrolled -> log out only; no passkey -> enroll + log out.
-logged out: passcode field shown; +passkey enrolled -> passkey +
-passcode fallback; none enrolled -> passcode only, no passkey offer.
-self-contained: source is inlined into the panel script verbatim.
+auth ui state matrix (oz 2026-12-19 19:28 cst; revised oz
+2026-12-22 iphone): enrolled is a store-wide count, not this
+device — 2 enrolled elsewhere hid enroll on the phone and the
+allowlist picker offered nothing selectable. logged in: enroll
+(this device) + log out always, passcode field hidden entirely.
+logged out: discoverable passkey login (empty allowCredentials,
+platform offers only this host's passkey; rp is the property host, oz 2026-12-22) + passcode
+fallback, regardless of store count. self-contained: source is
+inlined into panel + login scripts verbatim.
 
 auth section: state-aware controls, all hidden until status known
-so no wrong-state flash. public read/audit stays open.
+so no wrong-state flash. hosted panel + payloads login-gated
+server-side (oz 2026-12-22); this section is the login surface.
 
-actions v2 catalog (oz 2026-12-21): proven safe only, existing
-paths from the panel host. ids mirror scripts/preview-server.py
-ACTION_CATALOG (tests pin both lists). login + confirm required,
-every attempt audit-logged server-side.
+login page (oz 2026-12-22): own /login slug, the only surface
+served logged out — no sensitive sections, no panel payload.
+discoverable passkey login + passcode fallback; logged in here
+shows enroll-this-device + log out + open panel. ?next=<tab>
+returns to that tab after login (slug allowlisted client-side,
+server only ever redirects to /login?next=<tab slug>).
+
+actions catalog (oz 2026-12-21, wiring oz 2026-12-22): ids
+mirror scripts/preview-server.py ACTION_CATALOG (tests pin both
+lists). kind panel = immediate on the panel host, vm = signed
+request queued for the vm runner, schedule = panel-side schedule
+management. login + confirm required, audit-logged server-side.
 
 actions tab: cards inside tab, confirm step per action, result in
 place (aria-live). buttons start disabled until auth status known
 and logged in; server enforces login + confirm regardless.
+queue/results/schedules/reports load from GET /api/actions.
 
 render panel html. expandable sections, text/shape labels not color alone.
 
@@ -1076,8 +1091,8 @@ context. flag newcomer-hostile shapes, heuristic warn only
   canonical, preview/prod, box names, la.* modules, ...) used
   without a plain-words gloss anywhere in the README. a gloss
   is a parenthetical/dash/colon definition, an appositive, a
-  glossary section entry, or a same-sentence plain-words hint
-  at first use. heuristic: it can miss a real gloss and can
+  glossary section entry, or plain-words hint words
+  next to the term at first use. heuristic: it can miss a real gloss and can
   accept a weak one; the flag names the terms so a human (or
   agent) judges.
 - readme-status-before-subject: the README opens with current
