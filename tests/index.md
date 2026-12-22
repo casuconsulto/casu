@@ -17,6 +17,8 @@
 - embed.test.js: og/embed applicability by type/tier/declaration, metadata parse, asset/dimension proof, doctor flag, dev nag/preview flag/prod block gates, infra panel pass.
 - dns.test.js: core ensure/conflict/doctor/cli vs fake provider (no porkbun shapes), porkbun adapter vs fake transport (mapping, headers-only keys, ttl clamp, error redaction), core-over-adapter e2e.
 - stores.test.js: store derivation/classification (env names only, kind/hints, rebuildable vs unknown api surfaces, documented backup), live remote_dir matching vs shell-label collision, unregistered live entries, counts/enums, unreachable labeled, snapshot round-trip.
+- readme-freshness.test.js: 30d interval, override suppress/reflag, git-date authoritative, doctor summary/ledger, problems+panel surfaces.
+- readme-lint.test.js: dated narration, local paths, undefined jargon gloss heuristics, status-before-subject, doctor summary/deadline, problems+panel surfaces, own README clean.
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 
 run bun test, read counts.
