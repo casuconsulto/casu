@@ -72,15 +72,133 @@ export function localTimeLabel(iso) {
     minute: "2-digit", timeZoneName: "short" }).format(d).toLowerCase();
 }
 
-/** searchable item attrs: global + section filter match on data-search text. */
+/** bytes -> human size for rendered tables/cards. */
+export function humanBytes(n) {
+  if (typeof n !== "number" || !isFinite(n)) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let v = Math.abs(n), i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return `${n < 0 ? "-" : ""}${i === 0 ? Math.round(v) : v.toFixed(v >= 100 ? 0 : 1)} ${units[i]}`;
+}
+/** meminfo value ("931292 kB") or kibibytes -> human size. */
+export function humanKb(v) {
+  const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+  return isFinite(n) ? humanBytes(n * 1024) : "—";
+}
+
+/** searchable item attrs: global search matches on data-search text. */
 export const searchAttrs = (text) => `data-search-item data-search="${esc(String(text).toLowerCase())}"`;
-/** collapsed major section: expandable heading, count badge, no-results line. */
-export const panelSection = (id, title, count, body, filterLabel = "") => `<div class="tab-panel" id="tab-panel-${id}" role="tabpanel" aria-labelledby="tab-btn-${id}" data-tab-panel="${id}" hidden><details class="panel-section" data-panel-section="${id}"><summary><span class="section-title">${title}</span><span class="section-count" data-section-count>${count}</span></summary>${filterLabel ? `<label class="section-filter">filter ${filterLabel} <input type="search" data-section-filter="${id}" placeholder="filter ${filterLabel}"></label>` : ""}${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></details></div>`;
 
 /** unit section (oz 2026-12-22): plain title, tab bar first inside,
  * no count pill, no filter, no narration above the bar. switching
  * is for units; scrolling is for reading. */
-export const unitSection = (id, title, body) => `<div class="tab-panel" id="tab-panel-${id}" role="tabpanel" aria-labelledby="tab-btn-${id}" data-tab-panel="${id}" hidden><section class="panel-section unit-section" data-panel-section="${id}"><h2 class="unit-title">${title}</h2>${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></section></div>`;
+export const unitSection = (id, title, body) => `<div class="tab-panel" id="tab-panel-${id}" role="tabpanel" aria-labelledby="tab-btn-${id}" data-tab-panel="${id}" hidden><section class="panel-section unit-section" data-panel-section="${id}"><h2 class="unit-title">${title}</h2>${body}<p class="no-results" data-no-results hidden>▲ no results for current search</p></section></div>`;
+
+/** unit tab bar + panes (oz 2026-12-23): expanding cards are not
+ * the default container — units switch, dense lists scroll to
+ * read, counts sit in the open. details only where expansion is
+ * the job (settings, secondary history, raw viewer). searching
+ * shows every pane so matched rows surface. */
+export function unitTabs(id, units) {
+  const bar = units.map((u, n) => `<button type="button" role="tab" data-unit-tab="${esc(u.id)}" aria-selected="${n === 0}">${esc(u.label)}</button>`).join("");
+  const panes = units.map((u, n) => `<div data-unit-pane="${esc(u.id)}"${n === 0 ? "" : " hidden"}>${u.body}</div>`).join("");
+  return `<div data-unit-tabs="${esc(id)}"><div class="unit-tabbar" role="tablist" aria-label="${esc(id)}">${bar}</div>${panes}</div>`;
+}
+
+/** kb entry: frontmatter title/summary when present, else first
+ * heading / first paragraph. body excludes the frontmatter block. */
+export function kbEntry(topic, text) {
+  let body = String(text || ""), title = "", summary = "";
+  const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (fm) {
+    body = body.slice(fm[0].length);
+    const field = (name) => {
+      const m = fm[1].match(new RegExp(`^${name}:\\s*(.*(?:\n[ \\t]+.*)*)`, "m"));
+      return m ? m[1].replace(/\n[ \t]+/g, " ").trim().replace(/^['"]|['"]$/g, "") : "";
+    };
+    title = field("title"); summary = field("summary");
+  }
+  const heading = body.match(/^#\s+(.+)$/m);
+  if (!title) title = heading ? heading[1].trim() : topic.replace(/-/g, " ");
+  if (heading && heading[1].trim() === title)
+    body = body.replace(heading[0], "").replace(/^\n+/, "");
+  if (!summary) {
+    const para = body.split(/\n\s*\n/).map((x) => x.trim())
+      .find((x) => x && !x.startsWith("#") && !x.startsWith("```") && !x.startsWith("|"));
+    summary = para ? para.replace(/\s+/g, " ").replace(/[*_`]/g, "") : "";
+  }
+  if (summary.length > 180) summary = summary.slice(0, 177).trimEnd() + "…";
+  return { topic, title, summary, body };
+}
+
+/** small safe markdown subset for the kb reader: escape first,
+ * then headings/lists/tables/code fences/blockquote/hr + inline
+ * code/bold/italic/links (http/https/mailto/root/hash only). */
+export function renderMarkdown(md) {
+  const inline = (t) => esc(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+|mailto:[^)\s]+|\/#?[^)\s]*|#[^)\s]*)\)/g,
+      '<a href="$2">$1</a>');
+  const lines = String(md || "").split("\n");
+  const out = []; let i = 0;
+  const isTableRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^```/.test(line)) {
+      const buf = []; i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++; out.push(`<pre>${esc(buf.join("\n"))}</pre>`); continue;
+    }
+    if (!line.trim()) { i++; continue; }
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) { const n = Math.min(6, h[1].length + 2);
+      out.push(`<h${n}>${inline(h[2].trim())}</h${n}>`); i++; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+    if (isTableRow(line) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+      const head = cells(line); i += 2; const rows = [];
+      while (i < lines.length && isTableRow(lines[i])) rows.push(cells(lines[i++]));
+      out.push(`<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td data-label="${esc(head[r.indexOf(c)] || "")}">${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      continue;
+    }
+    if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
+      const ordered = /^\s*\d+[.)]\s+/.test(line); const items = [];
+      while (i < lines.length && (/^\s*[-*+]\s+/.test(lines[i]) || /^\s*\d+[.)]\s+/.test(lines[i]) || /^\s{2,}\S/.test(lines[i]))) {
+        if (/^\s*([-*+]|\d+[.)])\s+/.test(lines[i]))
+          items.push(lines[i].replace(/^\s*([-*+]|\d+[.)])\s+/, ""));
+        else if (items.length) items[items.length - 1] += " " + lines[i].trim();
+        i++;
+      }
+      const tag = ordered ? "ol" : "ul";
+      out.push(`<${tag}>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</${tag}>`);
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
+      out.push(`<blockquote>${inline(buf.join(" "))}</blockquote>`); continue;
+    }
+    const buf = [line.trim()]; i++;
+    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|>\s?|\s*[-*+]\s|\s*\d+[.)]\s)/.test(lines[i]) && !isTableRow(lines[i]))
+      buf.push(lines[i++].trim());
+    out.push(`<p>${inline(buf.join(" "))}</p>`);
+  }
+  return out.join("\n");
+}
+
+/** catalog -> reader (oz 2026-12-23 kb library): compact rows,
+ * one entry open at a time, back to catalog, #<kind>/<id> hash.
+ * rows carry body search attrs so global search finds entries. */
+export function catalogReader(kind, entries) {
+  const rows = entries.map((e) => `<button type="button" class="catalog-row" data-catalog-open="${esc(kind)}:${esc(e.id)}" ${searchAttrs(`${kind} ${e.id} ${e.title} ${e.summary} ${e.search || ""}`)}><span class="catalog-title">${esc(e.title)}</span>${e.summary ? `<span class="catalog-summary muted">${esc(e.summary)}</span>` : ""}</button>`).join("");
+  const readers = entries.map((e) => `<article class="reader" data-reader="${esc(kind)}:${esc(e.id)}" hidden>
+<button type="button" class="reader-back" data-catalog-back="${esc(kind)}">← ${esc(kind)}</button>
+<h3>${esc(e.title)}</h3>
+${e.body}</article>`).join("");
+  return `<div data-catalog="${esc(kind)}"><div class="catalog" data-catalog-list="${esc(kind)}">${rows}</div>${readers}</div>`;
+}
 
 /** read last audit records from append-only jsonl. malformed lines skipped, counted. */
 export function readAudit(log = AUDIT_LOG, limit = 50) {
@@ -141,7 +259,9 @@ const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}<
 const counts = (obj) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join(" · ") || "none";
 
 
-/** render detailed live server casu bundle. source/freshness labels, no secrets/log content/process args. */
+/** render live server bundle: plain status line + cards + expandable
+ * tables. data oz acts on only — no endpoint/source/auth narration,
+ * whatever strings the bundle carries (oz 2026-12-23). */
 export function renderLiveServer(server, label = "ec2") {
   if (!server) return `<p class="muted">▲ ${esc(label)} unavailable</p>`;
   const st = server.status || server;
@@ -149,17 +269,22 @@ export function renderLiveServer(server, label = "ec2") {
   const processes = Object.entries(server.processes?.by_name || {}).sort((a,b)=>b[1]-a[1]).slice(0,20);
   const stores = server.stores?.items || [];
   const logs = server.logs?.items || [];
-  const fetched = server.fetched_at || st.generated_at || "";
   const host = st.host || {};
-  return `<p>● live fetched <strong>${esc(fetched)}</strong> from <code>${esc(server.endpoint || "https://api.casuconsulto.click/casu/status.json")}</code> · source label <strong>${esc(st.host_label || server.label || label)}</strong> · ${esc(st.source || "server casu")} · server generated ${esc(st.generated_at || "")} · load/core ${esc(typeof host.load_per_core === "number" ? Math.round(host.load_per_core * 100) + "%" : "")} · units running ${esc(st.units_running ?? "")} failed ${esc(JSON.stringify(st.units_failed || []))}</p>
+  const mem = host.memory || {};
+  const failed = st.units_failed || [];
+  const when = st.generated_at || server.fetched_at || "";
+  const fileRows = (items, kind) => items.map((i)=>`<tr ${searchAttrs(`${label} ${kind} ${i.project} ${i.file}`)}><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="size">${esc(humanBytes(i.bytes))}</td><td data-label="updated">${esc(i.mtime ? localTimeLabel(i.mtime) : "—")}</td></tr>`).join("");
+  const fileTable = (items, kind) => `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>size</th><th>updated</th></tr></thead><tbody>${fileRows(items, kind)}</tbody></table></div>`;
+  return `<p>● live${when ? ` · ${esc(localTimeLabel(when))}` : ""} · load/core ${esc(typeof host.load_per_core === "number" ? Math.round(host.load_per_core * 100) + "%" : "—")} · units running ${esc(st.units_running ?? "—")} · ${failed.length ? `▲ failed: ${esc(failed.join(", "))}` : "● no failed units"}</p>
 <div class="cards"><div class="card"><div class="big">${esc(st.structure_count ?? structure.length)}</div>hosted structure</div><div class="card"><div class="big">${esc(st.processes_total ?? server.processes?.total ?? "")}</div>processes</div><div class="card"><div class="big">${esc(st.stores_count ?? stores.length)}</div>state stores</div><div class="card"><div class="big">${esc(st.logs_count ?? logs.length)}</div>log files</div>
-<div class="card wide"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(typeof host.disk_free_ratio === "number" ? Math.round(host.disk_free_ratio * 100) + "%" : "")}</span></div>
-<div class="card wide"><strong>memory</strong><br>${esc(Object.entries(host.memory||{}).map(([k,v])=>`${k}: ${v}`).join(" · "))}</div></div>
-<details><summary>hosted structure (${structure.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr ${searchAttrs(`${label} structure ${i.name} ${(i.markers||[]).join(" ")} ${(i.units||[]).join(" ")}`)}><td data-label="project"><strong>${esc(i.name)}</strong></td><td data-label="markers">${esc((i.markers||[]).join(", "))}</td><td data-label="units">${esc((i.units||[]).join(", "))}</td><td data-label="data">${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></div></details>
-<details><summary>processes by name (top ${processes.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr ${searchAttrs(`${label} process ${k} ${v}`)}><td data-label="name">${esc(k)}</td><td data-label="count">${v}</td></tr>`).join("")}</tbody></table></div></details>
-<details><summary>state stores (${stores.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${stores.map((i)=>`<tr ${searchAttrs(`${label} store ${i.project} ${i.file}`)}><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
-<details><summary>log inventory (${logs.length}, content never shown)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>${logs.map((i)=>`<tr ${searchAttrs(`${label} log ${i.project} ${i.file}`)}><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="bytes">${esc(i.bytes)}</td><td data-label="mtime">${esc(i.mtime)}</td></tr>`).join("")}</tbody></table></div></details>
-<p class="muted">${esc(st.auth || "")}</p>`;
+<div class="card wide"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(typeof host.disk_free_ratio === "number" ? Math.round(host.disk_free_ratio * 100) + "%" : "—")}</span></div>
+<div class="card wide"><strong>memory</strong><br>${esc(humanKb(host.mem_available_kb ?? mem.MemAvailable))} available of ${esc(humanKb(host.mem_total_kb ?? mem.MemTotal))}<br><span class="muted">${esc(humanKb(mem.MemFree))} free</span></div></div>
+${unitTabs(label, [
+    { id: "structure", label: `structure (${structure.length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr ${searchAttrs(`${label} structure ${i.name} ${(i.markers||[]).join(" ")} ${(i.units||[]).join(" ")}`)}><td data-label="project"><strong>${esc(i.name)}</strong></td><td data-label="markers">${esc((i.markers||[]).join(", "))}</td><td data-label="units">${esc((i.units||[]).join(", "))}</td><td data-label="data">${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></div>` },
+    { id: "processes", label: `processes (top ${processes.length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr ${searchAttrs(`${label} process ${k} ${v}`)}><td data-label="name">${esc(k)}</td><td data-label="count">${v}</td></tr>`).join("")}</tbody></table></div>` },
+    { id: "stores", label: `stores (${stores.length})`, body: fileTable(stores, "store") },
+    { id: "logs", label: `logs (${logs.length})`, body: fileTable(logs, "log") },
+  ])}`;
 }
 
 
@@ -170,12 +295,13 @@ export function renderProblems(problems) {
   const adv = (problems.advisory?.assignments || []).map((a) => `<li ${searchAttrs(`advisory ${a.project} ${a.kind} ${a.action} ${a.route} ${a.status}`)}>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
   const rf = problems.readme_freshness;
   const rl = problems.readme_lint;
-  const lintLine = rl ? `<p>◆ readme lint: ${rl.checked} checked · ${rl.clean} clean (${rl.clean_percent}%) · ▲ ${rl.flagged} flagged (${rl.flagged_percent}%) · ${esc(counts(rl.by_rule))} — newcomer shape, heuristic warn (kb readme-lint)</p>` : "";
-  const readmeLine = rf ? `<p>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%) · ▲ ${rf.stale} stale (${rf.stale_percent}%) · ${rf.overridden} overridden (${rf.overridden_percent}%) · interval ${rf.interval_days}d — update readme or <code>casu readme override &lt;project&gt; --reason "..."</code></p>` : "";
-  return `${readmeLine}${lintLine}<p>ranking <strong>${esc((problems.ranking || []).join(" > "))}</strong> · ${problems.counts.total} problems (doctor debt ${problems.counts.doctor_debt}, live ${problems.counts.live}) · bands ${esc(counts(problems.counts.by_band))} · rules ${esc(problems.rules_version)}</p>
-<p class="muted">sources: ${esc(problems.sources.doctor_debt)}; live: ${esc(problems.sources.live)}. advisory assignments are records only — no execution, canonical, dns, or secrets action.</p>
-<details><summary>top ${problems.shown} ranked problems</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>detail</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div></details>
-<details><summary>advisory assignments (top ${(problems.advisory?.assignments || []).length}, records only)</summary><ul>${adv}</ul></details>`;
+  const lintLine = rl ? `<p>◆ readme lint: ${rl.checked} checked · ${rl.clean} clean (${rl.clean_percent}%)${rl.flagged ? ` · ▲ ${rl.flagged} flagged (${rl.flagged_percent}%) · ${esc(counts(rl.by_rule))}` : ""}</p>` : "";
+  const readmeLine = rf ? `<p>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%)${rf.stale ? ` · ▲ ${rf.stale} stale (${rf.stale_percent}%)` : ""}${rf.overridden ? ` · ${rf.overridden} overridden` : ""}${rf.missing ? ` · ▲ ${rf.missing} missing` : ""}</p>` : "";
+  return `${readmeLine}${lintLine}<p>${problems.counts.total} problems · doctor debt ${problems.counts.doctor_debt} · live ${problems.counts.live} · bands ${esc(counts(problems.counts.by_band))}</p>
+${unitTabs("problems", [
+    { id: "ranked", label: `top ${problems.shown}`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>detail</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div>` },
+    { id: "advisory", label: `advisory (${(problems.advisory?.assignments || []).length})`, body: `<ul>${adv}</ul>` },
+  ])}`;
 }
 
 /** render dns read/report section (oz 2026-12-22): zone vs
@@ -188,14 +314,16 @@ export function renderDns(dns) {
     conflict: "▲ conflict", unchecked: "◆ unchecked" };
   const rows = (dns.rows || []).map((r) => `<tr ${searchAttrs(`dns ${r.name} ${r.type} ${r.status} ${r.expected}`)}><td data-label="name"><strong>${esc(r.name)}</strong></td><td data-label="type">${esc(r.type)}</td><td data-label="expected">${esc(r.expected)}</td><td data-label="actual">${esc((r.actual || []).join(", ") || "—")}</td><td data-label="status">${esc(mark[r.status] || r.status)}</td></tr>`).join("");
   const extra = dns.extra == null
-    ? `<p class="muted">◆ zone records beyond registry expected: unknown until provisioned (zone truth unchecked)</p>`
-    : `<details><summary>zone records beyond registry expected (${dns.extra.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>value</th><th>ttl</th></tr></thead><tbody>${dns.extra.map((r) => `<tr ${searchAttrs(`dns extra ${r.name} ${r.type}`)}><td data-label="name">${esc(r.name)}</td><td data-label="type">${esc(r.type)}</td><td data-label="value">${esc(r.value)}</td><td data-label="ttl">${esc(r.ttl)}</td></tr>`).join("")}</tbody></table></div></details>`;
+    ? `<p class="muted">◆ extra zone records unknown — zone unchecked</p>`
+    : `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>value</th><th>ttl</th></tr></thead><tbody>${dns.extra.map((r) => `<tr ${searchAttrs(`dns extra ${r.name} ${r.type}`)}><td data-label="name">${esc(r.name)}</td><td data-label="type">${esc(r.type)}</td><td data-label="value">${esc(r.value)}</td><td data-label="ttl">${esc(r.ttl)}</td></tr>`).join("")}</tbody></table></div>`;
   return `<p ${searchAttrs("dns provisioned porkbun credentials zone")}>${dns.provisioned
       ? `● dns provisioned via ${esc(dns.provider || "porkbun")}`
-      : `▲ dns module unprovisioned: no porkbun credentials, zone truth unchecked`} · zone ${esc(dns.zone)} · ${esc(c.expected ?? "?")} expected records · ● ${esc(c.present ?? "?")} present · ▲ ${esc(c.missing ?? "?")} missing · ▲ ${esc(c.conflict ?? "?")} conflict · ◆ ${esc(c.unchecked ?? "?")} unchecked · ${esc(c.wildcard_covered ?? "?")} dev/preview hosts wildcard-covered${c.zone_records != null ? ` · ${esc(c.zone_records)} zone records` : ""}</p>
-<p class="muted">${esc(dns.source || "")}${dns.provider_error ? ` · ▲ provider error: ${esc(dns.provider_error)}` : ""}. read/report only — record changes stay cli/driver gated (<code>casu dns ensure-host</code>).</p>
-<details><summary>expected records by name (${(dns.rows || []).length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>expected</th><th>actual</th><th>status</th></tr></thead><tbody>${rows}</tbody></table></div></details>
-${extra}`;
+      : `▲ dns unprovisioned — no porkbun credentials; zone unchecked`} · zone ${esc(dns.zone)} · ${esc(c.expected ?? "?")} expected records · ● ${esc(c.present ?? "?")} present · ▲ ${esc(c.missing ?? "?")} missing · ▲ ${esc(c.conflict ?? "?")} conflict · ◆ ${esc(c.unchecked ?? "?")} unchecked · ${esc(c.wildcard_covered ?? "?")} dev/preview hosts wildcard-covered${c.zone_records != null ? ` · ${esc(c.zone_records)} zone records` : ""}</p>
+${dns.provider_error ? `<p class="muted">▲ provider error: ${esc(dns.provider_error)}</p>` : ""}
+${unitTabs("dns", [
+    { id: "records", label: `records (${(dns.rows || []).length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>expected</th><th>actual</th><th>status</th></tr></thead><tbody>${rows}</tbody></table></div>` },
+    { id: "extra", label: dns.extra == null ? "extra" : `extra (${dns.extra.length})`, body: extra },
+  ])}`;
 }
 
 /** render stage4 hosts/migration section. plan only, source labels, triggers/guardrails. */
@@ -204,10 +332,14 @@ export function renderMigration(mig) {
   const waves = mig.waves.map((w) => `<tr ${searchAttrs(`migration wave ${w.wave} ${w.name} ${Array.isArray(w.items) ? w.items.join(" ") : w.items}`)}><td data-label="wave">${esc(w.wave)}</td><td data-label="name"><strong>${esc(w.name)}</strong></td><td data-label="items">${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td data-label="proof">${esc(w.proof)}</td></tr>`).join("");
   const te = mig.trigger_evaluation;
   const guard = (te.ec2_guardrails?.checks || []).map((c) => `<li ${searchAttrs(`guardrail ${c.id} ${c.detail}`)}>${c.ok ? "●" : "▲"} ${esc(c.id)}: ${esc(c.detail)}</li>`).join("");
-  return `<p>hosting ${esc(counts(mig.inventory.counts))} · ${esc(mig.mode)}</p>
-<p><strong>trigger verdict:</strong> ${esc(te.verdict)} · fired ${esc(JSON.stringify(te.fired))} · watch ${esc(JSON.stringify(te.watch))}</p>
-<details><summary>ec2 guardrails (2 core / 909MiB)</summary><ul>${guard || "<li>▲ live ec2 status unavailable in snapshot</li>"}</ul></details>
-<details><summary>migration waves (plan only, execute on trigger/oz go)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></div></details>
+  const fired = (te.fired || []).map((f) => typeof f === "string" ? f : f.id || JSON.stringify(f));
+  const watch = (te.watch || []).map((f) => typeof f === "string" ? f : f.id || JSON.stringify(f));
+  return `<p>hosting ${esc(counts(mig.inventory.counts))}</p>
+<p><strong>trigger:</strong> ${esc(te.verdict)}${fired.length ? ` · ▲ fired: ${esc(fired.join(", "))}` : ""}${watch.length ? ` · ◆ watch: ${esc(watch.join(", "))}` : ""}</p>
+${unitTabs("migration", [
+    { id: "waves", label: "waves", body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></div>` },
+    { id: "guardrails", label: "ec2 guardrails", body: `<ul>${guard || "<li>▲ ec2 status unavailable</li>"}</ul>` },
+  ])}
 <p class="muted">rollback: ${esc(mig.rollback)}</p>`;
 }
 
@@ -233,7 +365,7 @@ export function authUiState(authed, enrolled, configured) {
  * so no wrong-state flash. hosted panel + payloads login-gated
  * server-side (oz 2026-12-22); this section is the login surface. */
 export function renderAuthSection() {
-  return `<section aria-label="auth"><h2>◆ auth — login gate</h2>
+  return `<section aria-label="auth"><h2>◆ auth</h2>
 <p class="muted">status: <strong id="auth-status">checking…</strong></p>
 <div id="auth-passcode-field" hidden>
 <label class="auth-label" for="auth-passcode">passcode</label>
@@ -380,13 +512,13 @@ export const PANEL_ACTIONS = [
     detail: "re-fetch registry/doctor from both hosts" },
   { id: "cloudzy-watch", kind: "panel", label: "◆ cloudzy watch check",
     detail: "migration tripwires: load, storage, memory, units, reachability" },
-  { id: "rag-reindex", kind: "vm", label: "◆ rag reindex (vm)",
+  { id: "rag-reindex", kind: "vm", label: "◆ rag reindex",
     detail: "rebuild rag index on vm" },
-  { id: "delegate-ingest", kind: "vm", label: "◆ delegate ingest (vm)",
+  { id: "delegate-ingest", kind: "vm", label: "◆ delegate ingest",
     detail: "ingest delegate reports" },
-  { id: "publish-doctor", kind: "vm", label: "◆ publish doctor (vm)",
+  { id: "publish-doctor", kind: "vm", label: "◆ publish doctor",
     detail: "recompute + republish registry/doctor" },
-  { id: "report-generate", kind: "vm", label: "◆ generate report (vm)",
+  { id: "report-generate", kind: "vm", label: "◆ generate report",
     detail: "generate infra report" },
   { id: "schedule-create", kind: "schedule", label: "◆ schedule an action",
     detail: "once, daily, weekly, or interval" },
@@ -453,53 +585,62 @@ ${hostSelect("action-schedule-host", true)}</div>
 ${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-cancel-id">schedule id</label>
 <input id="action-schedule-cancel-id" type="text" placeholder="schedule id from the schedules list">`)}
 </div>
-<details ${searchAttrs("actions queue vm outbox pending signed requests")}><summary>◆ vm queue — pending signed requests</summary>
-<p class="action-result" id="actions-queue" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>
-<details ${searchAttrs("actions results vm completed")}><summary>● vm results</summary>
-<p class="action-result" id="actions-results" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>
+<details ${searchAttrs("actions queue pending requests")}><summary>◆ queue</summary>
+<p class="action-result" id="actions-queue" role="status" aria-live="polite">▲ login required</p></details>
+<details ${searchAttrs("actions results completed")}><summary>● results</summary>
+<p class="action-result" id="actions-results" role="status" aria-live="polite">▲ login required</p></details>
 <details ${searchAttrs("actions schedules scheduled next run cadence")} open><summary>◆ schedules</summary>
-<div id="actions-schedules" role="status" aria-live="polite"><p class="action-result">▲ login, then open actions tab to load</p></div></details>
+<div id="actions-schedules" role="status" aria-live="polite"><p class="action-result">▲ login required</p></div></details>
 <details ${searchAttrs("actions reports infra report generate")}><summary>■ reports</summary>
-<p class="action-result" id="actions-reports" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>
+<p class="action-result" id="actions-reports" role="status" aria-live="polite">▲ login required</p></details>
 <details ${searchAttrs("actions audit log recent panel-action")}><summary>■ recent action audit</summary>
-<p class="action-result" id="actions-audit" role="status" aria-live="polite">▲ login, then open actions tab to load</p></details>`;
+<p class="action-result" id="actions-audit" role="status" aria-live="polite">▲ login required</p></details>`;
 }
 
 /** render panel html. expandable sections, text/shape labels not color alone. */
 export function renderPanelHtml(data, opts = {}) {
   const debtRows = data.doctor.ledger.map((l) => `<tr ${searchAttrs(`flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="share">${l.percent ?? ""}${l.percent != null ? "%" : ""}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
   const rf = data.doctor.readme_freshness;
-  const readmeSummary = rf ? `<p ${searchAttrs("readme freshness stale overridden interval")}>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%) · ▲ ${rf.stale} stale (${rf.stale_percent}%) · ${rf.overridden} overridden (${rf.overridden_percent}%) · ${rf.missing} missing · interval ${rf.interval_days}d</p>` : "";
+  const readmeSummary = rf ? `<p ${searchAttrs("readme freshness stale overridden missing")}>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%)${rf.stale ? ` · ▲ ${rf.stale} stale (${rf.stale_percent}%)` : ""}${rf.overridden ? ` · ${rf.overridden} overridden` : ""}${rf.missing ? ` · ▲ ${rf.missing} missing` : ""}</p>` : "";
   const rl = data.doctor.readme_lint;
-  const lintSummary = rl ? `<p ${searchAttrs("readme lint newcomer jargon dated narration local path status subject")}>◆ readme lint: ${rl.checked} checked · ${rl.clean} clean (${rl.clean_percent}%) · ▲ ${rl.flagged} flagged (${rl.flagged_percent}%) · ${esc(counts(rl.by_rule))}</p>` : "";
+  const lintSummary = rl ? `<p ${searchAttrs("readme lint flagged")}>◆ readme lint: ${rl.checked} checked · ${rl.clean} clean (${rl.clean_percent}%)${rl.flagged ? ` · ▲ ${rl.flagged} flagged (${rl.flagged_percent}%) · ${esc(counts(rl.by_rule))}` : ""}</p>` : "";
   const projectRows = data.doctor.items.map((p) => `<tr ${searchAttrs(`project ${p.name} ${p.type} ${p.tier} ${p.hosting || ""} ${p.canonical_host || ""} ${p.preview_host || ""} ${p.flags.map((f) => f.kind).join(" ")}`)}"><td data-label="project"><strong>${esc(p.name)}</strong></td><td data-label="type">${esc(p.type)}</td><td data-label="tier">${esc(p.tier)}</td><td data-label="hosting">${esc(p.hosting || "")}</td><td data-label="canonical">${esc(p.canonical_host || "—")}</td><td data-label="preview">${esc(p.preview_host || "—")}</td><td data-label="flags">${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
-  const workpaths = data.workpaths.map((w) => `<details ${searchAttrs(`workpath ${w.name} ${w.purpose} ${w.route} ${w.steps.join(" ")}`)}><summary>◆ ${esc(w.name)} — ${esc(w.purpose)}</summary><p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("");
-  const kb = data.kb.map((k) => `<details ${searchAttrs(`kb ${k.topic} ${k.text.slice(0, 4000)}`)}><summary>▸ kb/${esc(k.topic)}.md</summary><pre>${esc(k.text)}</pre></details>`).join("");
-  const auditRows = data.audit.entries.map((e) => `<tr ${searchAttrs(`audit ${e.ts} ${e.agent || ""} ${e.verb || ""} ${e.hash || ""}`)}><td data-label="time">${esc(e.ts)}</td><td data-label="agent">${esc(e.agent || "")}</td><td data-label="verb">${esc(e.verb || "")}</td><td data-label="projects">${esc(e.projects ?? "")}</td><td data-label="hash">${esc(e.hash || "")}</td><td data-label="debt"><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
+  const workpaths = catalogReader("workpaths", data.workpaths.map((w) => ({
+    id: w.name, title: w.name, summary: w.purpose,
+    search: `${w.route} ${w.steps.join(" ")}`,
+    body: `<p><strong>route:</strong> ${esc(w.route)}<br><strong>verification:</strong> ${esc(w.verification)}<br><strong>audit:</strong> ${esc(w.audit)}<br><strong>rollback:</strong> ${esc(w.rollback)}</p><h4>prerequisites</h4>${list(w.prerequisites)}<h4>steps</h4><ol>${w.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`,
+  })));
+  const kb = catalogReader("kb", data.kb.map((k) => {
+    const e = kbEntry(k.topic, k.text);
+    return { id: e.topic, title: e.title, summary: e.summary,
+      search: e.body.slice(0, 4000), body: renderMarkdown(e.body) };
+  }));
+  const auditRows = data.audit.entries.map((e) => `<tr ${searchAttrs(`audit ${e.agent || ""} ${e.verb || ""} ${e.hash || ""}`)}><td data-label="time">${esc(e.ts ? localTimeLabel(e.ts) : "")}</td><td data-label="agent">${esc(e.agent || "")}</td><td data-label="verb">${esc(e.verb || "")}</td><td data-label="projects">${esc(e.projects ?? "")}</td><td data-label="hash">${esc(e.hash || "")}</td><td data-label="debt"><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
   const envRows = data.environments.map((e) => `<tr ${searchAttrs(`environment gate ${e.name} ${e.deploys} ${e.tests} ${e.docs} ${e.promotion}`)}><td data-label="environment"><strong>${esc(e.name)}</strong></td><td data-label="deploys">${esc(e.deploys)}</td><td data-label="tests">${esc(e.tests)}</td><td data-label="docs">${esc(e.docs)}</td><td data-label="promotion">${esc(e.promotion)}</td></tr>`).join("");
   const gitRows = data.gitDiscord.map((l) => `<tr ${searchAttrs(`git discord flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("") || `<tr><td data-label="status" colspan="3">● clear</td></tr>`;
-  const envSection = panelSection("environments", "● environments / gates", `${data.environments.length} environments`, `
-<details><summary>● environments — dev / preview / prod</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></div></details>
-<details><summary>▲ deploy gates — tests / docs / embed</summary><ul>
+  const envSection = unitSection("environments", "environments", unitTabs("environments", [
+    { id: "environments", label: "dev / preview / prod", body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></div>` },
+    { id: "gates", label: "deploy gates", body: `<ul>
 <li ${searchAttrs("gate tests dev minor nag preview flag deadline prod failing tests always block")}>▲ tests: dev minor nag · preview flag + generous deadline · prod failing tests always block</li>
 <li ${searchAttrs("gate docs index dev minor nag preview flag deadline prod missing stale immediate block")}>▲ docs/index: dev minor nag · preview flag + generous deadline · prod missing/stale immediate block</li>
 <li ${searchAttrs("gate embed og twitter favicon theme manifest prod immediate block public web")}>▲ embed/og identity: declared in manifest, rendered metadata validated; prod immediate block for public web</li>
 <li ${searchAttrs("gate doctor debt flags deadline casu enforces goalposts")}>▲ doctor debt: casu enforces deadlines/gates, projects do not move goalposts</li>
-</ul></details>
-<details><summary>◆ promotion / authority</summary><ul>
+</ul>` },
+    { id: "promotion", label: "promotion", body: `<ul>
 <li ${searchAttrs("promotion dev preview oz approves")}>◆ dev → preview: oz approves</li>
 <li ${searchAttrs("promotion preview prod allowed no blockers clean")}>◆ preview → prod: allowed when no blockers</li>
 <li ${searchAttrs("promotion flipped preview prod-facing notice authority")}>◆ flipped preview is prod-facing (notice + authority)</li>
 <li ${searchAttrs("rollback dev preview autonomous prod verification failure oz informed")}>◆ rollback: autonomous dev/preview and prod verification failure, oz informed immediately</li>
-</ul></details>`, "environments and gates");
+</ul>` },
+  ]));
   const table = (head, rows) => `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>casu admin panel — read/audit + gated private/actions</title>
-<meta name="description" content="casu admin panel: deterministic infrastructure front gate, doctor debt, live server structure, problems/advisory, environments and gates.">
+<title>casu admin panel</title>
+<meta name="description" content="casu admin panel: doctor debt, servers, problems, environments and gates.">
 <link rel="canonical" href="https://infra.casuconsulto.click/">
 <meta property="og:title" content="casu admin panel">
-<meta property="og:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
+<meta property="og:description" content="doctor debt, servers, problems, deploy gates.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://infra.casuconsulto.click/">
 <meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
@@ -508,7 +649,7 @@ export function renderPanelHtml(data, opts = {}) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="casu admin panel">
-<meta name="twitter:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
+<meta name="twitter:description" content="doctor debt, servers, problems, deploy gates.">
 <meta name="twitter:image" content="https://infra.casuconsulto.click/assets/og.png">
 <meta name="twitter:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -540,7 +681,7 @@ ul,ol{padding-left:1.4em}
 .panel-section>summary{font-size:clamp(17px,4.8vw,22px);line-height:1.25;border-bottom:2px solid #0f8;padding:10px 0;justify-content:space-between;flex-wrap:wrap;column-gap:12px;row-gap:4px}
 .section-title{flex:1 1 14ch;min-width:min(14ch,100%);overflow-wrap:normal;word-break:normal}
 .section-count{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:13px;font-weight:400;opacity:.85;border:1px solid #666;border-radius:999px;padding:2px 10px;line-height:1.5}
-.section-filter,.global-search label{display:block;font-weight:700;margin:12px 0}
+.global-search label{display:block;font-weight:700;margin:12px 0}
 .global-search{border-bottom:1px solid #444;padding:10px 12px;background:#181818;flex:0 0 auto}
 .search-row{display:flex;gap:6px;align-items:stretch}
 .search-row input{flex:1 1 auto;min-width:0;min-height:44px}
@@ -597,6 +738,16 @@ input{min-width:0}
    constrain to container */
 input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
 .unit-section{padding:0 2px}
+body.searching [data-unit-pane]{display:block!important}
+.catalog{display:grid;gap:1px}
+.catalog-row{display:grid;gap:2px;width:100%;min-height:52px;padding:10px 12px;font:inherit;text-align:left;cursor:pointer;background:transparent;color:#eee;border:0;border-left:4px solid transparent;border-bottom:1px solid #333;border-radius:6px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
+.catalog-row:hover,.catalog-row:focus-visible{background:#1d1d1d;border-left-color:#0f8;outline:none}
+.catalog-title{font-weight:700}
+.catalog-summary{font-size:13px;line-height:1.4}
+.reader{max-width:78ch}
+.reader-back{min-height:48px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
+.reader pre{border:1px solid #444;border-radius:8px;padding:10px;background:#181818}
+.reader blockquote{border-left:4px solid #0f8;margin:12px 0;padding:4px 14px}
 .unit-title{margin-top:6px}
 .unit-auth-state{font-size:13px;margin:6px 0}
 .unit-tabbar{display:flex;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;max-width:100%;border-bottom:3px solid #0f8;padding:2px 2px 0;scrollbar-width:thin}
@@ -648,7 +799,7 @@ body.searching .tab-panel{display:block!important}
   .tab-nav button{min-height:48px}
   .content{padding:16px 12px 76px}
 }
-@media(prefers-color-scheme:light){.hamburger,.tab-nav button,.unit-tabbar button{background:#fff;color:#111}.unit-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c}.tab-rail{background:#fff}}
+@media(prefers-color-scheme:light){.catalog-row{color:#111}.reader-back{background:#eee;color:#111}.hamburger,.tab-nav button,.unit-tabbar button{background:#fff;color:#111}.unit-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c}.tab-rail{background:#fff}}
 ${AUDIT_CSS}
 @media(max-width:760px){
   h2{margin-top:26px}
@@ -669,6 +820,8 @@ ${AUDIT_CSS}
   .section-count{margin-top:2px}
   .search-actions{flex-direction:column}
   .search-actions button{display:block;width:100%;max-width:100%;text-align:left;overflow-wrap:normal;word-break:normal}
+  details .table-scroll{margin:0}
+  details tr{background:transparent;border:0;border-bottom:1px solid #444;border-radius:0;padding:8px 0}
   td:first-child{font-size:17px;padding-top:0}
   td:first-child::before{font-size:11px}
   pre{font-size:13px}
@@ -696,41 +849,38 @@ ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" d
 <div class="tab-panels">
 <div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
 <section aria-label="status"><h2>■ status</h2><p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor stale · generated ${esc(localTimeLabel(data.snapshot_generated_at || data.generated_at))}<!--casu-registry-doctor-source:end--></p><!--casu-status:start--><div class="cards">
-<div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
+<div class="card"><div class="big">${data.status.projects}</div>projects</div>
 <div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
 <div class="card"><strong>tiers</strong><br>${esc(counts(data.status.byTier))}</div>
-<div class="card"><strong>gh</strong><br>${data.status.gh.authed ? "● authed" : "▲ not authed"}<br><span class="muted">available=${esc(data.status.gh.available)}</span></div>
+<div class="card"><strong>github</strong><br>${data.status.gh.authed ? "● logged in" : data.status.gh.available ? "▲ not logged in" : "▲ unavailable"}</div>
 </div><!--casu-status:end--></section>
 ${renderAuthSection()}
 </div>
 
-${panelSection("doctor", "▲ doctor debt ledger", `${data.doctor.ledger.length} flags`, `<!--casu-doctor:start-->` + readmeSummary + lintSummary + table("<th>flag</th><th>count</th><th>share</th><th>deadline / gate</th>", debtRows) + `<!--casu-doctor:end-->`, "flags")}
-${panelSection("git-discord", "◆ git / discord enrollment flags", `${data.gitDiscord.length} flags`, `<!--casu-git-discord:start-->` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows) + `<!--casu-git-discord:end-->`, "git and discord flags")}
+${unitSection("doctor", "doctor", `<!--casu-doctor:start--><p>${data.doctor.ledger.length} flags</p>` + readmeSummary + lintSummary + table("<th>flag</th><th>count</th><th>share</th><th>deadline / gate</th>", debtRows) + `<!--casu-doctor:end-->`)}
+${unitSection("git-discord", "git / discord", `<!--casu-git-discord:start--><p>${data.gitDiscord.length} flags</p>` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows) + `<!--casu-git-discord:end-->`)}
 ${envSection}
-${panelSection("projects", "■ projects type/tier/flags", `${data.doctor.items.length} projects`, `<!--casu-projects:start--><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div><!--casu-projects:end-->`, "projects")}
-${panelSection("problems", "▲ problems / advisory — ranked", `${data.problems?.counts?.total ?? 0} problems`, `<!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end-->`, "problems")}
+${unitSection("projects", "projects", `<!--casu-projects:start--><p>${data.doctor.items.length} projects</p><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div><!--casu-projects:end-->`)}
+${unitSection("problems", "problems", `<!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end-->`)}
 ${unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(data.dns)}<!--casu-dns:end-->`)}
-${panelSection("server-ec2", "◆ server casu — live (ec2)", "live", `<!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end-->`, "ec2 structure, processes, stores, logs")}
-${panelSection("server-cloudzy", "◆ server casu — cloudzy counterpart live", "live", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`, "cloudzy structure, processes, stores, logs")}
-${panelSection("migration", "◆ hosts / cloudzy-to-ec2 migration plan", "plan only", renderMigration(data.migration), "migration waves and guardrails")}
+${unitSection("server-ec2", "server ec2", `<!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end-->`)}
+${unitSection("server-cloudzy", "server cloudzy", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`)}
+${unitSection("migration", "migration", renderMigration(data.migration))}
 ${unitSection("host-audit", "host audit", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit, null, null, data.dns)}</div><!--casu-audit:end-->`)}
 ${unitSection("actions", "actions", renderActionsSection())}
-${panelSection("workpaths", "◆ workpaths", `${data.workpaths.length} workpaths`, workpaths, "workpaths")}
-${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "index unavailable", `<ul>
+${unitSection("workpaths", "workpaths", `<!--casu-workpaths:start--><p>${data.workpaths.length} workpaths</p>` + workpaths + `<!--casu-workpaths:end-->` )}
+${unitSection("rag", "rag", `<p>${data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(data.rag.indexed_at))}` : ""} · embeddings ${esc(data.rag?.embeddings || "unknown")}${data.rag?.model ? ` (${esc(data.rag.model)})` : ""}</p>
+<ul>
 <li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
-<li ${searchAttrs("rag embeddings bm25 graph semantic")}>● retrieval: BM25 + graph always, api embeddings additive (${esc(data.rag?.embeddings || "unknown")}${data.rag?.model ? `, ${esc(data.rag.model)}` : ""})</li>
-<li ${searchAttrs("rag indexed staleness source commit")}>● casu corpus indexed_at: ${esc(data.rag?.indexed_at || "unavailable")} · staleness vs HEAD warned in results</li>
-<li ${searchAttrs("rag privacy scope public private wiki")}>▲ privacy: public scope returns no private nodes, titles, or counts; wiki corpus is private by default and not rendered here</li>
-<li ${searchAttrs("rag candidates daily weekly monthly propose")}>◆ candidates: daily + weekly + monthly propose batches, reviewed promotion only, never bulk scrape</li>
-</ul>`, "rag")}
-${panelSection("kb", "▸ kb topics", `${data.kb.length} topics`, kb, "kb topics")}
-${panelSection("audit", "■ audit log", `${data.audit.entries.length} entries`, `<p class="muted">append-only jsonl, newest first, malformed lines skipped: ${data.audit.malformed}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows), "audit entries")}
+<li ${searchAttrs("rag retrieval bm25 graph semantic")}>● retrieval: BM25 + graph, embeddings additive</li>
+</ul>`)}
+${unitSection("kb", "kb", `<!--casu-kb:start--><p>${data.kb.length} topics</p>` + kb + `<!--casu-kb:end-->` )}
+${unitSection("audit", "audit log", `<p>${data.audit.entries.length} entries${data.audit.malformed ? ` · ▲ ${data.audit.malformed} malformed` : ""}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows))}
 </div>
 <footer class="muted">${opts.preview ? "preview" : "canonical"} · generated ${esc(localTimeLabel(data.generated_at))}</footer>
 </div></main><script>
 ${AUDIT_VIEWER_JS}
 const globalSearch=document.querySelector('#global-search');
-const sectionFilters=[...document.querySelectorAll('[data-section-filter]')];
 const panelSections=[...document.querySelectorAll('[data-panel-section]')];
 const tabPanels=[...document.querySelectorAll('[data-tab-panel]')];
 const tabButtons=[...document.querySelectorAll('[data-tab]')];
@@ -747,8 +897,6 @@ function activateTab(id,push=true){
   activeTab=id;
   for(const panel of tabPanels)panel.hidden=panel.dataset.tabPanel!==id;
   for(const b of tabButtons)b.setAttribute('aria-selected',String(b.dataset.tab===id));
-  const sec=panelSections.find(x=>x.dataset.panelSection===id);
-  if(sec)sec.open=true;
   document.title='casu admin panel — '+id;
   if(push&&location.pathname!=='/'+id)history.pushState({tab:id},'', '/'+id);
   const content=document.querySelector('#content');if(content)content.scrollTop=0;
@@ -766,13 +914,12 @@ document.querySelector('#drawer-scrim').addEventListener('click',closeNav);
 addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
 function applySearch(){
   const q=globalSearch.value.trim().toLowerCase();
-  const local={};for(const f of sectionFilters)local[f.dataset.sectionFilter]=f.value.trim().toLowerCase();
-  const filtering=!!q||sectionFilters.some(f=>f.value.trim());
+  const filtering=!!q;
   document.body.classList.toggle('searching',filtering);
   let total=0;const perTab={};
   for(const item of searchItems){
     const sec=item.closest('[data-panel-section]');
-    const show=matches(item,q)&&matches(item,sec?local[sec.dataset.panelSection]||'':'');
+    const show=matches(item,q);
     item.hidden=!show;
     if(show){total++;const tp=item.closest('[data-tab-panel]');
       if(tp)perTab[tp.dataset.tabPanel]=(perTab[tp.dataset.tabPanel]||0)+1;}
@@ -780,10 +927,8 @@ function applySearch(){
   for(const sec of panelSections){
     const items=[...sec.querySelectorAll('[data-search-item]')];
     const visible=items.filter(i=>!i.hidden).length;
-    const secFiltering=!!q||!!local[sec.dataset.panelSection];
+    const secFiltering=!!q;
     sec.hidden=secFiltering&&visible===0;
-    const count=sec.querySelector('[data-section-count]');
-    if(count){if(!count.dataset.total)count.dataset.total=count.textContent;count.textContent=secFiltering?visible+'/'+items.length+' shown':count.dataset.total;}
     const none=sec.querySelector('[data-no-results]');if(none)none.hidden=!(secFiltering&&visible===0);
     if(secFiltering&&visible>0){sec.open=true;for(const item of items)if(!item.hidden){let n=item.parentElement;while(n&&n!==sec){if(n.tagName==='DETAILS')n.open=true;n=n.parentElement;}}}
   }
@@ -799,16 +944,40 @@ function applySearch(){
   if(!filtering)activateTab(activeTab,false);
 }
 globalSearch.addEventListener('input',applySearch);
-for(const f of sectionFilters)f.addEventListener('input',applySearch);
-document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';for(const f of sectionFilters)f.value='';applySearch();globalSearch.focus();});
+document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';applySearch();globalSearch.focus();});
 document.querySelector('#expand-toggle').addEventListener('click',(e)=>{
   const expand=e.currentTarget.getAttribute('aria-pressed')!=='true';
   e.currentTarget.setAttribute('aria-pressed',String(expand));
   e.currentTarget.textContent=expand?'▾ collapse all':'▸ expand all';
-  for(const sec of panelSections)if('open' in sec)sec.open=expand;
-  if(!expand)for(const d of document.querySelectorAll('details'))if(!d.classList.contains('panel-section'))d.open=false;
+  for(const d of document.querySelectorAll('.tab-panels details'))d.open=expand;
 });
+// unit tabs + catalog/reader switching (oz 2026-12-23)
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-unit-tab]');
+  if(t){const wrap=t.closest('[data-unit-tabs]');
+    for(const b of wrap.querySelectorAll('[data-unit-tab]'))b.setAttribute('aria-selected',String(b===t));
+    for(const pane of wrap.querySelectorAll('[data-unit-pane]'))pane.hidden=pane.dataset.unitPane!==t.dataset.unitTab;
+    return;}
+  const open=e.target.closest('[data-catalog-open]');
+  if(open){catalogOpen(open.dataset.catalogOpen,true);return;}
+  const back=e.target.closest('[data-catalog-back]');
+  if(back)catalogOpen(back.dataset.catalogBack+':',true);
+});
+function catalogOpen(key,push){
+  const [kind,id]=[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)];
+  const wrap=document.querySelector('[data-catalog="'+kind+'"]');if(!wrap)return false;
+  let found=!id;
+  for(const r of wrap.querySelectorAll('[data-reader]')){
+    const on=r.dataset.reader===key;r.hidden=!on;if(on)found=true;}
+  const list=wrap.querySelector('[data-catalog-list]');
+  if(list)list.hidden=found&&!!id;
+  if(push)history.replaceState(null,'','/'+kind+(id?'#'+kind+'/'+id:''));
+  const content=document.querySelector('#content');if(content)content.scrollTop=0;
+  return found;
+}
 activateTab(location.pathname.replace(/^\\//,'')||'overview',false);
+(()=>{const m=(location.hash||'').replace(/^#/,'').match(/^(kb|workpaths)\\/(.+)$/);
+  if(m&&catalogOpen(m[1]+':'+decodeURIComponent(m[2]),false))activateTab(m[1],false);})();
 if(location.pathname==='/'||!TAB_IDS.includes(location.pathname.replace(/^\\//,'')))history.replaceState({tab:activeTab},'', '/'+activeTab);
 async function runAuditFromPanel(collectors,host,btn){
   const status=document.querySelector('#audit-status');
@@ -949,7 +1118,7 @@ function hlRenderAll(){
   more.hidden=hlRows.length>=hlTotal;
   more.textContent='◆ load more rows ('+hlNum(hlRows.length)+' of '+hlNum(hlTotal)+')';
   refreshSearchItems();
-  if(globalSearch.value.trim()||sectionFilters.some(f=>f.value.trim()))applySearch();
+  if(globalSearch.value.trim())applySearch();
 }
 async function loadHarnessLedger(append=false){
   if(hlLoading)return;hlLoading=true;
@@ -957,7 +1126,7 @@ async function loadHarnessLedger(append=false){
   status.textContent='◆ loading harness ledger…';
   try{
     const {r,d}=await fetchJson('/api/harness-ledger.json?'+hlFilters(append?hlRows.length:0).toString(),{},20000);
-    if(r.status===401){if(hlEl('#hl-status'))status.textContent='▲ login required — /login first';hlLoaded=false;return;}
+    if(r.status===401){if(hlEl('#hl-status'))status.textContent='▲ login required';hlLoaded=false;return;}
     if(!r.ok)throw new Error('http '+r.status);
     hlReport=d.report||null;
     for(const fam of ((hlReport&&hlReport.providers)||[]))if(fam.family)hlKnown.family.add(fam.family);
@@ -1020,7 +1189,7 @@ async function loadElicit(){
   status.textContent='◆ loading elicit sessions…';
   try{
     const {r,d}=await fetchJson('/api/elicit.json',{},20000);
-    if(r.status===401){status.textContent='▲ login required — /login first';elLoaded=false;return;}
+    if(r.status===401){status.textContent='▲ login required';elLoaded=false;return;}
     if(!r.ok)throw new Error('http '+r.status);
     elSessions=d.sessions||[];
     elLoaded=true;
@@ -1041,7 +1210,7 @@ async function loadElicit(){
     }).join('');
     el.innerHTML='<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>session</th><th>title</th><th>status</th><th>answered</th><th>created by</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     refreshSearchItems();
-    if(globalSearch.value.trim()||sectionFilters.some(f=>f.value.trim()))applySearch();
+    if(globalSearch.value.trim())applySearch();
   }catch(e){
     status.textContent='▲ elicit unavailable: '+(e.name==='AbortError'?'request timed out':e.message);
     elLoaded=false;
@@ -1153,7 +1322,7 @@ for(const id of ['#action-schedule-action','#action-schedule-cadence']){
 syncScheduleFields();
 function setActionButtons(){
   const state=document.querySelector('#actions-auth-state');
-  if(state){state.hidden=!!(statusKnown&&authed);state.textContent=!statusKnown?'▲ checking login…':'▲ login required — /login first';}
+  if(state){state.hidden=!!(statusKnown&&authed);state.textContent=!statusKnown?'▲ checking login…':'▲ login required';}
   for(const b of document.querySelectorAll('[data-action-run]'))b.disabled=!(statusKnown&&authed);
   if(statusKnown&&authed)loadActionsState();
 }
@@ -1164,20 +1333,20 @@ async function loadActionsState(){
   const set=(id,text)=>{const el=document.querySelector(id);if(el)el.textContent=text;};
   try{const {r,d}=await fetchJson('/api/actions');
     if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-    const queue=(d.queue||[]).map(q=>'◆ queued '+q.action+' · id '+q.id+' · created '+q.created_at+' · expires '+q.expires_at+' · params '+JSON.stringify(q.params||{}));
-    set('#actions-queue',queue.length?queue.join('\\n'):'● vm queue empty — nothing pending');
-    const results=(d.results||[]).map(e=>(e.ok===false?'▲':'●')+' '+e.action+' · id '+e.id+' · '+(e.finished_at||e.at||e.ts||'')+(e.status?' ['+e.status+']':'')+(e.error?' '+e.error:'')+((e.lines||[]).length?'\\n  '+e.lines.join('\\n  '):''));
-    set('#actions-results',results.length?results.join('\\n'):'● no vm results yet');
-    const reports=(d.reports||[]).map(e=>'■ '+(e.report&&e.report.kind?e.report.kind+' report':'report')+' · '+(e.finished_at||'')+' · id '+e.id+'\\n'+(typeof e.report==='string'?e.report:JSON.stringify(e.report,null,2)));
+    const queue=(d.queue||[]).map(q=>'◆ queued '+q.action+' · id '+q.id+' · created '+hlTime(q.created_at)+' · expires '+hlTime(q.expires_at)+' · params '+JSON.stringify(q.params||{}));
+    set('#actions-queue',queue.length?queue.join('\\n'):'● queue empty');
+    const results=(d.results||[]).map(e=>(e.ok===false?'▲':'●')+' '+e.action+' · id '+e.id+' · '+hlTime(e.finished_at||e.at||e.ts||'')+(e.status?' ['+e.status+']':'')+(e.error?' '+e.error:'')+((e.lines||[]).length?'\\n  '+e.lines.join('\\n  '):''));
+    set('#actions-results',results.length?results.join('\\n'):'● no results yet');
+    const reports=(d.reports||[]).map(e=>'■ '+(e.report&&e.report.kind?e.report.kind+' report':'report')+' · '+hlTime(e.finished_at||'')+' · id '+e.id+'\\n'+(typeof e.report==='string'?e.report:JSON.stringify(e.report,null,2)));
     set('#actions-reports',reports.length?reports.join('\\n\\n'):'● no reports yet — generate one above');
-    const rows=(d.recent_audit||[]).map(e=>(e.ok?'●':'▲')+' '+e.ts+' '+e.action+' ['+e.status+']'+(e.actor&&e.actor!=='panel-session'?' · '+e.actor:'')+(e.error?' '+e.error:''));
-    set('#actions-audit',rows.length?rows.join('\\n'):'● no panel actions logged yet on this instance');
+    const rows=(d.recent_audit||[]).map(e=>(e.ok?'●':'▲')+' '+hlTime(e.ts)+' '+e.action+' ['+e.status+']'+(e.actor&&e.actor!=='panel-session'?' · '+e.actor:'')+(e.error?' '+e.error:''));
+    set('#actions-audit',rows.length?rows.join('\\n'):'● no actions logged yet');
     const schedEl=document.querySelector('#actions-schedules');
     if(schedEl){
       const scheds=d.schedules||[];
       schedEl.innerHTML=scheds.length?scheds.map(sc=>{
-        const last=sc.last_result?(' · last '+(sc.last_run||'')+' '+(sc.last_result.ok?'● ok':'▲ '+(sc.last_result.error||'failed'))+(sc.last_result.id?' queued '+sc.last_result.id:'')):'';
-        return '<p class="action-result">'+(sc.enabled?'◆':'▲ disabled')+' '+escHtml(sc.action)+' ('+escHtml(sc.cadence)+') · next '+(sc.next_run||'—')+' · params '+escHtml(JSON.stringify(sc.params||{}))+escHtml(last)+'\\n  id '+escHtml(sc.id)+(sc.enabled?' <button type="button" class="action-schedule-cancel-btn" data-schedule-cancel-id="'+escHtml(sc.id)+'">▲ cancel this schedule</button>':'')+'</p>';
+        const last=sc.last_result?(' · last '+hlTime(sc.last_run||'')+' '+(sc.last_result.ok?'● ok':'▲ '+(sc.last_result.error||'failed'))+(sc.last_result.id?' queued '+sc.last_result.id:'')):'';
+        return '<p class="action-result">'+(sc.enabled?'◆':'▲ disabled')+' '+escHtml(sc.action)+' ('+escHtml(sc.cadence)+') · next '+(sc.next_run?hlTime(sc.next_run):'—')+' · params '+escHtml(JSON.stringify(sc.params||{}))+escHtml(last)+'\\n  id '+escHtml(sc.id)+(sc.enabled?' <button type="button" class="action-schedule-cancel-btn" data-schedule-cancel-id="'+escHtml(sc.id)+'">▲ cancel this schedule</button>':'')+'</p>';
       }).join(''):'<p class="action-result">● no schedules yet — create one above</p>';
       for(const b of schedEl.querySelectorAll('[data-schedule-cancel-id]')){
         b.addEventListener('click',()=>{
@@ -1238,7 +1407,7 @@ function actionSummary(id,params){
   if(id==='report-generate')return 'generate '+params.kind+' report (queued); it shows under reports.';
   if(id==='schedule-create'){
     const sc=params.params;
-    return 'schedule '+sc.action+' '+JSON.stringify(sc.params)+' · '+sc.cadence+(sc.cadence==='interval'?' every '+sc.interval_hours+'h':'')+' · first run '+sc.at+'.';
+    return 'schedule '+sc.action+' '+JSON.stringify(sc.params)+' · '+sc.cadence+(sc.cadence==='interval'?' every '+sc.interval_hours+'h':'')+' · first run '+hlTime(sc.at)+'.';
   }
   if(id==='schedule-cancel')return 'cancel schedule '+params.schedule_id+'; it will not fire again.';
   return id+'.';
@@ -1275,7 +1444,7 @@ for(const b of document.querySelectorAll('[data-action-go]')){
       const {r,d}=await fetchJson('/api/actions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:id,confirm:true,...params})},70000);
       if(!r.ok)throw new Error((d.error||('HTTP '+r.status))+(r.status===401?' — login required':''));
       const lines=(d.result&&d.result.lines)||['● '+id+' complete'];
-      result.textContent=lines.join('\\n')+'\\n■ '+(d.audit?d.audit.ts:'');
+      result.textContent=lines.join('\\n')+(d.audit?'\\n■ '+hlTime(d.audit.ts):'');
       actionsStateLoaded=false;loadActionsState();
     }catch(e){result.textContent='▲ '+id+' failed: '+e.message;}
     b.disabled=false;

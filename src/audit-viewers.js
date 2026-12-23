@@ -63,10 +63,14 @@ export function fmtDuration(s) {
   return `${sec}s`;
 }
 
-/** iso timestamp -> "2026-12-20 20:00 utc" (label, not raw dump). */
+/** iso timestamp -> oz local time label, never raw iso. */
 export function fmtWhen(iso) {
   if (!iso) return "never";
-  return `${String(iso).slice(0, 10)} ${String(iso).slice(11, 16)} utc`;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "unknown";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago",
+    month: "short", day: "numeric", year: "numeric", hour: "numeric",
+    minute: "2-digit", timeZoneName: "short" }).format(d).toLowerCase();
 }
 
 /** format a collector value by its key's unit convention. */
@@ -285,7 +289,7 @@ export function storageAuditTree(c) {
   }));
   return `<div class="audit-tree">${[...root.children.values()].sort((a, b) => b.bytes - a.bytes).map((n) => renderNode(n, 0)).join("")}</div>`
     + (files.length ? `<h4>largest files</h4>${barRowsHtml(files, scanned)}` : "")
-    + (detail.partial ? `<p>▲ partial walk (${escA(detail.partial_reason || "budget")}) — sizes are a floor, not the whole disk</p>` : "");
+    + (detail.partial ? `<p>▲ partial — sizes are a floor</p>` : "");
 }
 
 /** squarified treemap layout: items {label,title,bytes} -> cells
@@ -331,7 +335,7 @@ export function storageAuditTreemap(c) {
 <span class="audit-treemap-label">${escA(cell.label)}</span>${tiny ? "" : `<span class="audit-treemap-size">${escA(fmtBytes(cell.bytes))} · ${escA(fmtRatio(share))}</span>`}</div>`;
   }).join("");
   return `<div class="audit-treemap" role="img" aria-label="treemap of scanned storage, largest ${escA(cells[0].title)} ${escA(fmtBytes(cells[0].bytes))}">${box}</div>
-<div class="audit-sub muted">area = bytes · scanned ${escA(fmtBytes(scanned))} across ${escA(fmtNum((c.values || {}).files))} files${detail.partial ? " · ▲ partial walk" : ""} · full list in tree/bars viewer</div>`;
+<div class="audit-sub muted">scanned ${escA(fmtBytes(scanned))} across ${escA(fmtNum((c.values || {}).files))} files${detail.partial ? " · ▲ partial" : ""}</div>`;
 }
 
 /** historical series viewer: one row per series, spark contained. */
@@ -392,9 +396,8 @@ export function renderDnsAudit(dns) {
     `<div class="audit-fact"><span class="audit-fact-label">▲ ${escA(r.status)}</span><span class="audit-fact-value">${escA(r.name)} ${escA(r.type)} expected ${escA(r.expected)}${(r.actual || []).length ? ` actual ${escA(r.actual.join(", "))}` : ""}</span></div>`).join("");
   return `<div class="card audit-card wide" data-audit-card="dns" data-search-item data-search="audit dns zone records missing conflict unprovisioned">
 <div class="audit-card-head"><strong>${dns.provisioned ? "●" : "▲"} dns · ${escA(dns.zone || "")}</strong></div>
-<div class="audit-meta muted">${dns.provisioned ? `● provisioned via ${escA(dns.provider || "porkbun")}` : "▲ unprovisioned: no porkbun credentials, zone truth unchecked"} · ${escA(c.expected ?? "?")} expected · ● ${escA(c.present ?? "?")} present · ▲ ${escA(c.missing ?? "?")} missing · ▲ ${escA(c.conflict ?? "?")} conflict · ◆ ${escA(c.unchecked ?? "?")} unchecked</div>
-${rows || `<p>● no missing/conflict records</p>`}
-<p class="muted">${escA(dns.source || "")}</p></div>`;
+<div class="audit-meta muted">${dns.provisioned ? `● provisioned via ${escA(dns.provider || "porkbun")}` : "▲ unprovisioned — no porkbun credentials; zone unchecked"} · ${escA(c.expected ?? "?")} expected · ● ${escA(c.present ?? "?")} present · ▲ ${escA(c.missing ?? "?")} missing · ▲ ${escA(c.conflict ?? "?")} conflict · ◆ ${escA(c.unchecked ?? "?")} unchecked</div>
+${rows || `<p>● no missing/conflict records</p>`}</div>`;
 }
 
 /** harness ledger tenant (oz 2026-12-22, finished as audit tenant):
@@ -454,11 +457,11 @@ export function renderCollectorCard(host, c, choice) {
   const switcher = viewers.map((v) =>
     `<button type="button" data-audit-viewer="${escA(v)}" data-audit-host="${escA(host)}" data-audit-collector="${escA(c.collector)}" aria-pressed="${v === active}">${escA(AUDIT_VIEWERS[v].label)}</button>`).join("");
   return `<div class="card audit-card${wide ? " wide" : ""}" id="audit-${escA(host)}-${escA(c.collector)}" data-audit-card="${escA(host)}:${escA(c.collector)}" data-search-item data-search="${escA(`audit ${host} ${c.collector} ${c.cost} ${c.description || ""}`.toLowerCase())}">
-<div class="audit-card-head"><strong>${c.ok === false ? "▲" : "●"} ${escA(COLLECTOR_TITLES[c.collector] || c.collector)}</strong><span class="section-count">${heavy ? "▲ heavy" : "● cheap"}</span></div>
+<div class="audit-card-head"><strong>${c.ok === false ? "▲" : "●"} ${escA(COLLECTOR_TITLES[c.collector] || c.collector)}</strong>${heavy ? `<span class="section-count">▲ heavy</span>` : ""}</div>
 <div class="audit-meta muted">last run ${escA(fmtWhen(c.last_run))} · ${escA(fmtDuration(c.age_seconds))} ago · trigger ${escA(c.trigger || "-")} · took ${escA(fmtDuration((c.duration_ms || 0) / 1000))}</div>
 <div class="audit-viewer-switch" role="group" aria-label="viewer for ${escA(c.collector)} on ${escA(host)}">${switcher}</div>
 <div class="audit-viewer-body" data-audit-viewer-body>${AUDIT_VIEWERS[active].render(c)}</div>
-<div class="search-actions"><button type="button" data-audit-run="${escA(c.collector)}" data-audit-host="${escA(host)}">◆ run ${escA(c.collector)} on ${escA(host)}${heavy ? " (heavy — advised against ad hoc)" : ""}</button></div></div>`;
+<div class="search-actions"><button type="button" data-audit-run="${escA(c.collector)}" data-audit-host="${escA(host)}">◆ run ${escA(c.collector)} on ${escA(host)}${heavy ? " ▲ heavy" : ""}</button></div></div>`;
 }
 
 /** host summary strip: the four numbers oz glances at, labeled. */
@@ -526,7 +529,7 @@ export function renderAuditSection(audit, choices, selectedHost, dns) {
       + runControlsHtml(host, a);
   }
   const json = JSON.stringify(audit || null).replace(/</g, "\\u003c");
-  const dnsJson = JSON.stringify(dns || null).replace(/</g, "\\u003c");
+  const dnsJson = JSON.stringify(dns ? { ...dns, source: undefined } : null).replace(/</g, "\\u003c");
   return selector + tabbar + status + pane
     + `<script type="application/json" id="audit-data">${json}</script>`
     + `<script type="application/json" id="dns-data">${dnsJson}</script>`;
@@ -620,7 +623,7 @@ const CLIENT_FNS = [
   uptimeFacts, storageBar, storageAuditBars, buildDirTree,
   storageAuditTree, treemapCells, storageAuditTreemap, historicalSeries,
   rawHtml, renderCollectorCard, hostSummaryHtml, runControlsHtml,
-  renderDnsAudit, renderLedgerAudit, renderAuditSection,
+  renderDnsAudit, renderLedgerAudit, renderElicitAudit, renderAuditSection,
 ];
 
 /** client runtime: viewer registry + switching + live re-render.

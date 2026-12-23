@@ -84,10 +84,10 @@ test("collector card: switcher, meta human, run button, choice honored", () => {
   const card = renderCollectorCard("ec2", storageAudit);
   expect(card).toContain('data-audit-viewer="treemap"');
   expect(card).toContain('aria-pressed="true"');
-  expect(card).toContain("last run 2026-12-20 00:00 utc");
+  expect(card).toContain("last run dec 19, 2026, 6:00 pm cst");
   expect(card).toContain("1h 0m ago");
   expect(card).toContain('data-audit-run="storage-audit"');
-  expect(card).toContain("heavy — advised against ad hoc");
+  expect(card).toContain("▲ heavy"); expect(card).not.toContain("advised against");
   const treeCard = renderCollectorCard("ec2", storageAudit, "tree");
   expect(treeCard).toContain("audit-tree");
   expect(treeCard).not.toContain("audit-treemap\"");
@@ -122,7 +122,7 @@ test("section: summary strip, subset controls, data embed, no raw dump", () => {
     { zone: "casuconsulto.click", provisioned: false, counts: { expected: 2, present: 1, missing: 1, conflict: 0, unchecked: 0 },
       rows: [{ name: "elicit.casuconsulto.click", type: "A", expected: "172.86.85.253", status: "missing", actual: [] }],
       source: "zone truth unchecked" });
-  expect(dnsPane).toContain("unprovisioned: no porkbun credentials");
+  expect(dnsPane).toContain("unprovisioned — no porkbun credentials"); expect(dnsPane).not.toContain("zone truth unchecked");
   expect(dnsPane).toContain("elicit.casuconsulto.click");
   // the screenshot failure mode: raw key=value dumps in cards
   expect(html).not.toContain("mem_total_kb=");

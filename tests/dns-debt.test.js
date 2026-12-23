@@ -170,7 +170,7 @@ describe("dns report / panel slice", () => {
   test("panel renders dns tab with unprovisioned state", async () => {
     const report = await dnsReport({ projects, ...noCreds, observe });
     const html = renderDns(report);
-    expect(html).toContain("dns module unprovisioned");
+    expect(html).toContain("dns unprovisioned"); expect(html).not.toContain("read/report only"); expect(html).not.toContain("zone truth");
     expect(html).toContain("elicit.casuconsulto.click");
     expect(html).toContain("▲ missing");
     const data = collectPanelData({ registry: { path: "f", meta: {}, projects },

@@ -142,9 +142,9 @@ def status():
     total_kb, avail_kb = kb("MemTotal"), kb("MemAvailable")
     load=list(os.getloadavg()); cores=os.cpu_count() or 1
     st, pr, un = structure(), processes(), units()
-    return {"ok":True,"service":"casu-server","mode":"read-only v1, no actions",
+    return {"ok":True,"service":"casu-server","mode":"read-only",
       "host_label":HOST_LABEL,"base":BASE,
-      "generated_at":now(),"source":f"{HOST_LABEL} server structure derived, registry fallback in vm casu",
+      "generated_at":now(),"source":HOST_LABEL,
       "host":{"loadavg":load,"cpu_count":cores,
               "load_per_core":round(load[0]/cores,3),
               "disk_total":disk.total,"disk_free":disk.free,
@@ -155,7 +155,7 @@ def status():
       "rss_kb_total":pr["rss_kb_total"],
       "units_running":un["running_count"],"units_failed":un["failed"],
       "stores_count":stores()["count"],"logs_count":logs()["count"],
-      "auth":"public read-only summary, sensitive fields excluded; auth owed before actions/private fields",
+      "auth":"login required for actions",
       "endpoints":[BASE+"/health",BASE+"/status.json",BASE+"/structure.json",BASE+"/processes.json",BASE+"/stores.json",BASE+"/logs.json",BASE+"/units.json",BASE+"/manifest.json",BASE+"/audit.json",BASE+"/audit/run.json",BASE+"/audit/history.json",BASE+"/registry-doctor.json"]}
 
 def manifest():
@@ -497,7 +497,7 @@ def _scheduler():
         time.sleep(60)
 
 
-ROUTES={"/health":lambda:{"ok":True,"service":"casu-server","host_label":HOST_LABEL,"mode":"read-only v1","generated_at":now()},
+ROUTES={"/health":lambda:{"ok":True,"service":"casu-server","host_label":HOST_LABEL,"mode":"read-only","generated_at":now()},
 "/status.json":status,"/structure.json":structure,"/processes.json":processes,
 "/stores.json":stores,"/logs.json":logs,"/units.json":units,
 "/manifest.json":manifest,"":manifest,"/":manifest,
@@ -531,7 +531,7 @@ class H(BaseHTTPRequestHandler):
         if not fn: return self._send(404,json.dumps({"error":"unknown casu endpoint","endpoints":status()["endpoints"]}))
         return self._send(200,json.dumps(fn(),indent=2)+"\n")
     do_GET=_handle; do_HEAD=_handle
-    def _405(self): self._send(405,json.dumps({"error":"read-only v1, GET/HEAD only"}))
+    def _405(self): self._send(405,json.dumps({"error":"read-only, GET/HEAD only"}))
     do_POST=do_PUT=do_DELETE=do_PATCH=_405
 
 if __name__=="__main__":

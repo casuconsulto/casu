@@ -3,21 +3,39 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location("preview_server", Path(__file__).parent.parent / "scripts" / "preview-server.py")
 mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
 BUNDLE = {"live": True, "fetched_at": "2026-12-19T23:20:00Z", "endpoint": "https://api.casuconsulto.click/casu/status.json",
- "status": {"generated_at": "2026-12-19T23:20:00Z", "source": "server structure derived", "structure_count": 2, "processes_total": 9, "stores_count": 1, "logs_count": 1,
-            "host": {"loadavg": [0.1, 0.2, 0.3], "disk_free": 10, "disk_total": 20, "memory": {"MemTotal": "1 kB"}}, "auth": "public read-only"},
+ "status": {"generated_at": "2026-12-19T23:20:00Z", "source": "ec2 server structure derived, registry fallback in vm casu", "structure_count": 2, "processes_total": 9, "stores_count": 1, "logs_count": 1,
+            "units_running": 62, "units_failed": [],
+            "host": {"loadavg": [0.1, 0.2, 0.3], "load_per_core": 0.05, "disk_free_ratio": 0.15,
+                     "mem_total_kb": 931292, "mem_available_kb": 231116,
+                     "memory": {"MemTotal": "931292 kB", "MemFree": "47792 kB", "MemAvailable": "231116 kB"}},
+            "auth": "public read-only summary, sensitive fields excluded; auth owed before actions/private fields"},
  "structure": {"items": [{"name": "casu", "markers": ["app.py"], "units": ["casu.service"], "has_data": True}]},
  "processes": {"total": 9, "by_name": {"python3": 4}},
  "stores": {"items": [{"project": "casu", "file": "data/x.db", "bytes": 3, "mtime": "2026-12-19T00:00:00Z"}]},
  "logs": {"items": [{"project": "casu", "file": "x.log", "bytes": 2, "mtime": "2026-12-19T00:00:00Z"}]}}
 class PreviewLiveTest(unittest.TestCase):
-    def test_render_live_counts_freshness(self):
+    def test_render_live_plain_no_mockup_language(self):
+        # oz 2026-12-23: plain status/cards/tables; bundle source/auth/
+        # endpoint strings and raw iso/meminfo never render
         h = mod.render_live_html(BUNDLE)
-        for marker in ["live fetched", "2026-12-19T23:20:00Z", "hosted structure", "processes", "state stores", "log inventory", "casu.service", "python3"]:
+        for marker in ["● live · dec 19, 2026, 5:20 pm cst", "load/core 5%",
+                       "units running 62", "● no failed units",
+                       "226 MB available of 909 MB", "hosted structure",
+                       "processes", "state stores", "logs (1)",
+                       "casu.service", "python3"]:
             self.assertIn(marker, h)
+        for banned in ["live fetched", "source label", "server generated",
+                       "freshness", "at request", "content never shown",
+                       "log inventory", "public read-only",
+                       "sensitive fields excluded", "auth owed",
+                       "registry fallback", "structure derived",
+                       "MemTotal", "MemFree", "MemAvailable",
+                       "2026-12-19T", "api.casuconsulto.click/casu/status.json"]:
+            self.assertNotIn(banned, h)
     def test_inject_replaces_marker(self):
         page = "a<!--casu-live-server:start-->old<!--casu-live-server:end-->b"
         out = mod.inject_live_html(page, BUNDLE)
-        self.assertNotIn("old", out); self.assertIn("live fetched", out)
+        self.assertNotIn("old", out); self.assertIn("● live", out); self.assertNotIn("live fetched", out)
     def test_merge_labels_sources(self):
         out = mod.merge_panel_json({"generated_at": "snap"}, BUNDLE)
         self.assertEqual(out["snapshot_generated_at"], "snap")
@@ -29,7 +47,9 @@ class PreviewLiveTest(unittest.TestCase):
     def test_problems_banner_live_failure_outranks_snapshot(self):
         page = "<!--casu-problems:start-->snapshot<!--casu-problems:end-->"
         out = mod.inject_problems_banner(page, {"live": False, "error": "Timeout", "fetched_at": "t"})
-        self.assertIn("live-failure (band 0)", out); self.assertIn("snapshot", out)
+        self.assertIn("unreachable", out); self.assertIn("may be stale", out)
+        for banned in ["live-failure", "band 0", "at request time", "build-time"]:
+            self.assertNotIn(banned, out)
         self.assertEqual(mod.inject_problems_banner(page, BUNDLE), page)
     def test_fallback_labeled_not_live(self):
         h = mod.render_live_html({"live": False, "error": "Timeout", "fetched_at": "t"})
@@ -199,7 +219,7 @@ class Stage4DualHostTest(unittest.TestCase):
                             host=dict(BUNDLE["status"]["host"], load_per_core=2.6))
         page = "x<!--casu-live-cloudzy:start-->old<!--casu-live-cloudzy:end-->y"
         out = mod.inject_live_html(page, BUNDLE, {"ec2": BUNDLE, "cloudzy": cz})
-        self.assertIn("source label <strong>cloudzy</strong>", out)
+        self.assertNotIn("source label", out)
         self.assertIn("load/core 260%", out)
     def test_health_and_merge_carry_cloudzy(self):
         cz = {"live": True, "fetched_at": "t2", "status": {"structure_count": 61, "processes_total": 135,
@@ -438,9 +458,13 @@ class AuthTest(unittest.TestCase):
                           "casuconsulto.click (legacy apex)": 1})
     def test_prod_pill_strip(self):
         page = ('x<div class="under-dev" aria-label="preview">◆ preview</div>'
+                '<header><h1>casu admin panel</h1><span class="muted">preview</span></header>'
                 '<footer class="muted">preview · generated dec 22, 2026, 3:07 am cst</footer>y')
         prod = mod.inject_environment(page, "prod")
         self.assertNotIn("◆ preview", prod)
+        # header marker and footer agree (oz 2026-12-23 screenshot)
+        self.assertIn('<span class="muted">canonical</span>', prod)
+        self.assertNotIn('<span class="muted">preview</span>', prod)
         self.assertIn(">canonical · generated dec 22, 2026, 3:07 am cst</footer>", prod)
         self.assertIn("◆ preview", mod.inject_environment(page, "preview"))
         self.assertEqual(mod.local_time_label("2026-12-22T09:07:45.663Z"),
@@ -615,8 +639,11 @@ class LiveRegistryDoctorAuditTest(unittest.TestCase):
         # server embeds captured data only, no python markup mirror
         h = mod.audit_data_html(AUDIT_FIXTURE)
         for marker in ['id="audit-live"', 'id="audit-data"', "/srv/projects",
-                       "2026-12-20T20:00:00Z", "/api/audit.json"]:
+                       "2026-12-20T20:00:00Z", "◆ loading…"]:
             self.assertIn(marker, h)
+        for banned in ["loading audit viewers", "live captured data",
+                       "raw data: /api/audit.json"]:
+            self.assertNotIn(banned, h)
         self.assertNotIn("data-audit-run", h)
         page = "<!--casu-audit:start-->old<!--casu-audit:end-->"
         out = mod.inject_audit(page, AUDIT_FIXTURE)

@@ -27,3 +27,20 @@ docs/wiki documentation-pass-pending the biggest open row.
 sibling class: over-explanation (copy doing the reader's concluding,
 flattening what it explains; sigsegv upgrades the named offender) —
 tally `~/workspace/ux-slips-tally/over-explanation.md`, same prod-only scope.
+
+second infra pass 2026-12-23 (oz screenshots, server ec2 + rag/
+problems/dns/migration panes): the first pass cleaned header/footer
+only; pane bodies still narrated (live fetched <iso> from <url> ·
+source label · structure derived/registry fallback · freshness at
+request, log inventory content-never-shown, public read-only
+sensitive-excluded auth-owed, sources/rules/records-only, plan-only,
+read/report-only cli/driver-gated, indexed_at iso + privacy/candidates
+bullets, raw MemTotal kB, bytes/mtime iso, guardrail key=value
+decimals). all rendered plain now: live/stale + local time, counts as
+text, human sizes, whole percents; bundle source/auth/endpoint
+strings never render whatever the payload carries. pinned by tests
+(panel mockup pin with oz-screenshot strings in the fixture bundle,
+preview-server render_live_html/banner/audit-embed, header/footer
+environment agreement) instead of a scheduled sweep — oz explicitly
+declined the hourly check. data-layer strings (api mode/source,
+doctor flag detail) stay records; chrome does not surface them.

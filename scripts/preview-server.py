@@ -278,8 +278,26 @@ def elicit_payload(env=None, fetch=None):
 def esc(v):
     return html.escape(str(v if v is not None else ""), quote=True)
 
+def human_bytes(n):
+    if not isinstance(n, (int, float)):
+        return "—"
+    units = ["B", "KB", "MB", "GB", "TB"]
+    v, i = abs(n), 0
+    while v >= 1024 and i < len(units) - 1:
+        v /= 1024; i += 1
+    text = str(round(v)) if i == 0 else f"{v:.{0 if v >= 100 else 1}f}"
+    return f"{'-' if n < 0 else ''}{text} {units[i]}"
+
+def human_kb(v):
+    try:
+        return human_bytes(float(str(v).split()[0]) * 1024)
+    except Exception:
+        return "—"
+
 def render_live_html(bundle, label="ec2"):
-    """render detailed live server section matching src/panel.js shape, source-labeled."""
+    """live server section, plain (oz 2026-12-23): status line +
+    cards + expandable tables; bundle source/auth/endpoint strings
+    never render, whatever the bundle carries."""
     if not bundle or not bundle.get("live"):
         return f'<p class="muted">▲ {esc(label)} unavailable</p>'
     st = bundle.get("status", {})
@@ -288,26 +306,28 @@ def render_live_html(bundle, label="ec2"):
     stores = bundle.get("stores", {}).get("items", [])
     logs = bundle.get("logs", {}).get("items", [])
     host = st.get("host", {})
+    mem = host.get("memory", {})
+    failed = st.get("units_failed") or []
+    when = st.get("generated_at") or bundle.get("fetched_at") or ""
     load = " · ".join(f"{float(n):.2f}" for n in host.get("loadavg", []))
-    mem = " · ".join(f"{k}: {v}" for k, v in host.get("memory", {}).items())
     rows = lambda items, fn: "".join(fn(i) for i in items)
-    return f'''<p>● live fetched <strong>{esc(bundle.get("fetched_at"))}</strong> from <code>{esc(bundle.get("endpoint"))}</code> · source label <strong>{esc(st.get("host_label", bundle.get("label", label)))}</strong> · {esc(st.get("source", "server casu"))} · server generated {esc(st.get("generated_at", ""))} · load/core {esc(str(round(host["load_per_core"] * 100)) + "%" if isinstance(host.get("load_per_core"), (int, float)) else "")} · units running {esc(st.get("units_running", ""))} failed {esc(st.get("units_failed", []))} · freshness 0s at request (5s cache)</p>
+    def file_table(items, kind):
+        body = rows(items, lambda i: f'<tr data-search-item data-search="{esc(label + " " + kind + " " + str(i.get("project","")) + " " + str(i.get("file",""))).lower()}"><td data-label="project">{esc(i.get("project"))}</td><td data-label="file">{esc(i.get("file"))}</td><td data-label="size">{esc(human_bytes(i.get("bytes")))}</td><td data-label="updated">{esc(local_time_label(i.get("mtime")) if i.get("mtime") else "—")}</td></tr>')
+        return f'<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>size</th><th>updated</th></tr></thead><tbody>{body}</tbody></table></div>'
+    pct = lambda v: str(round(v * 100)) + "%" if isinstance(v, (int, float)) else "—"
+    return f'''<p>● live{" · " + esc(local_time_label(when)) if when else ""} · load/core {esc(pct(host.get("load_per_core")))} · units running {esc(st.get("units_running", "—"))} · {"▲ failed: " + esc(", ".join(str(f) for f in failed)) if failed else "● no failed units"}</p>
 <div class="cards"><div class="card"><div class="big">{esc(st.get("structure_count", len(structure)))}</div>hosted structure</div><div class="card"><div class="big">{esc(st.get("processes_total", bundle.get("processes", {}).get("total", "")))}</div>processes</div><div class="card"><div class="big">{esc(st.get("stores_count", len(stores)))}</div>state stores</div><div class="card"><div class="big">{esc(st.get("logs_count", len(logs)))}</div>log files</div>
-<div class="card"><strong>host load</strong><br>{esc(load)}<br><span class="muted">disk free {esc(str(round(host["disk_free_ratio"] * 100)) + "%" if isinstance(host.get("disk_free_ratio"), (int, float)) else "")}</span></div>
-<div class="card"><strong>memory</strong><br>{esc(mem)}</div></div>
-<details><summary>hosted structure ({len(structure)})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>{rows(structure, lambda i: f'<tr data-search-item data-search="{esc(label + " structure " + str(i.get("name","")) + " " + " ".join(i.get("markers", [])) + " " + " ".join(i.get("units", []))).lower()}"><td data-label="project"><strong>{esc(i.get("name"))}</strong></td><td data-label="markers">{esc(", ".join(i.get("markers", [])))}</td><td data-label="units">{esc(", ".join(i.get("units", [])))}</td><td data-label="data">{"● yes" if i.get("has_data") else "—"}</td></tr>')}</tbody></table></div></details>
-<details><summary>processes by name (top {len(processes)})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>{rows(processes, lambda kv: f'<tr data-search-item data-search="{esc(label + " process " + str(kv[0])).lower()}"><td data-label="name">{esc(kv[0])}</td><td data-label="count">{kv[1]}</td></tr>')}</tbody></table></div></details>
-<details><summary>state stores ({len(stores)})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>{rows(stores, lambda i: f'<tr data-search-item data-search="{esc(label + " store " + str(i.get("project","")) + " " + str(i.get("file",""))).lower()}"><td data-label="project">{esc(i.get("project"))}</td><td data-label="file">{esc(i.get("file"))}</td><td data-label="bytes">{esc(i.get("bytes"))}</td><td data-label="mtime">{esc(i.get("mtime"))}</td></tr>')}</tbody></table></div></details>
-<details><summary>log inventory ({len(logs)}, content never shown)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>bytes</th><th>mtime</th></tr></thead><tbody>{rows(logs, lambda i: f'<tr data-search-item data-search="{esc(label + " log " + str(i.get("project","")) + " " + str(i.get("file",""))).lower()}"><td data-label="project">{esc(i.get("project"))}</td><td data-label="file">{esc(i.get("file"))}</td><td data-label="bytes">{esc(i.get("bytes"))}</td><td data-label="mtime">{esc(i.get("mtime"))}</td></tr>')}</tbody></table></div></details>
-<p class="muted">{esc(st.get("auth", ""))}</p>'''
+<div class="card wide"><strong>host load</strong><br>{esc(load)}<br><span class="muted">disk free {esc(pct(host.get("disk_free_ratio")))}</span></div>
+<div class="card wide"><strong>memory</strong><br>{esc(human_kb(host.get("mem_available_kb", mem.get("MemAvailable"))))} available of {esc(human_kb(host.get("mem_total_kb", mem.get("MemTotal"))))}<br><span class="muted">{esc(human_kb(mem.get("MemFree")))} free</span></div></div>
+<div data-unit-tabs="{esc(label)}"><div class="unit-tabbar" role="tablist" aria-label="{esc(label)}"><button type="button" role="tab" data-unit-tab="structure" aria-selected="true">structure ({len(structure)})</button><button type="button" role="tab" data-unit-tab="processes" aria-selected="false">processes (top {len(processes)})</button><button type="button" role="tab" data-unit-tab="stores" aria-selected="false">stores ({len(stores)})</button><button type="button" role="tab" data-unit-tab="logs" aria-selected="false">logs ({len(logs)})</button></div><div data-unit-pane="structure"><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>{rows(structure, lambda i: f'<tr data-search-item data-search="{esc(label + " structure " + str(i.get("name","")) + " " + " ".join(i.get("markers", [])) + " " + " ".join(i.get("units", []))).lower()}"><td data-label="project"><strong>{esc(i.get("name"))}</strong></td><td data-label="markers">{esc(", ".join(i.get("markers", [])))}</td><td data-label="units">{esc(", ".join(i.get("units", [])))}</td><td data-label="data">{"● yes" if i.get("has_data") else "—"}</td></tr>')}</tbody></table></div></div><div data-unit-pane="processes" hidden><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>{rows(processes, lambda kv: f'<tr data-search-item data-search="{esc(label + " process " + str(kv[0])).lower()}"><td data-label="name">{esc(kv[0])}</td><td data-label="count">{kv[1]}</td></tr>')}</tbody></table></div></div><div data-unit-pane="stores" hidden>{file_table(stores, "store")}</div><div data-unit-pane="logs" hidden>{file_table(logs, "log")}</div></div>'''
 
 def inject_problems_banner(page, bundle, bundles=None):
     """live failure at request time outranks snapshot problems: banner first in section."""
     down = [bundles[k] for k in ("ec2", "cloudzy") if k in (bundles or {}) and not bundles[k].get("live")] if bundles else ([] if bundle and bundle.get("live") else [bundle or {}])
     if not down:
         return page
-    who = ", ".join(f'{esc(b.get("label", "ec2"))} ({esc(b.get("error", "unknown"))}, attempted {esc(b.get("fetched_at", ""))})' for b in down)
-    banner = f'<p>▲ <strong>live-failure (band 0) at request time:</strong> server casu unreachable: {who}; snapshot ranking below is build-time.</p>'
+    who = ", ".join(f'{esc(b.get("label", "ec2"))} ({esc(b.get("error", "unknown"))})' for b in down)
+    banner = f'<p>▲ <strong>{who} unreachable</strong> — live problems unavailable; ranking below may be stale.</p>'
     if "<!--casu-problems:start-->" in page:
         return page.replace("<!--casu-problems:start-->", "<!--casu-problems:start-->" + banner, 1)
     return page
@@ -318,7 +338,7 @@ def inject_live_html(page, bundle, bundles=None):
         page = re.sub(r"<!--casu-live-server:start-->.*?<!--casu-live-server:end-->",
                       "<!--casu-live-server:start-->" + live + "<!--casu-live-server:end-->", page, flags=re.S)
     else:
-        page = page.replace("</main>", f'<section aria-label="server casu"><h2>◆ server casu — live (ec2)</h2>{live}</section></main>')
+        page = page.replace("</main>", f'<section aria-label="server ec2"><h2>server ec2</h2>{live}</section></main>')
     cloudzy = (bundles or {}).get("cloudzy")
     if cloudzy is not None and "<!--casu-live-cloudzy:start-->" in page:
         page = re.sub(r"<!--casu-live-cloudzy:start-->.*?<!--casu-live-cloudzy:end-->",
@@ -333,8 +353,7 @@ def audit_data_html(audit):
     payload = json.dumps(audit or {}).replace("<", "\\u003c")
     return ('<div id="audit-live">'
             f'<script type="application/json" id="audit-data">{payload}</script>'
-            '<p class="muted">◆ loading audit viewers over live captured data… '
-            'raw data: /api/audit.json</p></div>')
+            '<p class="muted">◆ loading…</p></div>')
 
 def _table(head, rows):
     return ('<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0">'
@@ -345,12 +364,16 @@ def _readme_freshness_html(doc):
     rf = (doc or {}).get("readme_freshness") or {}
     if not rf:
         return ""
-    return (f'<p data-search-item data-search="readme freshness stale overridden interval">'
-            f'◆ readme freshness: {esc(rf.get("checked"))} checked · '
-            f'{esc(rf.get("fresh"))} fresh ({esc(rf.get("fresh_percent"))}%) · '
-            f'▲ {esc(rf.get("stale"))} stale ({esc(rf.get("stale_percent"))}%) · '
-            f'{esc(rf.get("overridden"))} overridden ({esc(rf.get("overridden_percent"))}%) · '
-            f'{esc(rf.get("missing"))} missing · interval {esc(rf.get("interval_days"))}d</p>')
+    parts = [f'{esc(rf.get("checked"))} checked',
+             f'{esc(rf.get("fresh"))} fresh ({esc(rf.get("fresh_percent"))}%)']
+    if rf.get("stale"):
+        parts.append(f'▲ {esc(rf.get("stale"))} stale ({esc(rf.get("stale_percent"))}%)')
+    if rf.get("overridden"):
+        parts.append(f'{esc(rf.get("overridden"))} overridden')
+    if rf.get("missing"):
+        parts.append(f'▲ {esc(rf.get("missing"))} missing')
+    return ('<p data-search-item data-search="readme freshness stale overridden missing">'
+            '◆ readme freshness: ' + ' · '.join(parts) + '</p>')
 
 def render_registry_doctor_html(rd):
     """status/doctor/git-discord/projects fragments from live payload."""
@@ -359,12 +382,11 @@ def render_registry_doctor_html(rd):
     gh = st.get("gh") or {}
     status_html = (
       '<div class="cards">'
-      f'<div class="card"><div class="big">{esc(st.get("projects"))}</div>projects<br>'
-      f'<span class="muted">manifest v{esc(st.get("manifest_version"))}</span></div>'
+      f'<div class="card"><div class="big">{esc(st.get("projects"))}</div>projects</div>'
       f'<div class="card"><strong>types</strong><br>{esc(counts(st.get("byType")))}</div>'
       f'<div class="card"><strong>tiers</strong><br>{esc(counts(st.get("byTier")))}</div>'
-      f'<div class="card"><strong>gh</strong><br>{"● authed" if gh.get("authed") else "▲ not authed"}<br>'
-      f'<span class="muted">available={esc(gh.get("available"))}</span></div></div>')
+      f'<div class="card"><strong>github</strong><br>'
+      f'{"● logged in" if gh.get("authed") else "▲ not logged in" if gh.get("available") else "▲ unavailable"}</div></div>')
     debt_rows = "".join(
         f'<tr data-search-item data-search="{esc("flag " + str(l.get("kind")) + " " + str(l.get("deadline"))).lower()}">'
         f'<td data-label="flag">▲ {esc(l.get("kind"))}</td><td data-label="count">{esc(l.get("count"))}</td>'
@@ -393,9 +415,9 @@ def render_registry_doctor_html(rd):
           f'<td data-label="flags">{flags}</td></tr>')
     return {
         "status": status_html,
-        "doctor": _readme_freshness_html(doc) + _table("<th>flag</th><th>count</th><th>share</th><th>deadline / gate</th>", debt_rows),
-        "git-discord": _table("<th>flag</th><th>count</th><th>deadline / gate</th>", git_rows),
-        "projects": _table("<th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th>", proj_rows),
+        "doctor": f'<p>{len(doc.get("ledger") or [])} flags</p>' + _readme_freshness_html(doc) + _table("<th>flag</th><th>count</th><th>share</th><th>deadline / gate</th>", debt_rows),
+        "git-discord": f'<p>{len(rd.get("gitDiscord") or [])} flags</p>' + _table("<th>flag</th><th>count</th><th>deadline / gate</th>", git_rows),
+        "projects": f'<p>{len(doc.get("items") or [])} projects</p>' + _table("<th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th>", proj_rows),
     }
 
 def _replace_marker(page, name, inner):
@@ -511,24 +533,24 @@ ACTION_CATALOG = [
      "detail": "evaluate cloudzy migration tripwire signals (load, "
                "storage, memory, failed units, reachability) from live "
                "bundles + audit history; report only, no migration"},
-    {"id": "rag-reindex", "label": "◆ rag reindex (vm)",
+    {"id": "rag-reindex", "label": "◆ rag reindex",
      "kind": "vm", "confirm": True, "cooldown_s": 60,
      "params": {"embed": "bool"},
      "detail": "queue a signed vm request to rebuild the casu rag "
                "index on the vm; embed:true also refreshes embeddings; "
                "result lands in the results queue below"},
-    {"id": "delegate-ingest", "label": "◆ delegate ingest (vm)",
+    {"id": "delegate-ingest", "label": "◆ delegate ingest",
      "kind": "vm", "confirm": True, "cooldown_s": 60,
      "params": {"host": "cloudzy|ec2|both"},
      "detail": "queue a signed vm request to ingest delegate reports "
                "from the chosen host(s); result lands in the results "
                "queue below"},
-    {"id": "publish-doctor", "label": "◆ publish doctor (vm)",
+    {"id": "publish-doctor", "label": "◆ publish doctor",
      "kind": "vm", "confirm": True, "cooldown_s": 60, "params": {},
      "detail": "queue a signed vm request to recompute and republish "
                "registry/doctor from the vm; result lands in the "
                "results queue below"},
-    {"id": "report-generate", "label": "◆ generate report (vm)",
+    {"id": "report-generate", "label": "◆ generate report",
      "kind": "vm", "confirm": True, "cooldown_s": 60,
      "params": {"kind": "infra"},
      "detail": "queue a signed vm request to generate an infra "
@@ -1896,6 +1918,10 @@ def inject_environment(page, environment):
         return page
     page = re.sub(r'<div[^>]*aria-label="(?:under development|preview)"[^>]*>.*?</div>',
                   "", page, flags=re.S)
+    # header marker and footer must agree (oz 2026-12-23 screenshot:
+    # header said preview over a canonical footer on prod)
+    page = page.replace('<span class="muted">preview</span>',
+                        '<span class="muted">canonical</span>')
     return page.replace(">preview · generated ", ">canonical · generated ")
 
 

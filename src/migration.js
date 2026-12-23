@@ -113,15 +113,18 @@ export function registryInventory(registry) {
 /** guardrail evaluation from a live ec2 status payload. pure. */
 export function evaluateGuardrails(status) {
   const h = status?.host || {};
+  const mb = (kb) => typeof kb === "number" ? `${Math.round(kb / 1024)} MB` : "unknown";
+  const pct = (r) => typeof r === "number" ? `${Math.round(r * 100)}%` : "unknown";
+  const failed = status?.units_failed || [];
   const checks = [
     { id: "mem-available", ok: (h.mem_available_kb ?? 0) >= EC2_GUARDRAILS.mem_available_floor_kb,
-      detail: `mem_available_kb=${h.mem_available_kb ?? "unknown"} floor=${EC2_GUARDRAILS.mem_available_floor_kb}` },
+      detail: `${mb(h.mem_available_kb)} available, floor ${mb(EC2_GUARDRAILS.mem_available_floor_kb)}` },
     { id: "load-per-core", ok: (h.load_per_core ?? 99) < EC2_GUARDRAILS.load_per_core_ceiling,
-      detail: `load_per_core=${h.load_per_core ?? "unknown"} ceiling=${EC2_GUARDRAILS.load_per_core_ceiling}` },
+      detail: `${pct(h.load_per_core)}, ceiling ${pct(EC2_GUARDRAILS.load_per_core_ceiling)}` },
     { id: "disk-free", ok: (h.disk_free_ratio ?? 0) >= EC2_GUARDRAILS.disk_free_floor_ratio,
-      detail: `disk_free_ratio=${h.disk_free_ratio ?? "unknown"} floor=${EC2_GUARDRAILS.disk_free_floor_ratio}` },
-    { id: "no-failed-units", ok: !(status?.units_failed || []).length,
-      detail: `units_failed=${JSON.stringify(status?.units_failed || [])}` },
+      detail: `${pct(h.disk_free_ratio)} free, floor ${pct(EC2_GUARDRAILS.disk_free_floor_ratio)}` },
+    { id: "no-failed-units", ok: !failed.length,
+      detail: failed.length ? `failed: ${failed.join(", ")}` : "none failed" },
   ];
   return { ok: checks.every((c) => c.ok), checks, guardrails: EC2_GUARDRAILS };
 }
@@ -137,10 +140,10 @@ export function evaluateTriggers({ ec2, cloudzy } = {}) {
     fired.push({ id: "cloudzy-unreachable", detail: `cloudzy bundle unreachable (${cloudzy.error || "no bundle"}), ec2 live; confirm >1h before execution` });
   if (cz) {
     const h = cz.host || {};
-    if ((h.load_per_core ?? 0) > 2) watch.push({ id: "cloudzy-cpu-saturated", detail: `load_per_core=${h.load_per_core} on ${h.cpu_count} core(s); watch 24h, offload heavy first` });
-    if ((cz.units_failed || []).length) fired.push({ id: "cloudzy-degrading", detail: `failed units ${JSON.stringify(cz.units_failed)}` });
-    if ((h.disk_free_ratio ?? 1) < 0.10) fired.push({ id: "cloudzy-degrading", detail: `disk_free_ratio=${h.disk_free_ratio}` });
-    if ((h.mem_available_ratio ?? 1) < 0.10) fired.push({ id: "cloudzy-degrading", detail: `mem_available_ratio=${h.mem_available_ratio}` });
+    if ((h.load_per_core ?? 0) > 2) watch.push({ id: "cloudzy-cpu-saturated", detail: `load/core ${Math.round(h.load_per_core * 100)}% on ${h.cpu_count} core(s); watch 24h, offload heavy first` });
+    if ((cz.units_failed || []).length) fired.push({ id: "cloudzy-degrading", detail: `failed units: ${cz.units_failed.join(", ")}` });
+    if ((h.disk_free_ratio ?? 1) < 0.10) fired.push({ id: "cloudzy-degrading", detail: `disk free ${Math.round(h.disk_free_ratio * 100)}%` });
+    if ((h.mem_available_ratio ?? 1) < 0.10) fired.push({ id: "cloudzy-degrading", detail: `memory available ${Math.round(h.mem_available_ratio * 100)}%` });
   }
   const guard = ec ? evaluateGuardrails(ec) : null;
   return { fired, watch, ec2_guardrails: guard,
@@ -220,7 +223,7 @@ export function migrationPlan(registry, bundles = {}) {
     triggers: MIGRATION_TRIGGERS, trigger_evaluation: triggers,
     decision_rules: MIGRATION_DECISION_RULES,
     waves: [
-      { wave: 0, name: "counterpart + inventory", items: "casu-host cloudzy counterpart + ec2 casu, source-labeled panel/doctor/problems, store backup inventory", proof: "both bundles live, token observed, counts labeled" },
+      { wave: 0, name: "counterpart + inventory", items: "casu-host cloudzy counterpart + ec2 casu, panel/doctor/problems, store backup inventory", proof: "both hosts live, token observed" },
       { wave: 1, name: "static/generic previews", items: inv.waves["wave-1"] || [], proof: "ec2 preview-host/caddy counterpart token/health per label; driver preview host env override; rollback dns/switch to cloudzy" },
       { wave: 2, name: "preview services", items: inv.waves["wave-2"] || [], proof: "preview counterpart unit on ec2 within rss budget, token/health, guardrails green 24h" },
       { wave: 3, name: "canonical services + shim set", items: inv.waves["wave-3"] || [], proof: "store backup/restore proof, preview counterpart first, per-property dns/switch with rollback, oz authority" },

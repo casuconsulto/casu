@@ -32,7 +32,7 @@ test("collect panel data from casu core", () => {
 });
 test("render html markers, expandable, auth gate controls, no forms", () => {
   const html = renderPanelHtml(fixtureData());
-  for (const marker of ["casu admin panel", "doctor debt ledger", "git / discord enrollment", "environments / gates", "projects type/tier/flags", "workpaths", "kb topics", "audit log", "dashboard", "auth — login gate", "unlock with passkey", "enroll passkey on this device", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
+  for (const marker of ["casu admin panel", '<h2 class="unit-title">doctor</h2>', '<h2 class="unit-title">git / discord</h2>', '<h2 class="unit-title">environments</h2>', '<h2 class="unit-title">projects</h2>', '<h2 class="unit-title">workpaths</h2>', '<h2 class="unit-title">kb</h2>', '<h2 class="unit-title">audit log</h2>', "dashboard", "◆ auth", "unlock with passkey", "enroll passkey on this device", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
   // oz 2026-12-22: header/footer chrome plain — canonical/preview +
   // generated local time, no mockup/implementation narration
   const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
@@ -42,7 +42,7 @@ test("render html markers, expandable, auth gate controls, no forms", () => {
     "live server fetched", "registry /home", "secrets never rendered",
     "audit-logged", "signed request for the vm"])
     expect(header + footer).not.toContain(leak);
-  expect(html).toContain("<details>");
+  expect(html).toContain("data-catalog-open");
   expect(html).not.toContain("<form");
   expect(html).toContain('id="auth-passcode-login"');
   // oz 2026-12-22 login order: passcode entry, unlock passcode
@@ -117,7 +117,7 @@ test("preview snapshot build pill markers no actions", () => {
   const login = readFileSync(join(dir, "login.html"), "utf8");
   expect(login).toContain("casu admin panel — login");
   expect(login).toContain("enroll passkey on this device");
-  expect(login).not.toContain("doctor debt ledger");
+  expect(login).not.toContain("unit-title");
   expect(existsSync(join(dir, "assets/og.png"))).toBe(true);
   expect(existsSync(join(dir, "assets/manifest.webmanifest"))).toBe(true);
   expect(existsSync(join(ROOT, "scripts/preview-server.py"))).toBe(true);
@@ -152,7 +152,7 @@ test("auth ui state matrix: only applicable controls, passcode field hidden when
   const login = renderLoginHtml({ preview: true });
   for (const marker of ["casu admin panel — login", "unlock with passkey", "unlock with passcode", "enroll passkey on this device", 'aria-label="preview">◆ preview</div>'])
     expect(login).toContain(marker);
-  for (const sensitive of ["doctor debt ledger", "projects type/tier", "host audit — ec2", "audit log", "◆ workpaths"])
+  for (const sensitive of ['<h2 class="unit-title">doctor</h2>', '<h2 class="unit-title">projects</h2>', "host audit", "audit log", '<h2 class="unit-title">workpaths</h2>'])
     expect(login).not.toContain(sensitive);
   const loginScript = login.match(/<script>([\s\S]*)<\/script>/)[1];
   expect(() => new Function(loginScript)).not.toThrow();
@@ -221,7 +221,7 @@ test("mobile viewport: page fits, tables stack labeled, scroll only contained", 
   expect(html).toContain('<div id="auth-passcode-field" hidden>');
 });
 
-test("collapsed sections, env/gates split, global + section search", () => {
+test("unit sections, env/gates split, global search only", () => {
   const html = renderPanelHtml(fixtureData());
   // nothing starts open: mile of scroll gone; status/auth/search stay concise open sections
   expect(html).not.toContain("<details open");
@@ -247,36 +247,39 @@ test("collapsed sections, env/gates split, global + section search", () => {
   expect(sidebar).not.toContain('search everything');
   expect(html).toContain('id="global-no-results"');
   expect(html).toContain("no results anywhere");
-  expect(html).toContain("no results in this section");
-  // unit sections (dns/host-audit/actions) plain title + tab bar
-  // first, no count/filter chrome (oz 2026-12-22); rest expandable
+  expect(html).toContain("no results for current search");
+  // every tab a unit section: plain title, no count pill, no
+  // per-section filter (oz 2026-12-22 units/chrome, finished
+  // 2026-12-23); global sidebar search is the one search
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
   expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "workpaths", "rag", "kb", "audit"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
   expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");
-  expect((html.match(/data-section-count>/g) || []).length).toBe(sections.length - 3);
-  expect((html.match(/data-section-filter=/g) || []).length).toBe(sections.length - 3);
+  expect(html).not.toContain("data-section-count");
+  expect(html).not.toContain("data-section-filter");
+  expect(html).not.toContain('placeholder="filter');
+  expect((html.match(/<h2 class="unit-title">/g) || []).length).toBe(sections.length);
   // header = hamburger + plain title + marker; status line overview-only
   const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
   expect(header).toContain("casu admin panel");
   expect(header).not.toContain("registry/doctor");
   expect(html).toContain("casu-registry-doctor-source:start");
   // env/gates split into logical collapsed subsections
-  for (const marker of ["environments — dev / preview / prod", "deploy gates — tests / docs / embed", "promotion / authority", "dev → preview: oz approves", "failing tests always block"])
+  for (const marker of ["dev / preview / prod", "deploy gates", "promotion", "dev → preview: oz approves", "failing tests always block"])
     expect(html).toContain(marker);
   // searchable items span projects/flags/workpaths/kb/problems/audit/env
   const items = [...html.matchAll(/data-search="([^"]*)"/g)].map((m) => m[1]);
   expect(items.length).toBeGreaterThan(40);
-  for (const kind of ["project dashboard", "flag vercel-residue", "workpath git-enrollment", "kb environments", "environment gate", "audit "])
+  for (const kind of ["project dashboard", "flag ", "workpaths git-enrollment", "kb environments", "environment gate", "audit "])
     expect(items.some((i) => i.includes(kind))).toBe(true);
   // source audit: live structure/process/store/log + problem rows searchable in templates
   const src = readFileSync(join(ROOT, "src/panel.js"), "utf8");
-  for (const kind of ["structure ${i.name}", "process ${k}", "store ${i.project}", "log ${i.project}", "problem ${p.project}"])
+  for (const kind of ["structure ${i.name}", "process ${k}", "${kind} ${i.project}", "problem ${p.project}"])
     expect(src).toContain(kind);
   // search js: token match, counts, auto-open ancestors, hide empty sections, clear recollapses
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
-  for (const marker of ["applySearch", "data-search-item", "shown", "sec.open=true", "global-no-results", "activateTab", "data-tab-badge"])
+  for (const marker of ["applySearch", "data-search-item", "global-no-results", "activateTab", "data-tab-badge", "no-results"])
     expect(script).toContain(marker);
   expect(() => new Function(script)).not.toThrow();
   // mobile/auth preserved
@@ -308,7 +311,7 @@ test("typography: headings wrap at word boundaries, badges never split (oz 2026-
   expect(rule(".section-count")).toContain("flex:0 0 auto");
   expect(rule(".section-count")).not.toContain("anywhere");
   expect(rule(".section-title")).toContain("min-width:min(14ch,100%)");
-  expect(html).toContain('<span class="section-title">');
+  expect(html).toContain('<h2 class="unit-title">');
   // labels/buttons/pill never split either; mobile actions stack full-width
   expect(rule(".auth-actions button")).not.toContain("anywhere");
   expect(rule(".under-dev")).not.toContain("anywhere");
@@ -334,11 +337,11 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
   const html = renderPanelHtml(d);
   for (const marker of ["<h2 class=\"unit-title\">actions</h2>",
     "run host audit collectors", "refresh registry/doctor",
-    "cloudzy watch check", "rag reindex (vm)", "delegate ingest (vm)",
-    "publish doctor (vm)", "generate report (vm)", "schedule an action",
+    "cloudzy watch check", "rag reindex", "delegate ingest",
+    "publish doctor", "generate report", "schedule an action",
     "cancel a schedule", "confirm and run",
     "full battery ▲ heavy, advised against", "recent action audit",
-    "vm queue — pending signed requests", "vm results", "schedules",
+    "<summary>◆ queue</summary>", "<summary>● results</summary>", "schedules",
     "reports", 'id="action-rag-embed"', 'id="action-delegate-host"',
     'id="action-report-kind"', 'id="action-schedule-action"',
     'id="action-schedule-cadence"', 'id="action-schedule-at"',
@@ -355,7 +358,7 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
   expect(html).not.toContain('<option value="schedule-create">schedule-create</option>');
   // no leftover unwired wording in panel chrome (kb bodies quote
   // the banned phrases as examples — kb/mockup-wording.md)
-  const chrome = html.replace(/<details data-search-item data-search="kb [\s\S]*?<\/details>/g, "");
+  const chrome = html.replace(/<!--casu-kb:start-->[\s\S]*?<!--casu-kb:end-->/g, "");
   expect(chrome.toLowerCase()).not.toContain("not wired");
   expect(chrome.toLowerCase()).not.toContain("not-wired");
   // every run button starts disabled until auth status known + logged in
@@ -429,4 +432,94 @@ test("harness ledger audit tenant: tabbar unit, explorer shell, no token in ui",
   expect(html).toContain(".hl-filters{display:grid");
   const login = renderLoginHtml({ preview: true });
   expect(login).not.toContain("hl-family");
+});
+
+test("mockup language pin: plain chrome every tab, old bundle strings never render (oz 2026-12-23)", () => {
+  // tacitus tests that pinned the old mockup copy were updated with
+  // this pass; this test pins the plain shape so it cannot recur
+  // without a cron. bundle carries the exact strings from oz's
+  // 2026-12-23 screenshot; renderers must not surface them.
+  const bundle = { live: true, fetched_at: "2026-12-23T06:53:10Z",
+    endpoint: "https://api.casuconsulto.click/casu/status.json",
+    status: { generated_at: "2026-12-23T06:53:10Z", host_label: "ec2",
+      source: "ec2 server structure derived, registry fallback in vm casu",
+      auth: "public read-only summary, sensitive fields excluded; auth owed before actions/private fields",
+      structure_count: 34, processes_total: 148, stores_count: 19, logs_count: 4,
+      units_running: 62, units_failed: [],
+      host: { loadavg: [0.1, 0.18, 0.17], load_per_core: 0.05, disk_free_ratio: 0.15,
+        mem_total_kb: 931292, mem_available_kb: 231116,
+        memory: { MemTotal: "931292 kB", MemFree: "47792 kB", MemAvailable: "231116 kB" } } },
+    structure: { items: [{ name: "casu", markers: ["app.py"], units: ["casu.service"], has_data: true }] },
+    processes: { total: 148, by_name: { python3: 4 } },
+    stores: { items: [{ project: "casu", file: "data/x.db", bytes: 2048, mtime: "2026-12-23T06:00:00Z" }] },
+    logs: { items: [{ project: "casu", file: "x.log", bytes: 1024, mtime: "2026-12-23T06:00:00Z" }] } };
+  const data = { ...fixtureData(), server: bundle, server_cloudzy: bundle };
+  const html = renderPanelHtml(data, { preview: true });
+  // kb bodies quote the banned phrases as subject matter; embedded
+  // json payloads are data, not chrome
+  const chrome = html
+    .replace(/<!--casu-kb:start-->[\s\S]*?<!--casu-kb:end-->/g, "")
+    .replace(/<!--casu-workpaths:start-->[\s\S]*?<!--casu-workpaths:end-->/g, "")
+    .replace(/<script type="application\/json"[\s\S]*?<\/script>/g, "");
+  const banned = ["live fetched", "source label", "server generated",
+    "freshness 0s", "at request", "content never shown", "log inventory",
+    "public read-only", "sensitive fields excluded", "auth owed",
+    "registry fallback", "structure derived", "MemTotal", "MemFree",
+    "MemAvailable", "append-only jsonl", "malformed lines skipped",
+    "read/report only", "cli/driver gated", "plan only",
+    "unavailable in snapshot", "records only", "sources:",
+    "deterministic infrastructure", "read/audit + gated",
+    "auth — login gate", "vm queue", "pending signed",
+    "login, then open", "(vm)", "manifest v", "available=",
+    "indexed_at:", "privacy:", "candidates:", "data-section-filter",
+    "data-section-count", 'placeholder="filter',
+    "loading audit viewers", "raw data: /api", "login required — /login"];
+  for (const phrase of banned) expect(chrome).not.toContain(phrase);
+  expect(chrome).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+  // plain shape present: live local time, human memory/size, counts in text
+  for (const marker of ["● live · dec 23, 2026, 12:53 am cst",
+    "load/core 5%", "units running 62", "● no failed units",
+    "226 MB available of 909 MB", "logs (1)", "stores (1)",
+    "2.0 KB", '<h2 class="unit-title">server ec2</h2>',
+    '<h2 class="unit-title">server cloudzy</h2>',
+    '<h2 class="unit-title">migration</h2>',
+    '<h2 class="unit-title">rag</h2>',
+    '<h2 class="unit-title">problems</h2>'])
+    expect(chrome).toContain(marker);
+  // header marker and footer agree on preview; canonical build too
+  expect(html).toContain('<span class="muted">preview</span>');
+  expect(html.match(/<footer[^>]*>[\s\S]*?<\/footer>/)[0]).toContain("preview · generated");
+  const canon = renderPanelHtml(data);
+  expect(canon).toContain('<span class="muted">canonical</span>');
+  expect(canon).not.toContain('<span class="muted">preview</span>');
+});
+
+test("kb library: catalog rows + one-open reader, rendered markdown, no frontmatter (oz 2026-12-23)", async () => {
+  const { kbEntry, renderMarkdown, catalogReader } = await import("../src/panel.js");
+  const e = kbEntry("visual-standards",
+    "---\ntitle: visual standards\nsummary: 'standards for everything shipped.'\n---\n\n# visual standards\n\nbody **bold** and `code`.\n\n- one\n- two\n");
+  expect(e.title).toBe("visual standards");
+  expect(e.summary).toBe("standards for everything shipped.");
+  expect(e.body).not.toContain("summary:");
+  expect(e.body).not.toContain("# visual standards");
+  const md = renderMarkdown("# head\n\npara [x](https://example.com) [bad](javascript:alert(1)) <script>\n\n```\n<raw>\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
+  expect(md).toContain("<h3>head</h3>");
+  expect(md).toContain('<a href="https://example.com">x</a>');
+  expect(md).not.toContain('href="javascript:');
+  expect(md).not.toContain("<script>");
+  expect(md).toContain("&lt;raw&gt;");
+  expect(md).toContain("<th>a</th>");
+  const html = renderPanelHtml(fixtureData());
+  expect(html).toContain('data-catalog="kb"');
+  expect(html).toContain('data-catalog-open="kb:environments"');
+  expect(html).toContain('data-reader="kb:environments" hidden');
+  expect(html).toContain('data-catalog-back="kb"');
+  expect(html).not.toContain("kb/environments.md");
+  expect(html).toContain('data-catalog="workpaths"');
+  // details only where expansion is the job: actions history (5)
+  expect((html.replace(/<script>[\s\S]*<\/script>/, "").match(/<details[ >]/g) || []).length).toBe(5);
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  expect(script).toContain("catalogOpen");
+  expect(script).toContain("data-unit-tab");
+  expect(() => new Function(script)).not.toThrow();
 });

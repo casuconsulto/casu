@@ -10,7 +10,7 @@ class T(unittest.TestCase):
    self.assertEqual(m.stores(root)["count"],1); self.assertNotIn("secret",json.dumps(m.stores(root)))
    self.assertEqual(m.logs(root)["count"],1); self.assertNotIn("secretlog",json.dumps(m.logs(root)))
  def test_status_readonly_auth_note(self):
-  s=m.status(); self.assertTrue(s["ok"]); self.assertIn("read-only",s["mode"]); self.assertIn("auth owed",s["auth"])
+  s=m.status(); self.assertTrue(s["ok"]); self.assertIn("read-only",s["mode"]); self.assertEqual(s["auth"],"login required for actions"); self.assertNotIn("sensitive",s["auth"])
  def test_processes_names_only(self):
   p=m.processes(); self.assertIn("by_name",p)
 if __name__=="__main__": unittest.main()
