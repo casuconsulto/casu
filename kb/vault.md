@@ -37,7 +37,7 @@ casu surface:
   only request id + fill token + vault base + pinned
   identity pubkey + the vault-signed manifest envelope
   embedded verbatim + template version/hash (footer shows
-  `vault-widget/5 · sha256:<12 hex>`; hash is sha256 of the
+  `vault-widget/7 · sha256:<12 hex>`; hash is sha256 of the
   fixed template body before cfg substitution, same for
   every request). v4 (2026-12-23 evening): zero manifest
   fetch in the widget. v3 fetched the manifest on load with
@@ -113,6 +113,12 @@ submit seals + POSTs ciphertext with timeout/retry.
 `createVaultFillSender` in src/vault.js (sources embedded
 verbatim in widget); spec vault-secret-store "generic widget
 form builder". new requests are data, never new widget code.
+v7 visual (oz screenshot 2026-12-23): muse secure-entry
+language — centered lock icon, title, muted purpose subtitle,
+small scope chips under it, grouped rounded surface fields
+with placeholder labels + dividers, 20px padding, big pill
+submit, cancel/reopen affordance, tiny hash footer. sent
+collapses to title + chips + ● sent, persisted across replay.
 
 deliberately not here: any verb that prints a secret value, and
 any fill verb — filling is oz's, in the widget.

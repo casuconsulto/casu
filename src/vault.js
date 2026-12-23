@@ -206,7 +206,7 @@ export function writeEnvFile(path, fields) {
  * (setState, ciphertext only) so the agent can land it via
  * fill-paste if POST is blocked — in-chat transport, never
  * paste-back, never plaintext. */
-export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/6";
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/7";
 
 /** generic widget form builder (oz 2026-12-23): one callable
  * builder, `casu vault widget <id>` / renderVaultWidget, presents
@@ -233,8 +233,15 @@ export const VAULT_FORM_BUILDER = {
   manifest: "vault-signed envelope embedded verbatim at " +
     "generation, verified in widget vs pinned identity, " +
     "zero manifest fetch in widget",
-  scopeDisplay: "labeled rows/chips from manifest scope; " +
-    "never raw json, no explanation copy (oz 2026-12-23)",
+  scopeDisplay: "small chips under the subtitle from " +
+    "manifest scope; never raw json, no explanation copy " +
+    "(oz 2026-12-23)",
+  visual: "muse secure-entry language (oz screenshot " +
+    "2026-12-23): centered lock icon, title, muted purpose " +
+    "subtitle, grouped rounded surface fields with " +
+    "placeholder labels + dividers, ~20px padding, big " +
+    "pill primary submit, cancel affordance, tiny hash " +
+    "footer; sent collapses to title + chips + ● sent",
   submit: "seal client-side, POST ciphertext to fill_endpoint " +
     "with 10s timeout; retry re-POSTs same sealed ciphertext",
 };
@@ -380,15 +387,22 @@ export function createVaultFillSender(fetchFn, url, fillToken,
 
 /** fixed template body; per-request cfg is substituted into
  * the __VAULT_CFG__ slot only. hash pins this exact body. */
-const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;padding:16px;color:var(--hatch-widget-text,#eee);font:inherit;line-height:1.45">
-  <div data-vault-head><strong>vault</strong></div>
-  <p data-vault-status role="status" aria-live="polite" style="margin:12px 0 0">◆ verifying…</p>
-  <div data-vault-fields></div>
+const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;padding:20px;color:var(--hatch-widget-text,#eee);font:inherit;line-height:1.45">
+  <div style="text-align:center">
+    <div aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;background:var(--hatch-widget-surface-muted,var(--hatch-widget-surface,#2a2a2a));color:var(--hatch-widget-text,#eee)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><rect x="9.2" y="10.6" width="5.6" height="4.6" rx="1"/><path d="M10.4 10.6V9a1.6 1.6 0 0 1 3.2 0v1.6"/></svg></div>
+    <div data-vault-head style="margin-top:12px"></div>
+  </div>
+  <p data-vault-status role="status" aria-live="polite" style="margin:14px 0 0;text-align:center;font-size:13px;color:var(--hatch-widget-muted,#aaa)">◆ verifying…</p>
+  <div data-vault-fields style="margin-top:16px"></div>
   <button type="button" data-vault-submit hidden
-    style="width:100%;margin-top:16px;padding:12px 18px;font-weight:600;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">seal + send</button>
+    style="width:100%;margin-top:20px;padding:15px 18px;font-weight:600;font-size:16px;border:0;border-radius:999px;background:var(--hatch-widget-accent,#2f6fed);color:var(--hatch-widget-on-accent,#fff);font:inherit;cursor:pointer">seal + send</button>
   <button type="button" data-vault-retry hidden
-    style="width:100%;margin-top:16px;padding:12px 18px;font-weight:600;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">retry send</button>
-  <div data-vault-footer style="margin-top:16px;padding-top:10px;border-top:1px solid var(--hatch-widget-border,#555);overflow-wrap:anywhere;font-size:12px;color:var(--hatch-widget-muted,#aaa)"></div>
+    style="width:100%;margin-top:20px;padding:15px 18px;font-weight:600;font-size:16px;border:0;border-radius:999px;background:var(--hatch-widget-accent,#2f6fed);color:var(--hatch-widget-on-accent,#fff);font:inherit;cursor:pointer">retry send</button>
+  <button type="button" data-vault-cancel hidden
+    style="display:none;margin:14px auto 0;padding:6px 12px;border:0;background:none;color:var(--hatch-widget-muted,#aaa);font:inherit;cursor:pointer">cancel</button>
+  <button type="button" data-vault-reopen hidden
+    style="display:none;margin:14px auto 0;padding:6px 12px;border:0;background:none;color:var(--hatch-widget-muted,#aaa);font:inherit;cursor:pointer">reopen</button>
+  <div data-vault-footer style="margin-top:18px;text-align:center;overflow-wrap:anywhere;font-size:11px;color:var(--hatch-widget-muted,#aaa)"></div>
   <script>
   (() => {
     const cfg = __VAULT_CFG__;
@@ -409,6 +423,8 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
       root.querySelector("[data-vault-fields]").innerHTML = "";
       root.querySelector("[data-vault-submit]").hidden = true;
       root.querySelector("[data-vault-retry]").hidden = true;
+      root.querySelector("[data-vault-cancel]").style.display = "none";
+      root.querySelector("[data-vault-reopen]").style.display = "none";
     };
     (async () => {
       // embedded verbatim at generation; no manifest fetch.
@@ -421,7 +437,8 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
         "<span style=\\"display:inline-block;margin:2px 4px 2px 0;"
         + "padding:2px 8px;border:1px solid "
         + "var(--hatch-widget-border,#555);border-radius:999px;"
-        + "font-size:12px\\">" + esc(label) + " · "
+        + "font-size:11px;color:var(--hatch-widget-muted,#aaa)\\">"
+        + esc(label) + " · "
         + esc(val) + "</span>";
       const scopeChips = [];
       if (m.recipient) scopeChips.push(chip("for", m.recipient));
@@ -431,10 +448,12 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
             ? Object.entries(val).map(([a, b]) => a + ": " + b)
               .join(", ") : val)));
       root.querySelector("[data-vault-head]").innerHTML =
-        "<strong>" + esc(m.name || "vault") + "</strong>"
-        + (m.purpose ? "<div style=\\"margin-top:2px\\">"
+        "<div style=\\"font-size:20px;font-weight:600\\">"
+        + esc(m.name || "vault") + "</div>"
+        + (m.purpose ? "<div style=\\"margin-top:4px;"
+            + "color:var(--hatch-widget-muted,#aaa)\\">"
             + esc(m.purpose) + "</div>" : "")
-        + "<div style=\\"margin-top:6px\\">"
+        + "<div style=\\"margin-top:10px\\">"
         + scopeChips.join("") + "</div>";
       let prior = null;
       try { prior = await window.hatchWidget?.getState({}); } catch {}
@@ -447,32 +466,66 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
         ? f.label : f.name.toLowerCase().replaceAll("_", " ");
       const norm = normalizeVaultFormFields(m.fields);
       if (!norm.ok) { refuse(norm.error.replaceAll("_", " ")); return; }
+      // grouped rounded surface, placeholder labels,
+      // dividers between rows — muse secure-entry shape.
       const fieldStyle = "display:block;width:100%;box-sizing:border-box;"
-        + "margin-top:4px;padding:10px;border:1px solid "
-        + "var(--hatch-widget-border,#555);border-radius:8px;"
-        + "background:var(--hatch-widget-surface,#1a1a1a);"
+        + "padding:15px 2px;border:0;outline:none;"
+        + "background:transparent;"
         + "color:var(--hatch-widget-text,#eee);font:inherit";
       const fieldsEl = root.querySelector("[data-vault-fields]");
-      fieldsEl.innerHTML = norm.fields.map((f) => {
-        const control = f.kind === "textarea"
-          ? "<textarea rows=\\"4\\" autocomplete=\\"off\\""
-            + " data-vault-field=\\"" + esc(f.name) + "\\""
-            + " data-vault-required=\\"" + (f.required ? "1" : "") + "\\""
-            + " style=\\"" + fieldStyle + "\\"></textarea>"
-          : "<input type=\\""
-            + (f.kind === "secret" ? "password" : "text") + "\\""
-            + " autocomplete=\\"off\\""
-            + " data-vault-field=\\"" + esc(f.name) + "\\""
-            + " data-vault-required=\\"" + (f.required ? "1" : "") + "\\""
-            + " style=\\"" + fieldStyle + "\\">";
-        return "<label style=\\"display:block;margin:10px 0 2px\\">"
-          + esc(humanLabel(f)) + (f.required ? "" : " (optional)")
-          + control + "</label>";
-      }).join("");
+      fieldsEl.innerHTML =
+        "<div style=\\"border-radius:16px;padding:2px 16px;"
+        + "background:var(--hatch-widget-surface-muted,"
+        + "var(--hatch-widget-surface,#2a2a2a))\\">"
+        + norm.fields.map((f, idx) => {
+          const label = humanLabel(f)
+            + (f.required ? "" : " (optional)");
+          const divider = idx === 0 ? ""
+            : "border-top:1px dashed "
+              + "var(--hatch-widget-border,#555);";
+          const control = f.kind === "textarea"
+            ? "<textarea rows=\\"4\\" autocomplete=\\"off\\""
+              + " placeholder=\\"" + esc(label) + "\\""
+              + " aria-label=\\"" + esc(label) + "\\""
+              + " data-vault-field=\\"" + esc(f.name) + "\\""
+              + " data-vault-required=\\"" + (f.required ? "1" : "") + "\\""
+              + " style=\\"" + divider + fieldStyle
+              + ";resize:vertical\\"></textarea>"
+            : "<input type=\\""
+              + (f.kind === "secret" ? "password" : "text") + "\\""
+              + " autocomplete=\\"off\\""
+              + " placeholder=\\"" + esc(label) + "\\""
+              + " aria-label=\\"" + esc(label) + "\\""
+              + " data-vault-field=\\"" + esc(f.name) + "\\""
+              + " data-vault-required=\\"" + (f.required ? "1" : "") + "\\""
+              + " style=\\"" + divider + fieldStyle + "\\">";
+          return control;
+        }).join("") + "</div>";
       const submit = root.querySelector("[data-vault-submit]");
       const retry = root.querySelector("[data-vault-retry]");
+      const cancel = root.querySelector("[data-vault-cancel]");
+      const reopen = root.querySelector("[data-vault-reopen]");
       submit.hidden = false;
+      cancel.style.display = "block";
       status.textContent = "● verified";
+      // cancel clears values and collapses the form;
+      // reopen restores it. nothing persists either way.
+      cancel.addEventListener("click", () => {
+        for (const i of root.querySelectorAll("[data-vault-field]"))
+          i.value = "";
+        fieldsEl.style.display = "none";
+        submit.hidden = true;
+        cancel.style.display = "none";
+        reopen.style.display = "block";
+        status.textContent = "cancelled";
+      });
+      reopen.addEventListener("click", () => {
+        fieldsEl.style.display = "";
+        submit.hidden = false;
+        cancel.style.display = "block";
+        reopen.style.display = "none";
+        status.textContent = "● verified";
+      });
       let attemptSend = null;
       retry.addEventListener("click", () => {
         if (attemptSend) attemptSend();
@@ -551,6 +604,7 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
             fieldsEl.innerHTML = "";
             submit.hidden = true;
             retry.hidden = true;
+            cancel.style.display = "none";
             status.textContent = "● sent";
           } catch (e) {
             try { window.hatchWidget?.setState(

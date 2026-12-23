@@ -256,7 +256,7 @@ describe("casu vault signed-manifest widget", () => {
     return JSON.parse(m[1]);
   }
 
-  test("v6 template embeds signed manifest verbatim, zero manifest fetch", () => {
+  test("v7 template embeds signed manifest verbatim, zero manifest fetch", () => {
     const { pubB64: recipientPub } = keypair();
     const idn = identity();
     const env = envelope(manifestFor(recipientPub), idn.privateKey);
@@ -266,14 +266,14 @@ describe("casu vault signed-manifest widget", () => {
     expect(html).toContain("req-1");
     expect(html).toContain("fill-tok");
     expect(html).toContain(idn.pubB64);
-    expect(html).toContain("vault-widget/6");
+    expect(html).toContain("vault-widget/7");
     expect(html).toContain(vaultWidgetTemplateHash());
     // envelope embedded verbatim: signature, recipient key,
     // fields all ride inside it, byte-exact after cfg parse
     expect(html).toContain(env.signature_b64);
     expect(html).toContain(recipientPub);
     expect(cfgOf(html).manifestEnvelope).toEqual(env);
-    expect(cfgOf(html).templateVersion).toBe("vault-widget/6");
+    expect(cfgOf(html).templateVersion).toBe("vault-widget/7");
     // zero manifest fetch in widget (ios iframe fetch hang):
     // no /manifest url, no fetching state; the only fetch
     // left is the fill POST through the timed sender
@@ -419,7 +419,7 @@ describe("casu vault signed-manifest widget", () => {
           "/api/requests/req-1/manifest": env,
         }) });
     expect(out.ok).toBe(true);
-    expect(out.template_version).toBe("vault-widget/6");
+    expect(out.template_version).toBe("vault-widget/7");
     expect(JSON.stringify(out)).not.toContain("fill-tok");
     expect(formatVault(out)).not.toContain("fill-tok");
     const html = readFileSync(outPath, "utf8");
@@ -606,13 +606,13 @@ describe("casu vault signed-manifest widget", () => {
     expect(calls[0].url).toContain("/wait?timeout=30");
   });
 
-  test("v6 widget: scope chips, no raw json/explanation", () => {
+  test("v7 widget: scope chips, no raw json/explanation", () => {
     const html = renderVaultWidget({ requestId: "req-1",
       fillToken: "ft", base: "https://vault.dev",
       identityPubkey: "pk",
       manifestEnvelope: { manifest: { name: "x" },
         signature_b64: "AA==" } });
-    expect(html).toContain("vault-widget/6");
+    expect(html).toContain("vault-widget/7");
     expect(html).toContain("scopeChips");
     expect(html).not.toContain("canonicalJson(m.scope || {}) + \"</code>");
     expect(html).not.toContain("fields stay on this device");
@@ -620,7 +620,7 @@ describe("casu vault signed-manifest widget", () => {
   });
 });
 
-describe("vault wait re-loop + widget v6", () => {
+describe("vault wait re-loop + widget v7", () => {
   test("wait re-waits past server cap until filled", async () => {
     let n = 0;
     const fetchFn = async () => ({ status: 200, ok: true,
@@ -633,15 +633,40 @@ describe("vault wait re-loop + widget v6", () => {
     expect(r.timed_out).toBe(false);
     expect(n).toBe(3);
   });
-  test("widget v6 padding, human labels, sent collapse", () => {
+  test("widget v7 padding, human labels, sent collapse", () => {
     const html = renderVaultWidget({ requestId: "abc123",
       fillToken: "tok", base: "https://vault.test",
       identityPubkey: "pk",
       manifestEnvelope: { manifest: {}, signature_b64: "x" } });
-    expect(html).toContain("padding:16px");
+    expect(html).toContain("padding:20px");
     expect(html).toContain("humanLabel");
     expect(html).toContain('prior.status === "filled"');
     expect(html).toContain('fieldsEl.innerHTML = ""');
-    expect(html).toContain("vault-widget/6");
+    expect(html).toContain("vault-widget/7");
+  });
+  test("widget v7 secure-entry visual language", () => {
+    const html = renderVaultWidget({ requestId: "abc123",
+      fillToken: "tok", base: "https://vault.test",
+      identityPubkey: "pk",
+      manifestEnvelope: { manifest: {}, signature_b64: "x" } });
+    // centered lock icon, pill submit, cancel/reopen
+    expect(html).toContain("<svg");
+    expect(html).toContain("border-radius:999px");
+    expect(html).toContain("data-vault-cancel");
+    expect(html).toContain("data-vault-reopen");
+    expect(html).toContain('"cancelled"');
+    // grouped rounded surface, placeholder labels, dividers
+    expect(html).toContain("border-radius:16px");
+    expect(html).toContain("placeholder=");
+    expect(html).toContain("border-top:1px dashed");
+    // muted subtitle + small chips + tiny footer
+    expect(html).toContain("font-size:20px");
+    expect(html).toContain("font-size:11px");
+    // sent collapse + timeout/retry kept from v6
+    expect(html).toContain('status.textContent = "● sent"');
+    expect(html).toContain("AbortController");
+    expect(html).toContain("data-vault-retry");
+    const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+    expect(() => new Function(script)).not.toThrow();
   });
 });
