@@ -9,7 +9,8 @@ them: instead of relying on whoever happens to remember how a
 project is set up, casu reads the recorded facts and reports what
 is missing, stale, or out of policy. the name is latin for "by
 chance" — the joke is that casu exists to eliminate by-chance
-happenings.
+happenings. casu also stands for "casu ain't su": the gated front
+door, not a root shell.
 
 ## what it does
 
