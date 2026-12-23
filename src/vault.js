@@ -13,15 +13,15 @@ import { existsSync, readFileSync, writeFileSync, renameSync,
   mkdirSync, chmodSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
-import { privateDecrypt, createDecipheriv, constants }
-  from "node:crypto";
+import { privateDecrypt, createDecipheriv, constants,
+  createHash } from "node:crypto";
 
 export const VAULT_USAGE =
   "casu vault request --name N --purpose P --recipient R " +
   "--scope '<json>' --fields A,B [--expires-hours H] | list | " +
   "status <id> | wait <id> [--timeout S] | doctor | " +
   "pull-to-env <id> --scope '<json>' --out <path> [--recipient R] | " +
-  "widget <id> [--out path] [--mode client|vault-side] (kb vault)";
+  "widget <id> [--out path] (kb vault)";
 export const DEFAULT_VAULT_BASE = "https://vault.dev.casuconsulto.click";
 
 export function vaultBase(opts = {}) {
@@ -176,101 +176,179 @@ export function writeEnvFile(path, fields) {
   chmodSync(path, 0o600);
 }
 
-const escHtml = (s) => String(s ?? "")
-  .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-  .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+/** signed-manifest widget (oz 2026-12-23 12:18: client-side
+ * encryption, details retrieved from vault via signed
+ * manifest). the generated html is a FIXED versioned template
+ * containing only request id + fill token + vault base +
+ * pinned identity pubkey + template version/hash. recipient
+ * pubkey, algorithm, scope, and fields are never supplied by
+ * the generator: the widget fetches the manifest from vault,
+ * verifies its ECDSA P-256 SHA-256 signature against the pin,
+ * and only then renders inputs and seals client-side. */
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/1";
+export const VAULT_SUITE = "RSA-OAEP-3072-SHA256+AES-256-GCM";
 
-/** WAITING (oz 2026-12-23 12:18, discussing): client-side vs
- * vault-side encryption not finalized. client (default) seals
- * in-widget per the contract; vault-side posts plaintext fields
- * over tls with the fill token and the service seals. envelope
- * downstream is identical either way, so pull-to-env does not
- * care. only this generator's submit path waits on the call.
- *
- * self-contained widget fragment. hard rules: no state bridge
- * (no hatchWidget.setState anywhere), no localStorage, inputs
- * type=password autocomplete=off, encrypt in-widget per the
- * contract, POST ciphertext only with x-fill-token, clear
- * fields after submit, ciphertext paste-back fallback if the
- * fetch fails. contains only pubkey + scope + field names +
- * fill token + endpoint. */
-export function renderVaultWidget({ request, fillToken, base, mode = "client" }) {
-  const uid = String(request.id).replace(/[^A-Za-z0-9_-]/g, "-");
-  const fields = request.fields || [];
-  const cfg = {
-    id: request.id, base, mode,
-    fillUrl: `${base}/api/requests/${request.id}/fill`,
-    fillToken,
-    ...(mode === "client"
-      ? { scope: request.scope || {},
-          pubkey: request.recipient_pubkey_spki_b64 }
-      : {}),
-    fields: fields.map((f) => f.name),
+/** DER ECDSA signature -> raw r||s (64 bytes) for webcrypto.
+ * self-contained: source is embedded in the widget verbatim. */
+export function derToRaw(der) {
+  const b = der instanceof Uint8Array ? der : new Uint8Array(der);
+  let i = 0;
+  if (b[i++] !== 0x30) throw new Error("bad der signature");
+  let len = b[i++];
+  if (len & 0x80) { const n = len & 0x7f; len = 0;
+    for (let j = 0; j < n; j++) len = (len << 8) | b[i++]; }
+  const readInt = () => {
+    if (b[i++] !== 0x02) throw new Error("bad der signature");
+    const l = b[i++];
+    let v = b.subarray(i, i + l); i += l;
+    while (v.length > 32 && v[0] === 0) v = v.subarray(1);
+    if (v.length > 32) throw new Error("bad der signature");
+    const out = new Uint8Array(32);
+    out.set(v, 32 - v.length);
+    return out;
   };
-  const cfgJson = JSON.stringify(cfg).replaceAll("<", "\\u003c");
-  const inputs = fields.map((f) => `
-    <label style="display:block;margin:10px 0 2px">${escHtml(f.label || f.name)}${f.required === false ? " (optional)" : ""}
-      <input type="password" autocomplete="off" data-vault-field="${escHtml(f.name)}"
-        style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#1a1a1a);color:var(--hatch-widget-text,#eee);font:inherit">
-    </label>`).join("");
-  return `<div id="vault-${uid}" style="box-sizing:border-box;max-width:560px;color:var(--hatch-widget-text,#eee);font:inherit">
-  <div><strong>${escHtml(request.name || "vault")}</strong></div>
-  ${request.purpose ? `<div style="margin-top:4px">${escHtml(request.purpose)}</div>` : ""}
-  <div style="margin-top:8px;font-size:13px;color:var(--hatch-widget-muted,#aaa)">
-    recipient ${escHtml(request.recipient || "?")} · scope <code>${escHtml(canonicalJson(request.scope || {}))}</code>
-  </div>${inputs}
-  <button type="button" data-vault-submit
+  const raw = new Uint8Array(64);
+  raw.set(readInt(), 0); raw.set(readInt(), 32);
+  return raw;
+}
+
+/** verify a manifest envelope against the pinned identity
+ * pubkey (spki b64). envelope: {manifest, signature_b64,
+ * sig_format} or flat manifest fields + signature fields.
+ * signature covers canonical manifest json. refuses on bad
+ * signature, unknown suite, request_id mismatch, expiry.
+ * self-contained apart from canonicalJson/derToRaw, whose
+ * sources are embedded beside it in the widget — the widget
+ * runs exactly this tested code. */
+export async function verifyManifest(envelope, identityPubkeyB64,
+    opts = {}) {
+  const fail = (error) => ({ ok: false, error });
+  if (!envelope || typeof envelope !== "object")
+    return fail("manifest_missing");
+  const manifest = envelope.manifest ||
+    Object.fromEntries(Object.entries(envelope).filter(([k]) =>
+      !["signature_b64", "signature", "sig_format", "ok"]
+        .includes(k)));
+  const sigB64 = envelope.signature_b64 || envelope.signature;
+  const sigFormat = envelope.sig_format ||
+    manifest.sig_format || "ecdsa-der";
+  if (!sigB64) return fail("manifest_signature_missing");
+  if (sigFormat !== "ecdsa-der")
+    return fail(`manifest_sig_format_unknown: ${sigFormat}`);
+  if (manifest.suite !== "RSA-OAEP-3072-SHA256+AES-256-GCM")
+    return fail(`manifest_suite_unknown: ${manifest.suite}`);
+  if (opts.requestId && manifest.request_id !== opts.requestId)
+    return fail("manifest_request_id_mismatch");
+  const now = opts.now ? new Date(opts.now) : new Date();
+  const exp = typeof manifest.expires_at === "number"
+    ? new Date(manifest.expires_at < 1e12
+        ? manifest.expires_at * 1000 : manifest.expires_at)
+    : manifest.expires_at ? new Date(manifest.expires_at) : null;
+  if (exp && exp <= now) return fail("manifest_expired");
+  const unb64 = (s) => Uint8Array.from(
+    typeof atob === "function" ? atob(s)
+      : Buffer.from(s, "base64").toString("binary"),
+    (c) => c.charCodeAt(0));
+  let valid = false;
+  try {
+    const pub = await crypto.subtle.importKey("spki",
+      unb64(identityPubkeyB64),
+      { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    valid = await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" }, pub,
+      derToRaw(unb64(sigB64)),
+      new TextEncoder().encode(canonicalJson(manifest)));
+  } catch { return fail("manifest_signature_unverifiable"); }
+  if (!valid) return fail("manifest_signature_mismatch");
+  return { ok: true, manifest };
+}
+
+/** fixed template body; per-request cfg is substituted into
+ * the __VAULT_CFG__ slot only. hash pins this exact body. */
+const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max-width:560px;color:var(--hatch-widget-text,#eee);font:inherit">
+  <div data-vault-head><strong>vault</strong></div>
+  <p data-vault-status role="status" aria-live="polite" style="margin-top:10px">◆ fetching signed manifest…</p>
+  <div data-vault-fields></div>
+  <button type="button" data-vault-submit hidden
     style="margin-top:14px;padding:10px 18px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">seal + send</button>
-  <p data-vault-status role="status" aria-live="polite" style="margin-top:10px"></p>
   <div data-vault-fallback hidden>
-    <p>${mode === "client"
-      ? "couldn't reach vault. this block is ciphertext only — safe to paste back in chat."
-      : "couldn't reach vault. nothing was sent; try again."}</p>
+    <p>couldn't reach vault. this block is ciphertext only — safe to paste back in chat.</p>
     <textarea readonly rows="6" data-vault-pasteback
       style="display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#1a1a1a);color:var(--hatch-widget-text,#eee);font:inherit;font-size:12px"></textarea>
   </div>
+  <div data-vault-footer style="margin-top:14px;font-size:12px;color:var(--hatch-widget-muted,#aaa)"></div>
   <script>
   (() => {
-    const cfg = ${cfgJson};
-    const root = document.getElementById("vault-${uid}");
+    const cfg = __VAULT_CFG__;
+    const canonicalJson = __VAULT_CANONICAL__;
+    const derToRaw = __VAULT_DER__;
+    const verifyManifest = __VAULT_VERIFY__;
+    const root = document.currentScript.closest("[data-vault-widget]");
     const status = root.querySelector("[data-vault-status]");
-    const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-    const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-    const canonical = (v) => v === null || typeof v !== "object"
-      ? JSON.stringify(v)
-      : Array.isArray(v)
-        ? "[" + v.map(canonical).join(",") + "]"
-        : "{" + Object.keys(v).sort()
-            .map((k) => JSON.stringify(k) + ":" + canonical(v[k]))
-            .join(",") + "}";
-    root.querySelector("[data-vault-submit]")
-      .addEventListener("click", async () => {
+    const esc = (s) => String(s ?? "").replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+    root.querySelector("[data-vault-footer]").textContent =
+      cfg.templateVersion + " · sha256:" + cfg.templateHash.slice(0, 12);
+    const refuse = (msg) => {
+      status.textContent = "▲ refused: " + msg;
+      root.querySelector("[data-vault-fields]").innerHTML = "";
+      root.querySelector("[data-vault-submit]").hidden = true;
+    };
+    (async () => {
+      let envelope;
+      try {
+        const r = await fetch(
+          cfg.base + "/api/requests/" + cfg.requestId + "/manifest",
+          { headers: { "x-fill-token": cfg.fillToken } });
+        if (!r.ok) throw new Error("http " + r.status);
+        envelope = await r.json();
+      } catch (e) {
+        // no fallback encryption with unverified details
+        refuse("manifest fetch failed (" + e.message + ")");
+        return;
+      }
+      const v = await verifyManifest(envelope, cfg.identityPubkey,
+        { requestId: cfg.requestId });
+      if (!v.ok) { refuse(v.error.replaceAll("_", " ")); return; }
+      const m = v.manifest;
+      root.querySelector("[data-vault-head]").innerHTML =
+        "<strong>" + esc(m.name || "vault") + "</strong>"
+        + (m.purpose ? "<div style=\\"margin-top:4px\\">"
+            + esc(m.purpose) + "</div>" : "")
+        + "<div style=\\"margin-top:8px;font-size:13px\\">recipient "
+        + esc(m.recipient || "?") + " · scope <code>"
+        + esc(canonicalJson(m.scope || {})) + "</code></div>";
+      const fieldsEl = root.querySelector("[data-vault-fields]");
+      fieldsEl.innerHTML = (m.fields || []).map((f) =>
+        "<label style=\\"display:block;margin:10px 0 2px\\">"
+        + esc(f.label || f.name)
+        + (f.required === false ? " (optional)" : "")
+        + "<input type=\\"password\\" autocomplete=\\"off\\""
+        + " data-vault-field=\\"" + esc(f.name) + "\\""
+        + " style=\\"display:block;width:100%;box-sizing:border-box;"
+        + "margin-top:4px;padding:10px;border:1px solid "
+        + "var(--hatch-widget-border,#555);border-radius:8px;"
+        + "background:var(--hatch-widget-surface,#1a1a1a);"
+        + "color:var(--hatch-widget-text,#eee);font:inherit\\"></label>"
+      ).join("");
+      const submit = root.querySelector("[data-vault-submit]");
+      submit.hidden = false;
+      status.textContent = "● manifest verified. fields stay on this device until sealed.";
+      submit.addEventListener("click", async () => {
         const inputs = [...root.querySelectorAll("[data-vault-field]")];
         let values = {};
         for (const i of inputs) values[i.dataset.vaultField] = i.value;
         for (const i of inputs) i.value = "";
         status.textContent = "sealing…";
+        const b64 = (buf) =>
+          btoa(String.fromCharCode(...new Uint8Array(buf)));
+        const unb64 = (s) =>
+          Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
         let sealed = null;
-        if (cfg.mode === "vault-side") {
-          // WAITING variant: plaintext over tls, service seals.
-          // no paste-back fallback — plaintext never goes in chat.
-          try {
-            const r = await fetch(cfg.fillUrl, { method: "POST",
-              headers: { "content-type": "application/json",
-                "x-fill-token": cfg.fillToken },
-              body: JSON.stringify({ fields: values }) });
-            if (!r.ok) throw new Error("http " + r.status);
-            status.textContent = "● sent. fields cleared.";
-          } catch (e) {
-            status.textContent = "▲ send failed: " + e.message;
-            root.querySelector("[data-vault-fallback]").hidden = false;
-          }
-          values = {};
-          return;
-        }
         try {
           const pub = await crypto.subtle.importKey("spki",
-            unb64(cfg.pubkey),
+            unb64(m.recipient_pubkey_spki_b64),
             { name: "RSA-OAEP", hash: "SHA-256" }, false, ["wrapKey"]);
           const key = await crypto.subtle.generateKey(
             { name: "AES-GCM", length: 256 }, true,
@@ -279,9 +357,10 @@ export function renderVaultWidget({ request, fillToken, base, mode = "client" })
           const ct = await crypto.subtle.encrypt(
             { name: "AES-GCM", iv,
               additionalData: new TextEncoder()
-                .encode(canonical(cfg.scope)) },
+                .encode(canonicalJson(m.scope || {})) },
             key,
-            new TextEncoder().encode(JSON.stringify({ fields: values })));
+            new TextEncoder()
+              .encode(JSON.stringify({ fields: values })));
           const wrapped = await crypto.subtle.wrapKey(
             "raw", key, pub, { name: "RSA-OAEP" });
           sealed = { ciphertext_b64: b64(ct), iv_b64: b64(iv),
@@ -293,26 +372,52 @@ export function renderVaultWidget({ request, fillToken, base, mode = "client" })
         }
         values = {};
         try {
-          const r = await fetch(cfg.fillUrl, { method: "POST",
+          const url = m.fill_endpoint.startsWith("http")
+            ? m.fill_endpoint : cfg.base + m.fill_endpoint;
+          const r = await fetch(url, { method: "POST",
             headers: { "content-type": "application/json",
               "x-fill-token": cfg.fillToken },
-            body: JSON.stringify(sealed) });
+            body: JSON.stringify({ scope: m.scope, ...sealed }) });
           if (!r.ok) throw new Error("http " + r.status);
           status.textContent = "● sealed + sent. fields cleared.";
         } catch (e) {
+          // paste-back only after encryption succeeded
           status.textContent = "▲ send failed: " + e.message;
           const fb = root.querySelector("[data-vault-fallback]");
           fb.hidden = false;
           fb.querySelector("[data-vault-pasteback]").value =
-            JSON.stringify({ request_id: cfg.id, ...sealed });
+            JSON.stringify({ request_id: cfg.requestId, ...sealed });
         }
         sealed = null;
       });
+    })();
   })();
   </script>
 </div>
 `;
+
+export function vaultWidgetTemplateHash() {
+  return createHash("sha256").update(WIDGET_TEMPLATE).digest("hex");
 }
+
+/** generate the fixed template with only id + fill token +
+ * base + pinned identity pubkey + version/hash substituted.
+ * hard rules: no state bridge, no localStorage, no recipient
+ * pubkey/scope/fields in html — those arrive via the signed
+ * manifest or not at all. */
+export function renderVaultWidget({ requestId, fillToken, base,
+    identityPubkey }) {
+  const cfg = { requestId, fillToken, base, identityPubkey,
+    templateVersion: VAULT_WIDGET_TEMPLATE_VERSION,
+    templateHash: vaultWidgetTemplateHash() };
+  return WIDGET_TEMPLATE
+    .replace("__VAULT_CFG__",
+      JSON.stringify(cfg).replaceAll("<", "\\u003c"))
+    .replace("__VAULT_CANONICAL__", canonicalJson.toString())
+    .replace("__VAULT_DER__", derToRaw.toString())
+    .replace("__VAULT_VERIFY__", verifyManifest.toString());
+}
+
 
 const PENDING = new Set(["pending", "open", "waiting", "created",
   "unfilled", undefined, null]);
@@ -475,25 +580,18 @@ export async function vaultCli(args, opts = {}) {
     const id = flags._[0];
     if (!id || !ID.test(id))
       return { cmd, ok: false, error: "usage: casu vault widget <id> [--out path]" };
-    const mode = flags.mode || "client";
-    if (!["client", "vault-side"].includes(mode))
-      return { cmd, ok: false, id,
-        error: "--mode client|vault-side (default client; choice waiting on oz, kb vault)" };
-    const s = await vaultApi("GET", `/api/requests/${id}`,
+    const ident = await vaultApi("GET", "/api/identity",
       undefined, opts);
-    if (!s.ok) return { cmd, id, ...s };
-    const request = { ...reqOf(s.data) };
-    if (!request.recipient_pubkey_spki_b64 && request.recipient &&
-        SLUG.test(request.recipient)) {
-      const pubPath = join(recipientsDir(opts),
-        `${request.recipient}.pub.b64`);
-      if (existsSync(pubPath))
-        request.recipient_pubkey_spki_b64 =
-          readFileSync(pubPath, "utf8").trim();
-    }
-    if (mode === "client" && !request.recipient_pubkey_spki_b64)
+    if (!ident.ok) return { cmd, id, ...ident,
+      error: `vault_identity_unavailable: ${ident.error}` };
+    const identityPubkey = ident.data?.identity_pubkey_spki_b64 ||
+      ident.data?.pubkey_spki_b64 ||
+      ident.data?.identity?.pubkey_spki_b64 ||
+      ident.data?.identity?.identity_pubkey_spki_b64 ||
+      ident.data?.public_key_spki_b64;
+    if (!identityPubkey)
       return { cmd, ok: false, id,
-        error: "vault_recipient_pubkey_missing: metadata and local .pub.b64 both absent" };
+        error: "vault_identity_missing: /api/identity carried no pubkey" };
     const t = await vaultApi("POST",
       `/api/requests/${id}/fill-token`, {}, opts);
     if (!t.ok) return { cmd, id, ...t };
@@ -505,11 +603,13 @@ export async function vaultCli(args, opts = {}) {
       join(homedir(), "workspace", "vault-widgets", `${id}.html`);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, renderVaultWidget(
-      { request, fillToken, base, mode }), { mode: 0o600 });
+      { requestId: id, fillToken, base, identityPubkey }),
+      { mode: 0o600 });
     chmodSync(out, 0o600);
-    // path only — the fill token lives in the file, not the log
-    return { cmd, ok: true, base, id, name: request.name || null,
-      out, mode, fields: (request.fields || []).length };
+    // path/version only — token + pin live in the file, not the log
+    return { cmd, ok: true, base, id, out,
+      template_version: VAULT_WIDGET_TEMPLATE_VERSION,
+      template_hash: vaultWidgetTemplateHash() };
   }
 
   return { cmd, ok: false, error: `usage: ${VAULT_USAGE}` };
@@ -531,7 +631,7 @@ export function formatVault(out) {
   } else if (out.cmd === "pull-to-env")
     lines.push(`  ● ${out.name || out.id}: ${out.fields} field(s) -> ${out.out} (mode 600)`);
   else if (out.cmd === "widget")
-    lines.push(`  ● widget ${out.name || out.id} [${out.mode || "client"}]: ${out.fields} field(s) -> ${out.out}`);
+    lines.push(`  ● widget ${out.id} [${out.template_version} sha256:${out.template_hash.slice(0, 12)}] -> ${out.out}`);
   else if (out.cmd === "doctor") {
     lines.push(`  requests: ${out.requests_pending ?? "?"} pending / ${out.requests_total ?? "?"} total`);
     for (const f of out.flags) lines.push(`  ▲ ${f.kind}: ${f.detail}`);

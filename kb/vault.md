@@ -27,22 +27,34 @@ casu surface:
   are the field names; prints id + fill_url.
 - `casu vault list` / `status <id>` / `wait <id> [--timeout S]`
   — metadata only, allowlisted before printing.
-- `casu vault widget <id> [--out path] [--mode client|vault-side]`
-  — WAITING (oz 2026-12-23 12:18, discussing): client-side vs
-  vault-side encryption not finalized. client is the default
-  code path (seals in-widget); vault-side posts plaintext
-  fields over tls with the fill token and the service seals
-  (no paste-back fallback in that mode — plaintext never goes
-  in chat). envelope downstream is identical either way, so
-  request/pull-to-env don't wait on the call; only the widget
-  submit path does. mints a fill token,
-  writes a self-contained html fragment (default
-  ~/workspace/vault-widgets/<id>.html, mode 600). hard rules:
-  no widget state bridge, no localStorage; inputs
-  type=password autocomplete=off; plaintext only in the inputs
-  and local vars cleared on submit; POSTs ciphertext only to
-  /api/requests/<id>/fill with x-fill-token; fetch failure
-  shows a ciphertext paste-back block (safe in chat).
+- `casu vault widget <id> [--out path]` — client-side
+  encryption, details from vault via signed manifest (oz
+  2026-12-23 12:18). mints a fill token, fetches
+  GET /api/identity, writes a fixed versioned template
+  (default ~/workspace/vault-widgets/<id>.html, mode 600)
+  containing only request id + fill token + vault base +
+  pinned identity pubkey + template version/hash (footer
+  shows `vault-widget/1 · sha256:<12 hex>`; hash is sha256
+  of the fixed template body before cfg substitution, same
+  for every request). the generator never supplies recipient
+  pubkey/algorithm/scope/fields. widget on load fetches
+  GET /api/requests/<id>/manifest with x-fill-token, verifies
+  ECDSA P-256 SHA-256 (sig_format ecdsa-der, DER converted to
+  raw r||s for webcrypto) over canonical manifest json
+  against the pin, and refuses — error shown, no inputs —
+  on signature mismatch, unknown suite (only
+  RSA-OAEP-3072-SHA256+AES-256-GCM), request_id mismatch, or
+  expiry. manifest fetch failure refuses too: no fallback
+  encryption with unverified details. after verification it
+  renders fields/scope/recipient from the manifest, seals
+  client-side, POSTs ciphertext only to the manifest
+  fill_endpoint with x-fill-token (body carries scope echo +
+  ciphertext fields; service refuses scope mismatch), clears
+  fields. hard
+  rules: no widget state bridge, no localStorage; inputs
+  type=password autocomplete=off; plaintext only in inputs
+  and local vars cleared on submit; ciphertext paste-back
+  fallback only after encryption succeeded.
 - `casu vault pull-to-env <id> --scope '<json>' --out <path>
   [--recipient R]` — decrypts locally, atomic write mode 600,
   prints name/out/field count only. values are never printed,
