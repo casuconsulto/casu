@@ -139,16 +139,26 @@ unfilled, doctor reconciles. no reopen.
 deliberately not here: any verb that prints a secret value, and
 any fill verb — filling is oz's, in the widget.
 
-## wake on fill
+## wake on form interaction (submit and cancel)
 
-presenting a widget without a waiter is the bug oz hit
-2026-12-23 ("sealed + sent", no reaction): the agent that
-presents a widget starts `casu vault wait <id> --timeout
-<seconds>` as a background/blocking call in the same turn;
-wait long-polls the service and returns when the request
-leaves pending (filled/expired), and that return is the
-wake; cancel is read from widget state, not the waiter — then pull-to-env + verify without oz saying done.
-doctor flags filled-never-pulled as the backstop, not the
-mechanism. widget v5: title, one-line purpose, scope as
-labeled chips, fields, submit; no raw json, no explanation
-copy.
+oz ruling 2026-12-23: acting on the form must wake +
+react the agent. submit and cancel are both submissions.
+presenting a widget without a watcher is the bug oz hit
+twice ("sealed + sent", no reaction; cancel invisible).
+
+presenting pattern, same turn as embedding the widget:
+spawn ONE watcher subagent whose brief is: poll (a) widget
+state for the embedded widget_id (widget.state tool, or
+muse.db `runtime.widgets.state_bundle_json`) and (b)
+`casu vault status <request-id>`, every ~10-15s, until a
+terminal state or the request expiry; return immediately
+on filled / cancelled / expired with the evidence. the
+watcher's return is the wake; parent then reacts in chat
+(filled → pull-to-env + verify; cancelled → acknowledge,
+no nagging; expired → name it) without oz saying done.
+
+why a subagent: background exec cannot read widget state
+(muse.db/widget.state are agent tools, no shell route);
+`casu vault wait` alone only sees server states
+(filled/expired), never local cancel. the watcher covers
+both. doctor filled-never-pulled is backstop, not mechanism.
