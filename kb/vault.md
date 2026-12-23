@@ -37,7 +37,7 @@ casu surface:
   only request id + fill token + vault base + pinned
   identity pubkey + the vault-signed manifest envelope
   embedded verbatim + template version/hash (footer shows
-  `vault-widget/4 · sha256:<12 hex>`; hash is sha256 of the
+  `vault-widget/5 · sha256:<12 hex>`; hash is sha256 of the
   fixed template body before cfg substitution, same for
   every request). v4 (2026-12-23 evening): zero manifest
   fetch in the widget. v3 fetched the manifest on load with
@@ -116,3 +116,17 @@ form builder". new requests are data, never new widget code.
 
 deliberately not here: any verb that prints a secret value, and
 any fill verb — filling is oz's, in the widget.
+
+## wake on fill
+
+presenting a widget without a waiter is the bug oz hit
+2026-12-23 ("sealed + sent", no reaction): the agent that
+presents a widget starts `casu vault wait <id> --timeout
+<seconds>` as a background/blocking call in the same turn;
+wait long-polls the service and returns when the request
+leaves pending (filled/expired), and that return is the
+wake — then pull-to-env + verify without oz saying done.
+doctor flags filled-never-pulled as the backstop, not the
+mechanism. widget v5: title, one-line purpose, scope as
+labeled chips, fields, submit; no raw json, no explanation
+copy.

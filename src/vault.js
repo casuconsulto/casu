@@ -206,7 +206,7 @@ export function writeEnvFile(path, fields) {
  * (setState, ciphertext only) so the agent can land it via
  * fill-paste if POST is blocked — in-chat transport, never
  * paste-back, never plaintext. */
-export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/4";
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/5";
 
 /** generic widget form builder (oz 2026-12-23): one callable
  * builder, `casu vault widget <id>` / renderVaultWidget, presents
@@ -233,7 +233,8 @@ export const VAULT_FORM_BUILDER = {
   manifest: "vault-signed envelope embedded verbatim at " +
     "generation, verified in widget vs pinned identity, " +
     "zero manifest fetch in widget",
-  scopeDisplay: "recipient + canonical scope json, from manifest",
+  scopeDisplay: "labeled rows/chips from manifest scope; " +
+    "never raw json, no explanation copy (oz 2026-12-23)",
   submit: "seal client-side, POST ciphertext to fill_endpoint " +
     "with 10s timeout; retry re-POSTs same sealed ciphertext",
 };
@@ -381,7 +382,7 @@ export function createVaultFillSender(fetchFn, url, fillToken,
  * the __VAULT_CFG__ slot only. hash pins this exact body. */
 const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max-width:560px;color:var(--hatch-widget-text,#eee);font:inherit">
   <div data-vault-head><strong>vault</strong></div>
-  <p data-vault-status role="status" aria-live="polite" style="margin-top:10px">◆ verifying signed manifest…</p>
+  <p data-vault-status role="status" aria-live="polite" style="margin-top:10px">◆ verifying…</p>
   <div data-vault-fields></div>
   <button type="button" data-vault-submit hidden
     style="margin-top:14px;padding:10px 18px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">seal + send</button>
@@ -416,13 +417,25 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
         cfg.identityPubkey, { requestId: cfg.requestId });
       if (!v.ok) { refuse(v.error.replaceAll("_", " ")); return; }
       const m = v.manifest;
+      const chip = (label, val) =>
+        "<span style=\\"display:inline-block;margin:2px 4px 2px 0;"
+        + "padding:2px 8px;border:1px solid "
+        + "var(--hatch-widget-border,#555);border-radius:999px;"
+        + "font-size:12px\\">" + esc(label) + " · "
+        + esc(val) + "</span>";
+      const scopeChips = [];
+      if (m.recipient) scopeChips.push(chip("for", m.recipient));
+      for (const [k, val] of Object.entries(m.scope || {}))
+        scopeChips.push(chip(k, Array.isArray(val)
+          ? val.join(", ") : (val && typeof val === "object"
+            ? Object.entries(val).map(([a, b]) => a + ": " + b)
+              .join(", ") : val)));
       root.querySelector("[data-vault-head]").innerHTML =
         "<strong>" + esc(m.name || "vault") + "</strong>"
-        + (m.purpose ? "<div style=\\"margin-top:4px\\">"
+        + (m.purpose ? "<div style=\\"margin-top:2px\\">"
             + esc(m.purpose) + "</div>" : "")
-        + "<div style=\\"margin-top:8px;font-size:13px\\">recipient "
-        + esc(m.recipient || "?") + " · scope <code>"
-        + esc(canonicalJson(m.scope || {})) + "</code></div>";
+        + "<div style=\\"margin-top:6px\\">"
+        + scopeChips.join("") + "</div>";
       const norm = normalizeVaultFormFields(m.fields);
       if (!norm.ok) { refuse(norm.error.replaceAll("_", " ")); return; }
       const fieldStyle = "display:block;width:100%;box-sizing:border-box;"
@@ -450,7 +463,7 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
       const submit = root.querySelector("[data-vault-submit]");
       const retry = root.querySelector("[data-vault-retry]");
       submit.hidden = false;
-      status.textContent = "● manifest verified. fields stay on this device until sealed.";
+      status.textContent = "● verified";
       let attemptSend = null;
       retry.addEventListener("click", () => {
         if (attemptSend) attemptSend();
@@ -520,21 +533,18 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
         sealed = null;
         attemptSend = async () => {
           retry.hidden = true;
-          status.textContent = "sending sealed fields…";
+          status.textContent = "◆ sending…";
           try {
             await sender.send();
             try { window.hatchWidget?.setState(
               { request_id: cfg.requestId, status: "filled" }); }
             catch {}
-            status.textContent = "● sealed + sent. fields cleared.";
+            status.textContent = "● sent";
           } catch (e) {
             try { window.hatchWidget?.setState(
               { ...block, status: "sealed_send_failed" }); }
             catch {}
-            status.textContent = "▲ sealed, but send failed ("
-              + e.message + "). tap retry send — same sealed "
-              + "fields, no re-entry needed. ciphertext also "
-              + "handed to chat, tacitus can land it.";
+            status.textContent = "▲ send failed (" + e.message + ")";
             retry.hidden = false;
           }
         };

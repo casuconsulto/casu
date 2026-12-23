@@ -181,12 +181,13 @@ export async function dnsDoctor({ projects = {}, provider = null,
  * name. kb/dns.md. */
 
 export const DNS_ENV_FILE = join(homedir(), ".config/casu/dns.env");
-export const DNS_CREDENTIAL_NAMES = ["PORKBUN_API_KEY"]; // single-key 2026-12-23; secret optional legacy
+export const DNS_CREDENTIAL_NAMES = ["PORKBUN_API_KEY",
+  "PORKBUN_SECRET_API_KEY"]; // pk1_/sk1_ pair; bearer refused live 2026-12-23
 
 /** provisioning state, names only — values never read into a
  * return value, logged, or compared. env vars or the env file
  * (CASU_DNS_ENV_FILE, default ~/.config/casu/dns.env) carrying
- * PORKBUN_API_KEY with a non-empty value = provisioned (single-key; legacy secret optional). */
+ * both pair names with non-empty values = provisioned. */
 export function dnsProvisioning({ env = process.env, envFile } = {}) {
   const file = envFile ?? env.CASU_DNS_ENV_FILE ?? DNS_ENV_FILE;
   const filePresent = existsSync(file);
@@ -467,7 +468,7 @@ export async function dnsCli(args, { provider, projects = {}, observe = null } =
     return out;
   }
   const prov = provider ?? await loadProvider(flag("--provider") || undefined);
-  if (!prov) return { ok: false, error: "dns provider not configured: env contract in kb/dns.md (PORKBUN_API_KEY server-side, secret optional legacy)", usage };
+  if (!prov) return { ok: false, error: "dns provider not configured: env contract in kb/dns.md (PORKBUN_API_KEY + PORKBUN_SECRET_API_KEY server-side)", usage };
   const desired = { name: flag("--name") ?? "", type: flag("--type") || "A",
     value: flag("--value"), ttl: flag("--ttl") ? Number(flag("--ttl")) : undefined,
     priority: flag("--priority") ? Number(flag("--priority")) : undefined };

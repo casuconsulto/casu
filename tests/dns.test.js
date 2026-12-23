@@ -112,15 +112,9 @@ describe("porkbun adapter (fake transport)", () => {
     expect(porkbunProvider({ env: {}, envFile: null })).toBeNull();
     expect(porkbunProvider({ env: { PORKBUN_SECRET_API_KEY: "x" }, envFile: null })).toBeNull();
   });
-  test("single api key -> bearer auth, no pk/sk headers", async () => {
-    const t = transport(() => ({ status: "SUCCESS", records: [] }));
-    const p = porkbunProvider({ env: { PORKBUN_API_KEY: "single_test" },
-      envFile: null, transport: t.fn });
-    expect(p).not.toBeNull();
-    await p.list("casuconsulto.click");
-    expect(t.seen[0].opts.headers.authorization).toBe("Bearer single_test");
-    expect(t.seen[0].opts.headers["x-api-key"]).toBeUndefined();
-    expect(t.seen[0].opts.body).not.toContain("single_test");
+  test("api key alone -> null provider (pair required)", () => {
+    expect(porkbunProvider({ env: { PORKBUN_API_KEY: "pk1_test" },
+      envFile: null })).toBeNull();
   });
   test("list maps porkbun shapes to core, keys in headers only", async () => {
     const t = transport(() => ({ status: "SUCCESS", records: [

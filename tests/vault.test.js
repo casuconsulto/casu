@@ -256,7 +256,7 @@ describe("casu vault signed-manifest widget", () => {
     return JSON.parse(m[1]);
   }
 
-  test("v4 template embeds signed manifest verbatim, zero manifest fetch", () => {
+  test("v5 template embeds signed manifest verbatim, zero manifest fetch", () => {
     const { pubB64: recipientPub } = keypair();
     const idn = identity();
     const env = envelope(manifestFor(recipientPub), idn.privateKey);
@@ -266,20 +266,20 @@ describe("casu vault signed-manifest widget", () => {
     expect(html).toContain("req-1");
     expect(html).toContain("fill-tok");
     expect(html).toContain(idn.pubB64);
-    expect(html).toContain("vault-widget/4");
+    expect(html).toContain("vault-widget/5");
     expect(html).toContain(vaultWidgetTemplateHash());
     // envelope embedded verbatim: signature, recipient key,
     // fields all ride inside it, byte-exact after cfg parse
     expect(html).toContain(env.signature_b64);
     expect(html).toContain(recipientPub);
     expect(cfgOf(html).manifestEnvelope).toEqual(env);
-    expect(cfgOf(html).templateVersion).toBe("vault-widget/4");
+    expect(cfgOf(html).templateVersion).toBe("vault-widget/5");
     // zero manifest fetch in widget (ios iframe fetch hang):
     // no /manifest url, no fetching state; the only fetch
     // left is the fill POST through the timed sender
     expect(html).not.toContain("/manifest");
     expect(html).not.toContain("fetching signed manifest");
-    expect(html).toContain("verifying signed manifest");
+    expect(html).toContain("◆ verifying…");
     expect(html).toContain("cfg.manifestEnvelope");
     // submit: 10s AbortController timeout + visible retry
     expect(html).toContain("data-vault-retry");
@@ -287,7 +287,7 @@ describe("casu vault signed-manifest widget", () => {
     expect(html).toContain("AbortController");
     expect(html).toContain("10000");
     expect(html).toContain("send failed");
-    expect(html).toContain("no re-entry needed");
+    expect(html).toContain("retry send");
     // no paste-back fallback; ciphertext rides state bridge
     expect(html).not.toContain("pasteback"); expect(html).not.toContain("data-vault-copy");
     expect(html).toContain("hatchWidget");
@@ -419,7 +419,7 @@ describe("casu vault signed-manifest widget", () => {
           "/api/requests/req-1/manifest": env,
         }) });
     expect(out.ok).toBe(true);
-    expect(out.template_version).toBe("vault-widget/4");
+    expect(out.template_version).toBe("vault-widget/5");
     expect(JSON.stringify(out)).not.toContain("fill-tok");
     expect(formatVault(out)).not.toContain("fill-tok");
     const html = readFileSync(outPath, "utf8");
@@ -592,5 +592,30 @@ describe("casu vault signed-manifest widget", () => {
     expect(html).toContain('data-audit-unit="vault"');
     expect(html).toContain('id="va-status"');
     expect(html).toContain('id="va-requests"');
+  });
+
+  test("wait long-polls and returns on fill (wake path)", async () => {
+    const calls = [];
+    const fetch = fakeFetch({ "/api/requests/req-1/wait?timeout=30":
+      { request: { id: "req-1", name: "demo", status: "filled",
+        recipient: "demo", fields: ["API_KEY"] } } }, calls);
+    const out = await vaultCli(["wait", "req-1", "--timeout", "30"],
+      { token: "t", fetch, base: "https://vault.dev" });
+    expect(out.ok).toBe(true);
+    expect(out.request.status).toBe("filled");
+    expect(calls[0].url).toContain("/wait?timeout=30");
+  });
+
+  test("v5 widget: scope chips, no raw json/explanation", () => {
+    const html = renderVaultWidget({ requestId: "req-1",
+      fillToken: "ft", base: "https://vault.dev",
+      identityPubkey: "pk",
+      manifestEnvelope: { manifest: { name: "x" },
+        signature_b64: "AA==" } });
+    expect(html).toContain("vault-widget/5");
+    expect(html).toContain("scopeChips");
+    expect(html).not.toContain("canonicalJson(m.scope || {}) + \"</code>");
+    expect(html).not.toContain("fields stay on this device");
+    expect(html).not.toContain("sealed + sent. fields cleared");
   });
 });
