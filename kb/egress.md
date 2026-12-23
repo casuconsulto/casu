@@ -205,3 +205,27 @@ poller), registry/projects.json go poller 1.6MB/day no etag,
 player/command+now go polling ~20k req/10h tiny bytes (log
 churn), audio vhost etag+last-modified but no cache-control,
 wordspace shell itself 4.7MB raw/470KB gz inline html.
+
+## reflectionbot binary block 2026-12-22
+
+oz policy 2026-12-22 22:50 cst: Reflectionbot (reflection ai
+training crawler; 304MB of audio in 10.3h window above) fine
+anywhere on the site for text, blocked on binary stuff (music
+files and similar) — gains little crawling them, costs egress.
+implemented server-side both boxes: every caddy site block
+(ec2 52, cloudzy 103) gained marker `reflectionbot-binary` —
+matcher header_regexp User-Agent (?i)Reflectionbot +
+path_regexp binary extensions (audio/video/archives/pdf/wasm/
+images/fonts/executables), respond 403. text/html/json allowed.
+audio host also serves robots.txt disallowing Reflectionbot on
+binary extensions. backup-first
+(Caddyfile.bak-reflectionbot-20261222 both boxes), validate as
+caddy user, reload, snapshots refreshed. verified live: bot UA
+mp3 on audio host 403 0B, normal UA range 206, bot robots.txt
+200, bot blog posts.json 200, bot blog/sigsegv html 200, bot
+png/ico on cloudzy hosts 403. note: extensionless binary urls
+(e.g. /img/<id> up-service) are not covered by the matcher —
+follow-up if logs show bot traffic there. same policy
+recommendation for other training crawlers (GPTBot, ClaudeBot,
+CCBot etc): apply identical binary-only block when/if they show
+up in logs at volume; not preemptively executed, oz call.
