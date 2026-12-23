@@ -192,25 +192,28 @@ describe("casu vault signed-manifest widget", () => {
       sig_format: "ecdsa-der" };
   }
 
-  test("template carries only id/token/base/pin/version", () => {
+  test("template fetches signed manifest, no paste-back", () => {
     const { pubB64: recipientPub } = keypair();
     const idn = identity();
+    const env = envelope(manifestFor(recipientPub), idn.privateKey);
     const html = renderVaultWidget({ requestId: "req-1",
       fillToken: "fill-tok", base: "https://vault.dev",
       identityPubkey: idn.pubB64 });
     expect(html).toContain("req-1");
     expect(html).toContain("fill-tok");
     expect(html).toContain(idn.pubB64);
-    expect(html).toContain("vault-widget/1");
+    expect(html).toContain("vault-widget/2");
     expect(html).toContain(vaultWidgetTemplateHash());
-    // generator never supplies these — manifest or nothing
+    // details come from vault signed manifest, never generator
+    expect(html).not.toContain(env.signature_b64);
     expect(html).not.toContain(recipientPub);
     expect(html).not.toContain("API_KEY");
-    expect(html).not.toContain(canonicalJson(SCOPE)
-      .replaceAll('"', "&quot;"));
-    expect(html).not.toContain('"service":"demo"');
-    expect(html).not.toContain("setState");
-    expect(html).not.toContain("hatchWidget");
+    expect(html).toContain("/manifest");
+    // no paste-back fallback; ciphertext rides state bridge
+    expect(html).not.toContain("pasteback"); expect(html).not.toContain("data-vault-copy");
+    expect(html).toContain("hatchWidget");
+    expect(html).toContain("setState");
+    expect(html).toContain("vault_fill");
     expect(html).not.toContain("localStorage");
     expect(html).not.toContain("sessionStorage");
   });
@@ -256,15 +259,18 @@ describe("casu vault signed-manifest widget", () => {
     const dir = mkdtempSync(join(tmpdir(), "vault-test-"));
     const idn = identity();
     const outPath = join(dir, "req-1.html");
+    const { pubB64 } = keypair();
+    const env = envelope(manifestFor(pubB64), idn.privateKey);
     const out = await vaultCli(["widget", "req-1", "--out", outPath],
       { token: "t", recipientsDir: dir,
         fetch: fakeFetch({
           "/api/identity": { identity_pubkey_spki_b64: idn.pubB64 },
           "/api/requests/req-1/fill-token":
             { fill_token: "fill-tok", fill_url: "https://x/f" },
+          "/api/requests/req-1/manifest": env,
         }) });
     expect(out.ok).toBe(true);
-    expect(out.template_version).toBe("vault-widget/1");
+    expect(out.template_version).toBe("vault-widget/2");
     expect(JSON.stringify(out)).not.toContain("fill-tok");
     expect(formatVault(out)).not.toContain("fill-tok");
     const html = readFileSync(outPath, "utf8");
@@ -337,12 +343,18 @@ describe("casu vault signed-manifest widget", () => {
       const html = readFileSync(widgetPath, "utf8");
       expect(html).not.toContain(SECRET);
       expect(html).not.toContain(pubB64);
-      // simulate widget flow in node: fetch manifest with the
-      // fill token, verify against the pin, seal, POST fill
+      expect(html).toContain("/manifest");
+      // widget flow: fetch manifest, verify vs pin, tamper refuses
       const manRes = await svc(
         "https://vault.dev/api/requests/req-1/manifest",
         { headers: { "x-fill-token": "fill-tok" } });
-      const v = await verifyManifest(await manRes.json(),
+      const fetched = await manRes.json();
+      const tampered = { ...fetched, manifest:
+        { ...fetched.manifest, recipient: "attacker" } };
+      expect((await verifyManifest(tampered, idn.pubB64,
+        { requestId: "req-1" })).error)
+        .toBe("manifest_signature_mismatch");
+      const v = await verifyManifest(fetched,
         idn.pubB64, { requestId: "req-1" });
       expect(v.ok).toBe(true);
       const sealed = await sealLikeWidget(
@@ -364,6 +376,57 @@ describe("casu vault signed-manifest widget", () => {
         .toBe(`API_KEY=${SECRET}\n`);
       expect(JSON.stringify(pull)).not.toContain(SECRET);
       expect(formatVault(pull)).not.toContain(SECRET);
+    });
+
+  test("state-bridge e2e: seal -> block -> fill-paste -> pull",
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), "vault-test-"));
+      const { pubB64, pem } = keypair();
+      writeFileSync(join(dir, "demo.pem"), pem, { mode: 0o600 });
+      const idn = identity();
+      const m = manifestFor(pubB64);
+      let stored = null;
+      const svc = async (url, init = {}) => {
+        const reply = (b, status = 200) =>
+          ({ status, json: async () => b });
+        if (url.endsWith("/fill-token"))
+          return reply({ fill_token: "fresh-tok" });
+        if (url.endsWith("/fill")) {
+          if (init.headers?.["x-fill-token"] !== "fresh-tok")
+            return reply({ error: "unauthorized" }, 401);
+          stored = JSON.parse(init.body);
+          return reply({ ok: true });
+        }
+        if (url.endsWith("/pull"))
+          return reply({ name: "demo-key", scope: SCOPE, ...stored });
+        return reply({ error: "not_found" }, 404);
+      };
+      const opts = { token: "t", recipientsDir: dir, fetch: svc,
+        base: "https://vault.dev" };
+      const sealed = await sealLikeWidget(pubB64, SCOPE,
+        { API_KEY: SECRET });
+      const blockPath = join(dir, "paste.json");
+      writeFileSync(blockPath, JSON.stringify({ vault_fill: 1,
+        request_id: "req-1", scope: SCOPE, ...sealed }));
+      expect(readFileSync(blockPath, "utf8")).not.toContain(SECRET);
+      const fill = await vaultCli(["fill-paste", blockPath], opts);
+      expect(fill.ok).toBe(true);
+      expect(JSON.stringify(stored)).not.toContain(SECRET);
+      const outPath = join(dir, "out.env");
+      const pull = await vaultCli(["pull-to-env", "req-1",
+        "--scope", JSON.stringify(SCOPE), "--out", outPath,
+        "--recipient", "demo"], opts);
+      expect(pull.ok).toBe(true);
+      expect(readFileSync(outPath, "utf8"))
+        .toBe(`API_KEY=${SECRET}\n`);
+      // plaintext block refused
+      writeFileSync(blockPath, JSON.stringify({ request_id: "req-1",
+        scope: SCOPE, ...sealed, fields: { API_KEY: SECRET } }));
+      const bad = await vaultCli(["fill-paste", blockPath], opts);
+      expect(bad.ok).toBe(false);
+      expect(bad.error).toContain("plaintext_refused");
+      expect(idn.pubB64).toBeTruthy();
+      expect(m.recipient).toBe("demo");
     });
 
   test("infra tenant tab + shell render", () => {

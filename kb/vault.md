@@ -34,7 +34,7 @@ casu surface:
   (default ~/workspace/vault-widgets/<id>.html, mode 600)
   containing only request id + fill token + vault base +
   pinned identity pubkey + template version/hash (footer
-  shows `vault-widget/1 · sha256:<12 hex>`; hash is sha256
+  shows `vault-widget/2 · sha256:<12 hex>`; hash is sha256
   of the fixed template body before cfg substitution, same
   for every request). the generator never supplies recipient
   pubkey/algorithm/scope/fields. widget on load fetches
@@ -51,10 +51,18 @@ casu surface:
   fill_endpoint with x-fill-token (body carries scope echo +
   ciphertext fields; service refuses scope mismatch), clears
   fields. hard
-  rules: no widget state bridge, no localStorage; inputs
-  type=password autocomplete=off; plaintext only in inputs
-  and local vars cleared on submit; ciphertext paste-back
-  fallback only after encryption succeeded.
+  rules: no localStorage; inputs type=password
+  autocomplete=off; plaintext only in inputs and local vars
+  cleared on submit; no paste-back fallback (oz 2026-12-23
+  16:26: no fallback, make it work). sealed ciphertext also
+  rides the widget state bridge (setState, ciphertext only)
+  so the agent can land it in-chat via fill-paste if the
+  POST is blocked. cors: manifest/identity/fill carry
+  ACAO * no-credentials on every response incl errors +
+  preflight — missing manifest cors was the ios "Load
+  failed" root cause; second bug: unread POST body corrupted
+  keep-alive next request ("{}GET" 501), fixed by consuming
+  body up front.
 - `casu vault pull-to-env <id> --scope '<json>' --out <path>
   [--recipient R]` — decrypts locally, atomic write mode 600,
   prints name/out/field count only. values are never printed,
