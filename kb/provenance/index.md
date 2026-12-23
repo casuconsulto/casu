@@ -28,3 +28,4 @@ node, separate from node rationale (oz 2026-12-20 node shape).
 - naming.md: provenance twin for kb/naming.
 - elicit.md: provenance twin for kb/elicit.
 - mcp.md: provenance twin for kb/mcp.
+- triage.md: provenance twin for kb/triage.
