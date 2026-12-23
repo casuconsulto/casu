@@ -43,3 +43,21 @@ maintenance cron publishes + rag reindex fallback + cloudzy watch.
 
 pitfall: host audit ≠ casu audit log (audit/audit.jsonl, casu
 actions). names stay distinct in code and panel.
+
+daemon trim (oz 2026-12-23 01:35 cst "we definitely don't need
+most of those daemons"): ec2 disabled+masked multipathd
+(single nvme, ~19mb), snapd + amazon-ssm-agent (only snap was
+ssm, ~28mb; recovery route is instance-connect/console per
+kb/hosts, ssm session manager no longer available until
+re-enabled), fwupd, udisks2, ModemManager, acpid; disabled
+irqbalance, networkd-dispatcher (no scripts), motd-news /
+update-notifier / fwupd-refresh / snapd.snap-repair timers.
+cloudzy already had snapd/multipath/udisks/ModemManager masked;
+disabled same noise timers, masked fwupd. kept ssh, tailscale,
+cron, journald, chrony/timesyncd, rsyslog (syslog used in
+incidents), polkit, dbus, logind, resolved, networkd, udevd,
+getty/serial console, qemu-guest-agent (cloudzy provider),
+unattended-upgrades + apt-daily timers. all reversible:
+systemctl unmask + enable --now. freed ~57mb resident on ec2
+(sum MemoryCurrent pre-disable); verified 0 failed units both
+boxes, api/tunes 200, infra 302.
