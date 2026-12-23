@@ -19,7 +19,7 @@ import { privateDecrypt, createDecipheriv, constants,
 export const VAULT_USAGE =
   "casu vault request --name N --purpose P --recipient R " +
   "--scope '<json>' --fields A,B [--expires-hours H] | list | " +
-  "status <id> | wait <id> [--timeout S] | doctor | " +
+  "status <id> | wait <id> [--timeout S] | cancel <id> | doctor | " +
   "pull-to-env <id> --scope '<json>' --out <path> [--recipient R] | " +
   "widget <id> [--out path] | fill-paste <file> (kb vault)";
 export const DEFAULT_VAULT_BASE = "https://vault.dev.casuconsulto.click";
@@ -786,6 +786,21 @@ export async function vaultCli(args, opts = {}) {
     }
   }
 
+  if (cmd === "cancel") {
+    // agent withdraws its own dummy/test/superseded request
+    // (server accepts agent bearer on /cancel, oz 2026-12-23);
+    // real pending requests are oz's to fill or cancel in the
+    // widget — this verb is for known noise, ids from list.
+    const id = flags._[0];
+    if (!id || !ID.test(id))
+      return { cmd, ok: false, error: "usage: casu vault cancel <id>" };
+    const r = await vaultApi("POST", `/api/requests/${id}/cancel`,
+      {}, opts);
+    if (!r.ok) return { cmd, id, ...r };
+    return { cmd, ok: true, base, id,
+      request: publicRequest(reqOf(r.data)) };
+  }
+
   if (cmd === "doctor") {
     const flagsOut = [...vaultDebt(opts).flags];
     let service = null, requests = null;
@@ -957,7 +972,8 @@ export function formatVault(out) {
   else if (out.cmd === "list") {
     if (!out.requests?.length) lines.push("  ● no requests");
     for (const r of out.requests || []) lines.push(reqLine(r));
-  } else if (out.cmd === "status" || out.cmd === "wait") {
+  } else if (out.cmd === "status" || out.cmd === "wait" ||
+             out.cmd === "cancel") {
     if (out.request) lines.push(reqLine(out.request));
     if (out.request?.scope)
       lines.push(`  scope ${canonicalJson(out.request.scope)}`);

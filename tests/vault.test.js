@@ -165,6 +165,24 @@ describe("casu vault verbs", () => {
     expect(out.requests_pending).toBe(1);
     expect(formatVault(out)).toContain("vault-recipient-key-missing");
   });
+
+  test("cancel posts agent-auth /cancel, bad id refused", async () => {
+    const calls = [];
+    const out = await vaultCli(["cancel", "req-9"],
+      { token: "t", fetch: fakeFetch({
+          "/api/requests/req-9/cancel": { request: {
+            id: "req-9", status: "cancelled", name: "dummy-v9",
+            recipient: "casu-dns", fields: [] } } }, calls) });
+    expect(out.ok).toBe(true);
+    expect(out.request.status).toBe("cancelled");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].auth).toBe("Bearer t");
+    expect(formatVault(out)).toContain("[cancelled] dummy-v9");
+    const bad = await vaultCli(["cancel", "../etc"],
+      { token: "t", fetch: fakeFetch({}) });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain("usage: casu vault cancel");
+  });
 });
 
 describe("generic widget form builder", () => {

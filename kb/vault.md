@@ -37,6 +37,12 @@ casu surface:
   are the field names; prints id + fill_url.
 - `casu vault list` / `status <id>` / `wait <id> [--timeout S]`
   — metadata only, allowlisted before printing.
+- `casu vault cancel <id>` — agent bearer on server
+  POST /api/requests/<id>/cancel (oz 2026-12-23): agent
+  withdraws its own dummy/test/superseded requests so doctor
+  stops nagging before expiry; audited via=agent. real pending
+  requests stay oz's to fill/cancel in the widget — cancel
+  only known noise, ids from list/doctor.
 - `casu vault widget <id> [--out path]` — client-side
   encryption, details from vault via signed manifest (oz
   2026-12-23 12:18). mints a fill token, fetches
