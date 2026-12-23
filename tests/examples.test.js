@@ -9,7 +9,7 @@ import { runTests } from "../src/deploy.js";
 test("every taxonomy type has an example, signature inference matches", () => {
   expect(EXAMPLE_TYPES.map((e) => e.type)).toEqual([
     "static", "ssr-module", "service", "delegate-backed", "library/cli",
-    "agent", "system", "corpus", "content", "client/app"]);
+    "agent", "system", "corpus", "content", "client/app", "mcp-connector"]);
   for (const e of listExamples()) {
     expect(e.inferred_type).toBe(e.type);
     expect(existsSync(join(ROOT, "examples", e.slug, "casu-plugin.js"))).toBe(true);
@@ -22,8 +22,8 @@ test("every taxonomy type has an example, signature inference matches", () => {
 test("verify all examples: manifest/plugin/index/tests/gates, counts read", async () => {
   const r = await verifyExamples({ noAudit: true });
   expect(r.ok).toBe(true);
-  expect(r.totals.types).toBe(10);
-  expect(r.totals.tests_pass).toBe(20);
+  expect(r.totals.types).toBe(11);
+  expect(r.totals.tests_pass).toBe(22);
   expect(r.totals.tests_fail).toBe(0);
   for (const e of r.examples) {
     expect(e.problems).toEqual([]);

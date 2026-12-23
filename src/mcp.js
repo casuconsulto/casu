@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
-export const MCP_USAGE = "casu mcp list|doctor [--json] (kb mcp)";
+export const MCP_USAGE = "casu mcp list|doctor|scan|dismiss <project> --reason <text> [--json] (kb mcp)";
 export const MCP_BASE = "https://mcp.casuconsulto.click";
 
 const ws = (opts) => opts.workspace || join(homedir(), "workspace");
@@ -120,11 +120,41 @@ export async function mcpCli(args, opts = {}) {
         (a[s.kind] = (a[s.kind] || 0) + 1, a), {}) };
   }
   if (cmd === "doctor") return { cmd, ...(await mcpDoctor(opts)) };
+  if (cmd === "scan" || cmd === "dismiss") {
+    const { scanMcp, dismissCandidate } =
+      await import("./mcp-scan.js");
+    if (!opts.registry)
+      return { cmd, ok: false, error: "mcp scan needs the registry (casu cli passes it)" };
+    if (cmd === "scan")
+      return { ...scanMcp(opts.registry,
+        { ...opts, useCache: args.includes("--cached") }),
+        format: undefined };
+    const ri = args.indexOf("--reason");
+    const reason = ri >= 0 ? args.slice(ri + 1).join(" ") : null;
+    return dismissCandidate(args[1], reason, opts);
+  }
   return { cmd, ok: false, error: `usage: ${MCP_USAGE}` };
 }
 
 export function formatMcp(out) {
   if (out.error) return out.error;
+  if (out.cmd === "scan" || out.cmd === "dismiss") {
+    if (out.cmd === "dismiss")
+      return `casu mcp dismiss: ${out.project} dismissed (${out.reason}); re-flags only if evidence changes`;
+    const lines = [`casu mcp scan: ${out.counts.candidates} candidate(s), ` +
+      `${out.counts.covered} covered, ${out.counts.dismissed} dismissed ` +
+      `of ${out.scanned} scanned (advisory, never blocks)`];
+    for (const c of out.candidates) {
+      lines.push(`  ◆ ${c.project} score=${c.score}` +
+        (c.previously_dismissed
+          ? ` (previously dismissed: ${c.previously_dismissed.reason}; evidence changed)` : ""));
+      for (const e of c.evidence)
+        lines.push(`      [${e.layer}] ${e.kind}: ${e.detail}`);
+    }
+    for (const d of out.dismissed)
+      lines.push(`  ○ ${d.project} dismissed: ${d.dismissal.reason}`);
+    return lines.join("\n");
+  }
   const lines = [`casu mcp ${out.cmd}:`];
   for (const s of out.sources || [])
     lines.push(`  ${s.kind} ${s.name} ${s.endpoint || ""}` +

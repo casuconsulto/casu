@@ -180,7 +180,20 @@ export function scaffold({ type, name, dir, dryRun = false, tier = "preview-only
     let text = raw.toString("utf8").split(placeholder).join(name);
     if (f.to === "casu.json" || f.to === "package.json") {
       const data = JSON.parse(text);
-      if (f.to === "casu.json") { data.tier = tier; data.discord_git_logging = "owed: evaluate at git enrollment"; }
+      if (f.to === "casu.json") {
+        data.tier = tier;
+        data.discord_git_logging = "owed: evaluate at git enrollment";
+        // declared interfaces from birth (oz 2026-12-23): scan
+        // reads these instead of inferring; edit as shape firms.
+        if (!data.interfaces) data.interfaces =
+          entry.type === "service" ? [{ kind: "http-api" }]
+          : entry.type === "library/cli" ? [{ kind: "cli" }]
+          : entry.type === "mcp-connector" ? [{ kind: "mcp" }]
+          : entry.type === "corpus" ? [{ kind: "store" }] : [];
+        if (!data.mcp) data.mcp = entry.type === "mcp-connector"
+          ? { status: "stub", endpoint: null }
+          : { status: "none", endpoint: null };
+      }
       if (data.casu) data.casu.tier = tier;
       text = JSON.stringify(data, null, 2) + "\n";
     }

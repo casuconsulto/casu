@@ -37,3 +37,36 @@ hosted-mcp; bidipoqo/gemini/groq/substack = api-connectors,
 not mcp. none declared type mcp-connector in the registry
 yet — classification is inventory, enrollment is a registry
 edit when a connector becomes a project.
+
+## scan advisory
+
+`casu mcp scan [--json] [--cached]` flags projects that
+might benefit from an mcp connector. advisory only: never
+blocks or stalls deploy or doctor. three signal layers,
+evidence attached per candidate, strongest first:
+
+1. declared — manifest `interfaces[]` (registry entry or
+   casu.json) with `mcp.status` none/stub/undeclared.
+   schema: `interfaces: [{kind: http-api|cli|store|
+   cron-report|form|mcp, base?, auth?}]`,
+   `mcp: {status: none|stub|live, endpoint}`. `casu new`
+   writes both from type at scaffold; edit as shape firms.
+2. inferred — bounded repo-shape probe (root + one level
+   into src/tools/bin/scripts/api, capped route-pattern
+   content probe): http-api routes, cli tools, sqlite
+   store, cron/report scripts, service shape. labeled a
+   guess in the evidence.
+3. usage — casu audit records naming the project; manual
+   operation repeated is revealed demand.
+
+covered projects (existing casu-mcp module/connector,
+declared mcp live/endpoint) never flag; registry faces
+sharing one source_dir scan once. doctor carries one
+aggregated `mcp-candidate` advisory flag (cached scan,
+1h ttl); problems lists candidates dev-band lowest
+weight. dismissal: `casu mcp dismiss <project> --reason
+<text>` records reason + evidence signature in
+snapshots/mcp-scan-dismissals.json; re-flags only when
+the evidence kinds change. prompt shape: build a stub
+(`casu new mcp-connector <name>`), later, or never —
+dismissal is the never with a reason attached.

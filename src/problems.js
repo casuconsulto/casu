@@ -60,6 +60,7 @@ export const KIND_WEIGHTS = {
   "dns-canonical-nxdomain": 30, "dns-wildcard-missing": 28,
   "dns-unprovisioned": 24, "dns-covered-nxdomain": 16, "dns-unchecked": 6,
   "discord-git-logging-missing": 8, "git-unpushed": 8,
+  "mcp-candidate": 2,
   "vercel-residue": 6, "discord-git-logging-unverified": 4,
   "git-remote-mismatch": 10,
 };
@@ -107,6 +108,7 @@ export const FIX_WORKPATHS = {
   "dns-wildcard-missing": "restore the named wildcard A record in porkbun; every dev/preview host under it is down until then",
   "dns-covered-nxdomain": "inspect zone for explicit record shadowing the wildcard (casu dns list once provisioned)",
   "dns-unchecked": "re-run casu doctor / casu dns doctor when DoH reachable; resolution unknown until then",
+  "mcp-candidate": "advisory only, never blocks: casu mcp scan shows evidence; build a connector stub (casu new mcp-connector) or dismiss with reason: casu mcp dismiss <project> --reason <text> (kb mcp)",
 };
 
 /** portable decision rules as data: they travel, adapters stay local. */
@@ -374,6 +376,23 @@ export function doctorProblems(doctorResult, registry = { projects: {} }, opts =
         authority: { boundary: "dns" },
         debt: { kind: f.kind, blockers: doctorResult.dns.flags.length },
         history: opts.history?.[`casu-dns:${f.kind}`] || {},
+      },
+    }));
+  }
+  // mcp-candidate advisory (oz 2026-12-23): prompt, never
+  // stall. dev band + lowest weight whatever the tier.
+  for (const c of doctorResult?.mcp_scan?.candidates || []) {
+    out.push(problemRecord({
+      project: c.project, kind: "mcp-candidate",
+      detail: `might benefit from an mcp connector (score ${c.score}): `
+        + c.evidence.map((e) => `[${e.layer}] ${e.detail}`).join("; "),
+      source: "mcp-scan-advisory",
+      sources: ["casu mcp scan", "registry", "audit-log"],
+      input: {
+        project: c.project, kind: "mcp-candidate", type: "service",
+        tier: "preview-only", env: "dev",
+        debt: { kind: "mcp-candidate", blockers: 0 },
+        history: opts.history?.[`${c.project}:mcp-candidate`] || {},
       },
     }));
   }
