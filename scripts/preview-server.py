@@ -228,6 +228,53 @@ def harness_ledger_payload(params=None, env=None, fetch=None):
     return out
 
 
+# elicit tenant (oz 2026-12-23): panel server holds
+# CASU_ELICIT_TOKEN, fetches healthz + session list server-side,
+# serves session-gated. unconfigured/unreachable -> named error,
+# never fabricated sessions. read-only.
+def elicit_payload(env=None, fetch=None):
+    e = os.environ if env is None else env
+    fetch = fetch or _fetch_harness_json
+    base = (e.get("CASU_ELICIT_URL") or "").strip().rstrip("/")
+    token = (e.get("CASU_ELICIT_TOKEN") or "").strip()
+    out = {"ok": False, "v": 1, "generated_at": now_iso(),
+           "health": None, "sessions": None}
+    missing = [n for n, v in (("CASU_ELICIT_URL", base),
+               ("CASU_ELICIT_TOKEN", token)) if not v]
+    if missing:
+        out.update({"error": "elicit_unconfigured",
+                    "detail": "not set on panel host: " + ", ".join(missing)})
+        return out
+    if urlsplit(base).scheme not in ("http", "https") or not urlsplit(base).netloc:
+        out.update({"error": "elicit_unconfigured",
+                    "detail": "CASU_ELICIT_URL is not an http(s) url"})
+        return out
+    errors = {}
+    try:
+        out["health"] = fetch(f"{base}/healthz", token)
+    except Exception as exc:
+        errors["health"] = _harness_error_name(exc, "elicit_health")
+    try:
+        body = fetch(f"{base}/api/sessions", token)
+        sessions = body.get("sessions") if isinstance(body, dict) else None
+        if not isinstance(sessions, list):
+            errors["sessions"] = "elicit_sessions_bad_shape"
+        else:
+            # allowlist fields; purpose/decision text stays in elicit
+            out["sessions"] = [{k: x.get(k) for k in
+                ("id", "title", "status", "created_by", "progress",
+                 "created_at", "updated_at")} for x in sessions]
+    except Exception as exc:
+        errors["sessions"] = _harness_error_name(exc, "elicit_sessions")
+    if errors:
+        out["error"] = errors.get("sessions") or errors.get("health")
+        out["detail"] = "; ".join(errors[k] for k in
+                                   ("health", "sessions") if k in errors)
+        return out
+    out["ok"] = True
+    return out
+
+
 def esc(v):
     return html.escape(str(v if v is not None else ""), quote=True)
 
@@ -2092,6 +2139,11 @@ def make_handler(root, token, auth=None):
                         "detail": "login required"}, head)
                 query = parse_qs(urlsplit(self.path).query)
                 return self.send_json(200, harness_ledger_payload(query), head)
+            if path == "/api/elicit.json" and method in ("GET", "HEAD"):
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required"}, head)
+                return self.send_json(200, elicit_payload(), head)
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",

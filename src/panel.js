@@ -1009,7 +1009,53 @@ function hlMount(){
     clearTimeout(hlSearchTimer);hlSearchTimer=setTimeout(()=>loadHarnessLedger(false),400);});
   if(hlLoaded)hlRenderAll();else loadHarnessLedger(false);
 }
-auditInit(()=>{refreshSearchItems();applySearch();hlMount();});
+
+// elicit tenant client (oz 2026-12-23): read-only sessions list
+// from session-gated /api/elicit.json on pane mount + refresh.
+// named error states render as-is, no sessions invented.
+let elLoaded=false,elLoading=false,elSessions=[];
+async function loadElicit(){
+  if(elLoading)return;elLoading=true;
+  const status=hlEl('#el-status');if(!status){elLoading=false;return;}
+  status.textContent='◆ loading elicit sessions…';
+  try{
+    const {r,d}=await fetchJson('/api/elicit.json',{},20000);
+    if(r.status===401){status.textContent='▲ login required — /login first';elLoaded=false;return;}
+    if(!r.ok)throw new Error('http '+r.status);
+    elSessions=d.sessions||[];
+    elLoaded=true;
+    const open=elSessions.filter(x=>x.status==='open').length;
+    status.textContent=d.error?('▲ '+String(d.error).replaceAll('_',' ')+(d.detail?' — '+d.detail:''))
+      :('● elicit · '+open+' open / '+elSessions.length+' sessions'+(d.health&&d.health.channel?' · channel '+d.health.channel:''));
+    const el=hlEl('#el-sessions');if(!el)return;
+    if(!elSessions.length){el.innerHTML='<p class="muted">● no sessions</p>';return;}
+    const rows=elSessions.map(x=>{
+      const prog=x.progress||{};
+      const search=('elicit session '+[x.id,x.title,x.status,x.created_by].filter(Boolean).join(' ')).toLowerCase();
+      return '<tr data-search-item data-search="'+escHtml(search)+'">'
+        +'<td data-label="session"><a href="https://elicit.casuconsulto.click/s/'+escHtml(x.id)+'" target="_blank" rel="noopener"><strong>'+escHtml(x.id)+'</strong></a></td>'
+        +'<td data-label="title">'+escHtml(x.title||'—')+'</td>'
+        +'<td data-label="status">'+(x.status==='open'?'● ':'◆ ')+escHtml(x.status||'—')+'</td>'
+        +'<td data-label="answered">'+escHtml(prog.answered!=null?prog.answered:'?')+' / '+escHtml(prog.total!=null?prog.total:'?')+'</td>'
+        +'<td data-label="created by">'+escHtml(x.created_by||'—')+'</td></tr>';
+    }).join('');
+    el.innerHTML='<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>session</th><th>title</th><th>status</th><th>answered</th><th>created by</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    refreshSearchItems();
+    if(globalSearch.value.trim()||sectionFilters.some(f=>f.value.trim()))applySearch();
+  }catch(e){
+    status.textContent='▲ elicit unavailable: '+(e.name==='AbortError'?'request timed out':e.message);
+    elLoaded=false;
+  }finally{elLoading=false;}
+}
+function elMount(){
+  const pane=hlEl('#el-status');if(!pane)return;
+  if(pane.dataset.bound)return;
+  pane.dataset.bound='1';
+  hlEl('#el-refresh').addEventListener('click',()=>loadElicit());
+  loadElicit();
+}
+
+auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};

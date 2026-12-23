@@ -1054,3 +1054,46 @@ class HarnessLedgerTest(unittest.TestCase):
                         os.environ.pop(k, None)
                     else:
                         os.environ[k] = v
+
+class ElicitTenantTest(unittest.TestCase):
+    """oz 2026-12-23: session-gated /api/elicit.json, server-side
+    fetch, field allowlist, named errors, token never in payload."""
+    ENV = {"CASU_ELICIT_URL": "https://elicit.example/",
+           "CASU_ELICIT_TOKEN": "test-elicit-token-not-real"}
+
+    def test_unconfigured_named_no_fabricated_sessions(self):
+        for env in ({}, {"CASU_ELICIT_URL": "https://elicit.example"},
+                    {"CASU_ELICIT_URL": "ftp://elicit.example",
+                     "CASU_ELICIT_TOKEN": "x"}):
+            out = mod.elicit_payload(env=env,
+                                     fetch=lambda *a: self.fail("fetched"))
+            self.assertFalse(out["ok"], env)
+            self.assertEqual(out["error"], "elicit_unconfigured", env)
+            self.assertIsNone(out["sessions"])
+
+    def test_sessions_allowlisted_token_absent(self):
+        calls = []
+        def fake_fetch(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            calls.append((url, token))
+            if url.endswith("/healthz"):
+                return {"ok": True, "channel": "prod",
+                        "auth_configured": True}
+            return {"sessions": [{"id": "s1", "title": "t",
+                    "status": "open", "created_by": "tacitus",
+                    "purpose": "long text stays out",
+                    "progress": {"answered": 1, "total": 2}}]}
+        out = mod.elicit_payload(env=self.ENV, fetch=fake_fetch)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["sessions"][0]["id"], "s1")
+        self.assertNotIn("purpose", out["sessions"][0])
+        self.assertNotIn("test-elicit-token-not-real", _json.dumps(out))
+        self.assertTrue(all(t == "test-elicit-token-not-real"
+                            for _, t in calls))
+
+    def test_unreachable_named(self):
+        def down(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            raise OSError("nope")
+        out = mod.elicit_payload(env=self.ENV, fetch=down)
+        self.assertFalse(out["ok"])
+        self.assertIn("elicit_sessions_unreachable", out["detail"])
+        self.assertIsNone(out["sessions"])

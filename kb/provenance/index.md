@@ -26,3 +26,4 @@ node, separate from node rationale (oz 2026-12-20 node shape).
 - deploy.md: provenance twin for kb/deploy (tier-2 merge claims only; pre-existing body unclaimed pending retrofit).
 - docs-tests.md: provenance twin for kb/docs-tests (tier-2 merge claims only; pre-existing body unclaimed pending retrofit).
 - naming.md: provenance twin for kb/naming.
+- elicit.md: provenance twin for kb/elicit.
