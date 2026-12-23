@@ -52,7 +52,7 @@ HOST_BASES = {"ec2": BASE, "cloudzy": CLOUDZY_BASE}
 # src/panel.js PANEL_TABS.
 TAB_SLUGS = {"overview", "doctor", "git-discord", "environments",
              "projects", "problems", "server-ec2", "server-cloudzy",
-             "migration", "host-audit", "actions", "workpaths", "rag",
+             "migration", "host-audit", "actions", "dns", "workpaths", "rag",
              "kb", "audit"}
 ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"]
 _cache = {"at": 0.0, "bundle": None, "bundles": None}

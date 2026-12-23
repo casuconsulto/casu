@@ -324,6 +324,10 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
     "schedule-create", "schedule-cancel"];
   expect(PANEL_ACTIONS.map((a) => a.id)).toEqual(catalog);
   expect(PANEL_TABS.map((t) => t.id)).toContain("actions");
+  // preview-server slug allowlist stays in sync with PANEL_TABS
+  const server = readFileSync(join(ROOT, "scripts/preview-server.py"), "utf8");
+  const slugs = server.match(/TAB_SLUGS = \{([^}]*)\}/)[1];
+  for (const t of PANEL_TABS) expect(slugs).toContain(`"${t.id}"`);
   const d = fixtureData();
   expect(d.actions).toEqual(catalog);
   expect(d.watch_thresholds.disk_free_ratio).toEqual({ watch: 0.2, near: 0.15, fired: 0.1 });
