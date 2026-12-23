@@ -588,12 +588,46 @@ export async function main(argv = process.argv.slice(2)) {
         ? await verifyExamples({ runTests: !args.includes("--no-tests") })
         : { examples: listExamples().map(({ dir, ...e }) => e), verify: "casu examples verify" };
     }
+    else if (verb === "intake") {
+      const { intakeCli, formatIntake } = await import("./intake.js");
+      out = await intakeCli(args.slice(1));
+      appendAudit({ verb: "intake", cmd: out.cmd, ok: !!out.ok,
+        placement: out.placement || null,
+        unknowns: out.unknowns?.length ?? null });
+      if (!json) { console.log(formatIntake(out)); return out.ok === false ? 1 : 0; }
+    }
     else if (verb === "new" || verb === "scaffold") {
       const { scaffold } = await import("./scaffold.js");
       const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-      out = scaffold({ type: arg, name: args[2], dir: flag("--dir") || undefined,
-        dryRun: args.includes("--dry-run"), tier: flag("--tier") || undefined });
-      if (out.ok && !out.dry_run) appendAudit({ verb: "scaffold", type: out.type, name: out.name, dir: out.dir, files: out.written });
+      // intake first (oz 2026-12-23): placement decides scaffold
+      // shape. real scaffold without intake answers is refused;
+      // dry-run warns. feature/tenant placement refuses the
+      // new-property scaffold and names where it belongs.
+      const intakeFile = flag("--intake");
+      let intake = null;
+      if (intakeFile) {
+        const { intakeCli } = await import("./intake.js");
+        intake = await intakeCli(["recommend", "--file", intakeFile,
+          ...(args.includes("--elicit") ? ["--elicit"] : [])]);
+        if (!intake.ok && !intake.placement) out = intake;
+        else if (intake.placement === "feature" || intake.placement === "tenant-module")
+          out = { ok: false, intake,
+            error: `intake placement ${intake.placement} of ${intake.parent || "parent"}: no new-property scaffold; build inside ${intake.parent || "the parent property"} (kb intake)` };
+        else if (intake.provisional && !args.includes("--dry-run"))
+          out = { ok: false, intake,
+            error: `intake provisional (${intake.flipping_unknowns.join(", ")} unknown): answer via elicit (--elicit) or dry-run first` };
+      } else if (!args.includes("--dry-run")) {
+        out = { ok: false,
+          error: "casu new runs intake first: casu intake questions, answer best-of-knowledge, then casu new <type> <name> --intake <answers.json> [--elicit] (kb intake)" };
+      }
+      if (!out) {
+        out = scaffold({ type: arg, name: args[2], dir: flag("--dir") || undefined,
+          dryRun: args.includes("--dry-run"),
+          tier: flag("--tier") || (intake?.placement === "toy" ? "toys" : undefined) });
+        if (intake) out.intake = intake;
+        else out.intake_warning = "dry-run without intake; real scaffold requires --intake";
+        if (out.ok && !out.dry_run) appendAudit({ verb: "scaffold", type: out.type, name: out.name, dir: out.dir, files: out.written, placement: intake?.placement || null });
+      }
     }
     else if (verb === "deploy") {
       const { deployProject, rollbackProject } = await import("./deploy.js");
