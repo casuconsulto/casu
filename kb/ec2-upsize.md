@@ -43,3 +43,12 @@ egress): encode zstd/gzip + access logs all sites both boxes,
 library.json wire -85%, infra -83%. cloudzy egress ~65GB/mo,
 naive absorb ~214GB/mo. re-measure 7d post-encode; resize fits
 162d credits only if egress <=~100GB/mo. detail kb/egress.
+
+disk expansion executed 2026-12-23 01:23 cst (oz approved
+30→75GB): vol-010c149746416639e gp3 30→75GB online, snapshot
+snap-05f62a70b89a8ba4b taken first, growpart+resize2fs live,
+df 72G total / 46G avail / 36% after adding /swapfile2.
+swap now 4GB total (/swapfile + /swapfile2, both in fstab).
+cost +45GB × $0.08 = +$3.60/mo; all-in micro ≈ $17.24/mo.
+instance type unchanged t3.micro; ram/resize decision still
+open, consolidation-to-one-box plan is the live question.
