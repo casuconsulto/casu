@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-23T04:41:39Z",
+  "generated_at": "2026-12-23T06:41:55Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
@@ -10,14 +10,13 @@
   "counts": {
     "records": 50,
     "wildcard_covered": 66,
-    "observed_mismatch": 6,
+    "observed_mismatch": 5,
     "unobserved": 0
   },
   "observed_mismatches": [
     "euthymia.casuconsulto.click",
     "markus-judge.casuconsulto.click",
     "metapoiesis.casuconsulto.click",
-    "ratify.casuconsulto.click",
     "rd2000.casuconsulto.click",
     "reaction-prosthesis.casuconsulto.click"
   ],
@@ -82,7 +81,8 @@
           "54.204.96.124"
         ],
         "cname": [
-          "audio.casuconsulto.click"
+          "audio.casuconsulto.click",
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -288,6 +288,20 @@
         "cname": [
           "cloud.casuconsulto.click"
         ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "elicit.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of elicit; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [
+          "172.86.85.253"
+        ],
+        "cname": []
       },
       "observed_matches_derived": true
     },
@@ -576,18 +590,6 @@
       "observed_matches_derived": true
     },
     {
-      "name": "ratify.casuconsulto.click",
-      "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of ratify; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
-      "observed": {
-        "a": [],
-        "cname": []
-      },
-      "observed_matches_derived": false
-    },
-    {
       "name": "rd2000.casuconsulto.click",
       "type_derived": "A",
       "target": "172.86.85.253",
@@ -870,6 +872,16 @@
       "provenance": "registry preview_host of docs"
     },
     {
+      "name": "elicit.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry dev_host of elicit"
+    },
+    {
+      "name": "elicit.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of elicit"
+    },
+    {
       "name": "essays.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of essays-reader"
@@ -1003,16 +1015,6 @@
       "name": "ransom.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of ransom"
-    },
-    {
-      "name": "ratify.dev.casuconsulto.click",
-      "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of ratify"
-    },
-    {
-      "name": "ratify.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of ratify"
     },
     {
       "name": "rd2000.preview.casuconsulto.click",
