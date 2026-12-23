@@ -1,17 +1,19 @@
 /**
- * casu elicit — stub module (kb elicit). standing practice
- * (oz 2026-12-23): new infrastructure gets at least a stub casu
- * module + infra viewer entry, born visible, debt by name.
- * read-only: healthz probe + session list via agent api when a
- * token is present. creating/answering sessions stays with the
- * elicit api/mcp/cli — answers and done are oz's.
+ * casu elicit (kb elicit). standing practice (oz 2026-12-23):
+ * new infrastructure gets at least a stub casu module + infra
+ * viewer entry, born visible, debt by name. the stub grows
+ * verbs by interacting with the elicit api (oz 2026-12-23
+ * 00:24): list/doctor/create/results/close/reopen. answers
+ * and done are oz's — no respond/done verb ever. mcp tools
+ * are for other agents too; casu is almost entirely for
+ * tacitus, with an mcp layer exposed as well (casu-mcp /casu).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
 export const ELICIT_USAGE =
-  "casu elicit list | casu elicit doctor [--json] (kb elicit)";
+  "casu elicit list|doctor|create [--file F|-]|results <id>|close <id>|reopen <id> [--json] (kb elicit)";
 export const DEFAULT_ELICIT_URL = "https://elicit.casuconsulto.click";
 
 export function elicitBase(opts = {}) {
@@ -98,6 +100,31 @@ export function elicitDebt(opts = {}) {
   return { flags };
 }
 
+const SLUG = /^[a-z0-9][a-z0-9_-]*$/;
+
+/** one agent-api call. token required for everything but
+ * healthz; missing token is a named refusal, never a guess. */
+export async function elicitApi(method, path, body, opts = {}) {
+  const base = elicitBase(opts);
+  const token = elicitToken(opts);
+  if (!token) return { ok: false, base,
+    error: "elicit_token_missing: no CASU_ELICIT_TOKEN / ~/.config/elicit/agent-token" };
+  const f = opts.fetch || fetch;
+  try {
+    const r = await f(base + path, { method,
+      headers: { authorization: `Bearer ${token}`,
+        "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(15000) });
+    let data = null;
+    try { data = await r.json(); } catch { /* named by status */ }
+    if (r.status >= 400)
+      return { ok: false, base, status: r.status,
+        error: data?.error || `http_${r.status}`, data };
+    return { ok: true, base, status: r.status, data };
+  } catch { return { ok: false, base, error: "elicit_unreachable" }; }
+}
+
 export async function elicitCli(args, opts = {}) {
   const cmd = args[0] || "doctor";
   if (cmd === "list") {
@@ -109,6 +136,40 @@ export async function elicitCli(args, opts = {}) {
   if (cmd === "doctor") {
     const probe = await elicitProbe(opts);
     return { cmd, ...elicitDoctorFrom(probe) };
+  }
+  if (cmd === "create") {
+    // payload passthrough: json file, "-" stdin, or opts.payload
+    // (tests). shape is the elicit api's: {title, items, purpose?,
+    // created_by?, decision_rule?, id?}. sealed mappings never
+    // enter the payload — caller's contract, kb elicit.
+    let payload = opts.payload;
+    if (payload === undefined) {
+      const fi = args.indexOf("--file");
+      const src = fi >= 0 ? args[fi + 1] : "-";
+      try {
+        const text = src === "-"
+          ? readFileSync(0, "utf8") : readFileSync(src, "utf8");
+        payload = JSON.parse(text);
+      } catch (e) {
+        return { cmd, ok: false,
+          error: `create payload unreadable (${src}): ${e.message}` };
+      }
+    }
+    if (!payload || typeof payload !== "object" ||
+        !Array.isArray(payload.items) || !payload.items.length)
+      return { cmd, ok: false,
+        error: "create payload needs {title, items:[{kind,payload},...]}" };
+    const r = await elicitApi("POST", "/api/sessions", payload, opts);
+    return { cmd, ...r, session: r.data?.session || r.data || null };
+  }
+  if (["results", "close", "reopen"].includes(cmd)) {
+    const id = args[1];
+    if (!id || !SLUG.test(id))
+      return { cmd, ok: false, error: `usage: casu elicit ${cmd} <session-id>` };
+    const r = cmd === "results"
+      ? await elicitApi("GET", `/api/sessions/${id}/results`, undefined, opts)
+      : await elicitApi("POST", `/api/sessions/${id}/${cmd}`, {}, opts);
+    return { cmd, id, ...r };
   }
   return { cmd, ok: false, error: `usage: ${ELICIT_USAGE}` };
 }
@@ -122,6 +183,18 @@ export function formatElicit(out) {
     if (!out.sessions) lines.push(`  ▲ sessions unavailable (${out.errors.join(", ")})`);
     for (const s of out.sessions || [])
       lines.push(`  ${s.status === "open" ? "●" : "◆"} ${s.id} [${s.status}] ${s.progress?.answered ?? "?"}/${s.progress?.total ?? "?"} ${s.title || ""}`);
+  } else if (out.cmd === "create") {
+    const s = out.session || {};
+    lines.push(out.ok
+      ? `  ● created ${s.id || "?"} [${s.status || "?"}] ${s.url || ""}`
+      : `  ▲ create failed: ${out.error}`);
+  } else if (out.cmd === "results") {
+    lines.push(out.ok
+      ? `  ${out.id}: ${JSON.stringify(out.data?.counts || out.data?.progress || {})}`
+      : `  ▲ results failed: ${out.error}`);
+  } else if (out.cmd === "close" || out.cmd === "reopen") {
+    lines.push(out.ok ? `  ● ${out.id} ${out.cmd}d`.replace("reopend", "reopened")
+      : `  ▲ ${out.cmd} failed: ${out.error}`);
   } else {
     lines.push(`  sessions: ${out.sessions_open ?? "?"} open / ${out.sessions_total ?? "?"} total`);
     for (const f of out.flags) lines.push(`  ▲ ${f.kind}: ${f.detail}`);

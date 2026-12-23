@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { elicitProbe, elicitDoctorFrom, elicitDebt,
-  formatElicit } from "../src/elicit.js";
+  elicitCli, formatElicit } from "../src/elicit.js";
 import { renderAuditSection } from "../src/audit-viewers.js";
 
-/** casu elicit stub (oz 2026-12-23): read-only probe/list,
- * doctor debt by name, infra tenant shell. fetch is faked. */
+/** casu elicit (oz 2026-12-23): probe/list/doctor + create/
+ * results/close/reopen via api, infra tenant shell. fetch faked.
+ * no respond/done verb ever. */
 const HEALTH = { ok: true, service: "elicit", channel: "prod",
   auth_configured: true };
 const SESSIONS = { sessions: [
@@ -22,7 +23,7 @@ function fakeFetch(map) {
   };
 }
 
-describe("casu elicit stub", () => {
+describe("casu elicit", () => {
   test("probe + doctor clean with token", async () => {
     const probe = await elicitProbe({ token: "t",
       fetch: fakeFetch({ "/healthz": HEALTH, "/api/sessions": SESSIONS }) });
@@ -60,5 +61,62 @@ describe("casu elicit stub", () => {
     expect(html).toContain('data-audit-unit="elicit"');
     expect(html).toContain('id="el-status"');
     expect(html).toContain('id="el-sessions"');
+  });
+});
+
+describe("casu elicit write verbs", () => {
+  function apiFetch(calls) {
+    return async (url, init = {}) => {
+      calls.push({ url, method: init.method || "GET",
+        auth: init.headers?.authorization,
+        body: init.body ? JSON.parse(init.body) : null });
+      const body = url.endsWith("/api/sessions")
+        ? { session: { id: "scratch-1", status: "open",
+            url: "https://elicit.casuconsulto.click/s/scratch-1" } }
+        : url.endsWith("/results")
+          ? { counts: { answered: 0, total: 1 } }
+          : { ok: true };
+      return { status: 200, json: async () => body };
+    };
+  }
+  test("create passthrough + results/close/reopen hit api", async () => {
+    const calls = [];
+    const opts = { token: "t", fetch: apiFetch(calls) };
+    const payload = { title: "scratch", created_by: "test",
+      items: [{ kind: "verdict",
+        payload: { prompt: "ok?", options: ["yes", "no"] } }] };
+    const c = await elicitCli(["create"], { ...opts, payload });
+    expect(c.ok).toBe(true);
+    expect(c.session.id).toBe("scratch-1");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body).toEqual(payload);
+    expect(calls[0].auth).toBe("Bearer t");
+    const r = await elicitCli(["results", "scratch-1"], opts);
+    expect(r.ok).toBe(true);
+    expect(calls[1].url).toContain("/api/sessions/scratch-1/results");
+    expect((await elicitCli(["close", "scratch-1"], opts)).ok).toBe(true);
+    expect(calls[2].url).toContain("/close");
+    expect((await elicitCli(["reopen", "scratch-1"], opts)).ok).toBe(true);
+    expect(calls[3].url).toContain("/reopen");
+    expect(formatElicit(c)).toContain("created scratch-1");
+  });
+  test("no token / bad payload / bad id refused by name", async () => {
+    const payload = { title: "x", items: [{ kind: "note",
+      payload: { prompt: "?" } }] };
+    const noTok = await elicitCli(["create"],
+      { token: null, payload, fetch: apiFetch([]) });
+    expect(noTok.ok).toBe(false);
+    expect(noTok.error).toContain("elicit_token_missing");
+    const bad = await elicitCli(["create"],
+      { token: "t", payload: { title: "x" }, fetch: apiFetch([]) });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain("items");
+    const badId = await elicitCli(["results", "../etc"],
+      { token: "t", fetch: apiFetch([]) });
+    expect(badId.ok).toBe(false);
+    const respond = await elicitCli(["respond", "scratch-1"],
+      { token: "t", fetch: apiFetch([]) });
+    expect(respond.ok).toBe(false);
+    expect(respond.error).toContain("usage");
   });
 });
