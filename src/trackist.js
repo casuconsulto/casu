@@ -1,12 +1,16 @@
 // trackist verb stub (oz 2026-12-23): born-visible for the
-// trackist-projects p-<id> backend. read-only: projects|doctor.
+// p-<id> project backend. read-only: projects|doctor.
 // accept/reject stays oz-session in the service; no casu accept.
+// oz ruling dec 23: projects are part of trackist, no own
+// canonical subdomain — api under the trackist host
+// (/api/projects/*). default base is the preview host until
+// oz flips canonical routing; env override wins.
 import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 const BASE = process.env.TRACKIST_PROJECTS_API_BASE
-  || "https://trackist-projects.dev.casuconsulto.click";
+  || "https://trackist.preview.casuconsulto.click";
 
 function token() {
   const p = join(homedir(), ".config/trackist-projects/agent-token");
@@ -21,11 +25,17 @@ export async function trackistCli(args) {
       detail: "missing ~/.config/trackist-projects/agent-token" });
     let health = null;
     try {
-      const r = await fetch(BASE + "/healthz");
-      health = await r.json();
-      if (!health.auth_configured) flags.push({
+      const r = await fetch(BASE + "/api/projects",
+        { headers: { authorization: "Bearer " + token() } });
+      const data = await r.json().catch(() => ({}));
+      health = { status: r.status,
+                 projects: (data.projects || []).length };
+      if (r.status === 503) flags.push({
         kind: "trackist-projects-auth-unconfigured",
-        detail: "service auth_configured false" });
+        detail: "service fails closed (auth unconfigured)" });
+      else if (!r.ok) flags.push({
+        kind: "trackist-projects-unreachable",
+        detail: `GET /api/projects -> ${r.status}` });
     } catch (e) {
       flags.push({ kind: "trackist-projects-unreachable",
         detail: String(e.message || e) });
