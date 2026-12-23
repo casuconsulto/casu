@@ -803,6 +803,14 @@ export async function main(argv = process.argv.slice(2)) {
         dismissed_project: out.cmd === "dismiss" ? out.project : null });
       if (!json) { console.log(formatMcp(out)); return out.ok === false ? 1 : 0; }
     }
+    else if (verb === "trackist") {
+      const { trackistCli, formatTrackist } = await import("./trackist.js");
+      out = await trackistCli(args.slice(1));
+      appendAudit({ verb: "trackist", cmd: out.cmd, ok: !!out.ok,
+        projects: out.projects?.length ?? null,
+        flags: out.flags?.length ?? null });
+      if (!json) { console.log(formatTrackist(out)); return out.ok === false ? 1 : 0; }
+    }
     else if (verb === "triage") {
       const { triageCli, formatTriage } = await import("./triage.js");
       out = await triageCli(args.slice(1));
