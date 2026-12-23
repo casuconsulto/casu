@@ -1,0 +1,24 @@
+{
+  "canonical_host": null,
+  "discord_git_logging": "inherits casu repo feed (maintained fixture, no separate repo)",
+  "docgen": "scripts/docgen.js",
+  "docs": "docs/",
+  "embed": {
+    "exempt": "mcp tool surface for agents, no public web surface",
+    "web": false
+  },
+  "index": "index.md",
+  "name": "casu-example-mcp-connector",
+  "plugin": "casu-plugin.js",
+  "proof": {
+    "deploy_envs": [],
+    "route": "package/test proof: mcp.json endpoint/auth/tools + CONNECTOR.md declared"
+  },
+  "signature": [
+    "mcp.json",
+    "CONNECTOR.md"
+  ],
+  "tests": "tests/",
+  "tier": "preview-only",
+  "type": "mcp-connector"
+}

@@ -48,6 +48,7 @@ export function inferTypeFromSignature(sourceDir) {
   if (has("delegate.json") && has("jobs")) return "delegate-backed";
   if (has("module.js") && has("templates") && has("lib")) return "ssr-module";
   if (has("data/records.jsonl") && has("data/schema.json")) return "corpus";
+  if (has("mcp.json") && has("CONNECTOR.md")) return "mcp-connector";
   if (has("onboarding.md") && has("kb") && has("tools.json")) return "agent";
   if (has("policy.md") && has("rules.json")) return "system";
   if (has("content") && has("src/render.js")) return "content";
@@ -226,6 +227,14 @@ export function flagProject(name, p, opts = {}) {
     if (!has("casu-plugin.js") && !has("casu/plugin.js") && !p.casu_plugin) flags.push({ kind: "missing-plugin", detail: "no vendored casu plug-in declared" });
     const sigType = inferTypeFromSignature(dir);
     if (p.type && sigType && sigType !== p.type) flags.push({ kind: "type-signature-mismatch", detail: `declared ${p.type}, signature infers ${sigType}; fix manifest or structure (casu explain examples)` });
+    if (inferType(name, p) === "mcp-connector") {
+      let mcp = null;
+      try { mcp = JSON.parse(readFileSync(join(dir, "mcp.json"), "utf8")); } catch { /* flagged below */ }
+      if (!mcp?.endpoint) flags.push({ kind: "mcp-endpoint-undeclared", detail: "mcp.json missing endpoint (kb mcp)" });
+      if (!mcp?.auth) flags.push({ kind: "mcp-auth-undeclared", detail: "mcp.json missing auth mode (kb mcp)" });
+      if (!Array.isArray(mcp?.tools) || !mcp.tools.length) flags.push({ kind: "mcp-tools-undocumented", detail: "mcp.json tools[] empty; tool list is the contract (kb mcp)" });
+      if (!has("CONNECTOR.md")) flags.push({ kind: "mcp-connector-doc-missing", detail: "no CONNECTOR.md (kb mcp)" });
+    }
     if (opts.embed !== false) {
       const embed = evaluateEmbed({ name, type: inferType(name, p), tier: inferTier(name, p), sourceDir: dir, entry: p, canonicalHost: p.canonical_host });
       flags.push(...embed.flags);
@@ -430,6 +439,7 @@ export function deadlineFor(kind) {
   if (kind === "dns-wildcard-missing") return "dev/preview: immediate block (wildcard gone, every covered host down)";
   if (kind.startsWith("dns-")) return "dns debt: casu dns doctor names record/state (kb dns)";
   if (kind === "harness-ledger-unconfigured") return "standing debt until infra env wiring carries CASU_HARNESS_URL/CASU_HARNESS_TOKEN (kb admin-panel)";
+  if (kind.startsWith("mcp-")) return "mcp debt: casu mcp doctor names it (kb mcp); nag, no prod block";
   if (kind.startsWith("elicit-")) return "elicit debt: casu elicit doctor names it (kb elicit); nag, no prod block";
   if (kind.startsWith("spec-")) return "spec debt: casu spec doctor names slug/kind (kb spec); nag, no prod block";
   return "preview: generous flag; prod: immediate block for docs/tests";
@@ -769,6 +779,14 @@ export async function main(argv = process.argv.slice(2)) {
         sessions_total: out.sessions_total ?? out.sessions?.length ?? null });
       if (!json) { console.log(formatElicit(out)); return out.ok === false ? 1 : 0; }
     }
+    else if (verb === "mcp") {
+      const { mcpCli, formatMcp } = await import("./mcp.js");
+      out = await mcpCli(args.slice(1));
+      appendAudit({ verb: "mcp", cmd: out.cmd, ok: !!out.ok,
+        sources: out.sources?.length ?? null,
+        flags: out.flags?.length ?? null });
+      if (!json) { console.log(formatMcp(out)); return out.ok === false ? 1 : 0; }
+    }
     else if (verb === "stores") {
       const { buildInventory, fetchLiveStores, formatStores, writeSnapshot, SNAPSHOT_REL } = await import("./stores.js");
       const live = args.includes("--no-live") ? { liveByHost: {}, liveErrors: {}, liveChecked: false }
@@ -779,7 +797,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (proj) out = { ...out, entries: out.entries.filter((e) => e.property === proj) };
       if (!json) { console.log(formatStores(out)); if (out.snapshot) console.log(`  snapshot: ${out.snapshot}`); return 0; }
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns|readme|delegate|affect|stores|spec|elicit [arg] [--json]; delegate: casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates); readme: casu readme|overrides|override <project> --reason <text> (freshness + lint sweep, kb readme-lint); problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; affect: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state, shadow through baseline 2027-01-05); spec: casu spec new <slug> [--title T] [--status proposed|ratified] [--dry-run] [--commit]|show <slug> [--provenance|--path]|list [--status S]|search <query>|doctor (kb spec); stores: casu stores [--no-live] [--write] [--project X]; elicit: casu elicit list|doctor|create [--file F|-]|results <id>|close <id>|reopen <id> (kb elicit); deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns", "readme", "delegate", "affect", "stores", "spec", "elicit"] };
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns|readme|delegate|affect|stores|spec|elicit [arg] [--json]; delegate: casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates); readme: casu readme|overrides|override <project> --reason <text> (freshness + lint sweep, kb readme-lint); problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; affect: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state, shadow through baseline 2027-01-05); spec: casu spec new <slug> [--title T] [--status proposed|ratified] [--dry-run] [--commit]|show <slug> [--provenance|--path]|list [--status S]|search <query>|doctor (kb spec); stores: casu stores [--no-live] [--write] [--project X]; mcp: casu mcp list|doctor (kb mcp); elicit: casu elicit list|doctor|create [--file F|-]|results <id>|close <id>|reopen <id> (kb elicit); deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns", "readme", "delegate", "affect", "stores", "spec", "elicit", "mcp"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
   else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } }

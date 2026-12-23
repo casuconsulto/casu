@@ -33,6 +33,7 @@ export const EXAMPLE_TYPES = [
   { type: "corpus", slug: "corpus", proof: "package/test: records parse + schema validation", deployEnvs: [] },
   { type: "content", slug: "content", proof: "deploy gates dev/preview dry-run + render", deployEnvs: ["dev", "preview"] },
   { type: "client/app", slug: "client-app", proof: "package/test: app manifest + update-channel check", deployEnvs: [] },
+  { type: "mcp-connector", slug: "mcp-connector", proof: "package/test: mcp.json endpoint/auth/tools + CONNECTOR.md declared", deployEnvs: [] },
 ];
 
 /** resolve a type string or slug to its example entry, else null. */

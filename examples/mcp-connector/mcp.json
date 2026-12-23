@@ -1,0 +1,8 @@
+{
+  "endpoint": "https://mcp.example.invalid/thing",
+  "transport": "streamable-http",
+  "auth": "oauth2",
+  "tools": ["thing_list", "thing_get"],
+  "writes": [],
+  "connector_doc": "CONNECTOR.md"
+}
