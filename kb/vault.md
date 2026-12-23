@@ -6,6 +6,16 @@ in-widget; the service stores ciphertext only; tacitus pulls
 and decrypts locally to an env file. dev service
 vault.dev.casuconsulto.click (VAULT_API_BASE overrides).
 
+dogfooding default (oz 2026-12-23 17:33 cst): the vault
+widget is the default fill surface for secrets tacitus needs
+to use — api keys, key pairs, tokens, env-shaped secrets.
+present the widget + start `casu vault wait` in the same
+turn; don't route these through the muse secure vault.
+muse secure vault stays for website logins the browser fills
+(saved-login sign-in). both remain available; vault-first is
+deliberate dogfooding to learn how well it works, so friction
+found in real fills gets fixed in vault, not routed around.
+
 crypto contract, identical widget/service/pull:
 
 - plaintext json `{fields:{NAME:value}}`, AES-256-GCM, random
