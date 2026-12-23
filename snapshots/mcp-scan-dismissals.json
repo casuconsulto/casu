@@ -1,4 +1,64 @@
 {
   "version": 1,
-  "dismissals": {}
+  "dismissals": {
+    "journal-reader": {
+      "reason": "oz never tap mcp-candidates-1 dec 23",
+      "date": "2026-12-23",
+      "evidence_hash": "681880ac9f3ddc10",
+      "evidence": [
+        "http-api",
+        "audit-usage"
+      ]
+    },
+    "sigsegv": {
+      "reason": "oz never tap mcp-candidates-1 dec 23",
+      "date": "2026-12-23",
+      "evidence_hash": "2300642778cc4378",
+      "evidence": [
+        "cli",
+        "audit-usage"
+      ]
+    },
+    "essays-reader": {
+      "reason": "oz never tap mcp-candidates-1 dec 23",
+      "date": "2026-12-23",
+      "evidence_hash": "0dba077d4987b6f1",
+      "evidence": [
+        "http-api"
+      ]
+    },
+    "music": {
+      "reason": "oz never tap mcp-candidates-1 dec 23",
+      "date": "2026-12-23",
+      "evidence_hash": "0dba077d4987b6f1",
+      "evidence": [
+        "http-api"
+      ]
+    },
+    "ozmos-343": {
+      "reason": "oz never tap mcp-candidates-1 dec 23",
+      "date": "2026-12-23",
+      "evidence_hash": "0dba077d4987b6f1",
+      "evidence": [
+        "http-api"
+      ]
+    },
+    "daily": {
+      "reason": "trimmed dec 23: thin, digest page already readable, mcp marginal",
+      "date": "2026-12-23",
+      "evidence_hash": "681880ac9f3ddc10",
+      "evidence": [
+        "http-api",
+        "audit-usage"
+      ]
+    },
+    "projects-hub": {
+      "reason": "trimmed dec 23: duplicates casu registry tools casu_status/casu_where",
+      "date": "2026-12-23",
+      "evidence_hash": "0dba077d4987b6f1",
+      "evidence": [
+        "http-api"
+      ]
+    }
+  }
 }
