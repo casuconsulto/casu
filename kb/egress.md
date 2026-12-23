@@ -167,3 +167,41 @@ cacheable gets and answers If-None-Match with bodyless 304;
 casu-gitlog polls conditionally, adopting the etag only after
 announcements land. verified live: poll at 04:40 utc dec 23
 returned 304, 0 bytes. commits blog dfef770, casu-gitlog 0fe6b96.
+
+## steady offenders audit 2026-12-22 (ec2 caddy log, 10.3h window)
+
+565MB/10.3h ≈ 55MB/h. audio 330MB (Reflectionbot alone
+304MB/139 req — crawler pulling full mp3s, audio slice's call).
+non-audio 235MB ≈ 547MB/day: posts.json 204MB/day (fixed above),
+/ssr/* 273MB/day (wordspace 118: shell 470KB gz no-store +
+1.2MB symbols font x14 + scanner probes), mcp /bouncer
+31MB/day (own python poller, 25KB x537, no etag either side),
+ipa lexicon.json 22, suno data.json 18, projects-hub og png
+17 (facebookexternalhit 554KB x13), scanner-probe shells
+39MB/day (.git/config/@vite/client answered with full spa
+shell). root cause: ssr assets max-age=60 with NO etag, html
+no-store — every repeat load refetched everything.
+
+fixed 2026-12-22 (deploy-budget f452d1f+378e9c5, driver service
+deploy, tokens budget-ut2jucqqtlv6zjrutg3tkks4qe +
+budget-fub4klpcav3oqyed77r3tfo2m4): html no-cache+etag
+(revalidation hits router, flip instant, unchanged 304),
+hashed asset names immutable 1y, fonts/wasm 1w, images 1d,
+unhashed js/css/json 60s+etag, preview assets cap 60s+etag,
+token no-store, probe paths 404 (exact bundle dotfiles still
+serve). trap: caddy encode suffixes forwarded etags
+("<sha>-gzip"); origin must strip the suffix in If-None-Match
+comparison or compressed bodies never 304 — caught by live
+verify (shell INM returned full 4.7MB), fixed + tested.
+verified live: font/og/hashed tiers, shell+lexicon INM 304 0B,
+canonical wordspace .git/config 404 75B. tests toggle+ingest
+69 ok; full suite 221, 1 pre-existing registry failure
+(metapoiesis no box channels). spec'd-next #2/#4 above are
+done for the ec2 ssr layer; cloudzy preview statics unmeasured.
+
+remaining steady: mcp bouncer+pond polling (~37MB/day, needs
+etag both sides or delta/poll-interval change in casu-mcp +
+poller), registry/projects.json go poller 1.6MB/day no etag,
+player/command+now go polling ~20k req/10h tiny bytes (log
+churn), audio vhost etag+last-modified but no cache-control,
+wordspace shell itself 4.7MB raw/470KB gz inline html.
