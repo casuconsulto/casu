@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-22T10:41:45Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-23T04:41:41Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -219,6 +219,44 @@ reaction-prosthesis.dev.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8125
 }
 
+# markus-judge dev (dec 22, 2026) - blind a/b judge, dev only.
+markus-judge.dev.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8126
+}
+
+# ratify dev (dec 22, 2026) - oz feedback sessions, dev only.
+ratify.dev.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8127
+}
+
+# markus mirror dev (dec 22, 2026) - ultra-preferred mirror api.
+markus.dev.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8128
+}
 up.casuconsulto.click {
 	# casu-egress 2026-12-20: compression + access log for egress attribution
 	@notsse not header Accept *text/event-stream*
@@ -574,6 +612,11 @@ music.preview.casuconsulto.click {
 }
 
 markus.preview.casuconsulto.click {
+	# markus mirror api (dec 22 2026 ultra flip); preview static host 501s POST
+	handle /api/respond {
+		reverse_proxy 127.0.0.1:8129
+	}
+
 	# casu-egress 2026-12-20: compression + access log for egress attribution
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
@@ -1261,9 +1304,24 @@ markus.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	rewrite * /ssr/markus{uri}
-	reverse_proxy https://api.casuconsulto.click {
-		header_up Host api.casuconsulto.click
+
+	# markus mirror api (dec 22 2026 ultra flip, oz a/b 8/12); ssr rewrite 401d api before.
+	# fallback wrapped in handle: bare rewrite * runs before handle matching.
+	handle /api/respond {
+		reverse_proxy 127.0.0.1:8130
+	}
+	handle /api/healthz {
+		reverse_proxy 127.0.0.1:8130
+	}
+	handle /api/.deploy-token {
+		reverse_proxy 127.0.0.1:8130
+	}
+	handle {
+
+		rewrite * /ssr/markus{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
 	}
 }
 
