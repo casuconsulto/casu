@@ -9,6 +9,9 @@
  * immediate, vm-bound signed queue, schedules — login + confirm
  * step, audit-logged server-side, result in place, queue/results/
  * schedules/reports shown. no raw deploy/dns/secrets/canonical.
+ * harness ledger audit tenant (oz 2026-12-22): explorer over the
+ * harness infra report + ledger via session-gated
+ * /api/harness-ledger.json; ui never holds a harness token.
  * data comes from casu library functions: status, doctor, explain/kb, workpaths.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -581,6 +584,15 @@ input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-s
 .action-check input{width:24px;height:24px;min-height:24px;flex:0 0 auto}
 select{width:100%;max-width:100%;min-width:0;min-height:52px;padding:10px;font:inherit;font-size:16px;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
 input{min-width:0}
+/* harness ledger tenant: filter grid stacks on narrow, controls
+   full-width tap targets in cell; page never scrolls sideways */
+.hl-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:12px 0}
+.hl-field{display:block;font-weight:700;min-width:0}
+.hl-field select,.hl-field input{margin-top:6px}
+.hl-search{grid-column:1/-1}
+.hl-strip{margin:12px 0}
+.hl-entry{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:4px 0}
+.hl-entry .section-count{margin-left:auto}
 /* oz 2026-12-22: ios datetime-local intrinsic width overflows card;
    constrain to container */
 input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
@@ -828,7 +840,176 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-audit-run]');if(!b)return;
   runAuditFromPanel(b.dataset.auditRun,b.dataset.auditHost,b);
 });
-auditInit(()=>{refreshSearchItems();applySearch();});
+// harness ledger tenant client (oz 2026-12-22): loads the
+// session-gated /api/harness-ledger.json when the audit pane
+// mounts, on filter change, and
+// load-more paging by offset. summary/by-family aggregate the
+// loaded rows beside the server total; provider strip renders the
+// report families. named error states render as-is, no rows invented.
+let hlLoaded=false,hlLoading=false,hlRows=[],hlTotal=0,hlReport=null;
+const hlState={q:'',family:'',status:'',turn:'',window:''};
+const HL_PAGE=100;
+const hlKnown={family:new Set(),status:new Set(),turn_type:new Set()};
+const hlEl=id=>document.querySelector(id);
+const hlNum=n=>Number(n||0).toLocaleString('en-US');
+const hlCost=n=>'$'+Number(n||0).toFixed(4);
+function hlTime(ts){const d=new Date(ts);return isNaN(d.getTime())?String(ts||'—'):d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).toLowerCase();}
+function hlIsError(row){return /error|fail/i.test(String(row.status||''))||!!row.error;}
+function hlOutcome(row){const s=String(row.status||'unknown');
+  return (/^(ok|success|succeeded|complete|completed)$/i.test(s)?'●':hlIsError(row)?'▲':'◆')+' '+s;}
+function hlTokens(row){return Number(row.total_tokens!=null?row.total_tokens:(Number(row.prompt_tokens||0)+Number(row.completion_tokens||0)));}
+function hlFilters(offset){
+  const p=new URLSearchParams({limit:String(HL_PAGE),offset:String(offset)});
+  const family=hlState.family,status=hlState.status,turn=hlState.turn,q=hlState.q.trim(),win=hlState.window;
+  if(family)p.set('family',family);
+  if(status)p.set('status',status);
+  if(turn)p.set('turn_type',turn);
+  if(q)p.set('q',q);
+  if(win)p.set('since',new Date(Date.now()-Number(win)*3600000).toISOString());
+  return p;
+}
+function hlFillOptions(sel,values,allLabel){
+  const cur=sel.value;
+  const opts=[''].concat([...values].sort());
+  if(cur&&!opts.includes(cur))opts.push(cur);
+  sel.innerHTML=opts.map(v=>'<option value="'+escHtml(v)+'">'+escHtml(v||allLabel)+'</option>').join('');
+  sel.value=cur;
+}
+function hlRenderSummary(){
+  const el=hlEl('#hl-summary');if(!el)return;
+  if(!hlRows.length&&!hlTotal){el.innerHTML='';return;}
+  const tokens=hlRows.reduce((a,r)=>a+hlTokens(r),0);
+  const cost=hlRows.reduce((a,r)=>a+Number(r.cost_usd||0),0);
+  const errors=hlRows.filter(hlIsError).length;
+  const errPct=hlRows.length?Math.round(errors/hlRows.length*100):0;
+  const byFamily={};
+  for(const r of hlRows){const f=r.family||r.provider_entry||'unknown';
+    const b=byFamily[f]=byFamily[f]||{calls:0,tokens:0,cost:0,errors:0};
+    b.calls++;b.tokens+=hlTokens(r);b.cost+=Number(r.cost_usd||0);if(hlIsError(r))b.errors++;}
+  const famRows=Object.entries(byFamily).sort((a,b)=>b[1].calls-a[1].calls).map(([f,b])=>
+    '<tr data-search-item data-search="'+escHtml(('harness ledger family '+f).toLowerCase())+'"><td data-label="family"><strong>'+escHtml(f)+'</strong></td><td data-label="calls">'+hlNum(b.calls)+'</td><td data-label="tokens">'+hlNum(b.tokens)+'</td><td data-label="cost">'+hlCost(b.cost)+'</td><td data-label="errors">'+(b.errors?'▲ ':'● ')+hlNum(b.errors)+'</td></tr>').join('');
+  el.innerHTML='<div class="cards">'
+    +'<div class="card"><div class="big">'+hlNum(hlTotal)+'</div>calls</div>'
+    +'<div class="card"><div class="big">'+hlNum(tokens)+'</div>tokens (loaded rows)</div>'
+    +'<div class="card"><div class="big">'+hlCost(cost)+'</div>cost (loaded rows)</div>'
+    +'<div class="card"><div class="big">'+(errors?'▲ ':'● ')+hlNum(errors)+'</div>errors (loaded rows, '+errPct+'%)</div></div>'
+    +'<p class="muted">showing '+hlNum(hlRows.length)+' of '+hlNum(hlTotal)+' rows</p>'
+    +(famRows?'<details><summary>◆ by family (loaded rows)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>family</th><th>calls</th><th>tokens</th><th>cost</th><th>errors</th></tr></thead><tbody>'+famRows+'</tbody></table></div></details>':'');
+}
+function hlEntryState(e){
+  if(e.configured===false)return '▲ not configured';
+  if(e.paused)return '▲ paused';
+  if(e.cooling_down)return '▲ cooling down'+(e.cooldown_remaining_secs!=null?' ('+Math.round(e.cooldown_remaining_secs)+'s left)':'');
+  if(e.in_rotation)return '● in rotation';
+  return '◆ out of rotation';
+}
+function hlRenderProviders(){
+  const el=hlEl('#hl-providers');if(!el)return;
+  const families=(hlReport&&hlReport.providers)||[];
+  if(!families.length){el.innerHTML='';return;}
+  el.innerHTML='<h3>◆ providers</h3><div class="cards hl-strip">'+families.map(fam=>{
+    const entries=fam.entries||[];
+    const lines=entries.map(e=>{
+      const meta=[(e.lanes||[]).join('/'),(e.capabilities||[]).join('/'),
+        e.model_pin?'pin '+e.model_pin:''].filter(Boolean).join(' · ');
+      return '<div class="hl-entry" data-search-item data-search="'+escHtml(('harness provider '+fam.family+' '+e.name+' '+hlEntryState(e)).toLowerCase())+'"><span>'+escHtml(hlEntryState(e))+'</span><strong>'+escHtml(e.name)+'</strong>'+(meta?'<span class="muted">'+escHtml(meta)+'</span>':'')+'</div>';
+    }).join('');
+    return '<div class="card wide"><h3>◆ '+escHtml(fam.family)+' <span class="section-count">'+entries.length+' entr'+(entries.length===1?'y':'ies')+'</span></h3>'+lines+'</div>';
+  }).join('')+'</div>';
+}
+function hlRenderRows(){
+  const el=hlEl('#hl-rows');if(!el)return;
+  if(!hlRows.length){el.innerHTML='<p class="muted">● no rows match</p>';return;}
+  const rows=hlRows.map(r=>{
+    const model=r.served_model||r.model||r.requested_model||'—';
+    const req=r.requested_model&&r.requested_model!==model?'<br><span class="muted">requested '+escHtml(r.requested_model)+'</span>':'';
+    const who=[r.client,r.user].filter(Boolean).join(' · ')||'—';
+    const dur=r.duration_ms==null?'—':(r.duration_ms>=1000?(r.duration_ms/1000).toFixed(1)+'s':Math.round(r.duration_ms)+'ms');
+    const search=('harness ledger '+[r.family,r.provider_entry,r.model,r.requested_model,r.served_model,r.client,r.user,r.status,r.turn_type,r.key_alias].filter(Boolean).join(' ')).toLowerCase();
+    return '<tr data-search-item data-search="'+escHtml(search)+'">'
+      +'<td data-label="time">'+escHtml(hlTime(r.timestamp))+'</td>'
+      +'<td data-label="outcome">'+escHtml(hlOutcome(r))+(r.error?'<br><span class="muted">'+escHtml(r.error)+'</span>':'')+'</td>'
+      +'<td data-label="family / entry"><strong>'+escHtml(r.family||'—')+'</strong><br>'+escHtml(r.provider_entry||'')+(r.key_alias?'<br><span class="muted">'+escHtml(r.key_alias)+'</span>':'')+'</td>'
+      +'<td data-label="model">'+escHtml(model)+req+'</td>'
+      +'<td data-label="client">'+escHtml(who)+'</td>'
+      +'<td data-label="tokens">'+hlNum(hlTokens(r))+'<br><span class="muted">'+hlNum(r.prompt_tokens)+' + '+hlNum(r.completion_tokens)+'</span></td>'
+      +'<td data-label="cost">'+hlCost(r.cost_usd)+'</td>'
+      +'<td data-label="duration">'+escHtml(dur)+'</td>'
+      +'<td data-label="turn type">'+escHtml(r.turn_type||'—')+'</td></tr>';
+  }).join('');
+  el.innerHTML='<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>time</th><th>outcome</th><th>family / entry</th><th>model</th><th>client</th><th>tokens</th><th>cost</th><th>duration</th><th>turn type</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function hlRenderAll(){
+  if(!hlEl('#hl-status'))return;
+  hlFillOptions(hlEl('#hl-family'),hlKnown.family,'all families');
+  hlFillOptions(hlEl('#hl-status-filter'),hlKnown.status,'all statuses');
+  hlFillOptions(hlEl('#hl-turn-type'),hlKnown.turn_type,'all turn types');
+  hlRenderSummary();hlRenderProviders();hlRenderRows();
+  const more=hlEl('#hl-more');
+  more.hidden=hlRows.length>=hlTotal;
+  more.textContent='◆ load more rows ('+hlNum(hlRows.length)+' of '+hlNum(hlTotal)+')';
+  refreshSearchItems();
+  if(globalSearch.value.trim()||sectionFilters.some(f=>f.value.trim()))applySearch();
+}
+async function loadHarnessLedger(append=false){
+  if(hlLoading)return;hlLoading=true;
+  const status=hlEl('#hl-status');if(!status)return;
+  status.textContent='◆ loading harness ledger…';
+  try{
+    const {r,d}=await fetchJson('/api/harness-ledger.json?'+hlFilters(append?hlRows.length:0).toString(),{},20000);
+    if(r.status===401){if(hlEl('#hl-status'))status.textContent='▲ login required — /login first';hlLoaded=false;return;}
+    if(!r.ok)throw new Error('http '+r.status);
+    hlReport=d.report||null;
+    for(const fam of ((hlReport&&hlReport.providers)||[]))if(fam.family)hlKnown.family.add(fam.family);
+    if(d.ledger){
+      const rows=d.ledger.rows||[];
+      hlRows=append?hlRows.concat(rows):rows;
+      hlTotal=Number(d.ledger.total!=null?d.ledger.total:hlRows.length);
+      for(const row of rows){
+        if(row.family)hlKnown.family.add(row.family);
+        if(row.status)hlKnown.status.add(row.status);
+        if(row.turn_type)hlKnown.turn_type.add(row.turn_type);
+      }
+    }else if(!append){hlRows=[];hlTotal=0;}
+    hlLoaded=true;
+    if(d.error){
+      status.textContent='▲ '+String(d.error).replaceAll('_',' ')+(d.detail?' — '+d.detail:'');
+    }else{
+      status.textContent='● harness ledger · '+hlNum(hlTotal)+' rows'+(hlReport&&hlReport.generated_at?' · report '+hlTime(hlReport.generated_at):'');
+    }
+    hlRenderAll();
+  }catch(e){
+    status.textContent='▲ harness ledger unavailable: '+(e.name==='AbortError'?'request timed out':e.message);
+    hlLoaded=false;
+  }finally{hlLoading=false;}
+}
+function hlMount(){
+  const pane=hlEl('#hl-status');if(!pane)return;
+  if(pane.dataset.bound){if(hlLoaded)hlRenderAll();return;}
+  pane.dataset.bound='1';
+  hlEl('#hl-q').value=hlState.q;hlEl('#hl-window').value=hlState.window;
+  hlFillOptions(hlEl('#hl-family'),hlKnown.family,'all families');
+  hlFillOptions(hlEl('#hl-status-filter'),hlKnown.status,'all statuses');
+  hlFillOptions(hlEl('#hl-turn-type'),hlKnown.turn_type,'all turn types');
+  hlEl('#hl-family').value=hlState.family;
+  hlEl('#hl-status-filter').value=hlState.status;
+  hlEl('#hl-turn-type').value=hlState.turn;
+  hlEl('#hl-refresh').addEventListener('click',()=>loadHarnessLedger(false));
+  hlEl('#hl-clear').addEventListener('click',()=>{
+    hlState.q=hlState.family=hlState.status=hlState.turn=hlState.window='';
+    hlEl('#hl-q').value='';hlEl('#hl-family').value='';hlEl('#hl-status-filter').value='';
+    hlEl('#hl-turn-type').value='';hlEl('#hl-window').value='';loadHarnessLedger(false);});
+  hlEl('#hl-more').addEventListener('click',()=>loadHarnessLedger(true));
+  hlEl('#hl-family').addEventListener('change',e=>{hlState.family=e.target.value;loadHarnessLedger(false);});
+  hlEl('#hl-status-filter').addEventListener('change',e=>{hlState.status=e.target.value;loadHarnessLedger(false);});
+  hlEl('#hl-turn-type').addEventListener('change',e=>{hlState.turn=e.target.value;loadHarnessLedger(false);});
+  hlEl('#hl-window').addEventListener('change',e=>{hlState.window=e.target.value;loadHarnessLedger(false);});
+  let hlSearchTimer=null;
+  hlEl('#hl-q').addEventListener('input',e=>{hlState.q=e.target.value;
+    clearTimeout(hlSearchTimer);hlSearchTimer=setTimeout(()=>loadHarnessLedger(false),400);});
+  if(hlLoaded)hlRenderAll();else loadHarnessLedger(false);
+}
+auditInit(()=>{refreshSearchItems();applySearch();hlMount();});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};

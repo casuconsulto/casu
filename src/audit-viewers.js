@@ -379,7 +379,7 @@ export const COLLECTOR_VIEWERS = {
 export const COLLECTOR_TAB_LABELS = {
   specs: "specs", memory: "memory", cpu: "cpu", load: "load",
   uptime: "uptime", storage: "storage", "storage-audit": "storage audit",
-  historical: "history", dns: "dns",
+  historical: "history", dns: "dns", "harness-ledger": "harness ledger",
 };
 
 /** dns audit tenant (oz 2026-12-22): zone vs registry expected,
@@ -395,6 +395,34 @@ export function renderDnsAudit(dns) {
 <div class="audit-meta muted">${dns.provisioned ? `● provisioned via ${escA(dns.provider || "porkbun")}` : "▲ unprovisioned: no porkbun credentials, zone truth unchecked"} · ${escA(c.expected ?? "?")} expected · ● ${escA(c.present ?? "?")} present · ▲ ${escA(c.missing ?? "?")} missing · ▲ ${escA(c.conflict ?? "?")} conflict · ◆ ${escA(c.unchecked ?? "?")} unchecked</div>
 ${rows || `<p>● no missing/conflict records</p>`}
 <p class="muted">${escA(dns.source || "")}</p></div>`;
+}
+
+/** harness ledger tenant (oz 2026-12-22, finished as audit tenant):
+ * explorer shell only — rows/summary/providers load client-side from
+ * session-gated /api/harness-ledger.json; panel client (hlMount)
+ * binds + loads when this pane mounts. no token browser-side. */
+export function renderLedgerAudit() {
+  return `<p class="action-result" id="hl-status" role="status" aria-live="polite">◆ loading…</p>
+<div class="hl-filters" role="group" aria-label="ledger filters">
+<label class="hl-field hl-search">search <input id="hl-q" type="search" placeholder="model, client, user, entry"></label>
+<label class="hl-field">family <select id="hl-family"><option value="">all families</option></select></label>
+<label class="hl-field">status <select id="hl-status-filter"><option value="">all statuses</option></select></label>
+<label class="hl-field">turn type <select id="hl-turn-type"><option value="">all turn types</option></select></label>
+<label class="hl-field">window <select id="hl-window">
+<option value="">all time</option><option value="24">last 24 hours</option>
+<option value="168">last 7 days</option><option value="720">last 30 days</option>
+</select></label>
+</div>
+<div class="action-actions">
+<button type="button" id="hl-refresh">◆ refresh</button>
+<button type="button" class="action-cancel" id="hl-clear">▲ clear filters</button>
+</div>
+<div id="hl-summary"></div>
+<div id="hl-providers"></div>
+<div id="hl-rows"></div>
+<div class="action-actions">
+<button type="button" id="hl-more" hidden>◆ load more rows</button>
+</div>`;
 }
 
 export const COLLECTOR_TITLES = {
@@ -460,19 +488,21 @@ export function renderAuditSection(audit, choices, selectedHost, dns) {
   const host = selectedHost === "cloudzy" ? "cloudzy" : "ec2";
   const a = audit ? audit[host] : null;
   const collectors = a && a.live !== false ? Object.values(a.collectors || {}) : [];
-  const units = [...collectors.map((c) => c.collector), "dns"];
+  const units = [...collectors.map((c) => c.collector), "dns", "harness-ledger"];
   const active = units.includes((choices || {}).__unit) ? choices.__unit
     : collectors.length ? collectors[0].collector : "__host";
   const selector = `<div class="audit-host-row"><label class="audit-fact-label" for="audit-host-select">host</label><select id="audit-host-select" data-audit-host-select>${["ec2", "cloudzy"].map((h) =>
     `<option value="${h}"${h === host ? " selected" : ""}>${h}</option>`).join("")}</select></div>`;
   const tabbar = `<div class="unit-tabbar audit-tabbar" role="tablist" aria-label="audits">${units.map((u) => {
     const c = collectors.find((x) => x.collector === u);
-    const mark = u === "dns" ? (dns && dns.provisioned && !dns.counts?.missing && !dns.counts?.conflict ? "● " : "▲ ")
+    const mark = u === "harness-ledger" ? "◆ "
+      : u === "dns" ? (dns && dns.provisioned && !dns.counts?.missing && !dns.counts?.conflict ? "● " : "▲ ")
       : c && c.ok === false ? "▲ " : "";
     return `<button type="button" role="tab" data-audit-unit="${escA(u)}" aria-selected="${u === active}">${mark}${escA(COLLECTOR_TAB_LABELS[u] || u)}</button>`;
   }).join("")}</div>`;
   let pane;
   if (active === "dns") pane = renderDnsAudit(dns);
+  else if (active === "harness-ledger") pane = renderLedgerAudit();
   else if (!audit || !a || a.live === false)
     pane = `<div class="card audit-card wide"><strong>▲ ${escA(host)} host audit unavailable (${escA(a?.error || "no data")})</strong>
 <div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${escA(host)}">◆ run partial (load, memory, storage) on ${escA(host)}</button></div></div>`;
@@ -577,7 +607,7 @@ const CLIENT_FNS = [
   uptimeFacts, storageBar, storageAuditBars, buildDirTree,
   storageAuditTree, treemapCells, storageAuditTreemap, historicalSeries,
   rawHtml, renderCollectorCard, hostSummaryHtml, runControlsHtml,
-  renderDnsAudit, renderAuditSection,
+  renderDnsAudit, renderLedgerAudit, renderAuditSection,
 ];
 
 /** client runtime: viewer registry + switching + live re-render.

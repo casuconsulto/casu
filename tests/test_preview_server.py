@@ -902,3 +902,155 @@ class PanelActionsWiringTest(unittest.TestCase):
                     self.assertEqual(code, 400, spec)
             finally:
                 server.shutdown()
+
+class HarnessLedgerTest(unittest.TestCase):
+    """oz 2026-12-22: session-gated /api/harness-ledger.json proxying
+    the harness infra report + ledger server-side; named error
+    states, filter forwarding, token never in the payload."""
+    ENV = {"CASU_HARNESS_URL": "https://harness.example/",
+           "CASU_HARNESS_TOKEN": "test-harness-token-not-real"}
+    REPORT = {"v": 1, "generated_at": "2026-12-22T22:00:00Z",
+              "service": "343-harness",
+              "providers": [{"family": "gemini", "entries": [
+                  {"name": "gemini", "protocol": "gemini", "priority": 1,
+                   "configured": True, "lanes": ["root"], "capabilities": [],
+                   "model_pin": None, "in_rotation": True, "paused": False,
+                   "cooling_down": False, "cooldown_remaining_secs": 0}]}],
+              "usage": {}, "quotas": [], "health": {}}
+    LEDGER = {"v": 1, "generated_at": "2026-12-22T22:00:00Z", "total": 1,
+              "rows": [{"id": 1, "timestamp": "2026-12-22T21:59:00Z",
+                        "client": "panel-test", "user": "oz",
+                        "provider_entry": "gemini", "family": "gemini",
+                        "key_alias": "gemini-1", "model": "gemini-test",
+                        "requested_model": "gemini-test",
+                        "served_model": "gemini-test", "prompt_tokens": 10,
+                        "completion_tokens": 5, "total_tokens": 15,
+                        "cost_usd": 0.001, "pricing_source": "test",
+                        "status": "ok", "turn_type": "root",
+                        "duration_ms": 120, "error": None,
+                        "request_id": "r1", "task_id": None, "run_id": None}]}
+
+    def test_unconfigured_named_no_fabricated_rows(self):
+        for env in ({}, {"CASU_HARNESS_URL": "https://harness.example"},
+                    {"CASU_HARNESS_TOKEN": "x"},
+                    {"CASU_HARNESS_URL": "ftp://harness.example",
+                     "CASU_HARNESS_TOKEN": "x"}):
+            out = mod.harness_ledger_payload({}, env=env,
+                                             fetch=lambda *a: self.fail("fetched"))
+            self.assertFalse(out["ok"], env)
+            self.assertEqual(out["error"], "harness_unconfigured", env)
+            self.assertIsNone(out["report"]); self.assertIsNone(out["ledger"])
+
+    def test_filter_forwarding_bearer_and_urls(self):
+        calls = []
+        def fake_fetch(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            calls.append((url, token))
+            return self.REPORT if url.endswith("/api/infra/report") else self.LEDGER
+        out = mod.harness_ledger_payload(
+            {"limit": ["100"], "offset": ["200"], "family": ["gemini"],
+             "status": ["error"], "turn_type": ["root"], "q": ["gemini test"],
+             "since": ["2026-12-22T00:00:00Z"], "until": [""],
+             "evil": ["drop-me"], "token": ["drop-me-too"]},
+            env=self.ENV, fetch=fake_fetch)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["report"], self.REPORT)
+        self.assertEqual(out["ledger"], self.LEDGER)
+        self.assertEqual(out["filters"], {
+            "limit": "100", "offset": "200", "family": "gemini",
+            "status": "error", "turn_type": "root", "q": "gemini test",
+            "since": "2026-12-22T00:00:00Z"})
+        urls = sorted(u for u, _ in calls)
+        self.assertEqual(urls[0], "https://harness.example/api/infra/ledger?"
+                         "limit=100&offset=200&family=gemini&status=error&"
+                         "turn_type=root&since=2026-12-22T00%3A00%3A00Z&"
+                         "q=gemini+test")
+        self.assertEqual(urls[1], "https://harness.example/api/infra/report")
+        self.assertTrue(all(t == self.ENV["CASU_HARNESS_TOKEN"]
+                            for _, t in calls))
+        self.assertNotIn(self.ENV["CASU_HARNESS_TOKEN"], _json.dumps(out))
+
+    def test_unreachable_and_partial_named_states(self):
+        import urllib.error
+        def down(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            raise urllib.error.URLError("connection refused")
+        out = mod.harness_ledger_payload({}, env=self.ENV, fetch=down)
+        self.assertFalse(out["ok"])
+        self.assertEqual(out["error"], "harness_ledger_unreachable")
+        self.assertIn("harness_report_unreachable", out["detail"])
+        self.assertIsNone(out["report"]); self.assertIsNone(out["ledger"])
+        def ledger_503(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            if url.endswith("/api/infra/report"):
+                return self.REPORT
+            raise urllib.error.HTTPError(url, 503, "down", None, None)
+        out = mod.harness_ledger_payload({}, env=self.ENV, fetch=ledger_503)
+        self.assertFalse(out["ok"])
+        self.assertEqual(out["error"], "harness_ledger_http_503")
+        self.assertEqual(out["report"], self.REPORT)  # answered half kept
+        self.assertIsNone(out["ledger"])              # never fabricated
+
+    def test_http_gate_401_then_authed_tenant_slug(self):
+        import tempfile
+        helper = ActionsV2Test()
+        with tempfile.TemporaryDirectory() as tmp:
+            server, root, auth, base = helper._server(tmp)
+            orig_fetch = mod._fetch_harness_json
+            orig_bundles = mod.fetch_live_bundles
+            mod.fetch_live_bundles = lambda cache_seconds=5: {
+                "ec2": BUNDLE, "cloudzy": BUNDLE}
+            fetched = []
+            def fake_fetch(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+                fetched.append(url)
+                return self.REPORT if url.endswith("/report") else self.LEDGER
+            mod._fetch_harness_json = fake_fetch
+            old_env = {k: os.environ.get(k) for k in self.ENV}
+            os.environ.update(self.ENV)
+            try:
+                # unauth: 401, payload absent, harness not fetched
+                code, out, _ = helper._call(
+                    base, "/api/harness-ledger.json?family=gemini")
+                self.assertEqual(code, 401)
+                self.assertNotIn("ledger", out); self.assertNotIn("report", out)
+                self.assertEqual(fetched, [])
+                code, _, cookie = helper._call(
+                    base, "/api/auth", "POST", {"passcode": "test-passcode-123"})
+                self.assertEqual(code, 200)
+                session = cookie.split(";")[0]
+                code, out, _ = helper._call(
+                    base, "/api/harness-ledger.json?family=gemini&limit=100",
+                    cookie=session)
+                self.assertEqual(code, 200, out)
+                self.assertTrue(out["ok"])
+                self.assertEqual(out["ledger"]["total"], 1)
+                self.assertEqual(out["filters"],
+                                 {"family": "gemini", "limit": "100"})
+                self.assertNotIn(self.ENV["CASU_HARNESS_TOKEN"],
+                                 _json.dumps(out))
+                # tenant inside host-audit, not its own tab slug
+                self.assertNotIn("harness-ledger", mod.TAB_SLUGS)
+                self.assertIn("host-audit", mod.TAB_SLUGS)
+                import urllib.request, urllib.error
+                class NoRedirect(urllib.request.HTTPRedirectHandler):
+                    def redirect_request(self, *a, **k):
+                        return None
+                opener = urllib.request.build_opener(NoRedirect)
+                try:
+                    opener.open(base + "/host-audit", timeout=5)
+                    self.fail("logged-out tab slug should redirect")
+                except urllib.error.HTTPError as e:
+                    self.assertEqual(e.code, 302)
+                    self.assertIn("/login?next=host-audit",
+                                  e.headers.get("location") or "")
+                req = urllib.request.Request(
+                    base + "/host-audit", headers={"cookie": session})
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn("casu admin panel", r.read().decode())
+            finally:
+                server.shutdown()
+                mod._fetch_harness_json = orig_fetch
+                mod.fetch_live_bundles = orig_bundles
+                for k, v in old_env.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v

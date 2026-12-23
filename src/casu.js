@@ -288,14 +288,51 @@ export function doctor(registry, opts = {}) {
     for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
     return { ...prov, checked: 0, unchecked: null, resolution: "not checked in sync doctor; casu doctor cli / doctorWithDns runs DoH", flags };
   })();
+  const harness_ledger = opts.harnessLedger === false ? null
+    : harnessLedgerWiring(registry, opts);
+  if (harness_ledger) for (const f of harness_ledger.flags)
+    debt[f.kind] = (debt[f.kind] || 0) + 1;
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
+}
+
+
+/** harness ledger wiring debt (oz 2026-12-22): the explorer sat
+ * built-but-unconfigured because nothing reported the missing env
+ * wiring. doctor names it: infra registry env_files must carry
+ * CASU_HARNESS_URL + CASU_HARNESS_TOKEN on every service channel,
+ * and the local source files must exist non-empty. names only,
+ * never values. opts.harnessLedger=false skips (tests/fixtures). */
+export function harnessLedgerWiring(registry, opts = {}) {
+  const infra = registry?.projects?.infra;
+  const missing = [];
+  if (!infra) missing.push("registry infra entry");
+  for (const ch of ["service", "preview_service", "dev_service"]) {
+    const spec = infra?.[ch];
+    if (!spec) continue;
+    const vars = new Set((spec.env_files || []).map((e) => e.env_var));
+    for (const v of ["CASU_HARNESS_URL", "CASU_HARNESS_TOKEN"])
+      if (!vars.has(v)) missing.push(`${ch} env_files ${v}`);
+    for (const e of spec.env_files || []) {
+      if (!["CASU_HARNESS_URL", "CASU_HARNESS_TOKEN"].includes(e.env_var)) continue;
+      const local = opts.harnessEnvDir ? join(opts.harnessEnvDir, e.local.split("/").pop())
+        : expandHome(e.local);
+      let ok = false;
+      try { ok = existsSync(local) && readFileSync(local, "utf8").trim().length > 0; } catch {}
+      if (!ok && !missing.includes(`local file for ${e.env_var}`))
+        missing.push(`local file for ${e.env_var}`);
+    }
+  }
+  const configured = missing.length === 0;
+  return { configured, missing,
+    flags: configured ? [] : [{ kind: "harness-ledger-unconfigured",
+      detail: `harness ledger explorer unconfigured: missing ${missing.join(", ")}` }] };
 }
 
 const ledgerFor = (debt, projectCount) => Object.entries(debt)
@@ -346,6 +383,7 @@ export function deadlineFor(kind) {
   if (kind === "dns-canonical-nxdomain") return "prod: immediate block (canonical host does not resolve)";
   if (kind === "dns-wildcard-missing") return "dev/preview: immediate block (wildcard gone, every covered host down)";
   if (kind.startsWith("dns-")) return "dns debt: casu dns doctor names record/state (kb dns)";
+  if (kind === "harness-ledger-unconfigured") return "standing debt until infra env wiring carries CASU_HARNESS_URL/CASU_HARNESS_TOKEN (kb admin-panel)";
   return "preview: generous flag; prod: immediate block for docs/tests";
 }
 
