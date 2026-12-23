@@ -516,7 +516,7 @@ export async function vaultCli(args, opts = {}) {
           if (Array.isArray(v) && v.length)
             flagsOut.push({ kind: `vault-${k.replaceAll("_", "-")}`,
               detail: `${v.length} request(s): ${v.map((x) =>
-                typeof x === "string" ? x : x.id || "?").join(", ")}` });
+                typeof x === "string" ? x : x.id || x.request_id || "?").join(", ")}` });
     } else if (!d.error?.startsWith("vault_token_missing"))
       flagsOut.push({ kind: "vault-unreachable",
         detail: `${base}/api/doctor failed (${d.error})` });
