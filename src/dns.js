@@ -65,7 +65,10 @@ export const fqdn = (rec) => rec.name ? `${rec.name}.${rec.zone}` : rec.zone;
 const sameSlot = (a, b) => a.name === b.name && a.type === b.type;
 const sameValue = (a, b) =>
   a.value.replace(/\.$/, "").toLowerCase() === b.value.replace(/\.$/, "").toLowerCase()
-  && (a.priority ?? null) === (b.priority ?? null);
+  // porkbun reports prio "0" for records where priority is
+  // meaningless; 0 and absent are the same slot value, else
+  // ensure refuses an identical record instead of no-op.
+  && (a.priority || null) === (b.priority || null);
 
 /** pure ensure plan against an existing record list. no provider. */
 export function planEnsure(existing, desiredInput, { zone, force = false } = {}) {

@@ -206,7 +206,7 @@ export function writeEnvFile(path, fields) {
  * (setState, ciphertext only) so the agent can land it via
  * fill-paste if POST is blocked — in-chat transport, never
  * paste-back, never plaintext. */
-export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/5";
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/6";
 
 /** generic widget form builder (oz 2026-12-23): one callable
  * builder, `casu vault widget <id>` / renderVaultWidget, presents
@@ -380,15 +380,15 @@ export function createVaultFillSender(fetchFn, url, fillToken,
 
 /** fixed template body; per-request cfg is substituted into
  * the __VAULT_CFG__ slot only. hash pins this exact body. */
-const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max-width:560px;color:var(--hatch-widget-text,#eee);font:inherit">
+const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;padding:16px;color:var(--hatch-widget-text,#eee);font:inherit;line-height:1.45">
   <div data-vault-head><strong>vault</strong></div>
-  <p data-vault-status role="status" aria-live="polite" style="margin-top:10px">◆ verifying…</p>
+  <p data-vault-status role="status" aria-live="polite" style="margin:12px 0 0">◆ verifying…</p>
   <div data-vault-fields></div>
   <button type="button" data-vault-submit hidden
-    style="margin-top:14px;padding:10px 18px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">seal + send</button>
+    style="width:100%;margin-top:16px;padding:12px 18px;font-weight:600;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">seal + send</button>
   <button type="button" data-vault-retry hidden
-    style="margin-top:14px;padding:10px 18px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">retry send</button>
-  <div data-vault-footer style="margin-top:14px;font-size:12px;color:var(--hatch-widget-muted,#aaa)"></div>
+    style="width:100%;margin-top:16px;padding:12px 18px;font-weight:600;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">retry send</button>
+  <div data-vault-footer style="margin-top:16px;padding-top:10px;border-top:1px solid var(--hatch-widget-border,#555);overflow-wrap:anywhere;font-size:12px;color:var(--hatch-widget-muted,#aaa)"></div>
   <script>
   (() => {
     const cfg = __VAULT_CFG__;
@@ -436,6 +436,15 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
             + esc(m.purpose) + "</div>" : "")
         + "<div style=\\"margin-top:6px\\">"
         + scopeChips.join("") + "</div>";
+      let prior = null;
+      try { prior = await window.hatchWidget?.getState({}); } catch {}
+      if (prior && prior.status === "filled" &&
+          prior.request_id === cfg.requestId) {
+        status.textContent = "● sent";
+        return;
+      }
+      const humanLabel = (f) => f.label && f.label !== f.name
+        ? f.label : f.name.toLowerCase().replaceAll("_", " ");
       const norm = normalizeVaultFormFields(m.fields);
       if (!norm.ok) { refuse(norm.error.replaceAll("_", " ")); return; }
       const fieldStyle = "display:block;width:100%;box-sizing:border-box;"
@@ -457,7 +466,7 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
             + " data-vault-required=\\"" + (f.required ? "1" : "") + "\\""
             + " style=\\"" + fieldStyle + "\\">";
         return "<label style=\\"display:block;margin:10px 0 2px\\">"
-          + esc(f.label) + (f.required ? "" : " (optional)")
+          + esc(humanLabel(f)) + (f.required ? "" : " (optional)")
           + control + "</label>";
       }).join("");
       const submit = root.querySelector("[data-vault-submit]");
@@ -539,6 +548,9 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
             try { window.hatchWidget?.setState(
               { request_id: cfg.requestId, status: "filled" }); }
             catch {}
+            fieldsEl.innerHTML = "";
+            submit.hidden = true;
+            retry.hidden = true;
             status.textContent = "● sent";
           } catch (e) {
             try { window.hatchWidget?.setState(
@@ -658,23 +670,36 @@ export async function vaultCli(args, opts = {}) {
     const id = flags._[0];
     if (!id || !ID.test(id))
       return { cmd, ok: false, error: `usage: casu vault ${cmd} <id>` };
-    let path = `/api/requests/${id}`;
-    const callOpts = { ...opts };
-    if (cmd === "wait") {
-      const t = flags.timeout !== undefined
-        ? Number(flags.timeout) : undefined;
-      if (t !== undefined && (!Number.isFinite(t) || t < 0))
-        return { cmd, ok: false, error: "--timeout seconds >= 0" };
-      if (t !== undefined) {
-        path += `/wait?timeout=${t}`;
-        callOpts.timeoutMs = Math.max(opts.timeoutMs || 0,
-          t * 1000 + 10000);
-      } else path += "/wait";
+    if (cmd === "status") {
+      const r = await vaultApi("GET", `/api/requests/${id}`,
+        undefined, opts);
+      if (!r.ok) return { cmd, id, ...r };
+      return { cmd, ok: true, base, id,
+        request: publicRequest(reqOf(r.data)) };
     }
-    const r = await vaultApi("GET", path, undefined, callOpts);
-    if (!r.ok) return { cmd, id, ...r };
-    return { cmd, ok: true, base, id,
-      request: publicRequest(reqOf(r.data)) };
+    // wait: server long-poll caps ~60s per call, so the
+    // client re-waits in chunks until the request leaves
+    // pending or the caller's timeout budget runs out.
+    const t = flags.timeout !== undefined
+      ? Number(flags.timeout) : 3600;
+    if (!Number.isFinite(t) || t < 0)
+      return { cmd, ok: false, error: "--timeout seconds >= 0" };
+    const deadline = Date.now() + t * 1000;
+    for (;;) {
+      const remaining = Math.max(0,
+        Math.ceil((deadline - Date.now()) / 1000));
+      const chunk = Math.min(remaining, 50);
+      const r = await vaultApi("GET",
+        `/api/requests/${id}/wait?timeout=${chunk}`, undefined,
+        { ...opts, timeoutMs: Math.max(opts.timeoutMs || 0,
+          chunk * 1000 + 10000) });
+      if (!r.ok) return { cmd, id, ...r };
+      const request = publicRequest(reqOf(r.data));
+      if (!PENDING.has(request?.status) ||
+          Date.now() >= deadline)
+        return { cmd, ok: true, base, id, request,
+          timed_out: PENDING.has(request?.status) };
+    }
   }
 
   if (cmd === "doctor") {

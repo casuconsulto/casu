@@ -180,3 +180,12 @@ describe("porkbun adapter (fake transport)", () => {
     expect(conflict.ok).toBe(false);
   });
 });
+
+test("ensure identical record with porkbun prio 0 is no-op", () => {
+  const plan = planEnsure(
+    [{ name: "elicit", type: "A", value: "172.86.85.253",
+       ttl: 600, priority: 0, id: "1" }],
+    { name: "elicit", type: "A", value: "172.86.85.253", ttl: 600 },
+    { zone: "casuconsulto.click" });
+  expect(plan.action).toBe("none");
+});
