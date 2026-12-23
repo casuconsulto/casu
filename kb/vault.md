@@ -129,11 +129,12 @@ small scope chips under it, grouped rounded surface fields
 with placeholder labels + dividers, 20px padding, big pill
 submit, cancel affordance, tiny hash footer. sent
 collapses to title + chips + ● sent, persisted across replay.
-v8 cancel: terminal, agent-visible — state
-{status:cancelled, request_id} + POST /cancel, waiter wakes
-cancelled (distinct from expired/denied), no reopen; replay
-renders cancelled-only from persisted state or server
-GET /status (authoritative).
+v9 cancel (oz redesign 2026-12-23): local-only terminal
+state, no communication required — widget state
+{status:cancelled, request_id} persisted across replay is
+the agent's cancel signal (read widget state); no server
+POST, no retry/error surface. server request expires
+unfilled, doctor reconciles. no reopen.
 
 deliberately not here: any verb that prints a secret value, and
 any fill verb — filling is oz's, in the widget.
@@ -145,8 +146,8 @@ presenting a widget without a waiter is the bug oz hit
 presents a widget starts `casu vault wait <id> --timeout
 <seconds>` as a background/blocking call in the same turn;
 wait long-polls the service and returns when the request
-leaves pending (filled/expired/cancelled), and that return is the
-wake — then pull-to-env + verify without oz saying done.
+leaves pending (filled/expired), and that return is the
+wake; cancel is read from widget state, not the waiter — then pull-to-env + verify without oz saying done.
 doctor flags filled-never-pulled as the backstop, not the
 mechanism. widget v5: title, one-line purpose, scope as
 labeled chips, fields, submit; no raw json, no explanation

@@ -206,7 +206,7 @@ export function writeEnvFile(path, fields) {
  * (setState, ciphertext only) so the agent can land it via
  * fill-paste if POST is blocked — in-chat transport, never
  * paste-back, never plaintext. */
-export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/8";
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/9";
 
 /** generic widget form builder (oz 2026-12-23): one callable
  * builder, `casu vault widget <id>` / renderVaultWidget, presents
@@ -240,8 +240,9 @@ export const VAULT_FORM_BUILDER = {
     "2026-12-23): centered lock icon, title, muted purpose " +
     "subtitle, grouped rounded surface fields with " +
     "placeholder labels + dividers, ~20px padding, big " +
-    "pill primary submit, cancel affordance (terminal: " +
-    "state {status:cancelled} + POST cancel, waiter wakes), " +
+    "pill primary submit, cancel affordance (local " +
+    "terminal: state {status:cancelled} persisted, no " +
+    "server communication; request expires unfilled), " +
     "tiny hash " +
     "footer; sent collapses to title + chips + ● sent",
   submit: "seal client-side, POST ciphertext to fill_endpoint " +
@@ -536,15 +537,14 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
       submit.hidden = false;
       cancel.style.display = "block";
       status.textContent = "● verified";
-      // cancel is an answer, terminal and agent-visible:
-      // state bridge first (agent sees it even if POST is
-      // blocked), then POST cancel so the waiter wakes with
-      // status cancelled — distinct from expired/denied.
-      // no reopen: a cancelled request stays cancelled,
-      // rotation is a new request.
-      let cancelAttempt = null;
+      // cancel is local-only terminal state (oz redesign
+      // 2026-12-23): no server communication required.
+      // widget state {status:cancelled} persists across
+      // replay and is the agent's cancel signal; the
+      // server request simply expires unfilled and doctor
+      // reconciles it. no retry/error surface: nothing
+      // can fail. no reopen; rotation is a new request.
       cancel.addEventListener("click", () => {
-        if (cancelAttempt) { cancelAttempt(); return; }
         for (const i of root.querySelectorAll("[data-vault-field]"))
           i.value = "";
         fieldsEl.innerHTML = "";
@@ -555,25 +555,6 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
           { request_id: cfg.requestId, status: "cancelled" }); }
         catch {}
         status.textContent = "● cancelled";
-        const cancelUrl = m.cancel_endpoint
-          ? (m.cancel_endpoint.startsWith("http")
-              ? m.cancel_endpoint : cfg.base + m.cancel_endpoint)
-          : cfg.base + "/api/requests/" + cfg.requestId + "/cancel";
-        const sender = createVaultFillSender(
-          (u, init) => fetch(u, init), cancelUrl, cfg.fillToken,
-          "{}", 10000);
-        cancelAttempt = async () => {
-          cancel.style.display = "none";
-          try { await sender.send();
-            status.textContent = "● cancelled"; }
-          catch (e) {
-            status.textContent = "▲ cancel not recorded (" +
-              e.message + ")";
-            cancel.textContent = "retry cancel";
-            cancel.style.display = "block";
-          }
-        };
-        cancelAttempt();
       });
       let attemptSend = null;
       retry.addEventListener("click", () => {

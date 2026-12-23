@@ -266,14 +266,14 @@ describe("casu vault signed-manifest widget", () => {
     expect(html).toContain("req-1");
     expect(html).toContain("fill-tok");
     expect(html).toContain(idn.pubB64);
-    expect(html).toContain("vault-widget/8");
+    expect(html).toContain("vault-widget/9");
     expect(html).toContain(vaultWidgetTemplateHash());
     // envelope embedded verbatim: signature, recipient key,
     // fields all ride inside it, byte-exact after cfg parse
     expect(html).toContain(env.signature_b64);
     expect(html).toContain(recipientPub);
     expect(cfgOf(html).manifestEnvelope).toEqual(env);
-    expect(cfgOf(html).templateVersion).toBe("vault-widget/8");
+    expect(cfgOf(html).templateVersion).toBe("vault-widget/9");
     // zero manifest fetch in widget (ios iframe fetch hang):
     // no /manifest url, no fetching state; the only fetch
     // left is the fill POST through the timed sender
@@ -419,7 +419,7 @@ describe("casu vault signed-manifest widget", () => {
           "/api/requests/req-1/manifest": env,
         }) });
     expect(out.ok).toBe(true);
-    expect(out.template_version).toBe("vault-widget/8");
+    expect(out.template_version).toBe("vault-widget/9");
     expect(JSON.stringify(out)).not.toContain("fill-tok");
     expect(formatVault(out)).not.toContain("fill-tok");
     const html = readFileSync(outPath, "utf8");
@@ -612,7 +612,7 @@ describe("casu vault signed-manifest widget", () => {
       identityPubkey: "pk",
       manifestEnvelope: { manifest: { name: "x" },
         signature_b64: "AA==" } });
-    expect(html).toContain("vault-widget/8");
+    expect(html).toContain("vault-widget/9");
     expect(html).toContain("scopeChips");
     expect(html).not.toContain("canonicalJson(m.scope || {}) + \"</code>");
     expect(html).not.toContain("fields stay on this device");
@@ -642,7 +642,7 @@ describe("vault wait re-loop + widget v8", () => {
     expect(html).toContain("humanLabel");
     expect(html).toContain('prior.status === "filled"');
     expect(html).toContain('fieldsEl.innerHTML = ""');
-    expect(html).toContain("vault-widget/8");
+    expect(html).toContain("vault-widget/9");
   });
   test("widget v8 secure-entry visual language", () => {
     const html = renderVaultWidget({ requestId: "abc123",
@@ -672,17 +672,18 @@ describe("vault wait re-loop + widget v8", () => {
 });
 
 describe("vault cancel is agent-visible", () => {
-  test("widget cancel writes state + POSTs cancel, no reopen", () => {
+  test("widget cancel is local terminal state, no server POST", () => {
     const html = renderVaultWidget({ requestId: "abc123",
       fillToken: "tok", base: "https://vault.test",
       identityPubkey: "pk",
       manifestEnvelope: { manifest: {}, signature_b64: "x" } });
     expect(html).toContain(
       '{ request_id: cfg.requestId, status: "cancelled" }');
-    expect(html).toContain("m.cancel_endpoint");
-    expect(html).toContain('"/cancel"');
+    expect(html).not.toContain("m.cancel_endpoint");
+    expect(html).not.toContain('"/cancel"');
     expect(html).toContain('prior.status === "cancelled"');
-    expect(html).toContain("retry cancel");
+    expect(html).not.toContain("retry cancel");
+    expect(html).not.toContain("cancel not recorded");
     expect(html).toContain('"/status"');
     expect(html).toContain('d.status === "cancelled"');
     expect(html).not.toContain("data-vault-reopen");
