@@ -28,11 +28,11 @@ driver deploy hook: before token/health verification, run `casu dns ensure-host 
 
 names only, values server-side, never repo/logs/chat:
 
-- `PORKBUN_API_KEY`, `PORKBUN_SECRET_API_KEY`
+- `PORKBUN_API_KEY` alone (2026-12-23: porkbun issued casu-dns as a single API key value, no secret pair; adapter sends `Authorization: Bearer`. api v3 live probe 2026-12-23: bearer dummy -> `INVALID_TOKEN`, apikey-only/pair dummy -> `INVALID_API_KEYS`, so single value is the bearer form. legacy `PORKBUN_SECRET_API_KEY` still accepted: present -> pk/sk headers.)
 - read from process env or env file `CASU_DNS_ENV_FILE` (default `~/.config/casu/dns.env`), file chmod 600.
-- missing either = provider null; doctor/list name it.
+- missing `PORKBUN_API_KEY` = provider null; doctor/list name it.
 
-provisioning (parent/oz step, not done by module): porkbun account → API Access → create key scoped to dns management (not purchases), limit to casuconsulto.click if offered; domain management → casuconsulto.click → enable API Access for the domain; install both values into the server env file above chmod 600; verify `casu dns list` returns zone records and `casu dns doctor` provider-list passes.
+provisioning (parent/oz step, not done by module): porkbun account → API Access → create key scoped to dns management (not purchases), limit to casuconsulto.click if offered; domain management → casuconsulto.click → enable API Access for the domain; install the value into the server env file above chmod 600 (via vault request casu-dns.porkbun-v2, single field); verify `casu dns list` returns zone records and `casu dns doctor` provider-list passes.
 
 ## residuals
 

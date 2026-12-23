@@ -28,14 +28,14 @@ describe("dns provisioning state", () => {
     const p = dnsProvisioning(noCreds);
     expect(p.provisioned).toBe(false);
     expect(p.env_file_present).toBe(false);
-    expect(p.missing).toEqual(["PORKBUN_API_KEY", "PORKBUN_SECRET_API_KEY"]);
+    expect(p.missing).toEqual(["PORKBUN_API_KEY"]);
   });
-  test("env file with both names = provisioned; one name = missing named", () => {
+  test("env file with single api key = provisioned (secret optional legacy)", () => {
     const dir = mkdtempSync(join(tmpdir(), "casu-dns-"));
     const file = join(dir, "dns.env");
     writeFileSync(file, "PORKBUN_API_KEY=x\n");
-    expect(dnsProvisioning({ env: {}, envFile: file }).missing)
-      .toEqual(["PORKBUN_SECRET_API_KEY"]);
+    expect(dnsProvisioning({ env: {}, envFile: file }).provisioned).toBe(true);
+    expect(dnsProvisioning({ env: {}, envFile: file }).missing).toEqual([]);
     writeFileSync(file, "PORKBUN_API_KEY=x\nPORKBUN_SECRET_API_KEY=y\n");
     const p = dnsProvisioning({ env: {}, envFile: file });
     expect(p.provisioned).toBe(true);

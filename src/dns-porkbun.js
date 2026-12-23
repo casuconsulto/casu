@@ -4,12 +4,15 @@
  * record fields (name/content/prio), min ttl 600, per-domain api
  * access toggle. core sees only {id,zone,name,type,value,ttl,priority}.
  *
- * credentials: env names PORKBUN_API_KEY + PORKBUN_SECRET_API_KEY,
- * server-side env file chmod 600 (CASU_DNS_ENV_FILE, default
- * ~/.config/casu/dns.env) or process env. values never logged,
- * returned, or put in errors. missing either -> provider null,
- * doctor names it. muse connector vault declined porkbun
- * multi-secret 2026-12-20; casu holds the pair itself (kb/dns.md).
+ * credentials: PORKBUN_API_KEY alone (2026-12-23: porkbun issued
+ * casu-dns as a single API key value, no secret pair; sent as
+ * Authorization: Bearer — api v3 distinguishes INVALID_TOKEN for
+ * bearer vs INVALID_API_KEYS for apikey/secretapikey, live-probed
+ * 2026-12-23). legacy pair still accepted: PORKBUN_SECRET_API_KEY
+ * present -> pk/sk headers. server-side env file chmod 600
+ * (CASU_DNS_ENV_FILE, default ~/.config/casu/dns.env) or process
+ * env. values never logged, returned, or put in errors. missing
+ * PORKBUN_API_KEY -> provider null, doctor names it.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -17,7 +20,7 @@ import { join } from "node:path";
 import { normalizeRecord } from "./dns.js";
 
 export const PORKBUN_BASE = "https://api.porkbun.com/api/json/v3";
-export const ENV_NAMES = ["PORKBUN_API_KEY", "PORKBUN_SECRET_API_KEY"];
+export const ENV_NAMES = ["PORKBUN_API_KEY"]; // secret optional legacy
 export const MIN_TTL = 600;
 
 /** parse KEY=value env file, names only returned to caller via map.
@@ -59,7 +62,7 @@ export function porkbunProvider({ env = process.env, envFile, transport = fetch,
   const fileEnv = envFile === null ? {} : readEnvFile(envFile);
   const apiKey = env.PORKBUN_API_KEY || fileEnv.PORKBUN_API_KEY;
   const secret = env.PORKBUN_SECRET_API_KEY || fileEnv.PORKBUN_SECRET_API_KEY;
-  if (!apiKey || !secret) return null;
+  if (!apiKey) return null;
 
   async function call(path, body = {}) {
     let res;
@@ -67,7 +70,9 @@ export function porkbunProvider({ env = process.env, envFile, transport = fetch,
       res = await transport(`${base}/${path}`, {
         method: "POST",
         headers: { "content-type": "application/json",
-          "x-api-key": apiKey, "x-secret-api-key": secret },
+          ...(secret
+            ? { "x-api-key": apiKey, "x-secret-api-key": secret }
+            : { authorization: `Bearer ${apiKey}` }) },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(20000),
       });
