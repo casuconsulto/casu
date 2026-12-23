@@ -235,6 +235,10 @@ export async function verifyManifest(envelope, identityPubkeyB64,
   if (!sigB64) return fail("manifest_signature_missing");
   if (sigFormat !== "ecdsa-der")
     return fail(`manifest_sig_format_unknown: ${sigFormat}`);
+  if (manifest.template_version !== undefined &&
+      manifest.template_version !== 1)
+    return fail(
+      `manifest_template_version_unknown: ${manifest.template_version}`);
   if (manifest.suite !== "RSA-OAEP-3072-SHA256+AES-256-GCM")
     return fail(`manifest_suite_unknown: ${manifest.suite}`);
   if (opts.requestId && manifest.request_id !== opts.requestId)
