@@ -206,7 +206,7 @@ export function writeEnvFile(path, fields) {
  * (setState, ciphertext only) so the agent can land it via
  * fill-paste if POST is blocked — in-chat transport, never
  * paste-back, never plaintext. */
-export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/7";
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/8";
 
 /** generic widget form builder (oz 2026-12-23): one callable
  * builder, `casu vault widget <id>` / renderVaultWidget, presents
@@ -240,7 +240,9 @@ export const VAULT_FORM_BUILDER = {
     "2026-12-23): centered lock icon, title, muted purpose " +
     "subtitle, grouped rounded surface fields with " +
     "placeholder labels + dividers, ~20px padding, big " +
-    "pill primary submit, cancel affordance, tiny hash " +
+    "pill primary submit, cancel affordance (terminal: " +
+    "state {status:cancelled} + POST cancel, waiter wakes), " +
+    "tiny hash " +
     "footer; sent collapses to title + chips + ● sent",
   submit: "seal client-side, POST ciphertext to fill_endpoint " +
     "with 10s timeout; retry re-POSTs same sealed ciphertext",
@@ -400,8 +402,6 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
     style="width:100%;margin-top:20px;padding:15px 18px;font-weight:600;font-size:16px;border:0;border-radius:999px;background:var(--hatch-widget-accent,#2f6fed);color:var(--hatch-widget-on-accent,#fff);font:inherit;cursor:pointer">retry send</button>
   <button type="button" data-vault-cancel hidden
     style="display:none;margin:14px auto 0;padding:6px 12px;border:0;background:none;color:var(--hatch-widget-muted,#aaa);font:inherit;cursor:pointer">cancel</button>
-  <button type="button" data-vault-reopen hidden
-    style="display:none;margin:14px auto 0;padding:6px 12px;border:0;background:none;color:var(--hatch-widget-muted,#aaa);font:inherit;cursor:pointer">reopen</button>
   <div data-vault-footer style="margin-top:18px;text-align:center;overflow-wrap:anywhere;font-size:11px;color:var(--hatch-widget-muted,#aaa)"></div>
   <script>
   (() => {
@@ -424,7 +424,6 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
       root.querySelector("[data-vault-submit]").hidden = true;
       root.querySelector("[data-vault-retry]").hidden = true;
       root.querySelector("[data-vault-cancel]").style.display = "none";
-      root.querySelector("[data-vault-reopen]").style.display = "none";
     };
     (async () => {
       // embedded verbatim at generation; no manifest fetch.
@@ -462,6 +461,36 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
         status.textContent = "● sent";
         return;
       }
+      if (prior && prior.status === "cancelled" &&
+          prior.request_id === cfg.requestId) {
+        status.textContent = "● cancelled";
+        return;
+      }
+      // server status authoritative on replay: even if
+      // widget state was lost, a cancelled/filled request
+      // renders terminal-only, never the form again.
+      // bounded 3s; unreachable server falls through to form
+      // (state bridge above is the primary persistence).
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 3000);
+        const r = await fetch(cfg.base + "/api/requests/" +
+          cfg.requestId + "/status",
+          { headers: { "x-fill-token": cfg.fillToken },
+            signal: ctl.signal });
+        clearTimeout(timer);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.status === "cancelled" || d.status === "filled") {
+            try { window.hatchWidget?.setState(
+              { request_id: cfg.requestId, status: d.status }); }
+            catch {}
+            status.textContent = d.status === "filled"
+              ? "● sent" : "● cancelled";
+            return;
+          }
+        }
+      } catch {}
       const humanLabel = (f) => f.label && f.label !== f.name
         ? f.label : f.name.toLowerCase().replaceAll("_", " ");
       const norm = normalizeVaultFormFields(m.fields);
@@ -504,27 +533,47 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;wid
       const submit = root.querySelector("[data-vault-submit]");
       const retry = root.querySelector("[data-vault-retry]");
       const cancel = root.querySelector("[data-vault-cancel]");
-      const reopen = root.querySelector("[data-vault-reopen]");
       submit.hidden = false;
       cancel.style.display = "block";
       status.textContent = "● verified";
-      // cancel clears values and collapses the form;
-      // reopen restores it. nothing persists either way.
+      // cancel is an answer, terminal and agent-visible:
+      // state bridge first (agent sees it even if POST is
+      // blocked), then POST cancel so the waiter wakes with
+      // status cancelled — distinct from expired/denied.
+      // no reopen: a cancelled request stays cancelled,
+      // rotation is a new request.
+      let cancelAttempt = null;
       cancel.addEventListener("click", () => {
+        if (cancelAttempt) { cancelAttempt(); return; }
         for (const i of root.querySelectorAll("[data-vault-field]"))
           i.value = "";
-        fieldsEl.style.display = "none";
+        fieldsEl.innerHTML = "";
         submit.hidden = true;
+        retry.hidden = true;
         cancel.style.display = "none";
-        reopen.style.display = "block";
-        status.textContent = "cancelled";
-      });
-      reopen.addEventListener("click", () => {
-        fieldsEl.style.display = "";
-        submit.hidden = false;
-        cancel.style.display = "block";
-        reopen.style.display = "none";
-        status.textContent = "● verified";
+        try { window.hatchWidget?.setState(
+          { request_id: cfg.requestId, status: "cancelled" }); }
+        catch {}
+        status.textContent = "● cancelled";
+        const cancelUrl = m.cancel_endpoint
+          ? (m.cancel_endpoint.startsWith("http")
+              ? m.cancel_endpoint : cfg.base + m.cancel_endpoint)
+          : cfg.base + "/api/requests/" + cfg.requestId + "/cancel";
+        const sender = createVaultFillSender(
+          (u, init) => fetch(u, init), cancelUrl, cfg.fillToken,
+          "{}", 10000);
+        cancelAttempt = async () => {
+          cancel.style.display = "none";
+          try { await sender.send();
+            status.textContent = "● cancelled"; }
+          catch (e) {
+            status.textContent = "▲ cancel not recorded (" +
+              e.message + ")";
+            cancel.textContent = "retry cancel";
+            cancel.style.display = "block";
+          }
+        };
+        cancelAttempt();
       });
       let attemptSend = null;
       retry.addEventListener("click", () => {
