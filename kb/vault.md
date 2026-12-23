@@ -30,39 +30,63 @@ casu surface:
 - `casu vault widget <id> [--out path]` — client-side
   encryption, details from vault via signed manifest (oz
   2026-12-23 12:18). mints a fill token, fetches
-  GET /api/identity, writes a fixed versioned template
-  (default ~/workspace/vault-widgets/<id>.html, mode 600)
-  containing only request id + fill token + vault base +
-  pinned identity pubkey + template version/hash (footer
-  shows `vault-widget/3 · sha256:<12 hex>`; hash is sha256
-  of the fixed template body before cfg substitution, same
-  for every request). the generator never supplies recipient
-  pubkey/algorithm/scope/fields. widget on load fetches
-  GET /api/requests/<id>/manifest with x-fill-token, verifies
-  ECDSA P-256 SHA-256 (sig_format ecdsa-der, DER converted to
-  raw r||s for webcrypto) over canonical manifest json
-  against the pin, and refuses — error shown, no inputs —
-  on signature mismatch, unknown suite (only
+  GET /api/identity and GET /api/requests/<id>/manifest
+  (generator-side, x-fill-token), verifies the envelope,
+  writes a fixed versioned template (default
+  ~/workspace/vault-widgets/<id>.html, mode 600) containing
+  only request id + fill token + vault base + pinned
+  identity pubkey + the vault-signed manifest envelope
+  embedded verbatim + template version/hash (footer shows
+  `vault-widget/4 · sha256:<12 hex>`; hash is sha256 of the
+  fixed template body before cfg substitution, same for
+  every request). v4 (2026-12-23 evening): zero manifest
+  fetch in the widget. v3 fetched the manifest on load with
+  no timeout and sat at "fetching signed manifest…" on oz's
+  ios for >40min while preflight (204, ACAO *, x-fill-token
+  allowed), manifest GET with the widget token (200), and
+  healthz all verified fine server-side — an ios chat-widget
+  iframe fetch can hang indefinitely with no error, so no
+  widget fetch is ever unbounded and load-time fetches are
+  designed out where the data can ride signed instead.
+  second v3 defect found by the v4 dummy e2e parse check:
+  the generated widget script did not parse at all
+  (single-escaped quotes inside the template literal in
+  field rendering), so it sat at its initial status forever
+  regardless of fetch — a regression test now parses the
+  generated script. the
+  generator is transport only for the envelope: it cannot
+  forge or alter recipient pubkey/algorithm/scope/fields,
+  because the widget verifies ECDSA P-256 SHA-256
+  (sig_format ecdsa-der, DER converted to raw r||s for
+  webcrypto) over canonical manifest json against the pin
+  before rendering inputs, and refuses — error shown, no
+  inputs — on signature mismatch, unknown suite (only
   RSA-OAEP-3072-SHA256+AES-256-GCM), request_id mismatch, or
-  expiry. manifest fetch failure refuses too: no fallback
-  encryption with unverified details. after verification it
-  renders fields/scope/recipient from the manifest, seals
-  client-side, POSTs ciphertext only to the manifest
-  fill_endpoint with x-fill-token (body carries scope echo +
-  ciphertext fields; service refuses scope mismatch), clears
-  fields. hard
-  rules: no localStorage; inputs type=password
-  autocomplete=off; plaintext only in inputs and local vars
-  cleared on submit; no paste-back fallback (oz 2026-12-23
-  16:26: no fallback, make it work). sealed ciphertext also
-  rides the widget state bridge (setState, ciphertext only)
-  so the agent can land it in-chat via fill-paste if the
-  POST is blocked. cors: manifest/identity/fill carry
-  ACAO * no-credentials on every response incl errors +
-  preflight — missing manifest cors was the ios "Load
-  failed" root cause; second bug: unread POST body corrupted
-  keep-alive next request ("{}GET" 501), fixed by consuming
-  body up front.
+  expiry. no envelope, no widget: generation fails closed,
+  and there is no fallback encryption with unverified
+  details. after verification it renders
+  fields/scope/recipient from the manifest and seals
+  client-side; inputs clear only once sealing succeeds (a
+  sealing failure keeps the entered values). submit POSTs
+  ciphertext only to the manifest fill_endpoint with
+  x-fill-token (body carries scope echo + ciphertext fields;
+  service refuses scope mismatch) through a sender with a
+  10s AbortController timeout: timeout/http failure shows a
+  visible error plus a retry button, and retry re-POSTs the
+  same sealed ciphertext byte-for-byte — no re-entry, no
+  re-seal. hard rules: no localStorage; inputs
+  type=password autocomplete=off; plaintext only in inputs
+  and local vars cleared on submit; no paste-back fallback
+  (oz 2026-12-23 16:26: no fallback, make it work). sealed
+  ciphertext also rides the widget state bridge (setState,
+  ciphertext only, incl. the sealed_send_failed state) so
+  the agent can land it in-chat via fill-paste if the POST
+  is blocked. cors: manifest/identity/fill carry ACAO *
+  no-credentials on every response incl errors + preflight
+  — missing manifest cors was the ios "Load failed" root
+  cause; second bug: unread POST body corrupted keep-alive
+  next request ("{}GET" 501), fixed by consuming body up
+  front.
 - `casu vault pull-to-env <id> --scope '<json>' --out <path>
   [--recipient R]` — decrypts locally, atomic write mode 600,
   prints name/out/field count only. values are never printed,
@@ -80,15 +104,15 @@ casu surface:
 
 generic widget form builder (oz 2026-12-23): `casu vault
 widget <id>` is the one callable builder for every request —
-fixed template + signed manifest drive name/purpose/recipient/
-scope display, fields by kind (secret=password, text,
-textarea; unknown kind/dup/bad name refuses, no inputs),
-required-empty refuses without sealing, submit seals +
-POSTs ciphertext. `VAULT_FORM_BUILDER` +
-`normalizeVaultFormFields` in src/vault.js (normalizer source
-embedded verbatim in widget); spec vault-secret-store
-"generic widget form builder". new requests are data, never
-new widget code.
+fixed template + embedded signed manifest drive
+name/purpose/recipient/scope display, fields by kind
+(secret=password, text, textarea; unknown kind/dup/bad name
+refuses, no inputs), required-empty refuses without sealing,
+submit seals + POSTs ciphertext with timeout/retry.
+`VAULT_FORM_BUILDER` + `normalizeVaultFormFields` +
+`createVaultFillSender` in src/vault.js (sources embedded
+verbatim in widget); spec vault-secret-store "generic widget
+form builder". new requests are data, never new widget code.
 
 deliberately not here: any verb that prints a secret value, and
 any fill verb — filling is oz's, in the widget.

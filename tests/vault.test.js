@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { canonicalJson, vaultCli, vaultDebt, formatVault,
   renderVaultWidget, decryptPull, verifyManifest, derToRaw,
-  normalizeVaultFormFields, VAULT_FORM_BUILDER,
+  normalizeVaultFormFields, createVaultFillSender,
+  VAULT_FORM_BUILDER,
   VAULT_SUITE, vaultWidgetTemplateHash } from "../src/vault.js";
 import { renderAuditSection } from "../src/audit-viewers.js";
 
@@ -195,13 +196,28 @@ describe("generic widget form builder", () => {
   test("template embeds normalizer + kind controls + required gate", () => {
     const html = renderVaultWidget({ requestId: "req-9",
       fillToken: "t", base: "https://vault.dev",
-      identityPubkey: "pin" });
+      identityPubkey: "pin",
+      manifestEnvelope: { manifest: { request_id: "req-9",
+        fields: [{ name: "NOTE", kind: "textarea" }] },
+        signature_b64: "sig", sig_format: "ecdsa-der" } });
     expect(html).toContain("normalizeVaultFormFields");
     expect(html).toContain("textarea");
     expect(html).toContain("data-vault-required");
     expect(html).toContain("required field empty");
-    // generic: no request-specific fields baked in
+    // fields ride only inside the embedded signed manifest
+    expect(html).toContain("NOTE");
     expect(html).not.toContain("API_KEY");
+  });
+  test("render without signed envelope refuses (fail closed)", () => {
+    expect(() => renderVaultWidget({ requestId: "req-9",
+      fillToken: "t", base: "https://vault.dev",
+      identityPubkey: "pin" }))
+      .toThrow("vault_manifest_envelope_required");
+    expect(() => renderVaultWidget({ requestId: "req-9",
+      fillToken: "t", base: "https://vault.dev",
+      identityPubkey: "pin",
+      manifestEnvelope: { manifest: { request_id: "req-9" } } }))
+      .toThrow("vault_manifest_envelope_required");
   });
 });
 
@@ -232,23 +248,46 @@ describe("casu vault signed-manifest widget", () => {
       sig_format: "ecdsa-der" };
   }
 
-  test("template fetches signed manifest, no paste-back", () => {
+  // pull the cfg object back out of generated html exactly
+  // as the widget script receives it
+  function cfgOf(html) {
+    const m = html.match(/const cfg = (\{.*\});/);
+    expect(m).toBeTruthy();
+    return JSON.parse(m[1]);
+  }
+
+  test("v4 template embeds signed manifest verbatim, zero manifest fetch", () => {
     const { pubB64: recipientPub } = keypair();
     const idn = identity();
     const env = envelope(manifestFor(recipientPub), idn.privateKey);
     const html = renderVaultWidget({ requestId: "req-1",
       fillToken: "fill-tok", base: "https://vault.dev",
-      identityPubkey: idn.pubB64 });
+      identityPubkey: idn.pubB64, manifestEnvelope: env });
     expect(html).toContain("req-1");
     expect(html).toContain("fill-tok");
     expect(html).toContain(idn.pubB64);
-    expect(html).toContain("vault-widget/3");
+    expect(html).toContain("vault-widget/4");
     expect(html).toContain(vaultWidgetTemplateHash());
-    // details come from vault signed manifest, never generator
-    expect(html).not.toContain(env.signature_b64);
-    expect(html).not.toContain(recipientPub);
-    expect(html).not.toContain("API_KEY");
-    expect(html).toContain("/manifest");
+    // envelope embedded verbatim: signature, recipient key,
+    // fields all ride inside it, byte-exact after cfg parse
+    expect(html).toContain(env.signature_b64);
+    expect(html).toContain(recipientPub);
+    expect(cfgOf(html).manifestEnvelope).toEqual(env);
+    expect(cfgOf(html).templateVersion).toBe("vault-widget/4");
+    // zero manifest fetch in widget (ios iframe fetch hang):
+    // no /manifest url, no fetching state; the only fetch
+    // left is the fill POST through the timed sender
+    expect(html).not.toContain("/manifest");
+    expect(html).not.toContain("fetching signed manifest");
+    expect(html).toContain("verifying signed manifest");
+    expect(html).toContain("cfg.manifestEnvelope");
+    // submit: 10s AbortController timeout + visible retry
+    expect(html).toContain("data-vault-retry");
+    expect(html).toContain("retry send");
+    expect(html).toContain("AbortController");
+    expect(html).toContain("10000");
+    expect(html).toContain("send failed");
+    expect(html).toContain("no re-entry needed");
     // no paste-back fallback; ciphertext rides state bridge
     expect(html).not.toContain("pasteback"); expect(html).not.toContain("data-vault-copy");
     expect(html).toContain("hatchWidget");
@@ -256,6 +295,76 @@ describe("casu vault signed-manifest widget", () => {
     expect(html).toContain("vault_fill");
     expect(html).not.toContain("localStorage");
     expect(html).not.toContain("sessionStorage");
+    // generated script must parse: v3 shipped single-escaped
+    // quotes inside the template literal, so the widget
+    // script never ran and sat at its initial status forever
+    const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+    expect(() => new Function(script)).not.toThrow();
+  });
+
+  test("embedded manifest verifies; tampered embedded refuses before inputs", async () => {
+    const { pubB64 } = keypair();
+    const idn = identity();
+    const env = envelope(manifestFor(pubB64), idn.privateKey);
+    const good = renderVaultWidget({ requestId: "req-1",
+      fillToken: "fill-tok", base: "https://vault.dev",
+      identityPubkey: idn.pubB64, manifestEnvelope: env });
+    const v = await verifyManifest(cfgOf(good).manifestEnvelope,
+      cfgOf(good).identityPubkey, { requestId: "req-1" });
+    expect(v.ok).toBe(true);
+    // agent swaps recipient key/scope after generation:
+    // signature no longer verifies vs the pin -> refusal,
+    // and the template only renders inputs after verify
+    const tamperedEnv = { ...env, manifest: { ...env.manifest,
+      recipient: "attacker",
+      recipient_pubkey_spki_b64: keypair().pubB64 } };
+    const bad = renderVaultWidget({ requestId: "req-1",
+      fillToken: "fill-tok", base: "https://vault.dev",
+      identityPubkey: idn.pubB64, manifestEnvelope: tamperedEnv });
+    const bv = await verifyManifest(cfgOf(bad).manifestEnvelope,
+      cfgOf(bad).identityPubkey, { requestId: "req-1" });
+    expect(bv.ok).toBe(false);
+    expect(bv.error).toBe("manifest_signature_mismatch");
+    expect(bad.indexOf("verifyManifest(cfg.manifestEnvelope"))
+      .toBeLessThan(bad.indexOf("data-vault-field="));
+  });
+
+  test("fill sender: timeout aborts, retry re-POSTs same sealed body", async () => {
+    const body = JSON.stringify({ scope: SCOPE,
+      ciphertext_b64: "Y2lwaGVy", iv_b64: "aXY=",
+      wrapped_key_b64: "d3JhcA==" });
+    const calls = [];
+    let attempt = 0;
+    const hangingThenOk = (url, init) => {
+      calls.push({ url, init });
+      attempt++;
+      if (attempt === 1)
+        // ios-style hang: never resolves until aborted
+        return new Promise((_, reject) => {
+          init.signal.addEventListener("abort", () =>
+            reject(new Error("aborted")));
+        });
+      return Promise.resolve({ ok: true, status: 200 });
+    };
+    const sender = createVaultFillSender(hangingThenOk,
+      "https://vault.dev/api/requests/req-1/fill",
+      "fill-tok", body, 25);
+    await expect(sender.send())
+      .rejects.toThrow("send timed out after 25ms");
+    const r = await sender.retry();
+    expect(r.ok).toBe(true);
+    expect(calls.length).toBe(2);
+    // retry is byte-identical sealed ciphertext, same token
+    expect(calls[1].init.body).toBe(calls[0].init.body);
+    expect(calls[1].init.body).toBe(body);
+    expect(calls[1].init.headers["x-fill-token"]).toBe("fill-tok");
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
+    // http error surfaces by name, body still retryable
+    const httpFail = createVaultFillSender(
+      async () => ({ ok: false, status: 503 }),
+      "https://vault.dev/fill", "fill-tok", body, 1000);
+    await expect(httpFail.send()).rejects.toThrow("http 503");
+    expect(httpFail.bodyText).toBe(body);
   });
 
   test("verify: good manifest passes, tampered/wrong refused", async () => {
@@ -310,12 +419,16 @@ describe("casu vault signed-manifest widget", () => {
           "/api/requests/req-1/manifest": env,
         }) });
     expect(out.ok).toBe(true);
-    expect(out.template_version).toBe("vault-widget/3");
+    expect(out.template_version).toBe("vault-widget/4");
     expect(JSON.stringify(out)).not.toContain("fill-tok");
     expect(formatVault(out)).not.toContain("fill-tok");
     const html = readFileSync(outPath, "utf8");
     expect(html).toContain("fill-tok");
     expect(html).toContain(idn.pubB64);
+    // generator fetched the signed manifest from vault and
+    // embedded it verbatim; widget itself never fetches it
+    expect(cfgOf(html).manifestEnvelope).toEqual(env);
+    expect(html).not.toContain("/manifest");
     expect(statSync(outPath).mode & 0o777).toBe(0o600);
     // identity endpoint down: fail closed, no widget
     const down = await vaultCli(["widget", "req-1",
@@ -382,30 +495,34 @@ describe("casu vault signed-manifest widget", () => {
       expect(w.ok).toBe(true);
       const html = readFileSync(widgetPath, "utf8");
       expect(html).not.toContain(SECRET);
-      expect(html).not.toContain(pubB64);
-      expect(html).toContain("/manifest");
-      // widget flow: fetch manifest, verify vs pin, tamper refuses
-      const manRes = await svc(
-        "https://vault.dev/api/requests/req-1/manifest",
-        { headers: { "x-fill-token": "fill-tok" } });
-      const fetched = await manRes.json();
-      const tampered = { ...fetched, manifest:
-        { ...fetched.manifest, recipient: "attacker" } };
-      expect((await verifyManifest(tampered, idn.pubB64,
+      // v4: signed manifest embedded verbatim, no fetch
+      expect(html).toContain(pubB64);
+      expect(html).not.toContain("/manifest");
+      const cfg = cfgOf(html);
+      expect(cfg.manifestEnvelope).toEqual(env);
+      // widget flow: verify embedded vs pin, tamper refuses
+      const tampered = { ...cfg.manifestEnvelope, manifest:
+        { ...cfg.manifestEnvelope.manifest,
+          recipient: "attacker" } };
+      expect((await verifyManifest(tampered, cfg.identityPubkey,
         { requestId: "req-1" })).error)
         .toBe("manifest_signature_mismatch");
-      const v = await verifyManifest(fetched,
-        idn.pubB64, { requestId: "req-1" });
+      const v = await verifyManifest(cfg.manifestEnvelope,
+        cfg.identityPubkey, { requestId: "req-1" });
       expect(v.ok).toBe(true);
       const sealed = await sealLikeWidget(
         v.manifest.recipient_pubkey_spki_b64, v.manifest.scope,
         { API_KEY: SECRET });
-      const fillRes = await svc(
-        "https://vault.dev" + v.manifest.fill_endpoint,
-        { method: "POST",
-          headers: { "x-fill-token": "fill-tok" },
-          body: JSON.stringify(sealed) });
-      expect(fillRes.status).toBe(200);
+      // widget submit: timed sender POSTs sealed body
+      const sender = createVaultFillSender(
+        async (u, init) => {
+          const r = await svc(u, init);
+          return { ok: r.status < 400, status: r.status };
+        },
+        cfg.base + v.manifest.fill_endpoint, cfg.fillToken,
+        JSON.stringify({ scope: v.manifest.scope, ...sealed }),
+        10000);
+      expect((await sender.send()).ok).toBe(true);
       expect(JSON.stringify(stored)).not.toContain(SECRET);
       const outPath = join(dir, "out.env");
       const pull = await vaultCli(

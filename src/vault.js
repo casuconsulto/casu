@@ -177,17 +177,36 @@ export function writeEnvFile(path, fields) {
 }
 
 /** signed-manifest widget (oz 2026-12-23 12:18: client-side
- * manifest; 16:25
- * ios chat widget "manifest fetch failed (Load failed)":
- * root cause was missing CORS on manifest/identity — fixed
- * server-side (ACAO * no credentials, errors + preflight),
- * oz: no fallback, make fetch+POST work. v2: widget fetches
- * signed manifest, verifies ECDSA P-256 SHA-256 vs pinned
- * identity, seals, POSTs fill. sealed ciphertext also rides
- * the widget state bridge (setState, ciphertext only) so the
- * agent can land it via fill-paste if POST is blocked —
- * in-chat transport, never paste-back, never plaintext. */
-export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/3";
+ * manifest; 16:25 ios chat widget "manifest fetch failed
+ * (Load failed)": root cause was missing CORS on
+ * manifest/identity — fixed server-side (ACAO * no
+ * credentials, errors + preflight), oz: no fallback, make
+ * fetch+POST work. v2/v3: widget fetched signed manifest,
+ * verified ECDSA P-256 SHA-256 vs pinned identity, sealed,
+ * POSTed fill. v4 (2026-12-23 evening): ios widget sat at
+ * "fetching signed manifest…" >40min while server-side
+ * preflight/manifest/healthz all verified fine and the
+ * template fetch had no timeout — an ios iframe fetch can
+ * hang indefinitely with no error. (also found in v4
+ * dummy e2e: v3's generated script did not parse at all —
+ * single-escaped quotes inside the template literal in the
+ * field-rendering code — so it sat at the initial status
+ * forever regardless of fetch; parse regression test now
+ * pins the generated script.) root-cause fix: zero
+ * manifest fetch in the widget. the generator fetches the
+ * vault-signed manifest envelope from vault and embeds it
+ * verbatim in cfg; the widget verifies the signature vs
+ * the pinned identity before rendering any input, so the
+ * agent transporting it cannot forge or alter recipient/
+ * scope/fields — tampering refuses. the one remaining
+ * network call, POST fill, carries a 10s AbortController
+ * timeout, a visible error, and a retry button that
+ * re-POSTs the same sealed ciphertext (no re-entry).
+ * sealed ciphertext also rides the widget state bridge
+ * (setState, ciphertext only) so the agent can land it via
+ * fill-paste if POST is blocked — in-chat transport, never
+ * paste-back, never plaintext. */
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/4";
 
 /** generic widget form builder (oz 2026-12-23): one callable
  * builder, `casu vault widget <id>` / renderVaultWidget, presents
@@ -195,10 +214,15 @@ export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/3";
  * template + signed manifest drive everything: name/purpose/
  * recipient/scope display, declared fields, submit. per-request
  * cfg is only {requestId, fillToken, base, identityPubkey,
- * templateVersion, templateHash}. field kinds: secret (password
+ * manifestEnvelope, templateVersion, templateHash}, where
+ * manifestEnvelope is the vault-signed envelope fetched from
+ * vault by the generator and embedded verbatim — transport
+ * only, widget-side signature verification vs the pin is
+ * what makes it trustworthy. field kinds: secret (password
  * input), text, textarea; unknown kind refuses before inputs.
  * required fields must be non-empty to seal. submit seals
- * client-side and POSTs ciphertext; state bridge ciphertext
+ * client-side and POSTs ciphertext (10s timeout, retry
+ * re-POSTs the same sealed body); state bridge ciphertext
  * only. spec vault-secret-store "generic widget form builder". */
 export const VAULT_FORM_BUILDER = {
   builder: "casu vault widget <id>",
@@ -206,8 +230,12 @@ export const VAULT_FORM_BUILDER = {
   templateVersion: VAULT_WIDGET_TEMPLATE_VERSION,
   fieldKinds: { secret: "password", text: "text",
     textarea: "textarea" },
+  manifest: "vault-signed envelope embedded verbatim at " +
+    "generation, verified in widget vs pinned identity, " +
+    "zero manifest fetch in widget",
   scopeDisplay: "recipient + canonical scope json, from manifest",
-  submit: "seal client-side, POST ciphertext to fill_endpoint",
+  submit: "seal client-side, POST ciphertext to fill_endpoint " +
+    "with 10s timeout; retry re-POSTs same sealed ciphertext",
 };
 
 /** validate/normalize manifest fields for the generic form.
@@ -316,14 +344,49 @@ export async function verifyManifest(envelope, identityPubkeyB64,
   return { ok: true, manifest };
 }
 
+/** fill sender: POSTs one sealed body with an
+ * AbortController timeout (default 10s — an ios iframe
+ * fetch can hang forever with no error, so no vault fetch
+ * is ever unbounded). the body text is captured once at
+ * construction: retry is the same send, byte-identical
+ * sealed ciphertext, never a re-seal and never re-entry.
+ * self-contained: source embedded in the widget verbatim. */
+export function createVaultFillSender(fetchFn, url, fillToken,
+    bodyText, timeoutMs = 10000) {
+  const send = async () => {
+    const ctl = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true; ctl.abort();
+    }, timeoutMs);
+    try {
+      const r = await fetchFn(url, { method: "POST",
+        headers: { "content-type": "application/json",
+          "x-fill-token": fillToken },
+        body: bodyText, signal: ctl.signal });
+      if (!r.ok) throw new Error("http " + r.status);
+      return { ok: true, status: r.status };
+    } catch (e) {
+      if (timedOut)
+        throw new Error("send timed out after " +
+          (timeoutMs % 1000 === 0
+            ? timeoutMs / 1000 + "s" : timeoutMs + "ms"));
+      throw e;
+    } finally { clearTimeout(timer); }
+  };
+  return { send, retry: send, bodyText };
+}
+
 /** fixed template body; per-request cfg is substituted into
  * the __VAULT_CFG__ slot only. hash pins this exact body. */
 const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max-width:560px;color:var(--hatch-widget-text,#eee);font:inherit">
   <div data-vault-head><strong>vault</strong></div>
-  <p data-vault-status role="status" aria-live="polite" style="margin-top:10px">◆ fetching signed manifest…</p>
+  <p data-vault-status role="status" aria-live="polite" style="margin-top:10px">◆ verifying signed manifest…</p>
   <div data-vault-fields></div>
   <button type="button" data-vault-submit hidden
     style="margin-top:14px;padding:10px 18px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">seal + send</button>
+  <button type="button" data-vault-retry hidden
+    style="margin-top:14px;padding:10px 18px;border:1px solid var(--hatch-widget-border,#555);border-radius:8px;background:var(--hatch-widget-surface,#222);color:var(--hatch-widget-text,#eee);font:inherit;cursor:pointer">retry send</button>
   <div data-vault-footer style="margin-top:14px;font-size:12px;color:var(--hatch-widget-muted,#aaa)"></div>
   <script>
   (() => {
@@ -332,6 +395,7 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
     const derToRaw = __VAULT_DER__;
     const verifyManifest = __VAULT_VERIFY__;
     const normalizeVaultFormFields = __VAULT_FIELDS__;
+    const createVaultFillSender = __VAULT_SENDER__;
     const root = document.currentScript.closest("[data-vault-widget]");
     const status = root.querySelector("[data-vault-status]");
     const esc = (s) => String(s ?? "").replaceAll("&", "&amp;")
@@ -343,21 +407,13 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
       status.textContent = "▲ refused: " + msg;
       root.querySelector("[data-vault-fields]").innerHTML = "";
       root.querySelector("[data-vault-submit]").hidden = true;
+      root.querySelector("[data-vault-retry]").hidden = true;
     };
     (async () => {
-      let envelope;
-      try {
-        const r = await fetch(
-          cfg.base + "/api/requests/" + cfg.requestId + "/manifest",
-          { headers: { "x-fill-token": cfg.fillToken } });
-        if (!r.ok) throw new Error("http " + r.status);
-        envelope = await r.json();
-      } catch (e) {
-        refuse("manifest fetch failed (" + e.message + ")");
-        return;
-      }
-      const v = await verifyManifest(envelope, cfg.identityPubkey,
-        { requestId: cfg.requestId });
+      // embedded verbatim at generation; no manifest fetch.
+      // signature vs pinned identity decides, before inputs.
+      const v = await verifyManifest(cfg.manifestEnvelope,
+        cfg.identityPubkey, { requestId: cfg.requestId });
       if (!v.ok) { refuse(v.error.replaceAll("_", " ")); return; }
       const m = v.manifest;
       root.querySelector("[data-vault-head]").innerHTML =
@@ -377,24 +433,30 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
       const fieldsEl = root.querySelector("[data-vault-fields]");
       fieldsEl.innerHTML = norm.fields.map((f) => {
         const control = f.kind === "textarea"
-          ? "<textarea rows=\"4\" autocomplete=\"off\""
-            + " data-vault-field=\"" + esc(f.name) + "\""
-            + " data-vault-required=\"" + (f.required ? "1" : "") + "\""
-            + " style=\"" + fieldStyle + "\"></textarea>"
-          : "<input type=\""
-            + (f.kind === "secret" ? "password" : "text") + "\""
-            + " autocomplete=\"off\""
-            + " data-vault-field=\"" + esc(f.name) + "\""
-            + " data-vault-required=\"" + (f.required ? "1" : "") + "\""
-            + " style=\"" + fieldStyle + "\">";
-        return "<label style=\"display:block;margin:10px 0 2px\">"
+          ? "<textarea rows=\\"4\\" autocomplete=\\"off\\""
+            + " data-vault-field=\\"" + esc(f.name) + "\\""
+            + " data-vault-required=\\"" + (f.required ? "1" : "") + "\\""
+            + " style=\\"" + fieldStyle + "\\"></textarea>"
+          : "<input type=\\""
+            + (f.kind === "secret" ? "password" : "text") + "\\""
+            + " autocomplete=\\"off\\""
+            + " data-vault-field=\\"" + esc(f.name) + "\\""
+            + " data-vault-required=\\"" + (f.required ? "1" : "") + "\\""
+            + " style=\\"" + fieldStyle + "\\">";
+        return "<label style=\\"display:block;margin:10px 0 2px\\">"
           + esc(f.label) + (f.required ? "" : " (optional)")
           + control + "</label>";
       }).join("");
       const submit = root.querySelector("[data-vault-submit]");
+      const retry = root.querySelector("[data-vault-retry]");
       submit.hidden = false;
       status.textContent = "● manifest verified. fields stay on this device until sealed.";
+      let attemptSend = null;
+      retry.addEventListener("click", () => {
+        if (attemptSend) attemptSend();
+      });
       submit.addEventListener("click", async () => {
+        if (submit.disabled) return;
         const inputs = [...root.querySelectorAll("[data-vault-field]")];
         let values = {};
         for (const i of inputs) values[i.dataset.vaultField] = i.value;
@@ -405,7 +467,7 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
             + missing.map((i) => i.dataset.vaultField).join(", ");
           return;
         }
-        for (const i of inputs) i.value = "";
+        submit.disabled = true;
         status.textContent = "sealing…";
         const b64 = (buf) =>
           btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -432,35 +494,51 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
           sealed = { ciphertext_b64: b64(ct), iv_b64: b64(iv),
             wrapped_key_b64: b64(wrapped) };
         } catch (e) {
+          // inputs keep their values: sealing never landed,
+          // so nothing is lost and submit can be retried.
           values = {};
+          submit.disabled = false;
           status.textContent = "▲ sealing failed: " + e.message;
           return;
         }
         values = {};
+        for (const i of inputs) i.value = "";
+        submit.hidden = true;
         // ciphertext-only state bridge: agent can land this
         // in-chat if the POST below is blocked. no plaintext,
         // in-chat only.
         const block = { vault_fill: 1, request_id: cfg.requestId,
           scope: m.scope, ...sealed, status: "sealed" };
         try { window.hatchWidget?.setState(block); } catch {}
-        try {
-          const url = m.fill_endpoint.startsWith("http")
-            ? m.fill_endpoint : cfg.base + m.fill_endpoint;
-          const r = await fetch(url, { method: "POST",
-            headers: { "content-type": "application/json",
-              "x-fill-token": cfg.fillToken },
-            body: JSON.stringify({ scope: m.scope, ...sealed }) });
-          if (!r.ok) throw new Error("http " + r.status);
-          try { window.hatchWidget?.setState(
-            { request_id: cfg.requestId, status: "filled" }); }
-          catch {}
-          status.textContent = "● sealed + sent. fields cleared.";
-        } catch (e) {
-          status.textContent = "● sealed. direct send blocked ("
-            + e.message + ") — ciphertext handed to chat, "
-            + "tacitus lands it. fields cleared.";
-        }
+        const url = m.fill_endpoint.startsWith("http")
+          ? m.fill_endpoint : cfg.base + m.fill_endpoint;
+        // body captured once; retry re-POSTs these exact
+        // sealed bytes, no re-entry, no re-seal.
+        const sender = createVaultFillSender(
+          (u, init) => fetch(u, init), url, cfg.fillToken,
+          JSON.stringify({ scope: m.scope, ...sealed }), 10000);
         sealed = null;
+        attemptSend = async () => {
+          retry.hidden = true;
+          status.textContent = "sending sealed fields…";
+          try {
+            await sender.send();
+            try { window.hatchWidget?.setState(
+              { request_id: cfg.requestId, status: "filled" }); }
+            catch {}
+            status.textContent = "● sealed + sent. fields cleared.";
+          } catch (e) {
+            try { window.hatchWidget?.setState(
+              { ...block, status: "sealed_send_failed" }); }
+            catch {}
+            status.textContent = "▲ sealed, but send failed ("
+              + e.message + "). tap retry send — same sealed "
+              + "fields, no re-entry needed. ciphertext also "
+              + "handed to chat, tacitus can land it.";
+            retry.hidden = false;
+          }
+        };
+        attemptSend();
       });
     })();
   })();
@@ -472,23 +550,43 @@ export function vaultWidgetTemplateHash() {
   return createHash("sha256").update(WIDGET_TEMPLATE).digest("hex");
 }
 
-/** generate the fixed template: only id + fill token + base
- * + pinned identity pubkey + version/hash. recipient pubkey/
- * scope/fields arrive via the signed manifest the widget
- * fetches from vault, never from the generator. state bridge
- * carries ciphertext only; no localStorage. */
+/** generate the fixed template: id + fill token + base +
+ * pinned identity pubkey + the vault-signed manifest
+ * envelope embedded verbatim + version/hash. the envelope
+ * is required — no envelope, no widget (fail closed; the
+ * widget never fetches a manifest). the generator is only
+ * transport for it: recipient pubkey/scope/fields are
+ * trusted in the widget solely because the vault signature
+ * verifies against the pin before inputs render, so an
+ * agent cannot forge or alter them. state bridge carries
+ * ciphertext only; no localStorage. */
 export function renderVaultWidget({ requestId, fillToken, base,
-    identityPubkey }) {
+    identityPubkey, manifestEnvelope }) {
+  if (!manifestEnvelope || typeof manifestEnvelope !== "object" ||
+      !manifestEnvelope.manifest ||
+      !(manifestEnvelope.signature_b64 ||
+        manifestEnvelope.signature))
+    throw new Error("vault_manifest_envelope_required: " +
+      "generator must fetch the signed manifest from vault " +
+      "and embed it verbatim");
   const cfg = { requestId, fillToken, base, identityPubkey,
+    manifestEnvelope,
     templateVersion: VAULT_WIDGET_TEMPLATE_VERSION,
     templateHash: vaultWidgetTemplateHash() };
+  // function sources first, cfg last, replacer functions
+  // throughout: cfg content (manifest text, token) can
+  // contain slot-shaped strings or $-patterns and must
+  // land byte-exact, never be re-scanned or $-expanded.
   return WIDGET_TEMPLATE
+    .replace("__VAULT_CANONICAL__", () => canonicalJson.toString())
+    .replace("__VAULT_DER__", () => derToRaw.toString())
+    .replace("__VAULT_VERIFY__", () => verifyManifest.toString())
+    .replace("__VAULT_FIELDS__",
+      () => normalizeVaultFormFields.toString())
+    .replace("__VAULT_SENDER__",
+      () => createVaultFillSender.toString())
     .replace("__VAULT_CFG__",
-      JSON.stringify(cfg).replaceAll("<", "\\u003c"))
-    .replace("__VAULT_CANONICAL__", canonicalJson.toString())
-    .replace("__VAULT_DER__", derToRaw.toString())
-    .replace("__VAULT_VERIFY__", verifyManifest.toString())
-    .replace("__VAULT_FIELDS__", normalizeVaultFormFields.toString());
+      () => JSON.stringify(cfg).replaceAll("<", "\\u003c"));
 }
 
 
@@ -677,10 +775,10 @@ export async function vaultCli(args, opts = {}) {
       { ...opts, headers: { "x-fill-token": fillToken } });
     if (!man.ok) return { cmd, id, ...man,
       error: `vault_manifest_unavailable: ${man.error}` };
-    const envelope = { manifest: man.data.manifest,
-      signature_b64: man.data.signature_b64,
-      sig_format: man.data.manifest?.sig_format || "ecdsa-der" };
-    const v = await verifyManifest(envelope, identityPubkey,
+    // generator-side verification too (fail closed before
+    // writing), then the envelope rides verbatim — the
+    // widget re-verifies against the pin before inputs.
+    const v = await verifyManifest(man.data, identityPubkey,
       { requestId: id });
     if (!v.ok) return { cmd, ok: false, id,
       error: `vault_manifest_refused: ${v.error}` };
@@ -688,7 +786,8 @@ export async function vaultCli(args, opts = {}) {
       join(homedir(), "workspace", "vault-widgets", `${id}.html`);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, renderVaultWidget(
-      { requestId: id, fillToken, base, identityPubkey }),
+      { requestId: id, fillToken, base, identityPubkey,
+        manifestEnvelope: man.data }),
       { mode: 0o600 });
     chmodSync(out, 0o600);
     // path/version only — token + pin live in the file, not the log
