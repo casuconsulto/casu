@@ -187,7 +187,54 @@ export function writeEnvFile(path, fields) {
  * the widget state bridge (setState, ciphertext only) so the
  * agent can land it via fill-paste if POST is blocked —
  * in-chat transport, never paste-back, never plaintext. */
-export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/2";
+export const VAULT_WIDGET_TEMPLATE_VERSION = "vault-widget/3";
+
+/** generic widget form builder (oz 2026-12-23): one callable
+ * builder, `casu vault widget <id>` / renderVaultWidget, presents
+ * every vault request — never rebuilt per request. the fixed
+ * template + signed manifest drive everything: name/purpose/
+ * recipient/scope display, declared fields, submit. per-request
+ * cfg is only {requestId, fillToken, base, identityPubkey,
+ * templateVersion, templateHash}. field kinds: secret (password
+ * input), text, textarea; unknown kind refuses before inputs.
+ * required fields must be non-empty to seal. submit seals
+ * client-side and POSTs ciphertext; state bridge ciphertext
+ * only. spec vault-secret-store "generic widget form builder". */
+export const VAULT_FORM_BUILDER = {
+  builder: "casu vault widget <id>",
+  render: "renderVaultWidget",
+  templateVersion: VAULT_WIDGET_TEMPLATE_VERSION,
+  fieldKinds: { secret: "password", text: "text",
+    textarea: "textarea" },
+  scopeDisplay: "recipient + canonical scope json, from manifest",
+  submit: "seal client-side, POST ciphertext to fill_endpoint",
+};
+
+/** validate/normalize manifest fields for the generic form.
+ * self-contained: source embedded in the widget verbatim, so
+ * the widget runs exactly this tested code. returns
+ * {ok:true, fields:[{name,label,kind,required}]} or refusal. */
+export function normalizeVaultFormFields(fields) {
+  const kinds = { secret: 1, text: 1, textarea: 1 };
+  if (!Array.isArray(fields) || !fields.length)
+    return { ok: false, error: "manifest_fields_missing" };
+  const seen = {};
+  const out = [];
+  for (const f of fields) {
+    const name = f && typeof f.name === "string" ? f.name : "";
+    const kind = (f && f.kind) || "secret";
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))
+      return { ok: false, error: "manifest_field_name_bad: " + name };
+    if (seen[name])
+      return { ok: false, error: "manifest_field_duplicate: " + name };
+    if (!kinds[kind])
+      return { ok: false, error: "manifest_field_kind_unknown: " + kind };
+    seen[name] = 1;
+    out.push({ name, label: (f && f.label) || name, kind,
+      required: !(f && f.required === false) });
+  }
+  return { ok: true, fields: out };
+}
 export const VAULT_SUITE = "RSA-OAEP-3072-SHA256+AES-256-GCM";
 
 /** DER ECDSA signature -> raw r||s (64 bytes) for webcrypto.
@@ -284,6 +331,7 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
     const canonicalJson = __VAULT_CANONICAL__;
     const derToRaw = __VAULT_DER__;
     const verifyManifest = __VAULT_VERIFY__;
+    const normalizeVaultFormFields = __VAULT_FIELDS__;
     const root = document.currentScript.closest("[data-vault-widget]");
     const status = root.querySelector("[data-vault-status]");
     const esc = (s) => String(s ?? "").replaceAll("&", "&amp;")
@@ -319,19 +367,30 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
         + "<div style=\\"margin-top:8px;font-size:13px\\">recipient "
         + esc(m.recipient || "?") + " · scope <code>"
         + esc(canonicalJson(m.scope || {})) + "</code></div>";
-      const fieldsEl = root.querySelector("[data-vault-fields]");
-      fieldsEl.innerHTML = (m.fields || []).map((f) =>
-        "<label style=\\"display:block;margin:10px 0 2px\\">"
-        + esc(f.label || f.name)
-        + (f.required === false ? " (optional)" : "")
-        + "<input type=\\"password\\" autocomplete=\\"off\\""
-        + " data-vault-field=\\"" + esc(f.name) + "\\""
-        + " style=\\"display:block;width:100%;box-sizing:border-box;"
+      const norm = normalizeVaultFormFields(m.fields);
+      if (!norm.ok) { refuse(norm.error.replaceAll("_", " ")); return; }
+      const fieldStyle = "display:block;width:100%;box-sizing:border-box;"
         + "margin-top:4px;padding:10px;border:1px solid "
         + "var(--hatch-widget-border,#555);border-radius:8px;"
         + "background:var(--hatch-widget-surface,#1a1a1a);"
-        + "color:var(--hatch-widget-text,#eee);font:inherit\\"></label>"
-      ).join("");
+        + "color:var(--hatch-widget-text,#eee);font:inherit";
+      const fieldsEl = root.querySelector("[data-vault-fields]");
+      fieldsEl.innerHTML = norm.fields.map((f) => {
+        const control = f.kind === "textarea"
+          ? "<textarea rows=\"4\" autocomplete=\"off\""
+            + " data-vault-field=\"" + esc(f.name) + "\""
+            + " data-vault-required=\"" + (f.required ? "1" : "") + "\""
+            + " style=\"" + fieldStyle + "\"></textarea>"
+          : "<input type=\""
+            + (f.kind === "secret" ? "password" : "text") + "\""
+            + " autocomplete=\"off\""
+            + " data-vault-field=\"" + esc(f.name) + "\""
+            + " data-vault-required=\"" + (f.required ? "1" : "") + "\""
+            + " style=\"" + fieldStyle + "\">";
+        return "<label style=\"display:block;margin:10px 0 2px\">"
+          + esc(f.label) + (f.required ? "" : " (optional)")
+          + control + "</label>";
+      }).join("");
       const submit = root.querySelector("[data-vault-submit]");
       submit.hidden = false;
       status.textContent = "● manifest verified. fields stay on this device until sealed.";
@@ -339,6 +398,13 @@ const WIDGET_TEMPLATE = `<div data-vault-widget style="box-sizing:border-box;max
         const inputs = [...root.querySelectorAll("[data-vault-field]")];
         let values = {};
         for (const i of inputs) values[i.dataset.vaultField] = i.value;
+        const missing = inputs.filter((i) =>
+          i.dataset.vaultRequired && !i.value.trim());
+        if (missing.length) {
+          status.textContent = "▲ required field empty: "
+            + missing.map((i) => i.dataset.vaultField).join(", ");
+          return;
+        }
         for (const i of inputs) i.value = "";
         status.textContent = "sealing…";
         const b64 = (buf) =>
@@ -421,7 +487,8 @@ export function renderVaultWidget({ requestId, fillToken, base,
       JSON.stringify(cfg).replaceAll("<", "\\u003c"))
     .replace("__VAULT_CANONICAL__", canonicalJson.toString())
     .replace("__VAULT_DER__", derToRaw.toString())
-    .replace("__VAULT_VERIFY__", verifyManifest.toString());
+    .replace("__VAULT_VERIFY__", verifyManifest.toString())
+    .replace("__VAULT_FIELDS__", normalizeVaultFormFields.toString());
 }
 
 

@@ -34,7 +34,7 @@ casu surface:
   (default ~/workspace/vault-widgets/<id>.html, mode 600)
   containing only request id + fill token + vault base +
   pinned identity pubkey + template version/hash (footer
-  shows `vault-widget/2 · sha256:<12 hex>`; hash is sha256
+  shows `vault-widget/3 · sha256:<12 hex>`; hash is sha256
   of the fixed template body before cfg substitution, same
   for every request). the generator never supplies recipient
   pubkey/algorithm/scope/fields. widget on load fetches
@@ -77,6 +77,18 @@ casu surface:
   metadata read-only from session-gated /api/vault.json, panel
   server holds the token, field allowlist (no ciphertext,
   pubkey, or fill url), named error states.
+
+generic widget form builder (oz 2026-12-23): `casu vault
+widget <id>` is the one callable builder for every request —
+fixed template + signed manifest drive name/purpose/recipient/
+scope display, fields by kind (secret=password, text,
+textarea; unknown kind/dup/bad name refuses, no inputs),
+required-empty refuses without sealing, submit seals +
+POSTs ciphertext. `VAULT_FORM_BUILDER` +
+`normalizeVaultFormFields` in src/vault.js (normalizer source
+embedded verbatim in widget); spec vault-secret-store
+"generic widget form builder". new requests are data, never
+new widget code.
 
 deliberately not here: any verb that prints a secret value, and
 any fill verb — filling is oz's, in the widget.

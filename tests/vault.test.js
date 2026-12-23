@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { canonicalJson, vaultCli, vaultDebt, formatVault,
   renderVaultWidget, decryptPull, verifyManifest, derToRaw,
+  normalizeVaultFormFields, VAULT_FORM_BUILDER,
   VAULT_SUITE, vaultWidgetTemplateHash } from "../src/vault.js";
 import { renderAuditSection } from "../src/audit-viewers.js";
 
@@ -165,6 +166,45 @@ describe("casu vault verbs", () => {
   });
 });
 
+describe("generic widget form builder", () => {
+  test("one builder surface, field kinds declared", () => {
+    expect(VAULT_FORM_BUILDER.builder).toBe("casu vault widget <id>");
+    expect(VAULT_FORM_BUILDER.fieldKinds).toEqual(
+      { secret: "password", text: "text", textarea: "textarea" });
+  });
+  test("normalize: defaults secret+required, keeps kinds", () => {
+    const r = normalizeVaultFormFields([
+      { name: "API_KEY" },
+      { name: "NOTE", kind: "textarea", required: false },
+      { name: "USER", kind: "text", label: "username" }]);
+    expect(r.ok).toBe(true);
+    expect(r.fields[0]).toEqual({ name: "API_KEY", label: "API_KEY",
+      kind: "secret", required: true });
+    expect(r.fields[1].required).toBe(false);
+    expect(r.fields[2].label).toBe("username");
+  });
+  test("normalize refuses unknown kind, dup, bad name, empty", () => {
+    expect(normalizeVaultFormFields([{ name: "A", kind: "file" }]).ok)
+      .toBe(false);
+    expect(normalizeVaultFormFields([{ name: "A" }, { name: "A" }]).ok)
+      .toBe(false);
+    expect(normalizeVaultFormFields([{ name: "1A" }]).ok).toBe(false);
+    expect(normalizeVaultFormFields([]).ok).toBe(false);
+    expect(normalizeVaultFormFields(null).ok).toBe(false);
+  });
+  test("template embeds normalizer + kind controls + required gate", () => {
+    const html = renderVaultWidget({ requestId: "req-9",
+      fillToken: "t", base: "https://vault.dev",
+      identityPubkey: "pin" });
+    expect(html).toContain("normalizeVaultFormFields");
+    expect(html).toContain("textarea");
+    expect(html).toContain("data-vault-required");
+    expect(html).toContain("required field empty");
+    // generic: no request-specific fields baked in
+    expect(html).not.toContain("API_KEY");
+  });
+});
+
 describe("casu vault signed-manifest widget", () => {
   function identity() {
     const { publicKey, privateKey } = generateKeyPairSync("ec",
@@ -202,7 +242,7 @@ describe("casu vault signed-manifest widget", () => {
     expect(html).toContain("req-1");
     expect(html).toContain("fill-tok");
     expect(html).toContain(idn.pubB64);
-    expect(html).toContain("vault-widget/2");
+    expect(html).toContain("vault-widget/3");
     expect(html).toContain(vaultWidgetTemplateHash());
     // details come from vault signed manifest, never generator
     expect(html).not.toContain(env.signature_b64);
@@ -270,7 +310,7 @@ describe("casu vault signed-manifest widget", () => {
           "/api/requests/req-1/manifest": env,
         }) });
     expect(out.ok).toBe(true);
-    expect(out.template_version).toBe("vault-widget/2");
+    expect(out.template_version).toBe("vault-widget/3");
     expect(JSON.stringify(out)).not.toContain("fill-tok");
     expect(formatVault(out)).not.toContain("fill-tok");
     const html = readFileSync(outPath, "utf8");
