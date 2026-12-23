@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import { appendAudit, expandHome, flagProject, inferTier, inferType } from "./casu.js";
 import { evaluateEmbed, parseEmbedMetadata } from "./embed.js";
 import { KNOWN_HOSTS_FILE } from "./ssh.js";
+import { canonicalDnsGate } from "./dns.js";
 
 export const ENVS = ["dev", "preview", "prod"];
 export const DRIVER = process.env.CASU_DRIVER ||
@@ -129,7 +130,7 @@ export function gateEvaluation({ env, entry, flags = [], tests, docs, embed = nu
     deadlineFlags.push(...problems.map((p) => ({ ...p, severity: "flag", deadline })));
   } else if (env === "prod") {
     for (const p of problems) {
-      if (["failing-tests", "missing-tests", "missing-docs", "stale-docs", "missing-index", "backend-name-leak"].includes(p.kind) || p.kind.startsWith("embed-")) {
+      if (["failing-tests", "missing-tests", "missing-docs", "stale-docs", "missing-index", "backend-name-leak", "dns-canonical-nxdomain"].includes(p.kind) || p.kind.startsWith("embed-")) {
         blockers.push({ ...p, severity: "block", fix: `fix ${p.kind}, then casu deploy <project> prod again` });
       } else deadlineFlags.push({ ...p, severity: "flag", deadline });
     }
@@ -251,8 +252,22 @@ export async function deployProject(registry, project, env, opts = {}) {
   const audit = (rec) => opts.noAudit || opts.dryRun ? null
     : appendAudit({ verb: "deploy", project, env, host: evaluation.host, ...rec }, opts.auditLog);
   if (env === "prod") {
+    // dns before flip (oz 2026-12-22): a canonical host with no
+    // record blocks here, exact record named, instead of failing
+    // later at token verify. DoH unreachable = named unchecked
+    // flag, not a blocker and not claimed ok.
+    const dns = opts.skipDns ? { host: evaluation.host, status: "skipped",
+        detail: "dns check skipped by caller (--skip-dns); record existence not claimed" }
+      : await canonicalDnsGate(evaluation.host,
+          { projects: registry.projects, observe: opts.dnsObserve });
+    if (dns.blocker && !evaluation.blockers.some((b) => b.kind === dns.blocker.kind))
+      evaluation.blockers.push({ ...dns.blocker, severity: "block",
+        fix: `create record ${dns.required.name} A ${dns.required.value} ttl ${dns.required.ttl} in ${dns.required.zone}, verify resolution, then casu deploy ${project} prod again` });
+    if (dns.status === "unchecked" || dns.status === "skipped")
+      evaluation.flags.push({ kind: "dns-unchecked", detail: dns.detail, severity: "flag" });
+    evaluation.blocked = evaluation.blockers.length > 0;
     const result = {
-      ok: false, deployed: false, ...evaluation,
+      ok: false, deployed: false, ...evaluation, dns,
       canonical_flip: "withheld here: prod verb is gate evaluation; flip via casu canonical criterion (flip_ready) + porkbun dns + driver service channel + switch flip prod, auth gating private/actions",
       verdict: evaluation.blocked ? "prod blocked" : "prod gates clear, flip via casu canonical criterion",
     };

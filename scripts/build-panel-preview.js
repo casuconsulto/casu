@@ -3,6 +3,8 @@
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { collectPanelData, renderLoginHtml, renderPanelHtml } from "../src/panel.js";
+import { dnsReport, loadProvider } from "../src/dns.js";
+import { loadRegistry } from "../src/casu.js";
 import { ROOT } from "../src/casu.js";
 
 export const SERVER_ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"];
@@ -53,4 +55,7 @@ export function buildPanelPreview(outDir = join(ROOT, "preview-dist"), data = co
   writeFileSync(join(outDir, "healthz.json"), JSON.stringify({ ok: true, service: "casu-admin-panel", mode: "read/audit v1 preview live-server", generated_at: data.generated_at }) + "\n");
   return { outDir, generated_at: data.generated_at, projects: data.status.projects };
 }
-if (import.meta.main) { const [server, serverCloudzy, audit] = await Promise.all([fetchServerBundle(), fetchServerBundle(CLOUDZY_BASE), fetchAuditBundle()]); console.log(JSON.stringify(buildPanelPreview(process.argv[2] ? resolve(process.argv[2]) : undefined, collectPanelData({ server, serverCloudzy, hostAudit: audit })))); }
+if (import.meta.main) { const [server, serverCloudzy, audit] = await Promise.all([fetchServerBundle(), fetchServerBundle(CLOUDZY_BASE), fetchAuditBundle()]);
+  const dns = await dnsReport({ projects: loadRegistry().projects,
+    provider: await loadProvider().catch(() => null) }).catch(() => null);
+  console.log(JSON.stringify(buildPanelPreview(process.argv[2] ? resolve(process.argv[2]) : undefined, collectPanelData({ server, serverCloudzy, hostAudit: audit, dns })))); }

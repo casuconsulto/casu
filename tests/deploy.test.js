@@ -83,10 +83,10 @@ test("dev deploy public dns owed falls back box-local labeled", async () => {
   expect(r.verdict).toContain("box-local");
 });
 test("prod deploy never flips canonical stage1, blocked or clear", async () => {
-  const blocked = await deployProject(registry, "infra", "prod", { tests: red, docs: docsBad, flags: [], noAudit: true });
+  const blocked = await deployProject(registry, "infra", "prod", { tests: red, docs: docsBad, flags: [], noAudit: true, dnsObserve: async () => ({ a: ["172.86.85.253"], cname: [] }) });
   expect(blocked.deployed).toBe(false);
   expect(blocked.verdict).toBe("prod blocked");
-  const clear = await deployProject(registry, "infra", "prod", { tests: green, docs: docsOk, flags: [], noAudit: true });
+  const clear = await deployProject(registry, "infra", "prod", { tests: green, docs: docsOk, flags: [], noAudit: true, dnsObserve: async () => ({ a: ["172.86.85.253"], cname: [] }) });
   expect(clear.deployed).toBe(false);
   expect(clear.canonical_flip).toContain("withheld");
 });

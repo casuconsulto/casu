@@ -48,7 +48,7 @@ test("watch tripwire levels, distances, payment honesty", () => {
   expect(sustained.signals.find((s) => s.id === "load-sustained").level).toBe("fired");
 });
 
-test("panel audit section: advice, buttons, trend shape+number, spark", () => {
+test("panel audit section: unit tabbar, buttons, trend shape+number, spark", () => {
   const html = renderAuditSection({
     ec2: { live: true, fetched_at: "t", collectors: { load: {
       collector: "load", cost: "cheap", ok: true, description: "loadavg",
@@ -57,10 +57,12 @@ test("panel audit section: advice, buttons, trend shape+number, spark", () => {
       trend: { key: "load_per_core", last: 0.5, previous: 0.4, delta_previous: 0.1, spark: [0.4, 0.5] },
       detail: {} } } },
     cloudzy: { live: false, error: "Timeout" } });
-  for (const marker of ["partial audits preferred", "advised against",
+  for (const marker of ["advised against",
     'data-audit-run="load"', 'data-audit-run="full"', "last run",
-    "▲ +10% vs previous", 'data-audit-host-select="cloudzy"'])
+    "▲ +10% vs previous", 'data-audit-host-select',
+    'class="unit-tabbar audit-tabbar"', 'data-audit-unit="dns"'])
     expect(html).toContain(marker);
+  expect(html).not.toContain("partial audits preferred");
   expect(sparkText([1, 2, 3])).toContain("points=3");
   expect(sparkText([])).toContain("no points");
 });

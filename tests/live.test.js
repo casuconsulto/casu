@@ -30,7 +30,7 @@ describe("publish-doctor durable ssh (lane D)", () => {
     const cacheDir = mkdtempSync(join(tmpdir(), "casu-live-"));
     const knownHostsFile = join(cacheDir, "known_hosts");
     const { calls, runner, fetchFn } = fakeRun(cacheDir);
-    const out = await publishDoctor({ registry, runner, fetchFn, cacheDir, knownHostsFile });
+    const out = await publishDoctor({ registry, runner, fetchFn, cacheDir, knownHostsFile, dnsObserve: async () => ({ a: ["172.86.85.253"], cname: [] }), dnsProvider: null });
     expect(out.ok).toBe(true);
     expect(calls).toHaveLength(PUBLISH_TARGETS.length);
     for (const [i, c] of calls.entries()) {
@@ -50,7 +50,7 @@ describe("publish-doctor durable ssh (lane D)", () => {
     const cacheDir = mkdtempSync(join(tmpdir(), "casu-live-"));
     const knownHostsFile = join(cacheDir, "gone", ".ssh", "known_hosts");
     const { calls, runner, fetchFn } = fakeRun(cacheDir);
-    const out = await publishDoctor({ registry, runner, fetchFn, cacheDir, knownHostsFile });
+    const out = await publishDoctor({ registry, runner, fetchFn, cacheDir, knownHostsFile, dnsObserve: async () => ({ a: ["172.86.85.253"], cname: [] }), dnsProvider: null });
     expect(out.ok).toBe(true);
     // dir pre-created so real scp accept-new can create the file there
     expect(existsSync(dirname(knownHostsFile))).toBe(true);

@@ -24,7 +24,10 @@
  *   returns the plan without calling provider writes.
  * - credentials never enter core: adapters own env names/transport.
  */
-import { deriveDns } from "./snapshots.js";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { deriveDns, dohObserve } from "./snapshots.js";
 
 export const RECORD_TYPES = ["A", "AAAA", "CNAME", "TXT", "MX", "NS",
   "ALIAS", "SRV", "TLSA", "CAA", "HTTPS", "SVCB", "SSHFP"];
@@ -166,6 +169,264 @@ export async function dnsDoctor({ projects = {}, provider = null,
       : "all expected names resolve" });
   return { ok: checks.every((c) => c.ok), zone, provider: provider?.name ?? null,
     expected: expected.length, checks, missing, mismatched, unobserved };
+}
+
+/* ---------------- standing-debt surfacing (oz 2026-12-22) ----------------
+ * the module shipped 2026-12-20 but was never provisioned, and
+ * nothing said so until elicit canonical NXDOMAIN'd while its dev
+ * host resolved (oz critique 2026-12-22 23:19 cst: "casu should
+ * already have reported this"). built-unprovisioned is standing
+ * debt: main doctor names it, DoH names registry hosts with no
+ * record, prod deploy blocks on a missing canonical record by
+ * name. kb/dns.md. */
+
+export const DNS_ENV_FILE = join(homedir(), ".config/casu/dns.env");
+export const DNS_CREDENTIAL_NAMES = ["PORKBUN_API_KEY", "PORKBUN_SECRET_API_KEY"];
+
+/** provisioning state, names only — values never read into a
+ * return value, logged, or compared. env vars or the env file
+ * (CASU_DNS_ENV_FILE, default ~/.config/casu/dns.env) carrying
+ * both credential names with non-empty values = provisioned. */
+export function dnsProvisioning({ env = process.env, envFile } = {}) {
+  const file = envFile ?? env.CASU_DNS_ENV_FILE ?? DNS_ENV_FILE;
+  const filePresent = existsSync(file);
+  let fileNames = [];
+  if (filePresent) {
+    try {
+      fileNames = [...readFileSync(file, "utf8").matchAll(
+        /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(\S.*)?$/gm)]
+        .filter((m) => (m[2] || "").replace(/^["']|["']$/g, "").trim())
+        .map((m) => m[1]);
+    } catch { fileNames = []; }
+  }
+  const missing = DNS_CREDENTIAL_NAMES.filter(
+    (n) => !env[n] && !fileNames.includes(n));
+  return { provisioned: missing.length === 0, env_file: file,
+    env_file_present: filePresent, missing };
+}
+
+export const unprovisionedFlag = (prov) => ({
+  kind: "dns-unprovisioned",
+  detail: `dns module unprovisioned: no porkbun credentials (${prov.env_file} ${prov.env_file_present ? "present but missing " + prov.missing.join("+") : "absent"}), zone truth unchecked; provision per kb/dns.md (porkbun api key + per-domain api access, env file chmod 600), then casu dns doctor`,
+});
+
+/** exact record a canonical host needs, registry convention
+ * (snapshots deriveDns target/box). label is zone-relative. */
+export function requiredRecord(host, projects = {}, { zone = DEFAULT_ZONE } = {}) {
+  const { records } = deriveDns(projects);
+  const rec = records.find((r) => r.name === host && !r.wildcard);
+  const target = rec?.target || "172.86.85.253";
+  const label = host === zone ? "@"
+    : host.endsWith(`.${zone}`) ? host.slice(0, -(zone.length + 1)) : host;
+  return { name: label, type: "A", value: target, ttl: DEFAULT_TTL, zone,
+    detail: `${host} needs dns record: ${label} A ${target} ttl ${DEFAULT_TTL} in zone ${zone}` };
+}
+
+/** bounded-concurrency map with an overall deadline: work not
+ * started by the deadline is reported unchecked, never waited on.
+ * doctor must not hang on dns. */
+async function boundedMap(items, fn, { concurrency = 12, deadlineMs = 15000 } = {}) {
+  const out = new Array(items.length).fill(undefined);
+  const start = Date.now();
+  let i = 0;
+  const workers = Array.from(
+    { length: Math.min(concurrency, items.length) }, async () => {
+      for (let idx = i++; idx < items.length; idx = i++) {
+        if (Date.now() - start > deadlineMs) return;
+        out[idx] = await fn(items[idx]);
+      }
+    });
+  await Promise.all(workers);
+  return out;
+}
+
+/** per-process observation memo (panel/doctor repeat calls);
+ * 60s, successes and NXDOMAIN alike, failures not cached. */
+const _observeCaches = new WeakMap();
+const _defaultObserve = (host) =>
+  dohObserve(host, fetch, { timeoutMs: 2500, attempts: 1 });
+export function cachedObserve(observe = _defaultObserve, ttlMs = 60000) {
+  // cache is per-observer: an injected fake must never read the
+  // real resolver's answers (or another fake's).
+  let cache = _observeCaches.get(observe);
+  if (!cache) { cache = new Map(); _observeCaches.set(observe, cache); }
+  return async (host) => {
+    const hit = cache.get(host);
+    if (hit && Date.now() - hit.at < ttlMs) return hit.obs;
+    const obs = await observe(host);
+    if (obs) cache.set(host, { at: Date.now(), obs });
+    return obs;
+  };
+}
+
+/**
+ * dns standing debt for main doctor/problems/panel: unprovisioned
+ * state + registry hosts DoH says have no record. canonical
+ * NXDOMAIN is prod-blocking debt; dev/preview hosts are
+ * wildcard-covered, so their absence names the wildcard, not a
+ * per-project record. observe injectable; default cloudflare DoH
+ * short-timeout single-attempt. observe() null (resolver failure)
+ * or deadline-skipped = unchecked, named as a count, never
+ * claimed NXDOMAIN and never silently ok.
+ */
+export async function dnsDebt({ projects = {}, env, envFile, zone = DEFAULT_ZONE,
+    observe, deadlineMs = 15000, concurrency = 8 } = {}) {
+  const prov = dnsProvisioning({ env, envFile });
+  const flags = prov.provisioned ? [] : [unprovisionedFlag(prov)];
+  const { records, covered } = deriveDns(projects);
+  const canonical = records.filter((r) => !r.wildcard && r.name.endsWith(zone));
+  const wildcards = records.filter((r) => r.wildcard);
+  const obs = cachedObserve(observe);
+  const targets = [
+    ...canonical.map((r) => ({ host: r.name, role: "canonical", target: r.target })),
+    ...covered.map((c) => ({ host: c.name, role: "wildcard-covered", covered_by: c.covered_by })),
+    ...wildcards.map((r) => ({
+      host: r.name.replace("*", "casu-dns-probe"), role: "wildcard-probe",
+      wildcard: r.name, target: r.target })),
+  ];
+  const seen = new Set();
+  const uniq = targets.filter((t) => !seen.has(t.host) && seen.add(t.host));
+  const results = await boundedMap(uniq, async (t) => ({ ...t, obs: await obs(t.host) }),
+    { concurrency, deadlineMs });
+  const canonicalNxdomain = [], coveredNxdomain = [], wildcardMissing = [];
+  let unchecked = 0, checked = 0;
+  results.forEach((r, idx) => {
+    if (!r || !r.obs) { unchecked++; return; }
+    checked++;
+    if (r.obs.a.length || r.obs.cname.length) return;
+    const t = uniq[idx];
+    if (t.role === "canonical") {
+      canonicalNxdomain.push(t.host);
+      flags.push({ kind: "dns-canonical-nxdomain", host: t.host,
+        detail: `${requiredRecord(t.host, projects, { zone }).detail}; canonical host does not resolve (prod-blocking) — create via casu dns ensure-host ${t.host} --target ${t.target} --apply once provisioned, or porkbun ui` });
+    } else if (t.role === "wildcard-probe") {
+      wildcardMissing.push(t.wildcard);
+      flags.push({ kind: "dns-wildcard-missing", host: t.wildcard,
+        detail: `${t.wildcard} wildcard does not resolve (probe ${t.host} NXDOMAIN); every dev/preview host under it is down — needs record: ${t.wildcard.slice(0, -(zone.length + 1))} A ${t.target} ttl ${DEFAULT_TTL} in zone ${zone}` });
+    } else coveredNxdomain.push(t.host);
+  });
+  // covered hosts absent while their wildcard resolves = anomaly
+  // worth naming; when the wildcard itself is gone, the wildcard
+  // flag above is the debt, not 60 copies of it.
+  const orphaned = coveredNxdomain.filter((h) =>
+    !wildcardMissing.some((w) => h.endsWith(w.slice(1))));
+  for (const host of orphaned)
+    flags.push({ kind: "dns-covered-nxdomain", host,
+      detail: `${host} does not resolve although its wildcard does; check for a conflicting explicit record shadowing the wildcard` });
+  if (unchecked)
+    flags.push({ kind: "dns-unchecked",
+      detail: `${unchecked} registry host(s) dns-unchecked (DoH failure or doctor deadline ${deadlineMs}ms); resolution unknown, not claimed ok — casu dns doctor re-checks` });
+  return { ...prov, zone, checked, unchecked,
+    canonical_hosts: canonical.length, covered_hosts: covered.length,
+    canonical_nxdomain: canonicalNxdomain.sort(),
+    wildcard_missing: wildcardMissing.sort(),
+    covered_nxdomain: coveredNxdomain.sort(), flags };
+}
+
+/**
+ * prod-flip dns gate for one canonical host: resolves / missing
+ * (blocker, exact record named) / unchecked (resolver failure —
+ * named, not a blocker: never block a flip on DoH being down,
+ * never claim the record exists either).
+ */
+export async function canonicalDnsGate(host, { projects = {}, observe,
+    zone = DEFAULT_ZONE } = {}) {
+  const obs = observe
+    || ((h) => dohObserve(h, fetch, { timeoutMs: 4000, attempts: 2 }));
+  const required = requiredRecord(host, projects, { zone });
+  const got = await obs(host);
+  if (!got) return { host, status: "unchecked", required,
+    detail: `${host} dns unchecked (DoH unreachable); record existence unknown — verify before flip: ${required.detail}` };
+  if (got.a.length || got.cname.length)
+    return { host, status: "resolves", observed: got, required,
+      detail: `${host} resolves (${[...got.a, ...got.cname].join(", ")})` };
+  return { host, status: "missing", required,
+    blocker: { kind: "dns-canonical-nxdomain", host,
+      detail: `${required.detail}; canonical host does not resolve — create the record before prod flip (casu dns ensure-host ${host} --target ${required.value} --apply once provisioned, or porkbun ui), then re-run; flipping now fails later at token verify` },
+    detail: required.detail };
+}
+
+/**
+ * read/report slice for panel/audit (oz 2026-12-22 23:20 cst):
+ * zone records vs registry expected, missing/conflict by name,
+ * unprovisioned state. read-only — mutations stay cli/driver
+ * gated (ensure-host --apply). provider null (unprovisioned) =
+ * expected-vs-DoH only, zone truth labeled unchecked, never
+ * presented as zone state. observe/provider injectable.
+ */
+export async function dnsReport({ projects = {}, provider = null,
+    env, envFile, zone = DEFAULT_ZONE, observe, deadlineMs = 8000 } = {}) {
+  const prov = dnsProvisioning({ env, envFile });
+  const expected = expectedFromRegistry(projects, { zone });
+  const { covered } = deriveDns(projects);
+  let zoneRecords = null, providerError = null;
+  if (provider) {
+    try {
+      zoneRecords = (await provider.list(zone))
+        .map((r) => normalizeRecord(r, { zone }));
+    } catch (e) { providerError = e.message; }
+  }
+  const obs = cachedObserve(observe);
+  const observed = zoneRecords ? null
+    : await boundedMap(expected, (e) => obs(fqdn(e)), { deadlineMs });
+  const rows = expected.map((exp, i) => {
+    const name = fqdn(exp);
+    const base = { name, type: exp.type, expected: exp.value, ttl: exp.ttl,
+      provenance: exp.provenance || null };
+    if (zoneRecords) {
+      const slot = zoneRecords.filter((r) => sameSlot(r, exp));
+      if (!slot.length) return { ...base, status: "missing", actual: [] };
+      if (slot.some((r) => sameValue(r, exp)))
+        return { ...base, status: "present", actual: slot.map((r) => r.value) };
+      return { ...base, status: "conflict", actual: slot.map((r) => r.value) };
+    }
+    const o = observed?.[i];
+    if (!o) return { ...base, status: "unchecked", actual: [] };
+    if (!o.a.length && !o.cname.length)
+      return { ...base, status: "missing", actual: [] };
+    if (exp.type === "A" && o.a.length && !o.a.includes(exp.value))
+      return { ...base, status: "conflict", actual: o.a };
+    return { ...base, status: "present", actual: [...o.a, ...o.cname] };
+  });
+  const expectedKeys = new Set(expected.map((e) => `${e.name}\0${e.type}`));
+  const extra = zoneRecords
+    ? zoneRecords.filter((r) => !expectedKeys.has(`${r.name}\0${r.type}`))
+        .map((r) => ({ name: fqdn(r), type: r.type, value: r.value, ttl: r.ttl }))
+        .sort((a, b) => a.name.localeCompare(b.name) || a.type.localeCompare(b.type))
+    : null;
+  const counts = { expected: rows.length,
+    present: rows.filter((r) => r.status === "present").length,
+    missing: rows.filter((r) => r.status === "missing").length,
+    conflict: rows.filter((r) => r.status === "conflict").length,
+    unchecked: rows.filter((r) => r.status === "unchecked").length,
+    wildcard_covered: covered.length,
+    zone_records: zoneRecords?.length ?? null,
+    extra: extra?.length ?? null };
+  return { zone, ...prov, provider: provider?.name ?? null,
+    provider_error: providerError,
+    source: zoneRecords ? "provider zone truth vs registry expected"
+      : "registry expected vs cloudflare DoH; zone truth unchecked (unprovisioned or provider error)",
+    counts, rows, extra,
+    flags: prov.provisioned ? [] : [unprovisionedFlag(prov)] };
+}
+
+/** sync panel summary when no async report was computed:
+ * provisioning + expected names, resolution labeled unchecked. */
+export function dnsSummarySync({ projects = {}, env, envFile,
+    zone = DEFAULT_ZONE } = {}) {
+  const prov = dnsProvisioning({ env, envFile });
+  const expected = expectedFromRegistry(projects, { zone });
+  const { covered } = deriveDns(projects);
+  return { zone, ...prov, provider: null, provider_error: null,
+    source: "registry expected only; zone/resolution not checked in this render — casu doctor / casu dns doctor checks live",
+    counts: { expected: expected.length, present: null, missing: null,
+      conflict: null, unchecked: expected.length,
+      wildcard_covered: covered.length, zone_records: null, extra: null },
+    rows: expected.map((e) => ({ name: fqdn(e), type: e.type,
+      expected: e.value, ttl: e.ttl, status: "unchecked", actual: [],
+      provenance: e.provenance || null })),
+    extra: null,
+    flags: prov.provisioned ? [] : [unprovisionedFlag(prov)] };
 }
 
 /** provider registry: name -> async factory(env) -> provider|null.

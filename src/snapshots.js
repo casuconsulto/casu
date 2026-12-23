@@ -113,20 +113,25 @@ export function deriveDns(projects) {
  * vm egress resolver has lied about dev hosts). returns
  * {a:[ips], cname:[names]} or null on any failure. ttl excluded
  * on purpose: countdown noise would churn the snapshot. */
-export async function dohObserve(name, fetchFn = fetch) {
+export async function dohObserve(name, fetchFn = fetch,
+    { timeoutMs = 6000, attempts = 2 } = {}) {
   const query = async (type) => {
     const r = await fetchFn(
       `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,
-      { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(6000) });
+      { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok) throw new Error(`doh ${r.status}`);
     return (await r.json()).Answer || [];
   };
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      const [a, cname] = await Promise.all([query("A"), query("CNAME")]);
-      return { a: a.filter((x) => x.type === 1).map((x) => x.data).sort(),
-        cname: cname.filter((x) => x.type === 5).map((x) => x.data.replace(/\.$/, "")).sort() };
-    } catch { if (attempt === 1) return null; }
+      // one A query: the answer carries any CNAME chain (type 5)
+      // plus A records. two parallel queries per host throttled
+      // hard through vm egress at doctor scale (2026-12-22:
+      // 112 hosts x2 = all unchecked; A-only conc8 = ~4s/48).
+      const answer = await query("A");
+      return { a: answer.filter((x) => x.type === 1).map((x) => x.data).sort(),
+        cname: answer.filter((x) => x.type === 5).map((x) => x.data.replace(/\.$/, "")).sort() };
+    } catch { if (attempt === attempts - 1) return null; }
   }
 }
 

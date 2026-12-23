@@ -57,6 +57,8 @@ export const KIND_WEIGHTS = {
   "readme-dated-narration": 12, "readme-local-path": 12,
   "readme-status-before-subject": 12, "readme-undefined-jargon": 10, "not-in-git": 16, "type-signature-mismatch": 14,
   "missing-plugin": 12, "git-no-remote": 12, "log-growth": 12,
+  "dns-canonical-nxdomain": 30, "dns-wildcard-missing": 28,
+  "dns-unprovisioned": 24, "dns-covered-nxdomain": 16, "dns-unchecked": 6,
   "discord-git-logging-missing": 8, "git-unpushed": 8,
   "vercel-residue": 6, "discord-git-logging-unverified": 4,
   "git-remote-mismatch": 10,
@@ -100,6 +102,11 @@ export const FIX_WORKPATHS = {
   "git-remote-mismatch": "verify origin owner ozmos343/tacitus343/casuconsulto, fix remote through git-enrollment",
   "discord-git-logging-missing": "discord git feed evaluation: #git-log registry vs #git-misc public, register + verify",
   "discord-git-logging-unverified": "verify casu-gitlog feed sources readable, then enrollment state",
+  "dns-unprovisioned": "provision porkbun api credentials per kb dns (key + per-domain api access, ~/.config/casu/dns.env chmod 600; oz/parent step), then casu dns doctor provider-list passes",
+  "dns-canonical-nxdomain": "create the named A record (casu dns ensure-host <host> --target <ip> --apply once provisioned, or porkbun ui), verify DoH resolves, casu doctor re-run clears it",
+  "dns-wildcard-missing": "restore the named wildcard A record in porkbun; every dev/preview host under it is down until then",
+  "dns-covered-nxdomain": "inspect zone for explicit record shadowing the wildcard (casu dns list once provisioned)",
+  "dns-unchecked": "re-run casu doctor / casu dns doctor when DoH reachable; resolution unknown until then",
 };
 
 /** portable decision rules as data: they travel, adapters stay local. */
@@ -349,9 +356,27 @@ function problemRecord({ project, kind, detail, source, input, sources }) {
   };
 }
 
-/** doctor debt ledger -> ranked problems. hybrid source one. */
+/** doctor debt ledger -> ranked problems. hybrid source one.
+ * dns standing debt (doctorResult.dns.flags, oz 2026-12-22) rides
+ * the same surface: canonical NXDOMAIN is prod debt, provisioning
+ * is a dns-boundary escalation (credentials are oz/parent step). */
 export function doctorProblems(doctorResult, registry = { projects: {} }, opts = {}) {
   const out = [];
+  for (const f of doctorResult?.dns?.flags || []) {
+    out.push(problemRecord({
+      project: "casu-dns", kind: f.kind, detail: f.detail,
+      source: "doctor-dns-debt",
+      sources: ["doctor-dns-debt", "registry", "cloudflare-doh"],
+      input: {
+        project: "casu-dns", kind: f.kind, type: "system",
+        tier: "personal-canonical",
+        env: f.kind === "dns-covered-nxdomain" ? "preview" : "prod",
+        authority: { boundary: "dns" },
+        debt: { kind: f.kind, blockers: doctorResult.dns.flags.length },
+        history: opts.history?.[`casu-dns:${f.kind}`] || {},
+      },
+    }));
+  }
   for (const item of doctorResult?.items || []) {
     const entry = registry.projects?.[item.name] || {};
     const env = opts.env || envForProject({ ...entry, canonical_host: item.canonical_host, preview_host: item.preview_host });

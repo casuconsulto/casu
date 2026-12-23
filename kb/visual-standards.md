@@ -83,3 +83,10 @@ visual/aesthetic/stylistic standards for everything casu ships: panels, properti
 ## applied
 
 - infra panel typography fix 2026-12-20: removed `overflow-wrap:anywhere` from body/headings/summary/buttons/pill (kept for code + table cells), section title/badge flex row wraps with nowrap badge stacking below on narrow, type scale reduced (section headings 5.5vw→4.8vw clamp), mobile action buttons full-width stacked. kb admin-panel.
+
+## units, tabs, chrome (oz 2026-12-22 23:22–23:26 cst)
+
+- `[oz]` sidebar tabs desktop / hamburger slide-in mobile at top level; inside, each unit gets its own pane with a tab bar/switcher between units. scrolling is for reading, switching is for units. no scrolling through chunks that tell him nothing or restate the same thing many ways; reading scroll only for dense/useful content.
+- `[oz]` tab bar at the top of its panel, first thing, reads as tabs not pills: attached/segmented strip, selected state shape+label (●/○ + underline/invert), never color alone. short labels, bar itself scrolls horizontally, page never sideways-scrolls. no explanatory chrome above it: plain title, no count pill, no filter, no narration lines, logged-in line only when logged out.
+- `[oz]` show not tell, chrome sized to its job, affordance over explanation: sidebar nav = compact rows, not giant bordered buttons; search = placeholder + match-count badges, clear = small × in the input gutter; expand/collapse = one toggle. status/freshness/count lines live on the status/overview surface, never global header chrome (header = hamburger + plain title + canonical/preview marker).
+- applied infra panel 2026-12-22: actions + host-audit unit tab bars (dns tenant in host-audit bar), compact sidebar, header status line moved to overview. remaining scroll-stack tabs named as debt: doctor, git-discord, environments, projects, problems, server-ec2, server-cloudzy, migration, workpaths, rag, kb, audit still render as expandable scroll sections — convert per-unit where a tab's content is units, keep reading scroll where dense (kb, audit log).

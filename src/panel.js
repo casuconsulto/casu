@@ -16,6 +16,7 @@ import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { AUDIT_LOG, ROOT, WORKPATHS, doctor, explain, kbTopics, loadRegistry, status } from "./casu.js";
 import { advisoryAssignments, collectProblems } from "./problems.js";
+import { dnsReport, dnsSummarySync, loadProvider } from "./dns.js";
 import { migrationPlan, WATCH_THRESHOLDS } from "./migration.js";
 import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./audit-viewers.js";
 export { renderAuditSection, sparkText };
@@ -39,6 +40,7 @@ export const PANEL_TABS = [
   { id: "environments", label: "● environments" },
   { id: "projects", label: "■ projects" },
   { id: "problems", label: "▲ problems" },
+  { id: "dns", label: "▲ dns" },
   { id: "server-ec2", label: "◆ server ec2" },
   { id: "server-cloudzy", label: "◆ server cloudzy" },
   { id: "migration", label: "◆ migration" },
@@ -72,6 +74,11 @@ export const searchAttrs = (text) => `data-search-item data-search="${esc(String
 /** collapsed major section: expandable heading, count badge, no-results line. */
 export const panelSection = (id, title, count, body, filterLabel = "") => `<div class="tab-panel" id="tab-panel-${id}" role="tabpanel" aria-labelledby="tab-btn-${id}" data-tab-panel="${id}" hidden><details class="panel-section" data-panel-section="${id}"><summary><span class="section-title">${title}</span><span class="section-count" data-section-count>${count}</span></summary>${filterLabel ? `<label class="section-filter">filter ${filterLabel} <input type="search" data-section-filter="${id}" placeholder="filter ${filterLabel}"></label>` : ""}${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></details></div>`;
 
+/** unit section (oz 2026-12-22): plain title, tab bar first inside,
+ * no count pill, no filter, no narration above the bar. switching
+ * is for units; scrolling is for reading. */
+export const unitSection = (id, title, body) => `<div class="tab-panel" id="tab-panel-${id}" role="tabpanel" aria-labelledby="tab-btn-${id}" data-tab-panel="${id}" hidden><section class="panel-section unit-section" data-panel-section="${id}"><h2 class="unit-title">${title}</h2>${body}<p class="no-results" data-no-results hidden>▲ no results in this section for current filter</p></section></div>`;
+
 /** read last audit records from append-only jsonl. malformed lines skipped, counted. */
 export function readAudit(log = AUDIT_LOG, limit = 50) {
   if (!existsSync(log)) return { entries: [], malformed: 0 };
@@ -96,6 +103,9 @@ export function collectPanelData(opts = {}) {
     mode: "login required",
     status: status(registry),
     doctor: doc,
+    // dns read/report (oz 2026-12-22): handler/publish pass the
+    // async dnsReport; sync collect labels resolution unchecked.
+    dns: opts.dns || dnsSummarySync({ projects: registry.projects }),
     gitDiscord: doc.ledger.filter((l) => gitDiscordKinds.includes(l.kind)),
     workpaths: Object.entries(WORKPATHS).map(([name, w]) => ({ name, ...w })),
     kb: kbTopics().map((topic) => ({ topic, text: explain(topic).text || "" })),
@@ -163,6 +173,26 @@ export function renderProblems(problems) {
 <p class="muted">sources: ${esc(problems.sources.doctor_debt)}; live: ${esc(problems.sources.live)}. advisory assignments are records only — no execution, canonical, dns, or secrets action.</p>
 <details><summary>top ${problems.shown} ranked problems</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>detail</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div></details>
 <details><summary>advisory assignments (top ${(problems.advisory?.assignments || []).length}, records only)</summary><ul>${adv}</ul></details>`;
+}
+
+/** render dns read/report section (oz 2026-12-22): zone vs
+ * registry expected, missing/conflict by name, unprovisioned
+ * state. read-only; mutations stay cli/driver gated. */
+export function renderDns(dns) {
+  if (!dns) return `<p class="muted">▲ dns report unavailable</p>`;
+  const c = dns.counts || {};
+  const mark = { present: "● present", missing: "▲ missing",
+    conflict: "▲ conflict", unchecked: "◆ unchecked" };
+  const rows = (dns.rows || []).map((r) => `<tr ${searchAttrs(`dns ${r.name} ${r.type} ${r.status} ${r.expected}`)}><td data-label="name"><strong>${esc(r.name)}</strong></td><td data-label="type">${esc(r.type)}</td><td data-label="expected">${esc(r.expected)}</td><td data-label="actual">${esc((r.actual || []).join(", ") || "—")}</td><td data-label="status">${esc(mark[r.status] || r.status)}</td></tr>`).join("");
+  const extra = dns.extra == null
+    ? `<p class="muted">◆ zone records beyond registry expected: unknown until provisioned (zone truth unchecked)</p>`
+    : `<details><summary>zone records beyond registry expected (${dns.extra.length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>value</th><th>ttl</th></tr></thead><tbody>${dns.extra.map((r) => `<tr ${searchAttrs(`dns extra ${r.name} ${r.type}`)}><td data-label="name">${esc(r.name)}</td><td data-label="type">${esc(r.type)}</td><td data-label="value">${esc(r.value)}</td><td data-label="ttl">${esc(r.ttl)}</td></tr>`).join("")}</tbody></table></div></details>`;
+  return `<p ${searchAttrs("dns provisioned porkbun credentials zone")}>${dns.provisioned
+      ? `● dns provisioned via ${esc(dns.provider || "porkbun")}`
+      : `▲ dns module unprovisioned: no porkbun credentials, zone truth unchecked`} · zone ${esc(dns.zone)} · ${esc(c.expected ?? "?")} expected records · ● ${esc(c.present ?? "?")} present · ▲ ${esc(c.missing ?? "?")} missing · ▲ ${esc(c.conflict ?? "?")} conflict · ◆ ${esc(c.unchecked ?? "?")} unchecked · ${esc(c.wildcard_covered ?? "?")} dev/preview hosts wildcard-covered${c.zone_records != null ? ` · ${esc(c.zone_records)} zone records` : ""}</p>
+<p class="muted">${esc(dns.source || "")}${dns.provider_error ? ` · ▲ provider error: ${esc(dns.provider_error)}` : ""}. read/report only — record changes stay cli/driver gated (<code>casu dns ensure-host</code>).</p>
+<details><summary>expected records by name (${(dns.rows || []).length})</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>expected</th><th>actual</th><th>status</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+${extra}`;
 }
 
 /** render stage4 hosts/migration section. plan only, source labels, triggers/guardrails. */
@@ -342,24 +372,29 @@ authStatus();
  * management. login + confirm required, audit-logged server-side. */
 export const PANEL_ACTIONS = [
   { id: "audit-run", kind: "panel", label: "◆ run host audit collectors",
-    detail: "run a collector subset (or full battery) on ec2/cloudzy via server casu; cached per collector server-side, heavy storage-audit daily-cached and advised against ad hoc" },
+    detail: "collector subset on ec2/cloudzy; storage-audit ▲ heavy" },
   { id: "registry-doctor-refresh", kind: "panel", label: "◆ refresh registry/doctor",
-    detail: "bust panel cache and re-fetch vm-published registry/doctor from both hosts, report age/live; refresh only — republishing is the publish-doctor action" },
+    detail: "re-fetch registry/doctor from both hosts" },
   { id: "cloudzy-watch", kind: "panel", label: "◆ cloudzy watch check",
-    detail: "evaluate cloudzy migration tripwire signals (load, storage, memory, failed units, reachability) from live bundles + audit history; report only, no migration" },
+    detail: "migration tripwires: load, storage, memory, units, reachability" },
   { id: "rag-reindex", kind: "vm", label: "◆ rag reindex (vm)",
-    detail: "queue a signed vm request to rebuild the casu rag index on the vm; embed also refreshes embeddings; result lands in the results queue below" },
+    detail: "rebuild rag index on vm" },
   { id: "delegate-ingest", kind: "vm", label: "◆ delegate ingest (vm)",
-    detail: "queue a signed vm request to ingest delegate reports from the chosen host(s); result lands in the results queue below" },
+    detail: "ingest delegate reports" },
   { id: "publish-doctor", kind: "vm", label: "◆ publish doctor (vm)",
-    detail: "queue a signed vm request to recompute and republish registry/doctor from the vm; result lands in the results queue below" },
+    detail: "recompute + republish registry/doctor" },
   { id: "report-generate", kind: "vm", label: "◆ generate report (vm)",
-    detail: "queue a signed vm request to generate an infra report; the report rides back in results and shows under reports below" },
+    detail: "generate infra report" },
   { id: "schedule-create", kind: "schedule", label: "◆ schedule an action",
-    detail: "schedule a vm or panel-side action once, daily, weekly, or every interval hours; due schedules materialize into the vm outbox or execute panel-side" },
+    detail: "once, daily, weekly, or interval" },
   { id: "schedule-cancel", kind: "schedule", label: "◆ cancel a schedule",
-    detail: "disable a schedule by id (from the schedules list below); it stays listed, disabled, and never fires again" },
+    detail: "disable by id; stays listed, never fires" },
 ];
+export const ACTION_TAB_LABELS = { "audit-run": "audit",
+  "registry-doctor-refresh": "refresh", "cloudzy-watch": "cloudzy",
+  "rag-reindex": "rag", "delegate-ingest": "delegate",
+  "publish-doctor": "publish", "report-generate": "report",
+  "schedule-create": "schedule", "schedule-cancel": "cancel" };
 export const PANEL_SCHEDULABLE = ["rag-reindex", "delegate-ingest", "publish-doctor", "report-generate", "audit-run", "cloudzy-watch", "registry-doctor-refresh"];
 export const PANEL_COLLECTORS = ["specs", "memory", "cpu", "load", "uptime", "storage", "storage-audit", "historical"];
 
@@ -385,9 +420,8 @@ export function renderActionsSection() {
 <p class="action-result" data-action-result="${a.id}" role="status" aria-live="polite"></p>
 </div>`;
   const hostSelect = (id, both) => `<select id="${id}"><option value="cloudzy">cloudzy</option><option value="ec2">ec2</option>${both ? `<option value="both">both</option>` : ""}</select>`;
-  return `<p class="muted">every action needs a confirm step · result shown in place</p>
-<p><strong id="actions-auth-state">▲ checking login…</strong></p>
-<div class="action-tabbar" role="tablist" aria-label="actions">${PANEL_ACTIONS.map((a) => `<button type="button" role="tab" data-action-tab="${a.id}" aria-selected="${a.id === "audit-run"}">${esc(a.id)}</button>`).join("")}</div>
+  return `<div class="unit-tabbar action-tabbar" role="tablist" aria-label="actions">${PANEL_ACTIONS.map((a) => `<button type="button" role="tab" data-action-tab="${a.id}" title="${esc(a.id)}" aria-selected="${a.id === "audit-run"}">${esc(ACTION_TAB_LABELS[a.id] || a.id)}</button>`).join("")}</div>
+<p class="muted unit-auth-state" id="actions-auth-state" role="status">▲ checking login…</p>
 <div class="cards action-cards">
 ${card(byId["audit-run"], `<label class="auth-label" for="action-audit-host">host</label>
 ${hostSelect("action-audit-host", false)}
@@ -412,7 +446,7 @@ ${card(byId["schedule-create"], `<label class="auth-label" for="action-schedule-
 <div data-schedule-field="embed" hidden><label class="action-check"><input type="checkbox" id="action-schedule-embed"> embed — also refresh embeddings</label></div>
 <div data-schedule-field="host" hidden><label class="auth-label" for="action-schedule-host">host</label>
 ${hostSelect("action-schedule-host", true)}</div>
-<p class="muted">scheduled audit-run uses the cheap collector subset; scheduled times are your local time, sent as iso.</p>`)}
+<p class="muted">your local time</p>`)}
 ${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-cancel-id">schedule id</label>
 <input id="action-schedule-cancel-id" type="text" placeholder="schedule id from the schedules list">`)}
 </div>
@@ -504,7 +538,11 @@ ul,ol{padding-left:1.4em}
 .section-title{flex:1 1 14ch;min-width:min(14ch,100%);overflow-wrap:normal;word-break:normal}
 .section-count{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:13px;font-weight:400;opacity:.85;border:1px solid #666;border-radius:999px;padding:2px 10px;line-height:1.5}
 .section-filter,.global-search label{display:block;font-weight:700;margin:12px 0}
-.global-search{border-bottom:1px solid #444;padding:14px;background:#181818;flex:0 0 auto}
+.global-search{border-bottom:1px solid #444;padding:10px 12px;background:#181818;flex:0 0 auto}
+.search-row{display:flex;gap:6px;align-items:stretch}
+.search-row input{flex:1 1 auto;min-width:0;min-height:44px}
+.search-row button{flex:0 0 auto;min-height:44px;min-width:44px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #555;border-radius:8px;touch-action:manipulation}
+.search-row button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
 .search-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0}
 .search-actions button{min-height:44px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
 .search-actions button:focus-visible,input:focus-visible{outline:3px solid #ff0;outline-offset:3px}
@@ -546,7 +584,19 @@ input{min-width:0}
 /* oz 2026-12-22: ios datetime-local intrinsic width overflows card;
    constrain to container */
 input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
-.action-tabbar{display:none}
+.unit-section{padding:0 2px}
+.unit-title{margin-top:6px}
+.unit-auth-state{font-size:13px;margin:6px 0}
+.unit-tabbar{display:flex;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;max-width:100%;border-bottom:3px solid #0f8;padding:2px 2px 0;scrollbar-width:thin}
+.unit-tabbar button{flex:0 0 auto;white-space:nowrap;min-height:48px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#181818;color:#eee;border:2px solid #444;border-bottom:0;border-radius:10px 10px 0 0;touch-action:manipulation}
+.unit-tabbar button::before{content:"○ "}
+.unit-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c;border-color:#0f8;box-shadow:inset 0 -5px 0 #06130c}
+.unit-tabbar button[aria-selected="true"]::before{content:"● "}
+.unit-tabbar button:focus-visible{outline:3px solid #ff0;outline-offset:-3px}
+.action-cards{display:block}
+.action-card{display:none}
+.action-card.action-active{display:block}
+body.searching .action-card{display:block;margin-bottom:12px}
 .under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px);background:#ff0;color:#111;border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;text-align:center;overflow-wrap:normal;word-break:normal;z-index:10}
 [hidden]{display:none!important}
 
@@ -564,9 +614,9 @@ input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0
 .global-search input{min-height:48px}
 #search-status{font-size:13px;margin:8px 0}
 .search-actions button{text-align:left;overflow-wrap:normal;word-break:normal}
-.tab-nav{display:grid;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 18px;align-content:start}
-.tab-nav button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;min-height:48px;padding:10px 12px;font:inherit;font-weight:700;text-align:left;cursor:pointer;background:#181818;color:#eee;border:2px solid #444;border-radius:10px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
-.tab-nav button[aria-selected="true"]{background:#0f8;color:#06130c;border-color:#0f8}
+.tab-nav{display:grid;gap:1px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 8px 12px;align-content:start}
+.tab-nav button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;min-height:44px;padding:7px 10px;font:inherit;font-weight:700;text-align:left;cursor:pointer;background:transparent;color:#eee;border:0;border-left:4px solid transparent;border-radius:6px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
+.tab-nav button[aria-selected="true"]{background:#0f8;color:#06130c;border-left-color:#06130c}
 .tab-badge{flex:0 0 auto;white-space:nowrap;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:1px 8px}
 .content{height:100vh;height:100dvh;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:24px clamp(20px,2.5vw,44px) 64px}
 .content>header{margin-bottom:8px}
@@ -583,19 +633,10 @@ body.searching .tab-panel{display:block!important}
   .tab-rail{position:fixed;top:0;left:0;bottom:0;width:min(320px,88vw);z-index:30;border-right:2px solid #555;transform:translateX(-105%);transition:transform .2s ease}
   body.nav-open .tab-rail{transform:translateX(0)}
   body.nav-open .drawer-scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.6)}
-  .tab-nav button{min-height:52px}
+  .tab-nav button{min-height:48px}
   .content{padding:16px 12px 76px}
-  /* oz 2026-12-22: mobile actions tabbed — horizontal scrolling
-     tab bar at top, one action body at a time */
-  .action-tabbar{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 2px 12px;max-width:100%}
-  .action-tabbar button{flex:0 0 auto;white-space:nowrap;min-height:48px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:#181818;color:#eee;border:2px solid #444;border-radius:999px;touch-action:manipulation}
-  .action-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c;border-color:#0f8}
-  .action-cards{display:block}
-  .action-card{display:none}
-  .action-card.action-active{display:block}
-  body.searching .action-card{display:block;margin-bottom:12px}
 }
-@media(prefers-color-scheme:light){.hamburger,.tab-nav button,.action-tabbar button{background:#fff;color:#111}.action-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c}.tab-rail{background:#fff}}
+@media(prefers-color-scheme:light){.hamburger,.tab-nav button,.unit-tabbar button{background:#fff;color:#111}.unit-tabbar button[aria-selected="true"]{background:#0f8;color:#06130c}.tab-rail{background:#fff}}
 ${AUDIT_CSS}
 @media(max-width:760px){
   h2{margin-top:26px}
@@ -629,10 +670,9 @@ ${AUDIT_CSS}
 </style></head><body><main class="app-shell">
 ${opts.preview ? `<div class="under-dev" aria-label="preview">◆ preview</div>` : ""}
 <aside class="tab-rail" id="tab-rail" aria-label="panel navigation">
-<section class="global-search" aria-label="search and filter panel"><h2>▸ search / filter</h2>
-<label>search everything <input id="global-search" type="search" placeholder="project, flag, workpath, kb, problem, log, store, process"></label>
-<p id="search-status" role="status" aria-live="polite">● search spans all tabs; matches show across tabs with counts in nav</p>
-<div class="search-actions"><button id="search-clear" type="button">◆ clear search</button><button id="expand-all" type="button">▸ expand all sections</button><button id="collapse-all" type="button">▸ collapse all sections</button></div>
+<section class="global-search" aria-label="search panel">
+<div class="search-row"><input id="global-search" type="search" aria-label="search" placeholder="search"><button id="search-clear" type="button" aria-label="clear search" title="clear search">×</button><button id="expand-toggle" type="button" aria-pressed="false">▸ expand all</button></div>
+<p id="search-status" role="status" aria-live="polite" hidden></p>
 <p class="no-results" id="global-no-results" hidden>▲ no results anywhere for current search</p></section>
 <nav class="tab-nav" id="tab-nav" role="tablist" aria-label="panel sections">
 ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" data-tab="${t.id}" aria-selected="${t.id === "overview"}" aria-controls="tab-panel-${t.id}"><span>${t.label}</span><span class="tab-badge" data-tab-badge="${t.id}" hidden></span></button>`).join("")}
@@ -640,11 +680,10 @@ ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" d
 </aside>
 <div class="drawer-scrim" id="drawer-scrim" hidden></div>
 <div class="content" id="content">
-<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰</button><h1>casu admin panel</h1></div>
-<p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor stale · generated ${esc(localTimeLabel(data.snapshot_generated_at || data.generated_at))}<!--casu-registry-doctor-source:end--></p></header>
+<header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰</button><h1>casu admin panel</h1><span class="muted">${opts.preview ? "preview" : "canonical"}</span></div></header>
 <div class="tab-panels">
 <div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
-<section aria-label="status"><h2>■ status</h2><!--casu-status:start--><div class="cards">
+<section aria-label="status"><h2>■ status</h2><p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor stale · generated ${esc(localTimeLabel(data.snapshot_generated_at || data.generated_at))}<!--casu-registry-doctor-source:end--></p><!--casu-status:start--><div class="cards">
 <div class="card"><div class="big">${data.status.projects}</div>projects<br><span class="muted">manifest v${esc(data.status.manifest_version)}</span></div>
 <div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
 <div class="card"><strong>tiers</strong><br>${esc(counts(data.status.byTier))}</div>
@@ -658,11 +697,12 @@ ${panelSection("git-discord", "◆ git / discord enrollment flags", `${data.gitD
 ${envSection}
 ${panelSection("projects", "■ projects type/tier/flags", `${data.doctor.items.length} projects`, `<!--casu-projects:start--><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div><!--casu-projects:end-->`, "projects")}
 ${panelSection("problems", "▲ problems / advisory — ranked", `${data.problems?.counts?.total ?? 0} problems`, `<!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end-->`, "problems")}
+${unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(data.dns)}<!--casu-dns:end-->`)}
 ${panelSection("server-ec2", "◆ server casu — live (ec2)", "live", `<!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end-->`, "ec2 structure, processes, stores, logs")}
 ${panelSection("server-cloudzy", "◆ server casu — cloudzy counterpart live", "live", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`, "cloudzy structure, processes, stores, logs")}
 ${panelSection("migration", "◆ hosts / cloudzy-to-ec2 migration plan", "plan only", renderMigration(data.migration), "migration waves and guardrails")}
-${panelSection("host-audit", "◆ host audit — ec2 + cloudzy collectors", "8 collectors × 2 hosts", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit)}</div><!--casu-audit:end-->`, "audit collectors load memory cpu storage uptime specs historical")}
-${panelSection("actions", "◆ actions — gated panel + vm queue + schedules", `${PANEL_ACTIONS.length} actions`, renderActionsSection(), "actions")}
+${unitSection("host-audit", "host audit", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit, null, null, data.dns)}</div><!--casu-audit:end-->`)}
+${unitSection("actions", "actions", renderActionsSection())}
 ${panelSection("workpaths", "◆ workpaths", `${data.workpaths.length} workpaths`, workpaths, "workpaths")}
 ${panelSection("rag", "◆ rag — knowledge store / search", data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "index unavailable", `<ul>
 <li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
@@ -742,15 +782,20 @@ function applySearch(){
     const n=perTab[badge.dataset.tabBadge]||0;
     badge.hidden=!filtering||n===0;badge.textContent=n?String(n):'';
   }
-  document.querySelector('#search-status').textContent=filtering?('● '+total+' matching item'+(total===1?'':'s')+' across tabs'):'● search spans all tabs; matches show across tabs with counts in nav';
+  const ss=document.querySelector('#search-status');ss.hidden=!filtering;ss.textContent=filtering?('● '+total+' match'+(total===1?'':'es')):'';
   document.querySelector('#global-no-results').hidden=!(filtering&&total===0);
   if(!filtering)activateTab(activeTab,false);
 }
 globalSearch.addEventListener('input',applySearch);
 for(const f of sectionFilters)f.addEventListener('input',applySearch);
 document.querySelector('#search-clear').addEventListener('click',()=>{globalSearch.value='';for(const f of sectionFilters)f.value='';applySearch();globalSearch.focus();});
-document.querySelector('#expand-all').addEventListener('click',()=>{for(const sec of panelSections)sec.open=true;});
-document.querySelector('#collapse-all').addEventListener('click',()=>{for(const d of document.querySelectorAll('details'))if(!d.classList.contains('panel-section'))d.open=false;});
+document.querySelector('#expand-toggle').addEventListener('click',(e)=>{
+  const expand=e.currentTarget.getAttribute('aria-pressed')!=='true';
+  e.currentTarget.setAttribute('aria-pressed',String(expand));
+  e.currentTarget.textContent=expand?'▾ collapse all':'▸ expand all';
+  for(const sec of panelSections)if('open' in sec)sec.open=expand;
+  if(!expand)for(const d of document.querySelectorAll('details'))if(!d.classList.contains('panel-section'))d.open=false;
+});
 activateTab(location.pathname.replace(/^\\//,'')||'overview',false);
 if(location.pathname==='/'||!TAB_IDS.includes(location.pathname.replace(/^\\//,'')))history.replaceState({tab:activeTab},'', '/'+activeTab);
 async function runAuditFromPanel(collectors,host,btn){
@@ -881,7 +926,7 @@ for(const id of ['#action-schedule-action','#action-schedule-cadence']){
 syncScheduleFields();
 function setActionButtons(){
   const state=document.querySelector('#actions-auth-state');
-  if(state)state.textContent=!statusKnown?'▲ checking login…':authed?'● logged in — actions available, confirm step per action':'▲ login required — /login first';
+  if(state){state.hidden=!!(statusKnown&&authed);state.textContent=!statusKnown?'▲ checking login…':'▲ login required — /login first';}
   for(const b of document.querySelectorAll('[data-action-run]'))b.disabled=!(statusKnown&&authed);
   if(statusKnown&&authed)loadActionsState();
 }
@@ -1022,18 +1067,32 @@ authStatus();
 /** panel http handler. GET/HEAD only; / html, /api/panel.json data, /healthz proof. */
 export function createPanelHandler(opts = {}) {
   let cache = null, cachedAt = 0;
-  const data = () => {
+  const data = async () => {
     const now = Date.now();
-    if (!cache || now - cachedAt > (opts.cacheMs ?? 30000)) { cache = collectPanelData(opts); cachedAt = now; }
+    if (!cache || now - cachedAt > (opts.cacheMs ?? 30000)) {
+      // dns report is async (provider/DoH, bounded); compute once
+      // per cache window, failure degrades to labeled sync summary.
+      let dns = opts.dns || null;
+      if (!dns && opts.dns !== false) {
+        try {
+          const registry = opts.registry || loadRegistry(opts.registryPath);
+          const provider = opts.dnsProvider !== undefined ? opts.dnsProvider
+            : await loadProvider().catch(() => null);
+          dns = await dnsReport({ projects: registry.projects, provider,
+            observe: opts.dnsObserve });
+        } catch { dns = null; }
+      }
+      cache = collectPanelData({ ...opts, dns }); cachedAt = now;
+    }
     return cache;
   };
   return async (req) => {
     const url = new URL(req.url);
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("local panel read/audit only; auth/private/actions on hosted instance\n", { status: 405, headers: { allow: "GET, HEAD" } });
     if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit public (local panel; auth on hosted instances)" });
-    if (url.pathname === "/api/panel.json") return Response.json(data());
+    if (url.pathname === "/api/panel.json") return Response.json(await data());
     if (url.pathname === "/login") return new Response(renderLoginHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    if (url.pathname === "/" || PANEL_TAB_IDS.includes(url.pathname.replace(/^\//, ""))) return new Response(renderPanelHtml(data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname === "/" || PANEL_TAB_IDS.includes(url.pathname.replace(/^\//, ""))) return new Response(renderPanelHtml(await data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname.startsWith("/assets/")) {
       const assetsRoot = resolve(ROOT, "assets");
       const file = resolve(assetsRoot, "." + url.pathname.slice("/assets".length));

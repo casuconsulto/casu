@@ -228,7 +228,7 @@ test("collapsed sections, env/gates split, global + section search", () => {
   // tab layout: nav buttons + panels, overview visible, others hidden
   expect(html).toContain('id="nav-toggle"');
   expect(html).toContain('data-tab="host-audit"');
-  expect((html.match(/data-tab-panel=/g) || []).length).toBe(15);
+  expect((html.match(/data-tab-panel=/g) || []).length).toBe(16);
   expect(html).toContain('id="tab-panel-overview" role="tabpanel"');
   expect(html).toContain("pushState");
   expect(html).toContain("popstate");
@@ -239,19 +239,29 @@ test("collapsed sections, env/gates split, global + section search", () => {
   expect(html).toContain('aria-label="auth"');
   expect(html).toContain('id="global-search"');
   expect(html).toContain('id="search-clear"');
-  expect(html).toContain('id="expand-all"');
-  expect(html).toContain('id="collapse-all"');
+  expect(html).toContain('id="expand-toggle"');
+  expect(html).not.toContain('id="collapse-all"');
+  const sidebar = html.slice(html.indexOf('class="tab-rail"'), html.indexOf('class="content"'));
+  expect(sidebar).not.toContain('search / filter');
+  expect(sidebar).not.toContain('search spans all tabs');
+  expect(sidebar).not.toContain('search everything');
   expect(html).toContain('id="global-no-results"');
   expect(html).toContain("no results anywhere");
   expect(html).toContain("no results in this section");
-  // every major section is a collapsed expandable with count badge + own filter
+  // unit sections (dns/host-audit/actions) plain title + tab bar
+  // first, no count/filter chrome (oz 2026-12-22); rest expandable
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
-  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "workpaths", "rag", "kb", "audit"]);
+  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "workpaths", "rag", "kb", "audit"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
   expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");
-  expect((html.match(/data-section-count>/g) || []).length).toBe(sections.length);
-  expect((html.match(/data-section-filter=/g) || []).length).toBe(sections.length);
+  expect((html.match(/data-section-count>/g) || []).length).toBe(sections.length - 3);
+  expect((html.match(/data-section-filter=/g) || []).length).toBe(sections.length - 3);
+  // header = hamburger + plain title + marker; status line overview-only
+  const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
+  expect(header).toContain("casu admin panel");
+  expect(header).not.toContain("registry/doctor");
+  expect(html).toContain("casu-registry-doctor-source:start");
   // env/gates split into logical collapsed subsections
   for (const marker of ["environments — dev / preview / prod", "deploy gates — tests / docs / embed", "promotion / authority", "dev → preview: oz approves", "failing tests always block"])
     expect(html).toContain(marker);
@@ -318,7 +328,7 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
   expect(d.actions).toEqual(catalog);
   expect(d.watch_thresholds.disk_free_ratio).toEqual({ watch: 0.2, near: 0.15, fired: 0.1 });
   const html = renderPanelHtml(d);
-  for (const marker of ["actions — gated panel + vm queue + schedules",
+  for (const marker of ["<h2 class=\"unit-title\">actions</h2>",
     "run host audit collectors", "refresh registry/doctor",
     "cloudzy watch check", "rag reindex (vm)", "delegate ingest (vm)",
     "publish doctor (vm)", "generate report (vm)", "schedule an action",
@@ -339,9 +349,11 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
     "report-generate", "audit-run", "cloudzy-watch", "registry-doctor-refresh"])
     expect(html).toContain(`<option value="${id}">${id}</option>`);
   expect(html).not.toContain('<option value="schedule-create">schedule-create</option>');
-  // no leftover unwired wording anywhere in the rendered panel
-  expect(html.toLowerCase()).not.toContain("not wired");
-  expect(html.toLowerCase()).not.toContain("not-wired");
+  // no leftover unwired wording in panel chrome (kb bodies quote
+  // the banned phrases as examples — kb/mockup-wording.md)
+  const chrome = html.replace(/<details data-search-item data-search="kb [\s\S]*?<\/details>/g, "");
+  expect(chrome.toLowerCase()).not.toContain("not wired");
+  expect(chrome.toLowerCase()).not.toContain("not-wired");
   // every run button starts disabled until auth status known + logged in
   for (const a of PANEL_ACTIONS)
     expect(html).toContain(`data-action-run="${a.id}" disabled`);
@@ -358,7 +370,9 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
     expect(html).toContain(`data-action-tab="${a.id}"`);
     expect(html).toContain(`data-action-card="${a.id}"`);
   }
-  expect(html).toContain(".action-tabbar{display:flex;gap:8px;overflow-x:auto;");
+  expect(html).toContain(".unit-tabbar{display:flex;gap:2px;overflow-x:auto;");
+  expect(html).not.toContain("every action needs a confirm step");
+  expect(html.indexOf("unit-tabbar action-tabbar")).toBeLessThan(html.indexOf("data-action-card"));
   expect(html).toContain(".action-card{display:none}");
   expect(html).toContain(".action-card.action-active{display:block}");
   expect(html).toContain('input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;');

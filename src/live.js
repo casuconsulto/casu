@@ -10,7 +10,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { doctor, loadRegistry, status } from "./casu.js";
+import { doctor, doctorWithDns, loadRegistry, status } from "./casu.js";
+import { dnsReport, dnsSummarySync, loadProvider } from "./dns.js";
 import { HOSTS } from "./migration.js";
 import { HATCH_SSH_DIR, KEYS, KNOWN_HOSTS_FILE, scpArgs } from "./ssh.js";
 
@@ -30,9 +31,14 @@ export const PUBLISH_TARGETS = [
     dir: "/home/ubuntu/casu-preview" },
 ];
 
-/** vm-computed registry/doctor payload. pure over registry object. */
-export function registryDoctorPayload(registry) {
-  const doc = doctor(registry);
+/** vm-computed registry/doctor payload. pure over registry object
+ * when doc/dns precomputed; defaults sync doctor + dns summary
+ * (unprovisioned named, resolution labeled unchecked). publish
+ * path passes doctorWithDns + dnsReport so panel data carries
+ * NXDOMAIN/missing/conflict by name (oz 2026-12-22). */
+export function registryDoctorPayload(registry, { doc = null, dns = null } = {}) {
+  doc = doc || doctor(registry);
+  dns = dns || dnsSummarySync({ projects: registry.projects });
   const gitDiscordKinds = ["not-in-git", "git-no-remote", "git-unpushed",
     "git-remote-mismatch", "discord-git-logging-unverified", "discord-git-logging-missing"];
   return {
@@ -42,6 +48,7 @@ export function registryDoctorPayload(registry) {
     registry: { path: registry.path, manifest_version: registry.meta.manifest_version || null },
     status: status(registry),
     doctor: doc,
+    dns,
     gitDiscord: doc.ledger.filter((l) => gitDiscordKinds.includes(l.kind)),
   };
 }
@@ -50,8 +57,13 @@ export function registryDoctorPayload(registry) {
  * generated_at matches on cloudzy + ec2. no public write surface. */
 export async function publishDoctor({ registry = loadRegistry(), targets = PUBLISH_TARGETS,
     runner = execFileSync, fetchFn = fetch, knownHostsFile = KNOWN_HOSTS_FILE,
-    cacheDir = join(homedir(), ".cache/casu") } = {}) {
-  const payload = registryDoctorPayload(registry);
+    cacheDir = join(homedir(), ".cache/casu"), dnsObserve, dnsProvider } = {}) {
+  const doc = await doctorWithDns(registry, { dnsObserve });
+  const provider = dnsProvider !== undefined ? dnsProvider
+    : await loadProvider().catch(() => null);
+  const dns = await dnsReport({ projects: registry.projects, provider,
+    observe: dnsObserve });
+  const payload = registryDoctorPayload(registry, { doc, dns });
   mkdirSync(cacheDir, { recursive: true });
   const file = join(cacheDir, "registry-doctor.json");
   writeFileSync(file, JSON.stringify(payload, null, 2) + "\n");

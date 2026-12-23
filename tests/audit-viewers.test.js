@@ -103,12 +103,27 @@ test("section: summary strip, subset controls, data embed, no raw dump", () => {
         detail: {} },
       "storage-audit": storageAudit } },
     cloudzy: { live: false, error: "Timeout" } });
-  for (const marker of ["partial audits preferred", "advised against",
+  // unit tab bar first (oz 2026-12-22): audits + dns tenant,
+  // host dropdown, one pane, no narration above the bar
+  for (const marker of ["advised against",
     "load / core", "run selected on ec2", 'data-audit-select="ec2"',
-    'data-audit-run="full"', 'id="audit-data"',
-    'data-audit-host-select="cloudzy"', "audits on ec2",
-    'data-audit-jump="audit-ec2-load"', "▲ +10% vs previous"])
+    'data-audit-run="full"', 'id="audit-data"', 'id="dns-data"',
+    'data-audit-host-select', '<option value="cloudzy">cloudzy</option>',
+    'class="unit-tabbar audit-tabbar"', 'data-audit-unit="load"',
+    'data-audit-unit="storage-audit"', 'data-audit-unit="dns"',
+    "▲ +10% vs previous"])
     expect(html).toContain(marker);
+  expect(html).not.toContain("partial audits preferred");
+  expect(html.indexOf("unit-tabbar")).toBeLessThan(html.indexOf("audit-summary"));
+  // one pane at a time: storage-audit card not rendered until its tab
+  expect(html).not.toContain('data-audit-card="ec2:storage-audit"');
+  const dnsPane = renderAuditSection({ ec2: { live: true, collectors: {} } },
+    { __unit: "dns" }, "ec2",
+    { zone: "casuconsulto.click", provisioned: false, counts: { expected: 2, present: 1, missing: 1, conflict: 0, unchecked: 0 },
+      rows: [{ name: "elicit.casuconsulto.click", type: "A", expected: "172.86.85.253", status: "missing", actual: [] }],
+      source: "zone truth unchecked" });
+  expect(dnsPane).toContain("unprovisioned: no porkbun credentials");
+  expect(dnsPane).toContain("elicit.casuconsulto.click");
   // the screenshot failure mode: raw key=value dumps in cards
   expect(html).not.toContain("mem_total_kb=");
   expect(html).not.toContain("scanned_bytes=");
@@ -117,7 +132,7 @@ test("section: summary strip, subset controls, data embed, no raw dump", () => {
   const cz = renderAuditSection({ ec2: { live: true, collectors: {} },
     cloudzy: { live: false, error: "Timeout" } }, {}, "cloudzy");
   expect(cz).toContain("cloudzy host audit unavailable");
-  expect(cz).toContain('data-audit-host-select="cloudzy" aria-pressed="true"');
+  expect(cz).toContain('<option value="cloudzy" selected>cloudzy</option>');
 });
 
 test("client js: same renderers serialized, no script breakout", () => {

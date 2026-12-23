@@ -13,6 +13,7 @@ import { evaluateEmbed } from "./embed.js";
 import { tabulaStale } from "./automation.js";
 import { evaluateReadme, loadReadmeOverrides, readmeSummary, readmeUpdatedAt, readmeFile, recordReadmeOverride, README_INTERVAL_DAYS } from "./readme-freshness.js";
 import { evaluateReadmeLint, readmeLintSummary, README_LINT_KINDS } from "./readme-lint.js";
+import { dnsProvisioning, unprovisionedFlag, dnsDebt } from "./dns.js";
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
 export const KB_DIR = join(ROOT, "kb");
@@ -277,15 +278,60 @@ export function doctor(registry, opts = {}) {
   const tabula = opts.tabula === false ? { flags: [], registry_projects: Object.keys(registry.projects).length, doc_counts: [], env_classes: [], host_classes: [] }
     : tabulaStale(registry, { docText: opts.tabulaDoc, docPath: opts.tabulaDocPath });
   for (const f of tabula.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+  // dns standing debt (oz 2026-12-22): built-unprovisioned module
+  // is debt until credentials exist; sync provisioning check here
+  // so every doctor surface (cli/panel/publish/problems) names it.
+  // host-resolution debt is async DoH: doctorWithDns merges it.
+  const dns = opts.dns === false ? null : (() => {
+    const prov = dnsProvisioning({ env: opts.dnsEnv, envFile: opts.dnsEnvFile });
+    const flags = prov.provisioned ? [] : [unprovisionedFlag(prov)];
+    for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+    return { ...prov, checked: 0, unchecked: null, resolution: "not checked in sync doctor; casu doctor cli / doctorWithDns runs DoH", flags };
+  })();
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, tabula_stale: tabula, readme_freshness, readme_lint, ledger: Object.entries(debt).sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count, percent: projects.length ? Math.round(100 * count / projects.length) : 0, deadline: deadlineFor(kind) })), items: projects };
-  if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed });
+  const result = { projects: projects.length, gh, hosting, debt, dns, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
+
+const ledgerFor = (debt, projectCount) => Object.entries(debt)
+  .sort((a, b) => b[1] - a[1])
+  .map(([kind, count]) => ({ kind, count,
+    percent: projectCount ? Math.round(100 * count / projectCount) : 0,
+    deadline: deadlineFor(kind) }));
+
+/**
+ * doctor + dns resolution debt (oz 2026-12-22): DoH-checks
+ * registry canonical + dev/preview hosts (bounded, cached) and
+ * merges NXDOMAIN flags into the same debt ledger. cli doctor and
+ * problems use this; sync doctor() callers (panel/publish) still
+ * get the unprovisioned flag, resolution labeled not-checked.
+ */
+export async function doctorWithDns(registry, opts = {}) {
+  const result = doctor(registry, { ...opts, audit: false });
+  if (opts.dns === false) return result;
+  const dns = await dnsDebt({ projects: registry.projects,
+    env: opts.dnsEnv, envFile: opts.dnsEnvFile,
+    observe: opts.dnsObserve, deadlineMs: opts.dnsDeadlineMs });
+  // sync doctor already counted dns-unprovisioned; recount dns
+  // kinds from the full flag set, leave other debt untouched.
+  for (const kind of Object.keys(result.debt))
+    if (kind.startsWith("dns-")) delete result.debt[kind];
+  for (const f of dns.flags) result.debt[f.kind] = (result.debt[f.kind] || 0) + 1;
+  result.dns = dns;
+  result.ledger = ledgerFor(result.debt, result.projects);
+  if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects,
+    debt: result.debt, gh_authed: result.gh.authed,
+    dns_provisioned: dns.provisioned,
+    dns_canonical_nxdomain: dns.canonical_nxdomain,
+    dns_unchecked: dns.unchecked });
+  return result;
+}
+
 
 /** casu policy deadline per flag kind. casu enforces, projects do not move goalposts. */
 export function deadlineFor(kind) {
@@ -296,6 +342,10 @@ export function deadlineFor(kind) {
   if (kind === "readme-stale") return "30d freshness: update readme or recorded override (casu readme override); override reflags after interval; nag, no prod block";
   if (README_LINT_KINDS.includes(kind)) return "readme lint: newcomer shape (subject first, timeless, glossed, repo-relative paths; history to docs/history.md); heuristic warn, nag, no prod block";
   if (kind === "tabula-stale") return "doc drift: update docs/tabula-rasa.md same feature set; no prod block";
+  if (kind === "dns-unprovisioned") return "standing debt until porkbun credentials provisioned (kb dns); zone truth unchecked meanwhile";
+  if (kind === "dns-canonical-nxdomain") return "prod: immediate block (canonical host does not resolve)";
+  if (kind === "dns-wildcard-missing") return "dev/preview: immediate block (wildcard gone, every covered host down)";
+  if (kind.startsWith("dns-")) return "dns debt: casu dns doctor names record/state (kb dns)";
   return "preview: generous flag; prod: immediate block for docs/tests";
 }
 
@@ -381,7 +431,7 @@ export async function main(argv = process.argv.slice(2)) {
     else if (verb === "workpath") out = workpath(arg);
     else if (verb === "index") out = indexCheck(arg ? resolve(arg) : ROOT);
   else if (verb === "status") out = status(loadRegistry());
-    else if (verb === "doctor") { const r = doctor(loadRegistry(), { audit: true }); out = arg ? { ...r, items: r.items.filter((i) => i.name === arg) } : r; }
+    else if (verb === "doctor") { const r = await doctorWithDns(loadRegistry(), { audit: true, dns: !args.includes("--no-dns") }); const proj = arg && !arg.startsWith("--") ? arg : null; out = proj ? { ...r, items: r.items.filter((i) => i.name === proj) } : r; }
     else if (verb === "where") out = where(loadRegistry(), arg);
     else if (verb === "panel") { const { startPanel } = await import("./panel.js"); startPanel(arg ? { port: Number(arg) } : {}); return 0; }
     else if (verb === "examples") {
@@ -403,6 +453,7 @@ export async function main(argv = process.argv.slice(2)) {
       const opts = { approved: flag("--approved"), what: flag("--what"),
         source: flag("--source") || undefined,
         dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests"),
+        skipDns: args.includes("--skip-dns"),
         forceTarget: args.includes("--force-target") };
       if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
       else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
@@ -414,7 +465,7 @@ export async function main(argv = process.argv.slice(2)) {
       const live = !args.includes("--no-live");
       const serverBundles = live ? await Promise.all([fetchHostBundle("ec2"), fetchHostBundle("cloudzy")]) : [];
       const registry = loadRegistry();
-      let result = collectProblems({ doctorResult: doctor(registry), registry, serverBundles, live });
+      let result = collectProblems({ doctorResult: await doctorWithDns(registry, { dns: !args.includes("--no-dns") }), registry, serverBundles, live });
       if (flag("--project")) result = { ...result, problems: result.problems.filter((p) => p.project === flag("--project")) };
       const limit = Number(flag("--limit") || (verb === "advisory" ? 25 : 50));
       if (verb === "advisory") {
@@ -625,7 +676,7 @@ export async function main(argv = process.argv.slice(2)) {
     else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns|readme|delegate|affect [arg] [--json]; delegate: casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates); readme: casu readme|overrides|override <project> --reason <text> (freshness + lint sweep, kb readme-lint); problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; affect: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state, shadow through baseline 2027-01-05); deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns", "readme", "delegate", "affect"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
-  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } }
+  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } }
   else if (verb === "problems") { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); }
   else if (verb === "advisory") { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); }
   else if (verb === "decide") console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`);

@@ -39,3 +39,12 @@ provisioning (parent/oz step, not done by module): porkbun account → API Acces
 - zone truth via api once provisioned closes snapshots g3 residual (kb snapshots); until then dns.json stays derived+observed.
 - no dnssec/registrar operations; records only.
 - porkbun ttl floor 600: desired ttl below that clamps in adapter, core record keeps requested value, ensure ttl-drift compares zone truth.
+
+## standing debt surfacing (oz 2026-12-22 23:19 cst)
+
+lesson: built-unprovisioned = standing debt, and doctor must surface it without being asked the specific question. this module shipped 2026-12-20, was never provisioned (`~/.config/casu/dns.env` absent, no porkbun key), and nothing said so until elicit canonical NXDOMAIN'd while its dev host resolved — oz: "casu should already have reported this". `casu dns doctor` knew; main doctor didn't ask.
+
+- main `casu doctor` (cli + problems + panel/publish payload) names `dns-unprovisioned` until credentials exist, and DoH-checks registry canonical + dev/preview hosts: canonical NXDOMAIN = prod-blocking debt by name with exact record needed, dev/preview absence names the wildcard, resolver failure = `dns-unchecked` (unknown, never claimed ok, never claimed NXDOMAIN). bounded: A-only DoH queries, concurrency 8, 15s deadline, per-process cache — two queries/host at doctor scale throttled through vm egress into all-unchecked (measured 2026-12-22).
+- prod deploy gate (`casu deploy <project> prod`) checks canonical dns before flip: missing record blocks with exact `name A value ttl` record; DoH down = named unchecked flag, not a blocker.
+- panel read/report slice: dns tab + host-audit dns tenant, zone vs registry expected, missing/conflict by name, unprovisioned state. mutations stay cli/driver-gated (`ensure-host --apply`); no panel dns writes.
+- provisioning itself (porkbun key creation + blind secret install) is parent/browser route, not module work. until then this debt stays on the ledger on purpose.

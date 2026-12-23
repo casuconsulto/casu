@@ -376,6 +376,27 @@ export const COLLECTOR_VIEWERS = {
   historical: ["series", "facts", "raw"],
 };
 
+export const COLLECTOR_TAB_LABELS = {
+  specs: "specs", memory: "memory", cpu: "cpu", load: "load",
+  uptime: "uptime", storage: "storage", "storage-audit": "storage audit",
+  historical: "history", dns: "dns",
+};
+
+/** dns audit tenant (oz 2026-12-22): zone vs registry expected,
+ * missing/conflict by name, unprovisioned state. read-only. */
+export function renderDnsAudit(dns) {
+  if (!dns) return `<div class="card audit-card wide"><strong>▲ dns</strong><p class="muted">dns report unavailable</p></div>`;
+  const c = dns.counts || {};
+  const bad = (dns.rows || []).filter((r) => r.status === "missing" || r.status === "conflict");
+  const rows = bad.map((r) =>
+    `<div class="audit-fact"><span class="audit-fact-label">▲ ${escA(r.status)}</span><span class="audit-fact-value">${escA(r.name)} ${escA(r.type)} expected ${escA(r.expected)}${(r.actual || []).length ? ` actual ${escA(r.actual.join(", "))}` : ""}</span></div>`).join("");
+  return `<div class="card audit-card wide" data-audit-card="dns" data-search-item data-search="audit dns zone records missing conflict unprovisioned">
+<div class="audit-card-head"><strong>${dns.provisioned ? "●" : "▲"} dns · ${escA(dns.zone || "")}</strong></div>
+<div class="audit-meta muted">${dns.provisioned ? `● provisioned via ${escA(dns.provider || "porkbun")}` : "▲ unprovisioned: no porkbun credentials, zone truth unchecked"} · ${escA(c.expected ?? "?")} expected · ● ${escA(c.present ?? "?")} present · ▲ ${escA(c.missing ?? "?")} missing · ▲ ${escA(c.conflict ?? "?")} conflict · ◆ ${escA(c.unchecked ?? "?")} unchecked</div>
+${rows || `<p>● no missing/conflict records</p>`}
+<p class="muted">${escA(dns.source || "")}</p></div>`;
+}
+
 export const COLLECTOR_TITLES = {
   specs: "specs", memory: "memory", cpu: "cpu", load: "load",
   uptime: "uptime", storage: "storage",
@@ -430,34 +451,42 @@ export function runControlsHtml(host, a) {
 }
 
 /** whole host-audit section over captured data {ec2, cloudzy}.
- * choices: {"host:collector": viewerId} from viewer switching.
- * selectedHost: host selector (oz 2026-12-21 tab layout) — one host
- * at a time, audit list jumps to collector cards. */
-export function renderAuditSection(audit, choices, selectedHost) {
-  const advice = `<p>◆ partial audits preferred ad hoc — run one collector or a selected subset, not everything. ▲ full battery + ad hoc storage-audit are heavy; advised against routine full runs.</p>
-<p class="muted" id="audit-status" role="status" aria-live="polite">● audit results cached per collector · viewers render the same captured data, switch freely</p>`;
-  if (!audit) return advice + `<p class="muted">▲ host audit unavailable.</p>`;
-  const hostHtml = (label, a) => {
-    if (!a || a.live === false) return `<h3>▲ ${escA(label)} host audit unavailable (${escA(a?.error || "no data")})</h3>
-<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${escA(label)}">◆ run partial (load, memory, storage) on ${escA(label)}</button></div>`;
-    const cards = Object.values(a.collectors || {})
-      .map((c) => renderCollectorCard(label, c, (choices || {})[`${label}:${c.collector}`])).join("");
-    return `<h3>● ${escA(label)} host audit · fetched ${escA(fmtWhen(a.fetched_at || a.generated_at))}</h3>
-${hostSummaryHtml(a)}
-<div class="cards audit-cards">${cards}</div>
-${runControlsHtml(label, a)}`;
-  };
+ * unit tab bar first (oz 2026-12-22): audits + dns tenant in a
+ * horizontally scrolling tab bar, one pane at a time, host
+ * dropdown retained, viewer switching preserved per audit.
+ * choices: {"host:collector": viewerId, __unit: activeUnitId}. */
+export function renderAuditSection(audit, choices, selectedHost, dns) {
+  const status = `<p class="muted unit-auth-state" id="audit-status" role="status" aria-live="polite"></p>`;
   const host = selectedHost === "cloudzy" ? "cloudzy" : "ec2";
-  const selector = `<div class="audit-host-select" role="group" aria-label="audit host">
-<span class="audit-fact-label">host</span>${["ec2", "cloudzy"].map((h) =>
-    `<button type="button" data-audit-host-select="${h}" aria-pressed="${h === host}">◆ ${h}</button>`).join("")}</div>`;
-  const a = audit[host];
-  const list = a && a.live !== false ? `<nav class="audit-list" aria-label="audits available on ${host}">
-<span class="audit-fact-label">audits on ${host}</span><div class="audit-list-items">${Object.values(a.collectors || {}).map((c) =>
-    `<button type="button" data-audit-jump="audit-${host}-${escA(c.collector)}">${c.ok === false ? "▲" : "●"} ${escA(COLLECTOR_TITLES[c.collector] || c.collector)}<span class="muted"> · ${c.cost === "heavy" ? "heavy" : "cheap"} · ${escA(fmtWhen(c.last_run))}</span></button>`).join("")}</div></nav>` : "";
-  const json = JSON.stringify(audit).replace(/</g, "\\u003c");
-  return advice + selector + list + hostHtml(host, a)
-    + `<script type="application/json" id="audit-data">${json}</script>`;
+  const a = audit ? audit[host] : null;
+  const collectors = a && a.live !== false ? Object.values(a.collectors || {}) : [];
+  const units = [...collectors.map((c) => c.collector), "dns"];
+  const active = units.includes((choices || {}).__unit) ? choices.__unit
+    : collectors.length ? collectors[0].collector : "__host";
+  const selector = `<div class="audit-host-row"><label class="audit-fact-label" for="audit-host-select">host</label><select id="audit-host-select" data-audit-host-select>${["ec2", "cloudzy"].map((h) =>
+    `<option value="${h}"${h === host ? " selected" : ""}>${h}</option>`).join("")}</select></div>`;
+  const tabbar = `<div class="unit-tabbar audit-tabbar" role="tablist" aria-label="audits">${units.map((u) => {
+    const c = collectors.find((x) => x.collector === u);
+    const mark = u === "dns" ? (dns && dns.provisioned && !dns.counts?.missing && !dns.counts?.conflict ? "● " : "▲ ")
+      : c && c.ok === false ? "▲ " : "";
+    return `<button type="button" role="tab" data-audit-unit="${escA(u)}" aria-selected="${u === active}">${mark}${escA(COLLECTOR_TAB_LABELS[u] || u)}</button>`;
+  }).join("")}</div>`;
+  let pane;
+  if (active === "dns") pane = renderDnsAudit(dns);
+  else if (!audit || !a || a.live === false)
+    pane = `<div class="card audit-card wide"><strong>▲ ${escA(host)} host audit unavailable (${escA(a?.error || "no data")})</strong>
+<div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${escA(host)}">◆ run partial (load, memory, storage) on ${escA(host)}</button></div></div>`;
+  else {
+    const c = collectors.find((x) => x.collector === active) || collectors[0];
+    pane = hostSummaryHtml(a)
+      + renderCollectorCard(host, c, (choices || {})[`${host}:${c.collector}`])
+      + runControlsHtml(host, a);
+  }
+  const json = JSON.stringify(audit || null).replace(/</g, "\\u003c");
+  const dnsJson = JSON.stringify(dns || null).replace(/</g, "\\u003c");
+  return selector + tabbar + status + pane
+    + `<script type="application/json" id="audit-data">${json}</script>`
+    + `<script type="application/json" id="dns-data">${dnsJson}</script>`;
 }
 
 /** audit viewer css, interpolated into panel style. patterns are
@@ -513,7 +542,7 @@ export const AUDIT_CSS = `
 .audit-tree-bar{grid-column:1/-1;display:block;height:8px;border:1px solid #555;border-radius:4px;overflow:hidden;background:#000}
 .audit-tree-bar .audit-bar-fill{display:block}
 .audit-raw{max-height:420px;overflow:auto;font-size:12px;border:1px solid #444;border-radius:8px;padding:10px}
-.audit-host-select{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.audit-host-row{display:flex;gap:10px;align-items:center;margin:4px 0 8px}.audit-host-row select{width:auto;min-width:150px;min-height:48px}
 .audit-host-select button,.audit-list-items button{min-height:48px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation;text-align:left}
 .audit-host-select button[aria-pressed="true"]{background:#0f8;color:#06130c;border-color:#0f8}
 .audit-host-select button:focus-visible,.audit-list-items button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
@@ -548,7 +577,7 @@ const CLIENT_FNS = [
   uptimeFacts, storageBar, storageAuditBars, buildDirTree,
   storageAuditTree, treemapCells, storageAuditTreemap, historicalSeries,
   rawHtml, renderCollectorCard, hostSummaryHtml, runControlsHtml,
-  renderAuditSection,
+  renderDnsAudit, renderAuditSection,
 ];
 
 /** client runtime: viewer registry + switching + live re-render.
@@ -570,14 +599,16 @@ const AUDIT_VIEWERS = {
 };
 const COLLECTOR_VIEWERS = ${JSON.stringify(COLLECTOR_VIEWERS)};
 const COLLECTOR_TITLES = ${JSON.stringify(COLLECTOR_TITLES)};
+const COLLECTOR_TAB_LABELS = ${JSON.stringify(COLLECTOR_TAB_LABELS)};
 let auditData = null;
+let dnsData = null;
 let auditHost = "ec2";
 const auditViewerChoice = {};
 let auditAfterRender = null;
 function auditRender() {
   const el = document.querySelector('#audit-live');
-  if (!el || !auditData) return;
-  el.innerHTML = renderAuditSection(auditData, auditViewerChoice, auditHost);
+  if (!el || (!auditData && !dnsData)) return;
+  el.innerHTML = renderAuditSection(auditData, auditViewerChoice, auditHost, dnsData);
   if (auditAfterRender) auditAfterRender();
 }
 function auditInit(afterRender) {
@@ -586,14 +617,23 @@ function auditInit(afterRender) {
   if (tag) {
     try { auditData = JSON.parse(tag.textContent); } catch (e) { auditData = null; }
   }
-  if (auditData) auditRender();
+  const dtag = document.querySelector('#dns-data');
+  if (dtag) {
+    try { dnsData = JSON.parse(dtag.textContent); } catch (e) { dnsData = null; }
+  }
+  const slug = (location.hash || '').replace(/^#/, '');
+  if (slug.startsWith('host-audit/')) auditViewerChoice.__unit = slug.slice(11);
+  if (auditData || dnsData) auditRender();
 }
-if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+if (typeof document !== 'undefined') document.addEventListener('change', (e) => {
   const hs = e.target.closest('[data-audit-host-select]');
-  if (hs && auditData) { auditHost = hs.dataset.auditHostSelect; auditRender(); return; }
-  const jump = e.target.closest('[data-audit-jump]');
-  if (jump) { const t = document.getElementById(jump.dataset.auditJump);
-    if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (hs) { auditHost = hs.value; auditRender(); }
+});
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  const unit = e.target.closest('[data-audit-unit]');
+  if (unit) { auditViewerChoice.__unit = unit.dataset.auditUnit;
+    history.replaceState(null, '', location.pathname + '#host-audit/' + unit.dataset.auditUnit);
+    auditRender(); return; }
   const b = e.target.closest('[data-audit-viewer]');
   if (!b || !auditData) return;
   const host = b.dataset.auditHost, cid = b.dataset.auditCollector, viewer = b.dataset.auditViewer;
