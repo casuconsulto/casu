@@ -156,3 +156,14 @@ from ~214GB/mo toward/under 100GB free if compressible share
 is as large as sample suggests; audio share is the unknown.
 re-measure 7d post-encode before resize go/no-go: t3a.small
 fits credits 162d only if egress ≤ ~100GB/mo (kb/ec2-upsize).
+
+fixed 2026-12-22: /blog/posts.json poller identified — casu-gitlog
+blog feed announcer on ec2 itself (discord #blog, every 120s,
+Go-http-client/2.0 from the box's private ip, so hairpin traffic:
+counted in cloudwatch NetworkOut and caddy wire bytes, not billed
+internet egress). it re-downloaded the full 264kb gzipped archive
+per poll (~190mb/day wire). blog api now emits sha256 etags on
+cacheable gets and answers If-None-Match with bodyless 304;
+casu-gitlog polls conditionally, adopting the etag only after
+announcements land. verified live: poll at 04:40 utc dec 23
+returned 304, 0 bytes. commits blog dfef770, casu-gitlog 0fe6b96.
