@@ -2,15 +2,15 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-23T06:41:55Z",
+  "generated_at": "2026-12-23T07:43:56Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 50,
-    "wildcard_covered": 66,
-    "observed_mismatch": 5,
+    "records": 51,
+    "wildcard_covered": 68,
+    "observed_mismatch": 6,
     "unobserved": 0
   },
   "observed_mismatches": [
@@ -18,7 +18,8 @@
     "markus-judge.casuconsulto.click",
     "metapoiesis.casuconsulto.click",
     "rd2000.casuconsulto.click",
-    "reaction-prosthesis.casuconsulto.click"
+    "reaction-prosthesis.casuconsulto.click",
+    "trackist-projects.casuconsulto.click"
   ],
   "unobserved": [],
   "records": [
@@ -726,6 +727,18 @@
       "observed_matches_derived": true
     },
     {
+      "name": "trackist-projects.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of trackist-projects; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
+    },
+    {
       "name": "trackist.casuconsulto.click",
       "type_derived": "A",
       "target": "172.86.85.253",
@@ -1095,6 +1108,16 @@
       "name": "themes.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of themes"
+    },
+    {
+      "name": "trackist-projects.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry dev_host of trackist-projects"
+    },
+    {
+      "name": "trackist-projects.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of trackist-projects"
     },
     {
       "name": "trackist.preview.casuconsulto.click",
