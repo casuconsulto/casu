@@ -1224,7 +1224,53 @@ function elMount(){
   loadElicit();
 }
 
-auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();});
+// vault tenant client (oz 2026-12-23): read-only request
+// metadata from session-gated /api/vault.json on pane mount +
+// refresh. named error states render as-is, nothing invented.
+let vaLoaded=false,vaLoading=false,vaRequests=[];
+async function loadVault(){
+  if(vaLoading)return;vaLoading=true;
+  const status=hlEl('#va-status');if(!status){vaLoading=false;return;}
+  status.textContent='◆ loading vault requests…';
+  try{
+    const {r,d}=await fetchJson('/api/vault.json',{},20000);
+    if(r.status===401){status.textContent='▲ login required';vaLoaded=false;return;}
+    if(!r.ok)throw new Error('http '+r.status);
+    vaRequests=d.requests||[];
+    vaLoaded=true;
+    const pending=vaRequests.filter(x=>x.status!=='filled'&&x.status!=='expired').length;
+    status.textContent=d.error?('▲ '+String(d.error).replaceAll('_',' ')+(d.detail?' — '+d.detail:''))
+      :('● vault · '+pending+' pending / '+vaRequests.length+' requests');
+    const el=hlEl('#va-requests');if(!el)return;
+    if(!vaRequests.length){el.innerHTML='<p class="muted">● no requests</p>';return;}
+    const rows=vaRequests.map(x=>{
+      const fields=(x.fields||[]).map(f=>f.name).join(',');
+      const search=('vault request '+[x.id,x.name,x.status,x.recipient].filter(Boolean).join(' ')).toLowerCase();
+      return '<tr data-search-item data-search="'+escHtml(search)+'">'
+        +'<td data-label="request"><strong>'+escHtml(x.id)+'</strong></td>'
+        +'<td data-label="name">'+escHtml(x.name||'—')+'</td>'
+        +'<td data-label="status">'+(x.status==='filled'?'● ':'◆ ')+escHtml(x.status||'—')+'</td>'
+        +'<td data-label="recipient">'+escHtml(x.recipient||'—')+'</td>'
+        +'<td data-label="fields">'+escHtml(fields||'—')+'</td>'
+        +'<td data-label="expires">'+escHtml(x.expires_at||'—')+'</td></tr>';
+    }).join('');
+    el.innerHTML='<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>request</th><th>name</th><th>status</th><th>recipient</th><th>fields</th><th>expires</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    refreshSearchItems();
+    if(globalSearch.value.trim())applySearch();
+  }catch(e){
+    status.textContent='▲ vault unavailable: '+(e.name==='AbortError'?'request timed out':e.message);
+    vaLoaded=false;
+  }finally{vaLoading=false;}
+}
+function vaMount(){
+  const pane=hlEl('#va-status');if(!pane)return;
+  if(pane.dataset.bound)return;
+  pane.dataset.bound='1';
+  hlEl('#va-refresh').addEventListener('click',()=>loadVault());
+  loadVault();
+}
+
+auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};

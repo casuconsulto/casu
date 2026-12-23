@@ -16,6 +16,7 @@ import { evaluateReadmeLint, readmeLintSummary, README_LINT_KINDS } from "./read
 import { dnsProvisioning, unprovisionedFlag, dnsDebt } from "./dns.js";
 import { specDebt } from "./spec.js";
 import { elicitDebt } from "./elicit.js";
+import { vaultDebt } from "./vault.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
@@ -319,6 +320,15 @@ export function doctor(registry, opts = {}) {
     elicit.flags = [...elicit.flags, ...elicit.wiring.flags];
     for (const f of elicit.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   }
+  // vault debt (oz 2026-12-23): token presence + infra tenant
+  // env wiring, sync only; live probe casu vault doctor.
+  const vault = opts.vault === false ? null
+    : { ...vaultDebt({ token: opts.vaultToken }),
+        wiring: vaultWiring(registry, opts) };
+  if (vault) {
+    vault.flags = [...vault.flags, ...vault.wiring.flags];
+    for (const f of vault.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+  }
   // mcp-candidate advisory (oz 2026-12-23): projects that might
   // benefit from an mcp connector, evidence attached, cached
   // scan. advisory only — never blocks deploy or doctor.
@@ -334,7 +344,7 @@ export function doctor(registry, opts = {}) {
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, elicit, mcp_scan, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, elicit, vault, mcp_scan, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -401,6 +411,35 @@ export function elicitWiring(registry, opts = {}) {
       detail: `elicit infra tenant unconfigured: missing ${missing.join(", ")}` }] };
 }
 
+/** vault tenant wiring debt (oz 2026-12-23): infra env_files
+ * must carry CASU_VAULT_URL + CASU_VAULT_TOKEN per channel and
+ * local source files exist. names only, never values. */
+export function vaultWiring(registry, opts = {}) {
+  const infra = registry?.projects?.infra;
+  const missing = [];
+  if (!infra) missing.push("registry infra entry");
+  for (const ch of ["service", "preview_service", "dev_service"]) {
+    const spec = infra?.[ch];
+    if (!spec) continue;
+    const vars = new Set((spec.env_files || []).map((e) => e.env_var));
+    for (const v of ["CASU_VAULT_URL", "CASU_VAULT_TOKEN"])
+      if (!vars.has(v)) missing.push(`${ch} env_files ${v}`);
+    for (const e of spec.env_files || []) {
+      if (!["CASU_VAULT_URL", "CASU_VAULT_TOKEN"].includes(e.env_var)) continue;
+      const local = opts.vaultEnvDir ? join(opts.vaultEnvDir, e.local.split("/").pop())
+        : expandHome(e.local);
+      let ok = false;
+      try { ok = existsSync(local) && readFileSync(local, "utf8").trim().length > 0; } catch {}
+      if (!ok && !missing.includes(`local file for ${e.env_var}`))
+        missing.push(`local file for ${e.env_var}`);
+    }
+  }
+  const configured = missing.length === 0;
+  return { configured, missing,
+    flags: configured ? [] : [{ kind: "vault-unconfigured",
+      detail: `vault infra tenant unconfigured: missing ${missing.join(", ")}` }] };
+}
+
 const ledgerFor = (debt, projectCount) => Object.entries(debt)
   .sort((a, b) => b[1] - a[1])
   .map(([kind, count]) => ({ kind, count,
@@ -453,6 +492,7 @@ export function deadlineFor(kind) {
   if (kind === "mcp-candidate") return "advisory only: might benefit from an mcp connector (casu mcp scan; dismiss with reason); never blocks";
   if (kind.startsWith("mcp-")) return "mcp debt: casu mcp doctor names it (kb mcp); nag, no prod block";
   if (kind.startsWith("elicit-")) return "elicit debt: casu elicit doctor names it (kb elicit); nag, no prod block";
+  if (kind.startsWith("vault-")) return "vault debt: casu vault doctor names it (kb vault); nag, no prod block";
   if (kind.startsWith("spec-")) return "spec debt: casu spec doctor names slug/kind (kb spec); nag, no prod block";
   return "preview: generous flag; prod: immediate block for docs/tests";
 }
@@ -791,6 +831,15 @@ export async function main(argv = process.argv.slice(2)) {
         sessions_total: out.sessions_total ?? out.sessions?.length ?? null });
       if (!json) { console.log(formatElicit(out)); return out.ok === false ? 1 : 0; }
     }
+    else if (verb === "vault") {
+      const { vaultCli, formatVault } = await import("./vault.js");
+      out = await vaultCli(args.slice(1));
+      appendAudit({ verb: "vault", cmd: out.cmd, ok: !!out.ok,
+        request_id: out.id || out.request?.id || null,
+        requests_total: out.requests_total ?? out.requests?.length ?? null,
+        flags: out.flags?.length ?? null });
+      if (!json) { console.log(formatVault(out)); return out.ok === false ? 1 : 0; }
+    }
     else if (verb === "mcp") {
       const { mcpCli, formatMcp } = await import("./mcp.js");
       out = await mcpCli(args.slice(1),
@@ -828,10 +877,10 @@ export async function main(argv = process.argv.slice(2)) {
       if (proj) out = { ...out, entries: out.entries.filter((e) => e.property === proj) };
       if (!json) { console.log(formatStores(out)); if (out.snapshot) console.log(`  snapshot: ${out.snapshot}`); return 0; }
     }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns|readme|delegate|affect|stores|spec|elicit [arg] [--json]; delegate: casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates); readme: casu readme|overrides|override <project> --reason <text> (freshness + lint sweep, kb readme-lint); problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; affect: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state, shadow through baseline 2027-01-05); spec: casu spec new <slug> [--title T] [--status proposed|ratified] [--dry-run] [--commit]|show <slug> [--provenance|--path]|list [--status S]|search <query>|doctor (kb spec); stores: casu stores [--no-live] [--write] [--project X]; mcp: casu mcp list|doctor|scan|dismiss <project> --reason <text> (kb mcp); elicit: casu elicit list|doctor|create [--file F|-]|results <id>|close <id>|reopen <id> (kb elicit); triage: casu triage box|services|logs <unit>|doctor [--host ec2|cloudzy|both] (kb triage); deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns", "readme", "delegate", "affect", "stores", "spec", "elicit", "mcp", "triage"] };
+    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns|readme|delegate|affect|stores|spec|elicit [arg] [--json]; delegate: casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates); readme: casu readme|overrides|override <project> --reason <text> (freshness + lint sweep, kb readme-lint); problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; affect: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state, shadow through baseline 2027-01-05); spec: casu spec new <slug> [--title T] [--status proposed|ratified] [--dry-run] [--commit]|show <slug> [--provenance|--path]|list [--status S]|search <query>|doctor (kb spec); stores: casu stores [--no-live] [--write] [--project X]; mcp: casu mcp list|doctor|scan|dismiss <project> --reason <text> (kb mcp); elicit: casu elicit list|doctor|create [--file F|-]|results <id>|close <id>|reopen <id> (kb elicit); vault: casu vault request|list|status <id>|wait <id>|doctor|pull-to-env <id>|widget <id> (kb vault); triage: casu triage box|services|logs <unit>|doctor [--host ec2|cloudzy|both] (kb triage); deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns", "readme", "delegate", "affect", "stores", "spec", "elicit", "vault", "mcp", "triage"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
-  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } }
+  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.vault?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } }
   else if (verb === "problems") { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); }
   else if (verb === "advisory") { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); }
   else if (verb === "decide") console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`);

@@ -77,7 +77,7 @@ namespaces for things with a lifecycle; flat verbs stay flat. every namespace ge
 
 - `casu spec new|show|list|search|doctor` — capture/pull, design below.
 - `casu elicit create|list|results|close|reopen|doctor` — thin verb over the elicit api/mcp module; session link + done-state in audit log. answers/done remain the human's, never a verb.
-- `casu vault request|fill-status|pull|list|doctor` — secret store per vault spec; pull = decrypt+inject, scope presented, audit by name never value.
+- `casu vault request|list|status|wait|doctor|pull-to-env|widget` — scoped secret drop (kb vault, built 2026-12-23); widget encrypts in-widget, pull decrypts locally to env file, audit by name never value. filling is the human's, never a verb.
 - `casu request create|wait|status|cancel` — blocking human-request primitive; elicit session, vault drop, approval grant are tenants. wait = long-poll/wake with submitted/denied/expired/cancelled as outcomes.
 - `casu git enroll|feed|doctor` — repo creation under org, discord git-feed routing by visibility, webhook verify; doctor already flags, verb closes the loop.
 - `casu rename <old> <new> [--dry-run]` — sweep plan: dir, repo, registry, dns, mcp module, spec, kb, connector doc; executes checklist, reports unverified remainders by name.

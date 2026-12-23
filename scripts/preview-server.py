@@ -275,6 +275,59 @@ def elicit_payload(env=None, fetch=None):
     return out
 
 
+# vault tenant (oz 2026-12-23): panel server holds
+# CASU_VAULT_TOKEN, fetches doctor flags + request list
+# server-side, serves session-gated. unconfigured/unreachable
+# -> named error, never fabricated requests. read-only,
+# metadata allowlist: no ciphertext, pubkey, or fill url.
+def vault_payload(env=None, fetch=None):
+    e = os.environ if env is None else env
+    fetch = fetch or _fetch_harness_json
+    base = (e.get("CASU_VAULT_URL") or "").strip().rstrip("/")
+    token = (e.get("CASU_VAULT_TOKEN") or "").strip()
+    out = {"ok": False, "v": 1, "generated_at": now_iso(),
+           "doctor": None, "requests": None}
+    missing = [n for n, v in (("CASU_VAULT_URL", base),
+               ("CASU_VAULT_TOKEN", token)) if not v]
+    if missing:
+        out.update({"error": "vault_unconfigured",
+                    "detail": "not set on panel host: " + ", ".join(missing)})
+        return out
+    if urlsplit(base).scheme not in ("http", "https") or not urlsplit(base).netloc:
+        out.update({"error": "vault_unconfigured",
+                    "detail": "CASU_VAULT_URL is not an http(s) url"})
+        return out
+    errors = {}
+    try:
+        out["doctor"] = fetch(f"{base}/api/doctor", token)
+    except Exception as exc:
+        errors["doctor"] = _harness_error_name(exc, "vault_doctor")
+    try:
+        body = fetch(f"{base}/api/requests", token)
+        requests = body.get("requests") if isinstance(body, dict) else None
+        if not isinstance(requests, list):
+            errors["requests"] = "vault_requests_bad_shape"
+        else:
+            out["requests"] = [{
+                **{k: x.get(k) for k in
+                   ("id", "name", "purpose", "status", "recipient",
+                    "scope", "created_at", "expires_at", "filled_at")},
+                "fields": [{k: f.get(k) for k in
+                            ("name", "label", "kind", "required")}
+                           for f in (x.get("fields") or [])
+                           if isinstance(f, dict)],
+            } for x in requests if isinstance(x, dict)]
+    except Exception as exc:
+        errors["requests"] = _harness_error_name(exc, "vault_requests")
+    if errors:
+        out["error"] = errors.get("requests") or errors.get("doctor")
+        out["detail"] = "; ".join(errors[k] for k in
+                                   ("doctor", "requests") if k in errors)
+        return out
+    out["ok"] = True
+    return out
+
+
 def esc(v):
     return html.escape(str(v if v is not None else ""), quote=True)
 
@@ -2170,6 +2223,11 @@ def make_handler(root, token, auth=None):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",
                         "detail": "login required"}, head)
                 return self.send_json(200, elicit_payload(), head)
+            if path == "/api/vault.json" and method in ("GET", "HEAD"):
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required"}, head)
+                return self.send_json(200, vault_payload(), head)
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",

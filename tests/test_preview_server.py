@@ -1124,3 +1124,54 @@ class ElicitTenantTest(unittest.TestCase):
         self.assertFalse(out["ok"])
         self.assertIn("elicit_sessions_unreachable", out["detail"])
         self.assertIsNone(out["sessions"])
+
+class VaultTenantTest(unittest.TestCase):
+    """oz 2026-12-23: session-gated /api/vault.json, server-side
+    fetch, metadata allowlist (no ciphertext/pubkey/fill url),
+    named errors, token never in payload."""
+    ENV = {"CASU_VAULT_URL": "https://vault.example/",
+           "CASU_VAULT_TOKEN": "test-vault-token-not-real"}
+
+    def test_unconfigured_named_no_fabricated_requests(self):
+        for env in ({}, {"CASU_VAULT_URL": "https://vault.example"},
+                    {"CASU_VAULT_URL": "ftp://vault.example",
+                     "CASU_VAULT_TOKEN": "x"}):
+            out = mod.vault_payload(env=env,
+                                    fetch=lambda *a: self.fail("fetched"))
+            self.assertFalse(out["ok"], env)
+            self.assertEqual(out["error"], "vault_unconfigured", env)
+            self.assertIsNone(out["requests"])
+
+    def test_requests_allowlisted_token_absent(self):
+        calls = []
+        def fake_fetch(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            calls.append((url, token))
+            if url.endswith("/api/doctor"):
+                return {"flags": []}
+            return {"requests": [{"id": "r1", "name": "demo-key",
+                    "status": "pending", "recipient": "demo",
+                    "scope": {"service": "demo"},
+                    "ciphertext_b64": "CT-STAYS-OUT",
+                    "recipient_pubkey_spki_b64": "PUB-STAYS-OUT",
+                    "fill_url": "https://vault.example/f/r1?t=x",
+                    "fields": [{"name": "API_KEY", "label": "API_KEY",
+                                "kind": "secret", "required": True,
+                                "value": "VALUE-STAYS-OUT"}]}]}
+        out = mod.vault_payload(env=self.ENV, fetch=fake_fetch)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["requests"][0]["id"], "r1")
+        dumped = _json.dumps(out)
+        for banned in ("CT-STAYS-OUT", "PUB-STAYS-OUT",
+                       "VALUE-STAYS-OUT", "fill_url",
+                       "test-vault-token-not-real"):
+            self.assertNotIn(banned, dumped)
+        self.assertTrue(all(t == "test-vault-token-not-real"
+                            for _, t in calls))
+
+    def test_unreachable_named(self):
+        def down(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            raise OSError("nope")
+        out = mod.vault_payload(env=self.ENV, fetch=down)
+        self.assertFalse(out["ok"])
+        self.assertIn("vault_requests_unreachable", out["detail"])
+        self.assertIsNone(out["requests"])
