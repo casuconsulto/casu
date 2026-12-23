@@ -37,12 +37,19 @@ materialize due entries into the outbox (vm actions) or execute
 panel-side (existing actions) via a 60s background thread + on api
 hit. GET /api/actions returns catalog+queue+results+schedules+
 reports. no raw deploy/dns/secrets/canonical flips.
+harness ledger (oz 2026-12-22): GET /api/harness-ledger.json,
+session-gated 401 unauth, fetches the 343 harness infra report +
+ledger server-side (CASU_HARNESS_URL + CASU_HARNESS_TOKEN env on
+this host, bearer header only, token never in any response),
+forwards allowlisted filter params, timeout-bounded; harness
+unconfigured/unreachable is a named error state in the payload,
+never fabricated rows. ui is a tenant in the host-audit tab bar.
 """
-import argparse, base64, calendar, datetime, hashlib, hmac, html, json, os, re, secrets, socket, threading, time, urllib.request, uuid
+import argparse, base64, calendar, datetime, hashlib, hmac, html, json, os, re, secrets, socket, threading, time, urllib.error, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 BASE = os.environ.get("CASU_SERVER_BASE", "https://api.casuconsulto.click/casu")
 CLOUDZY_BASE = os.environ.get("CASU_CLOUDZY_BASE", "https://casu-host.preview.casuconsulto.click")
@@ -138,6 +145,88 @@ def fetch_live_bundles(cache_seconds=5):
 def fetch_live_bundle(cache_seconds=5):
     """ec2 bundle (compat); cloudzy via fetch_live_bundles."""
     return fetch_live_bundles(cache_seconds)["ec2"]
+
+# harness ledger explorer (oz 2026-12-22): the panel server is the
+# only holder of CASU_HARNESS_TOKEN; it fetches the harness infra
+# report + ledger (spec harness-model-selector-infra-ledger §3-4)
+# server-side and serves them session-gated. filter params are an
+# allowlist forwarded verbatim (first value, non-empty); anything
+# else in the query string is dropped, never proxied.
+HARNESS_FILTER_PARAMS = ("limit", "offset", "provider", "family",
+                         "model", "status", "turn_type", "client",
+                         "since", "until", "q")
+HARNESS_TIMEOUT_S = 5
+
+def _fetch_harness_json(url, token, timeout=HARNESS_TIMEOUT_S):
+    req = urllib.request.Request(url, headers={
+        "cache-control": "no-cache", "user-agent": "casu-panel-preview",
+        "authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+def _harness_error_name(exc, part):
+    """named failure, status/type only — response bodies and env
+    values never ride into the payload."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return f"harness_{part}_http_{exc.code}"
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return f"harness_{part}_timeout"
+    return f"harness_{part}_unreachable"
+
+def harness_ledger_payload(params=None, env=None, fetch=None):
+    """report + ledger for GET /api/harness-ledger.json.
+
+    params: parse_qs-shaped {name: [values]} or plain {name: value}.
+    env defaults to os.environ read at request time, so wiring
+    CASU_HARNESS_URL/CASU_HARNESS_TOKEN on the host needs no code
+    change. unconfigured/unreachable -> ok:false with a named error
+    and null halves, never fabricated rows; a half that answered is
+    included beside the other half's named failure."""
+    e = os.environ if env is None else env
+    fetch = fetch or _fetch_harness_json
+    forwarded = {}
+    for name in HARNESS_FILTER_PARAMS:
+        raw = (params or {}).get(name)
+        value = raw[0] if isinstance(raw, (list, tuple)) and raw else raw
+        if value is not None and str(value).strip() != "":
+            forwarded[name] = str(value)
+    base = (e.get("CASU_HARNESS_URL") or "").strip().rstrip("/")
+    token = (e.get("CASU_HARNESS_TOKEN") or "").strip()
+    out = {"ok": False, "v": 1, "generated_at": now_iso(),
+           "filters": forwarded, "report": None, "ledger": None}
+    missing = [name for name, value in
+               (("CASU_HARNESS_URL", base), ("CASU_HARNESS_TOKEN", token))
+               if not value]
+    if missing:
+        out.update({"error": "harness_unconfigured",
+                    "detail": "not set on panel host: " + ", ".join(missing)})
+        return out
+    if urlsplit(base).scheme not in ("http", "https") or not urlsplit(base).netloc:
+        out.update({"error": "harness_unconfigured",
+                    "detail": "CASU_HARNESS_URL is not an http(s) url"})
+        return out
+    ledger_url = f"{base}/api/infra/ledger"
+    if forwarded:
+        ledger_url += "?" + urlencode(forwarded)
+    results, errors = {}, {}
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        futs = {"report": ex.submit(fetch, f"{base}/api/infra/report", token),
+                "ledger": ex.submit(fetch, ledger_url, token)}
+        for part, fut in futs.items():
+            try:
+                results[part] = fut.result()
+            except Exception as exc:  # named state, never invented rows
+                errors[part] = _harness_error_name(exc, part)
+    out["report"] = results.get("report")
+    out["ledger"] = results.get("ledger")
+    if errors:
+        out["error"] = errors.get("ledger") or errors.get("report")
+        out["detail"] = "; ".join(errors[p] for p in ("report", "ledger")
+                                  if p in errors)
+        return out
+    out["ok"] = True
+    return out
+
 
 def esc(v):
     return html.escape(str(v if v is not None else ""), quote=True)
@@ -1995,6 +2084,14 @@ def make_handler(root, token, auth=None):
                         payload["queued"] = True
                     return finish(code, payload)
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
+            if path == "/api/harness-ledger.json" and method in ("GET", "HEAD"):
+                # session first: payload absent logged out, and the
+                # harness is not even fetched for an unauth caller
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required"}, head)
+                query = parse_qs(urlsplit(self.path).query)
+                return self.send_json(200, harness_ledger_payload(query), head)
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",

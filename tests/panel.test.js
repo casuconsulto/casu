@@ -399,3 +399,34 @@ test("actions tab: gated catalog, vm queue + schedules, confirm step, buttons st
   expect(script).toContain("data-schedule-cancel-id");
   expect(() => new Function(script)).not.toThrow();
 });
+
+test("harness ledger audit tenant: tabbar unit, explorer shell, no token in ui", async () => {
+  const { renderAuditSection, renderLedgerAudit } = await import("../src/audit-viewers.js");
+  const section = renderAuditSection(null, { __unit: "harness-ledger" }, "ec2", null);
+  expect(section).toContain('data-audit-unit="harness-ledger"');
+  expect(section).toContain("harness ledger");
+  for (const marker of ['id="hl-q"', 'id="hl-family"', 'id="hl-status-filter"',
+    'id="hl-turn-type"', 'id="hl-window"', 'id="hl-refresh"', 'id="hl-clear"',
+    'id="hl-more"', 'id="hl-summary"', 'id="hl-providers"', 'id="hl-rows"',
+    "all families", "last 24 hours", "load more rows"])
+    expect(section).toContain(marker);
+  expect(renderLedgerAudit()).toContain('id="hl-family"');
+  // not its own top-level tab: tenant inside host-audit
+  expect(PANEL_TABS.map((t) => t.id)).not.toContain("harness-ledger");
+  const html = renderPanelHtml(fixtureData());
+  expect(html).toContain('data-audit-unit="harness-ledger"');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  for (const marker of ["/api/harness-ledger.json?", "loadHarnessLedger", "hlMount",
+    "hlRenderSummary", "hlRenderProviders", "hlRenderRows", "by family",
+    "cooling down", "login required", "offset", "since"])
+    expect(script).toContain(marker);
+  expect(() => new Function(script)).not.toThrow();
+  for (const f of ["src/panel.js", "src/audit-viewers.js"]) {
+    const src = readFileSync(join(ROOT, f), "utf8");
+    expect(src).not.toContain("CASU_HARNESS_TOKEN");
+    expect(src).not.toContain("CASU_HARNESS_URL");
+  }
+  expect(html).toContain(".hl-filters{display:grid");
+  const login = renderLoginHtml({ preview: true });
+  expect(login).not.toContain("hl-family");
+});
