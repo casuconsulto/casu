@@ -33,7 +33,7 @@ pre-existing body (oz addendum 2026-12-19) predates claim shape and is unclaimed
 - origin: oz
 - genesis: de-novo
 - evidence: era-e #10; memory 2026-12-05 L566–570
-- verdict: current, with a recorded tension: kb process step 5 says "commits batched + pushed"; era-e notes a later batching refinement whose text is not in this evidence. reconciliation (frequent commits in-work, batched push/record at proof) is tacitus-inferred and awaiting oz confirmation — do not edit process.md on the strength of this claim alone.
+- verdict: superseded 2026-12-23 — oz resolved the granular-vs-batched tension: batched per feature set, feature set defined in kb conventions-git-ssh (one coherent capability/fix, tests green, deployable alone; wip checkpoints squash before push). c1 body text updated to current rule; original frequent-commits claim retained here as history.
 
 ## c2 — claim 2
 

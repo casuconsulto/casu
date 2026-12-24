@@ -27,7 +27,7 @@ fields:
   provenance_twin: casu:provenance/kb/git-enrollment
   claims:
   - id: c1
-    text: agents commit frequently at sensible points as they go; one commit per build is the banned pattern.
+    text: commits batched per feature set (one coherent capability/fix, tests green, deployable alone); not per-tweak, not one commit per build.
   - id: c2
     text: never brief an agent "don't commit, parent commits" — committing is part of the work, not a
       parent-only step.
@@ -50,6 +50,6 @@ casu handles enrollment into git through gh cli, no manual web steps. new/onboar
 
 discord git logging: git enrollment includes evaluate #git-log registry vs #git-misc public vs #git-projects, register webhook/feed via casu-gitlog, verify commit appears or report owed. doctor flags public project missing/unverified discord git logging. discord administration tied to casu is possible future plug-in, open, not v1 scope.
 
-commit cadence: agents commit frequently at sensible points as they go. one commit per build is the banned pattern, and no agent gets briefed "don't commit, parent commits" — committing is part of the work. every synced repo gets a readme and a license: WTFPL for all. enrollment scaffold therefore includes readme + license alongside index/docs/tests. recorded tension: kb process step 5 says commits batched + pushed; the reconciliation reading is in the provenance twin, awaiting oz confirmation.
+commit cadence: batched per feature set — one coherent user-visible capability or fix, tests green, deployable alone; not per-file/per-tweak, not one commit per build (definition + wip-checkpoint/squash rule: kb conventions-git-ssh). no agent gets briefed "don't commit, parent commits" — committing is part of the work. every synced repo gets a readme and a license: WTFPL for all. enrollment scaffold therefore includes readme + license alongside index/docs/tests.
 
 fresh-clone check: enrollment verifies the repo as cloned, not as it sits on the author's disk — readme-referenced bin scripts actually present, no committed absolute symlinks dangling on clone, clone urls real (not placeholders with wrong repo names), and install scripts that copy dotfiles too (a glob that skips them means env setup silently never happens). `[tacitus]` (inferred, awaiting point-of-use ratification) these are checkable doctor-style flags, not a one-off cleanup. verification method: kb docs-tests.
