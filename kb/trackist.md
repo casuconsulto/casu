@@ -76,3 +76,22 @@ trackStructure; columns/groups create verified warning-free
 (throwaway p-8d844191571e3a9289ae). owed oz: eyeball/ear,
 save-back live round-trip, template proposals #3/#4, bake #2.
 spec: specs/trackist-note-columns-track-groups.md.
+
+lag fix + duplicate validator (dec 24 2026, canonical flip
+landed ~00:55 cst on oz authorization): adaptive audio
+schedule-ahead (0.2s growing to 0.4s after stall, decays),
+player meter/viz layout reads out (transform meters, cached
+parts), selection render early-out; cache lag-1. duplicate
+track+column+line notes reject named at mcp validator +
+backend structure check (create/proposal/save-back);
+converter load warning remains for legacy songs. frontend
+947ff575: service sync token verified canonical + ingest
+bundle f5a08476356d @ 947ff575 token_verified, switch prod;
+rollback bundle 75f247b6569d612f @ 7386195a sid-inst-2.
+backend 16d88cc driver-deployed (healthz ok). casu-mcp
+validator f894c64 already live (deployed 06:47 utc with
+relay/passkey commits on top, verified by file hash +
+duplicate create rejected named via helper + schema
+trackStructure documents the reject; no redeploy). duplicate
+fix proposals #6 orchestra / #7 loop pending oz accept,
+with template #3/#4 and bake #2.
