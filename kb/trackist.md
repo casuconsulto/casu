@@ -53,3 +53,26 @@ canonical, switch prod; rollback bundle
 re-authors pending oz accept: acid proposal #3, phonk
 proposal #4. pool bake verified throwaway
 p-9e5fee4c83a0ae77f998 proposal #5.
+
+columns/groups/selection/inspector (dec 23-24 2026, canonical
+flip landed dec 24 ~00:19 cst on oz authorization): hats
+noise-only (toneMix 0, hp noise; authored toneMix keeps
+voicing), kit typing pad-per-key + nearest-pad unmapped
+audition, pad note remap steppers. note columns 1..12 per
+track (per-column voice ownership, song-json `column` +
+`noteColumns`), track groups (flat list, `group:true` +
+`parent`, children sum into group mixer channel = post-fx
+insertion point, collapse), rectangular selection
+tracks×columns×lines with batch ops + one-step undo,
+instrument inspector (right dock / bottom sheet,
+schema-generated, meta mapping editor), editor save-back
+`POST /api/projects/<id>/save` oz-session only + stale-base
+409 (agent path stays proposals, no mcp save tool).
+frontend bundle 75f247b6569d612f @ 7386195a sid-inst-2
+token_verified canonical (sid engine retained), switch prod;
+rollback bundle 1e2c4cfbd552237a @ 93e8ef37 inst-3. backend
+e50ae60 + casu-mcp e9c6f81 deployed; schema tool carries
+trackStructure; columns/groups create verified warning-free
+(throwaway p-8d844191571e3a9289ae). owed oz: eyeball/ear,
+save-back live round-trip, template proposals #3/#4, bake #2.
+spec: specs/trackist-note-columns-track-groups.md.
