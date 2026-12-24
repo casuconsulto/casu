@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-24T06:43:09Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-24T07:42:06Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -215,23 +215,9 @@ infra.preview.casuconsulto.click {
 
 # infra admin panel dev (dec 19, 2026 casu stage1) - read/audit, unlimited nag route, dns *.dev owed porkbun.
 infra.dev.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
-	# casu-egress 2026-12-20: compression + access log for egress attribution
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
 	reverse_proxy 127.0.0.1:8096
 }
+
 
 # casu-host cloudzy counterpart read-only inventory (stage4 dec 19 2026), preview only, no actions/secrets.
 casu-host.preview.casuconsulto.click {
@@ -466,6 +452,11 @@ reaction-prosthesis.casuconsulto.click {
 
 # phone pentest preview (dec 24, 2026)
 pentest.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8146
+}
+
+# phone pentest gated lab proxy (dec 24, 2026) passkey-session only, session-bound
+juice.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8146
 }
 
