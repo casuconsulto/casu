@@ -7,8 +7,9 @@ recipient, and a scope; oz fills it in a widget that encrypts
 in-widget; the service stores ciphertext only; tacitus pulls
 and decrypts locally to an env file. canonical service
 vault.casuconsulto.click (db+identity seeded from dev at
-flip; dev instance still runs at
-vault.dev.casuconsulto.click, VAULT_API_BASE overrides).
+flip; dev instance retired 2026-12-23 — unit dev-vault
+stopped+disabled, registry dev channel removed, no client
+pins the dev host; VAULT_API_BASE overrides).
 
 dogfooding default: the vault
 widget is the default fill surface for secrets tacitus needs
