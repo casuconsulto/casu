@@ -18,11 +18,23 @@ eventually); casu keeps the inventory and doctors it.
   mcp-unreachable, mcp-module-not-live, mcp-live-not-in-repo,
   mcp-unauth-not-401, mcp-endpoint-undeclared.
 - casu itself is exposed at mcp.casuconsulto.click/casu
-  (casu_* tools, read-mostly; only write is elicit create).
+  (casu_* tools plus mounted wiki_* tools, read-mostly; writes
+  are elicit create and wiki_propose, the latter landing a
+  candidate review task, never a direct wiki write).
   casu is almost entirely for tacitus; the mcp layer is the
   door for other agents. no shell passthrough, allowlisted
   verbs only, spec_new deliberately excluded (scaffold writes
   to the specs repo; box has no specs checkout or push creds).
+- foreign-agent grants (oauth consent, dec 23): consent offers
+  casu+wiki only / casu only / everything, narrow pre-picked;
+  a narrow token 403s other endpoints and refreshes 24h. one
+  endpoint must carry the whole foreign surface (gemini dedupes
+  custom apps by authorization server), so wiki tools mount on
+  /casu and casu_welcome serves the onboarding front door
+  inside mcp. wiki visibility is scope-aware: full grant reads
+  all living-wiki nodes, foreign grant public nodes only.
+  wiki.casuconsulto.click is the public human-facing wiki, a
+  different surface from the private agent corpus.
 
 project type `mcp-connector`: signature
 mcp.json + CONNECTOR.md. mcp.json declares endpoint,

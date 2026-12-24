@@ -20,3 +20,17 @@
 
 - `(oz 2026-12-23)` — project type mcp-connector
 
+
+
+## 2026-12-23 foreign-agent test (gemini)
+
+oz ran gemini developer mode against casu-mcp cold. findings
+that changed this page: consent defaulting by resource granted
+full scope once (revoked; narrow now always pre-picked);
+gemini dedupes custom apps by authorization server, so one
+endpoint carries the foreign surface; no http fetch in that
+runtime, so the front door moved inside mcp (casu_welcome);
+wiki tools repointed from the november docs-site dataset to
+the living-wiki nodes, scope-aware by oz's ruling. boundary
+probe round: private node reads answer not-found, writes are
+elicit create + wiki candidate only.
