@@ -19,6 +19,7 @@ import { kbDebt } from "./kb-provenance.js";
 import { lazinessDebt } from "./laziness.js";
 import { elicitDebt } from "./elicit.js";
 import { vaultDebt } from "./vault.js";
+import { authDebt, authProbe } from "./auth.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
@@ -99,6 +100,13 @@ export function gitState(sourceDir) {
   for (const line of status.split("\n")) {
     if (line.startsWith("# branch.ab ")) unpushed = Number(line.split(" ")[2].replace("+", ""));
     else if (line && !line.startsWith("#")) dirty = true;
+  }
+  // ahead-of-upstream is not unpushed when upstream tracks another
+  // branch (player add-queue tracks origin/main, commits live on
+  // origin/add-queue): count commits on no remote-tracking branch.
+  if (unpushed > 0) {
+    const n = git(["rev-list", "--count", "HEAD", "--not", "--remotes"]);
+    if (n !== null && /^\d+$/.test(n)) unpushed = Number(n);
   }
   return { exists: true, isRepo: true, top: dir, remote, unpushed, dirty };
 }
@@ -285,9 +293,17 @@ export function doctor(registry, opts = {}) {
     readmeEvals: [], _readmeCache: new Map(),
     readmeLintEvals: [], _readmeLintCache: new Map(),
     readmeOverrides: opts.readmeOverrides || loadReadmeOverrides(opts.readmeOverridesPath) };
+  const counted = new Set();
   for (const [name, p] of Object.entries(registry.projects)) {
     const flags = flagProject(name, p, flagOpts);
-    for (const f of flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+    // registry entries sharing one source_dir (canonical/preview/api
+    // faces of one repo) are one debt, not one per entry.
+    for (const f of flags) {
+      const key = `${f.kind}\0${p.source_dir || name}`;
+      if (counted.has(key)) continue;
+      counted.add(key);
+      debt[f.kind] = (debt[f.kind] || 0) + 1;
+    }
     projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), hosting: hostingFor(name, p), canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, source_dir: p.source_dir || null, flags });
   }
   const tabula = opts.tabula === false ? { flags: [], registry_projects: Object.keys(registry.projects).length, doc_counts: [], env_classes: [], host_classes: [] }
@@ -354,12 +370,17 @@ export function doctor(registry, opts = {}) {
         cachePath: opts.mcpScanCachePath });
   if (mcp_scan) for (const f of mcp_scan.flags)
     debt[f.kind] = (debt[f.kind] || 0) + f.count;
+  // auth debt (kb/auth): per-host rp, never apex. sync layer
+  // reads registry declarations; live rp probe in doctorWithDns.
+  const auth = opts.auth === false ? null : authDebt(registry);
+  if (auth) for (const f of auth.flags)
+    debt[f.kind] = (debt[f.kind] || 0) + 1;
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, mcp_scan, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, auth, mcp_scan, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -470,25 +491,34 @@ const ledgerFor = (debt, projectCount) => Object.entries(debt)
  */
 export async function doctorWithDns(registry, opts = {}) {
   const result = doctor(registry, { ...opts, audit: false });
-  if (opts.dns === false) return result;
-  const dns = await dnsDebt({ projects: registry.projects,
+  const dns = opts.dns === false ? result.dns : await dnsDebt({ projects: registry.projects,
     env: opts.dnsEnv, envFile: opts.dnsEnvFile,
     observe: opts.dnsObserve, deadlineMs: opts.dnsDeadlineMs });
   // sync doctor already counted dns-unprovisioned; recount dns
   // kinds from the full flag set, leave other debt untouched.
-  for (const kind of Object.keys(result.debt))
-    if (kind.startsWith("dns-")) delete result.debt[kind];
-  for (const f of dns.flags) result.debt[f.kind] = (result.debt[f.kind] || 0) + 1;
-  result.dns = dns;
+  if (dns) {
+    for (const kind of Object.keys(result.debt))
+      if (kind.startsWith("dns-")) delete result.debt[kind];
+    for (const f of dns.flags) result.debt[f.kind] = (result.debt[f.kind] || 0) + 1;
+    result.dns = dns;
+  }
+  if (opts.auth !== false && result.auth) {
+    const probe = await authProbe(result.auth.surfaces,
+      { fetchImpl: opts.authFetch });
+    for (const kind of Object.keys(result.debt))
+      if (kind.startsWith("auth-")) delete result.debt[kind];
+    const flags = [...result.auth.flags, ...probe.flags];
+    for (const f of flags) result.debt[f.kind] = (result.debt[f.kind] || 0) + 1;
+    result.auth = { ...result.auth, ...probe, flags };
+  }
   result.ledger = ledgerFor(result.debt, result.projects);
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects,
     debt: result.debt, gh_authed: result.gh.authed,
-    dns_provisioned: dns.provisioned,
-    dns_canonical_nxdomain: dns.canonical_nxdomain,
-    dns_unchecked: dns.unchecked });
+    dns_provisioned: dns?.provisioned ?? null,
+    dns_canonical_nxdomain: dns?.canonical_nxdomain ?? null,
+    dns_unchecked: dns?.unchecked ?? null });
   return result;
 }
-
 
 /** casu policy deadline per flag kind. casu enforces, projects do not move goalposts. */
 export function deadlineFor(kind) {
@@ -508,6 +538,8 @@ export function deadlineFor(kind) {
   if (kind.startsWith("mcp-")) return "mcp debt: casu mcp doctor names it (kb mcp); nag, no prod block";
   if (kind.startsWith("elicit-")) return "elicit debt: casu elicit doctor names it (kb elicit); nag, no prod block";
   if (kind.startsWith("vault-")) return "vault debt: casu vault doctor names it (kb vault); nag, no prod block";
+  if (kind === "auth-rp-mismatch") return "auth debt: live rpId != host, per-host rp ruling violated (kb auth); fix before next enrollment";
+  if (kind.startsWith("auth-")) return "auth debt: kb auth names surface/rp/store; unenrolled is oz device act, nag, no prod block";
   if (kind.startsWith("spec-")) return "spec debt: casu spec doctor names slug/kind (kb spec); nag, no prod block";
   if (kind.startsWith("always-on-")) return "laziness debt: declare lazy shape or collapse service (kb laziness); advisory, never blocks";
   return "preview: generous flag; prod: immediate block for docs/tests";

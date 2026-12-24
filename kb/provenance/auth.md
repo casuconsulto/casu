@@ -22,3 +22,4 @@ inline panel script must parse as rendered (test extracts + parses it) — templ
 
 - `cross-device (oz 2026-12-20 23:41 cst, per-device enrollment is annoying, github shape wanted):`
 
+- 2026-12-24 ~00:38 cst oz: approve approver enrollment correctly under approve.casuconsulto.click, but approve page login/enrollment associated apex casuconsulto.click; half the passkey surfaces say no passkey found after enrollment. audit found casu-mcp webauthn apex-rp design (dec 20) never migrated to dec 22 per-host ruling; fixed per-host + apex legacy dual-rp, deployed, live rpId approve host verified. doctor auth check added same night; it immediately flagged infra.dev live apex rp (stale dev server).
