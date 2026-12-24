@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-24T00:41:26Z",
+  "generated_at": "2026-12-24T03:41:31Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
@@ -566,7 +566,7 @@
       "type_derived": "A",
       "target": "172.86.85.253",
       "box": "cloudzy",
-      "provenance": "tabula stage4: preview -> cloudzy box; also registry canonical_host of preview-host",
+      "provenance": "tabula stage4: preview -> cloudzy box; also registry canonical_host of host-router; also registry canonical_host of preview-host",
       "observed": {
         "a": [
           "172.86.85.253"

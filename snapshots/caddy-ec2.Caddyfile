@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-23T06:41:59Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-24T03:41:35Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -115,6 +115,12 @@ api.casuconsulto.click {
 	}
 
 	# ssr host preview verification handle (dec 18, 2026) - token/health only until preview dns lands.
+	# host-router wave1 verification handle (dec 23 2026) - token/health only, no dns flip.
+	handle /host-router* {
+		uri strip_prefix /host-router
+		reverse_proxy 127.0.0.1:8145
+	}
+
 	handle /ssr-host* {
 		uri strip_prefix /ssr-host
 		reverse_proxy 127.0.0.1:8032
