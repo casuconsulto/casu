@@ -124,6 +124,65 @@ export function expectedFromRegistry(projects, { zone = DEFAULT_ZONE } = {}) {
       provenance: r.provenance }));
 }
 
+/** external ec2 public hostname encodes its ip:
+ * ec2-<a-b-c-d>.compute[-N].amazonaws.com -> a.b.c.d, else null. */
+function ec2HostnameIp(host) {
+  const m = /^ec2-(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})\.compute(?:-\d+)?\.amazonaws\.com$/
+    .exec(host);
+  if (!m || m.slice(1).some((o) => Number(o) > 255)) return null;
+  return m.slice(1).map((o) => String(Number(o))).join(".");
+}
+
+/**
+ * expected A satisfied by a CNAME at the same name whose chain
+ * resolves to the same ip (music CNAME cloud…, cloud A <ip> is
+ * present, not missing). chain follows zone records only —
+ * in-zone targets hop through their A/CNAME records, loop-safe
+ * via visited labels — plus external ec2 hostnames, whose ip is
+ * parsed from the name. other external targets are unresolved
+ * from zone truth alone: named in targets, never claimed present.
+ * returns null when no CNAME sits at the expected name; else
+ * { satisfied, targets (chain hostnames), resolved (terminal
+ * ips), consumed (same-name CNAME records that satisfied, for
+ * extra exclusion) }. intermediate chain records are not
+ * consumed: they stay extra unless they satisfy their own row.
+ */
+function cnameChain(zoneRecords, exp) {
+  if (exp.type !== "A") return null;
+  const atName = (name, type) =>
+    zoneRecords.filter((r) => r.name === name && r.type === type);
+  const cnames = atName(exp.name, "CNAME");
+  if (!cnames.length) return null;
+  const follow = (value, visited) => {
+    const raw = String(value).trim().toLowerCase().replace(/\.$/, "");
+    const label = raw === exp.zone ? ""
+      : raw.endsWith(`.${exp.zone}`) ? raw.slice(0, -(exp.zone.length + 1))
+      : !raw.includes(".") ? raw : null; // bare label = zone-relative
+    const host = label == null ? raw : label ? `${label}.${exp.zone}` : exp.zone;
+    const ec2 = ec2HostnameIp(host);
+    if (ec2) return { targets: [host], resolved: [ec2] };
+    if (label == null || visited.has(label))
+      return { targets: [host], resolved: [] }; // external-unknown / loop
+    const seen = new Set(visited).add(label);
+    const candidates = [];
+    const aValues = atName(label, "A").map((r) => r.value);
+    if (aValues.length) candidates.push({ targets: [host], resolved: aValues });
+    for (const next of atName(label, "CNAME")) {
+      const rest = follow(next.value, seen);
+      candidates.push({ targets: [host, ...rest.targets], resolved: rest.resolved });
+    }
+    if (!candidates.length) return { targets: [host], resolved: [] };
+    return candidates.find((c) => c.resolved.includes(exp.value))
+      || candidates.find((c) => c.resolved.length) || candidates[0];
+  };
+  const results = cnames.map((rec) => ({ rec, ...follow(rec.value, new Set([exp.name])) }));
+  const satisfying = results.filter((r) => r.resolved.includes(exp.value));
+  const chosen = satisfying[0]
+    || results.find((r) => r.resolved.length) || results[0];
+  return { satisfied: satisfying.length > 0, targets: chosen.targets,
+    resolved: chosen.resolved, consumed: satisfying.map((r) => r.rec) };
+}
+
 /** doctor: expected vs provider zone truth (+ optional resolver
  * observation injected as observe(fqdn)->{a:[],cname:[]} | null).
  * provider may be null (no credentials): then checks are
@@ -151,10 +210,15 @@ export async function dnsDoctor({ projects = {}, provider = null,
   for (const exp of expected) {
     if (live) {
       const slot = live.filter((r) => sameSlot(r, exp));
-      if (!slot.length) missing.push(fqdn(exp));
-      else if (!slot.some((r) => sameValue(r, exp)))
-        mismatched.push({ name: fqdn(exp), expected: exp.value,
-          actual: slot.map((r) => r.value) });
+      if (!slot.some((r) => sameValue(r, exp))) {
+        const chain = cnameChain(live, exp);
+        if (!chain?.satisfied) {
+          if (!slot.length && !chain?.resolved.length) missing.push(fqdn(exp));
+          else mismatched.push({ name: fqdn(exp), expected: exp.value,
+            actual: [...slot.map((r) => r.value),
+              ...(chain ? [...chain.targets, ...chain.resolved] : [])] });
+        }
+      }
     }
     if (observe) {
       const obs = await observe(fqdn(exp));
@@ -373,16 +437,27 @@ export async function dnsReport({ projects = {}, provider = null,
   const obs = cachedObserve(observe);
   const observed = zoneRecords ? null
     : await boundedMap(expected, (e) => obs(fqdn(e)), { deadlineMs });
+  const consumed = new Set(); // CNAMEs satisfying an expected A row
   const rows = expected.map((exp, i) => {
     const name = fqdn(exp);
     const base = { name, type: exp.type, expected: exp.value, ttl: exp.ttl,
       provenance: exp.provenance || null };
     if (zoneRecords) {
       const slot = zoneRecords.filter((r) => sameSlot(r, exp));
-      if (!slot.length) return { ...base, status: "missing", actual: [] };
       if (slot.some((r) => sameValue(r, exp)))
         return { ...base, status: "present", actual: slot.map((r) => r.value) };
-      return { ...base, status: "conflict", actual: slot.map((r) => r.value) };
+      const chain = cnameChain(zoneRecords, exp);
+      if (chain?.satisfied) {
+        for (const rec of chain.consumed) consumed.add(rec);
+        return { ...base, status: "present",
+          actual: [...chain.targets, ...chain.resolved] };
+      }
+      if (!slot.length && !chain?.resolved.length)
+        return { ...base, status: "missing",
+          actual: chain ? chain.targets : [] };
+      return { ...base, status: "conflict",
+        actual: [...slot.map((r) => r.value),
+          ...(chain ? [...chain.targets, ...chain.resolved] : [])] };
     }
     const o = observed?.[i];
     if (!o) return { ...base, status: "unchecked", actual: [] };
@@ -394,7 +469,8 @@ export async function dnsReport({ projects = {}, provider = null,
   });
   const expectedKeys = new Set(expected.map((e) => `${e.name}\0${e.type}`));
   const extra = zoneRecords
-    ? zoneRecords.filter((r) => !expectedKeys.has(`${r.name}\0${r.type}`))
+    ? zoneRecords.filter((r) => !consumed.has(r)
+        && !expectedKeys.has(`${r.name}\0${r.type}`))
         .map((r) => ({ name: fqdn(r), type: r.type, value: r.value, ttl: r.ttl }))
         .sort((a, b) => a.name.localeCompare(b.name) || a.type.localeCompare(b.type))
     : null;

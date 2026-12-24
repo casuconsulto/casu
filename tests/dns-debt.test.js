@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dnsProvisioning, dnsDebt, dnsReport, dnsSummarySync,
+import { dnsProvisioning, dnsDebt, dnsDoctor, dnsReport, dnsSummarySync,
   canonicalDnsGate, requiredRecord } from "../src/dns.js";
 import { doctor, doctorWithDns, deadlineFor } from "../src/casu.js";
 import { collectProblems } from "../src/problems.js";
@@ -180,6 +180,83 @@ describe("dns report / panel slice", () => {
     const page = renderPanelHtml(data);
     expect(page).toContain('data-tab-panel="dns"');
     expect(page).toContain("casu-dns:start");
+  });
+  // false-missing: expected A met by a same-name CNAME whose chain
+  // resolves to the same ip is present, not missing (music in zone
+  // truth is CNAME cloud…, cloud A 172.86.85.253).
+  describe("cname-satisfied expected A", () => {
+    const musicProjects = { music: { canonical_host: "music.casuconsulto.click" } };
+    const prov = (records) => ({ name: "fake", list: async () => records });
+    const report = (records) => dnsReport({ projects: musicProjects,
+      provider: prov(records),
+      env: { PORKBUN_API_KEY: "x", PORKBUN_SECRET_API_KEY: "y" },
+      envFile: "/nonexistent/casu/dns.env" });
+    const row = (r, name) => r.rows.find((x) => x.name === name);
+
+    test("music CNAME cloud, cloud A same ip: present, actual target+resolved, extra excludes consumed cname; doctor agrees", async () => {
+      const records = [
+        { name: "music", type: "CNAME", value: "cloud.casuconsulto.click.", ttl: 600 },
+        { name: "cloud", type: "A", value: "172.86.85.253", ttl: 600 }];
+      const r = await report(records);
+      expect(row(r, "music.casuconsulto.click")).toMatchObject({ status: "present",
+        actual: ["cloud.casuconsulto.click", "172.86.85.253"] });
+      expect(r.extra.some((x) => x.name === "music.casuconsulto.click")).toBe(false);
+      const d = await dnsDoctor({ projects: musicProjects, provider: prov(records) });
+      expect(d.missing).not.toContain("music.casuconsulto.click");
+      expect(d.mismatched.map((m) => m.name)).not.toContain("music.casuconsulto.click");
+    });
+    test("external ec2 hostname target parses its ip", async () => {
+      const records = [{ name: "api", type: "CNAME",
+        value: "ec2-54-204-96-124.compute-1.amazonaws.com", ttl: 600 }];
+      const r = await report(records);
+      expect(row(r, "api.casuconsulto.click")).toMatchObject({ status: "present",
+        expected: "54.204.96.124",
+        actual: ["ec2-54-204-96-124.compute-1.amazonaws.com", "54.204.96.124"] });
+      expect(r.extra.some((x) => x.name === "api.casuconsulto.click")).toBe(false);
+      const d = await dnsDoctor({ projects: musicProjects, provider: prov(records) });
+      expect(d.missing).not.toContain("api.casuconsulto.click");
+    });
+    test("multi-hop zone chain present; only the same-name cname is consumed from extra", async () => {
+      const r = await report([
+        { name: "music", type: "CNAME", value: "alias.casuconsulto.click", ttl: 600 },
+        { name: "alias", type: "CNAME", value: "cloud", ttl: 600 },
+        { name: "cloud", type: "A", value: "172.86.85.253", ttl: 600 }]);
+      expect(row(r, "music.casuconsulto.click")).toMatchObject({ status: "present",
+        actual: ["alias.casuconsulto.click", "cloud.casuconsulto.click", "172.86.85.253"] });
+      expect(r.extra.map((x) => `${x.name} ${x.type}`))
+        .toContain("alias.casuconsulto.click CNAME");
+      expect(r.extra.some((x) => x.name === "music.casuconsulto.click")).toBe(false);
+    });
+    test("cname resolving elsewhere = conflict/mismatched, cname stays extra", async () => {
+      const records = [
+        { name: "music", type: "CNAME", value: "cloud.casuconsulto.click", ttl: 600 },
+        { name: "cloud", type: "A", value: "10.0.0.9", ttl: 600 }];
+      const r = await report(records);
+      expect(row(r, "music.casuconsulto.click")).toMatchObject({ status: "conflict",
+        actual: ["cloud.casuconsulto.click", "10.0.0.9"] });
+      expect(r.extra.map((x) => `${x.name} ${x.type}`))
+        .toContain("music.casuconsulto.click CNAME");
+      const d = await dnsDoctor({ projects: musicProjects, provider: prov(records) });
+      expect(d.missing).not.toContain("music.casuconsulto.click");
+      expect(d.mismatched.find((m) => m.name === "music.casuconsulto.click")?.actual)
+        .toEqual(["cloud.casuconsulto.click", "10.0.0.9"]);
+    });
+    test("loop and unknown-external chains terminate as missing, target shown", async () => {
+      const loop = [
+        { name: "music", type: "CNAME", value: "loop.casuconsulto.click", ttl: 600 },
+        { name: "loop", type: "CNAME", value: "music.casuconsulto.click", ttl: 600 }];
+      const r = await report(loop);
+      expect(row(r, "music.casuconsulto.click")).toMatchObject({ status: "missing",
+        actual: ["loop.casuconsulto.click", "music.casuconsulto.click"] });
+      const d = await dnsDoctor({ projects: musicProjects, provider: prov(loop) });
+      expect(d.missing).toContain("music.casuconsulto.click");
+      const ext = await report([{ name: "music", type: "CNAME",
+        value: "elsewhere.example.com", ttl: 600 }]);
+      expect(row(ext, "music.casuconsulto.click")).toMatchObject({ status: "missing",
+        actual: ["elsewhere.example.com"] });
+      expect(ext.extra.map((x) => `${x.name} ${x.type}`))
+        .toContain("music.casuconsulto.click CNAME");
+    });
   });
   test("sync summary labels unchecked, never present", () => {
     const r = dnsSummarySync({ projects, ...noCreds });

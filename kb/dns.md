@@ -22,7 +22,7 @@ casu dns create|edit|delete [--name N --type T --value V] [--id ID] [--apply]
 
 mutations dry-run by default; `--apply` writes. ensure is idempotent (exact match = no-op, ttl drift = edit). conflict refuses: same name+type different value = named conflict, no silent overwrite; `--force` edits only when exactly one existing record, multiple = refuse even forced. delete/edit need `--id` from `casu dns list`.
 
-doctor: expected records derived from registry (canonical hosts + known infra, snapshots deriveDns, wildcards excluded) vs provider zone truth + cloudflare DoH resolution. no credentials = provider check fails by name, resolver-only, never silently ok.
+doctor: expected records derived from registry (canonical hosts + known infra, snapshots deriveDns, wildcards excluded) vs provider zone truth + cloudflare DoH resolution. no credentials = provider check fails by name, resolver-only, never silently ok. expected A is also satisfied by a same-name CNAME whose chain resolves to the same ip (zone-record chain, loop-safe; external `ec2-<ip-dashes>.compute…amazonaws.com` target parses its ip) — report row present with actual = cname target(s) + resolved ip, consumed CNAME excluded from extra; chain resolving elsewhere = conflict, loop/unknown-external = missing with target shown. doctor and panel report share this (`cnameChain` in `src/dns.js`).
 
 driver deploy hook: before token/health verification, run `casu dns ensure-host <host> --target <box-ip> --apply`; conflict exit nonzero stops deploy with named detail instead of blocking on NXDOMAIN later. library form: `ensureHost(provider, host, target)` from `src/dns.js`.
 
