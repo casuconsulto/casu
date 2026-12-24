@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-24T05:42:30Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-24T06:43:09Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -462,6 +462,11 @@ reaction-prosthesis.casuconsulto.click {
 	}
 	root * /srv/projects/reaction-prosthesis/dist
 	file_server
+}
+
+# phone pentest preview (dec 24, 2026)
+pentest.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8146
 }
 
 up.casuconsulto.click {

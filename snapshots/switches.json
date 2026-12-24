@@ -1,13 +1,13 @@
 {
   "kind": "casu-snapshot-switches",
   "gap": "g6",
-  "generated_at": "2026-12-24T00:41:29Z",
+  "generated_at": "2026-12-24T06:43:12Z",
   "live": true,
   "source": "deploy-budget driver/switch.py status -> GET api.casuconsulto.click/budget/switch (bearer inside switch.py, never read by casu); positions only, flip reasons/by omitted",
   "counts": {
-    "switches": 40,
+    "switches": 41,
     "prod": 35,
-    "preview": 5
+    "preview": 6
   },
   "switches": [
     {
@@ -124,6 +124,11 @@
       "slug": "orchestration",
       "mode": "prod",
       "updated_at": "2026-12-13T10:28:38Z"
+    },
+    {
+      "slug": "pentest",
+      "mode": "preview",
+      "updated_at": "2026-12-24T06:28:35Z"
     },
     {
       "slug": "plates",
