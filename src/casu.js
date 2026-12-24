@@ -16,6 +16,7 @@ import { evaluateReadmeLint, readmeLintSummary, README_LINT_KINDS } from "./read
 import { dnsProvisioning, unprovisionedFlag, dnsDebt } from "./dns.js";
 import { specDebt } from "./spec.js";
 import { kbDebt } from "./kb-provenance.js";
+import { lazinessDebt } from "./laziness.js";
 import { elicitDebt } from "./elicit.js";
 import { vaultDebt } from "./vault.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
@@ -319,6 +320,12 @@ export function doctor(registry, opts = {}) {
     : kbDebt({ kbDir: opts.kbDir });
   if (kb) for (const f of kb.flags)
     debt[f.kind] = (debt[f.kind] || 0) + f.count;
+  // laziness debt: backend nothing loaded at once; registry
+  // services without a lazy declaration flagged. kb/laziness.
+  const laziness = opts.laziness === false ? null
+    : lazinessDebt(registry);
+  if (laziness) for (const f of laziness.flags)
+    debt[f.kind] = (debt[f.kind] || 0) + f.count;
   // elicit stub debt (oz 2026-12-23): token presence + infra
   // tenant env wiring, sync only; live probe casu elicit doctor.
   const elicit = opts.elicit === false ? null
@@ -502,6 +509,7 @@ export function deadlineFor(kind) {
   if (kind.startsWith("elicit-")) return "elicit debt: casu elicit doctor names it (kb elicit); nag, no prod block";
   if (kind.startsWith("vault-")) return "vault debt: casu vault doctor names it (kb vault); nag, no prod block";
   if (kind.startsWith("spec-")) return "spec debt: casu spec doctor names slug/kind (kb spec); nag, no prod block";
+  if (kind.startsWith("always-on-")) return "laziness debt: declare lazy shape or collapse service (kb laziness); advisory, never blocks";
   return "preview: generous flag; prod: immediate block for docs/tests";
 }
 
