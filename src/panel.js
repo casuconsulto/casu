@@ -640,7 +640,7 @@ export function renderPanelHtml(data, opts = {}) {
 <meta name="description" content="casu admin panel: doctor debt, servers, problems, environments and gates.">
 <link rel="canonical" href="https://infra.casuconsulto.click/">
 <meta property="og:title" content="casu admin panel">
-<meta property="og:description" content="doctor debt, servers, problems, deploy gates.">
+<meta property="og:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://infra.casuconsulto.click/">
 <meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
@@ -649,7 +649,7 @@ export function renderPanelHtml(data, opts = {}) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="casu admin panel">
-<meta name="twitter:description" content="doctor debt, servers, problems, deploy gates.">
+<meta name="twitter:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
 <meta name="twitter:image" content="https://infra.casuconsulto.click/assets/og.png">
 <meta name="twitter:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
