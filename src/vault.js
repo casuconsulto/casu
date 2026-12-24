@@ -22,7 +22,7 @@ export const VAULT_USAGE =
   "status <id> | wait <id> [--timeout S] | cancel <id> | doctor | " +
   "pull-to-env <id> --scope '<json>' --out <path> [--recipient R] | " +
   "widget <id> [--out path] | fill-paste <file> (kb vault)";
-export const DEFAULT_VAULT_BASE = "https://vault.dev.casuconsulto.click";
+export const DEFAULT_VAULT_BASE = "https://vault.casuconsulto.click";
 
 export function vaultBase(opts = {}) {
   return (opts.base || process.env.VAULT_API_BASE ||
