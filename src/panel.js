@@ -612,12 +612,12 @@ ${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-
  * (details groups, one save for the whole node). ranges are the
  * panel-side sanity bounds; the relay/agent remains the final
  * validator and its refusal renders as-is. default is the value
- * a fresh node starts from (live ssh cap 2, oz 2026-12-24) —
+ * a fresh node starts from (live ssh cap 3, oz 2026-12-24) —
  * shown as a hint only, never prefilled as if current. */
 export const AGENT_SETTINGS_GROUPS = [
   { id: "ssh", label: "◆ ssh grants", fields: [
     { id: "max_live_ssh", label: "live ssh grants at once", unit: "grants",
-      min: 1, max: 8, step: 1, default: 2 },
+      min: 1, max: 8, step: 1, default: 3 },
     { id: "ssh_ttl_default_seconds", label: "ssh grant ttl, default", unit: "seconds",
       min: 60, max: 86400, step: 60 },
     { id: "ssh_ttl_max_seconds", label: "ssh grant ttl, max", unit: "seconds",
