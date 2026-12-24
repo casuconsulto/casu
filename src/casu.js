@@ -15,6 +15,7 @@ import { evaluateReadme, loadReadmeOverrides, readmeSummary, readmeUpdatedAt, re
 import { evaluateReadmeLint, readmeLintSummary, README_LINT_KINDS } from "./readme-lint.js";
 import { dnsProvisioning, unprovisionedFlag, dnsDebt } from "./dns.js";
 import { specDebt } from "./spec.js";
+import { kbDebt } from "./kb-provenance.js";
 import { elicitDebt } from "./elicit.js";
 import { vaultDebt } from "./vault.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
@@ -311,6 +312,13 @@ export function doctor(registry, opts = {}) {
     : specDebt({ specsDir: opts.specsDir, git: opts.specGit });
   if (spec) for (const f of spec.flags)
     debt[f.kind] = (debt[f.kind] || 0) + 1;
+  // kb provenance debt (oz 2026-12-23): bodies carry rules,
+  // twins carry quotes/dates/incidents; doctor names inline
+  // provenance + missing/orphan twins. kb/provenance/.
+  const kb = opts.kb === false ? null
+    : kbDebt({ kbDir: opts.kbDir });
+  if (kb) for (const f of kb.flags)
+    debt[f.kind] = (debt[f.kind] || 0) + f.count;
   // elicit stub debt (oz 2026-12-23): token presence + infra
   // tenant env wiring, sync only; live probe casu elicit doctor.
   const elicit = opts.elicit === false ? null
@@ -344,7 +352,7 @@ export function doctor(registry, opts = {}) {
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, elicit, vault, mcp_scan, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, mcp_scan, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
