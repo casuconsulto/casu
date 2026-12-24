@@ -56,7 +56,7 @@ class PreviewLiveTest(unittest.TestCase):
         self.assertIn("unavailable", h); self.assertNotIn("fallback snapshot", h)
 
 class ActionsV2Test(unittest.TestCase):
-    def _server(self, tmp):
+    def _server(self, tmp, dns_transport=None):
         import threading
         from http.server import ThreadingHTTPServer
         root = _Path(tmp) / "dist" / "preview-dist"
@@ -71,7 +71,8 @@ class ActionsV2Test(unittest.TestCase):
         token = _Path(tmp) / "token"; token.write_text("t")
         auth = make_auth(str(tmp))
         server = ThreadingHTTPServer(("127.0.0.1", 0),
-                                     mod.make_handler(root, token, auth=auth))
+                                     mod.make_handler(root, token, auth=auth,
+                                                      dns_transport=dns_transport))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         return server, root, auth, f"http://127.0.0.1:{server.server_address[1]}"
 
@@ -1175,3 +1176,223 @@ class VaultTenantTest(unittest.TestCase):
         self.assertFalse(out["ok"])
         self.assertIn("vault_requests_unreachable", out["detail"])
         self.assertIsNone(out["requests"])
+
+class DnsApiTest(unittest.TestCase):
+    """oz 2026-12-23: session-gated /api/dns.json + POST /api/dns,
+    porkbun v3 pk/sk server-side only, confirm on edit/delete,
+    ttl floor clamp named, audit without secrets."""
+    PK = "pk1_test-not-real"
+    SK = "sk1_test-not-real"
+
+    def _fake(self, calls, fail=False):
+        def transport(url, headers, body, timeout):
+            calls.append({"url": url, "headers": headers,
+                          "body": body, "timeout": timeout})
+            if fail:
+                return 500, {"status": "ERROR",
+                             "message": f"upstream said {self.SK}"}
+            if "/dns/retrieve/" in url:
+                return 200, {"status": "SUCCESS", "records": [
+                    {"id": "11", "name": "casuconsulto.click",
+                     "type": "A", "content": "172.86.85.253",
+                     "ttl": "600", "prio": "0"},
+                    {"id": "12", "name": "infra.casuconsulto.click",
+                     "type": "A", "content": "172.86.85.253",
+                     "ttl": "600", "prio": "0"},
+                    {"id": "13", "name": "casuconsulto.click",
+                     "type": "MX", "content": "mail.example",
+                     "ttl": "3600", "prio": "10"}]}
+            if "/dns/create/" in url:
+                return 200, {"status": "SUCCESS", "id": 99}
+            return 200, {"status": "SUCCESS"}
+        return transport
+
+    def _run(self, fn, fail=False, env=None):
+        import os
+        from unittest import mock
+        helper = ActionsV2Test()
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            server, root, auth, base = helper._server(
+                tmp, dns_transport=self._fake(calls, fail=fail))
+            full_env = {"PORKBUN_API_KEY": self.PK,
+                        "PORKBUN_SECRET_API_KEY": self.SK}
+            if env is not None:
+                full_env = env
+            try:
+                with mock.patch.dict(os.environ, full_env, clear=False):
+                    if env is not None:
+                        for name in ("PORKBUN_API_KEY",
+                                     "PORKBUN_SECRET_API_KEY"):
+                            if name not in env:
+                                os.environ.pop(name, None)
+                    code, _, cookie = helper._call(
+                        base, "/api/auth", "POST",
+                        {"passcode": "test-passcode-123"})
+                    self.assertEqual(code, 200)
+                    fn(helper, base, root, auth, cookie.split(";")[0],
+                       calls)
+            finally:
+                server.shutdown()
+
+    def _assert_no_keys(self, *objs):
+        dumped = _json.dumps(objs)
+        self.assertNotIn(self.PK, dumped)
+        self.assertNotIn(self.SK, dumped)
+
+    def test_unauth_401_no_upstream_call(self):
+        def check(helper, base, root, auth, session, calls):
+            self.assertEqual(helper._call(base, "/api/dns.json")[0], 401)
+            self.assertEqual(helper._call(base, "/api/dns", "POST",
+                {"action": "create", "name": "x", "type": "A",
+                 "value": "192.0.2.1", "ttl": 600})[0], 401)
+            self.assertEqual(calls, [])
+        self._run(check)
+
+    def test_list_normalized_headers_no_key_leakage(self):
+        def check(helper, base, root, auth, session, calls):
+            code, out, _ = helper._call(base, "/api/dns.json",
+                                        cookie=session)
+            self.assertEqual(code, 200, out)
+            self.assertTrue(out["ok"])
+            self.assertEqual(out["zone"], "casuconsulto.click")
+            self.assertEqual(out["count"], 3)
+            by_id = {r["id"]: r for r in out["records"]}
+            self.assertEqual(by_id["11"]["name"], "casuconsulto.click")
+            self.assertEqual(by_id["11"]["label"], "")
+            self.assertEqual(by_id["12"]["label"], "infra")
+            self.assertEqual(by_id["12"]["value"], "172.86.85.253")
+            self.assertEqual(by_id["13"]["priority"], 10)
+            self.assertEqual(by_id["13"]["ttl"], 3600)
+            self.assertEqual(len(calls), 1)
+            self.assertTrue(calls[0]["url"].endswith(
+                "/api/json/v3/dns/retrieve/casuconsulto.click"))
+            self.assertEqual(calls[0]["headers"],
+                             {"x-api-key": self.PK,
+                              "x-secret-api-key": self.SK})
+            self.assertEqual(calls[0]["timeout"], mod.DNS_TIMEOUT_S)
+            self._assert_no_keys(out)
+        self._run(check)
+
+    def test_unconfigured_named_no_upstream_call(self):
+        def check(helper, base, root, auth, session, calls):
+            code, out, _ = helper._call(base, "/api/dns.json",
+                                        cookie=session)
+            self.assertEqual(code, 200)
+            self.assertFalse(out["ok"])
+            self.assertEqual(out["error"], "dns_unconfigured")
+            self.assertIn("PORKBUN_API_KEY", out["detail"])
+            self.assertIn("PORKBUN_SECRET_API_KEY", out["detail"])
+            self.assertEqual(out["records"], [])
+            code, out, _ = helper._call(base, "/api/dns", "POST",
+                {"action": "create", "name": "x", "type": "A",
+                 "value": "192.0.2.1", "ttl": 600}, cookie=session)
+            self.assertEqual(code, 503)
+            self.assertEqual(out["error"], "dns_unconfigured")
+            self.assertEqual(calls, [])
+        self._run(check, env={})
+
+    def test_create_edit_delete_confirm_csrf_audit(self):
+        def check(helper, base, root, auth, session, calls):
+            # csrf brakes like actions: bad origin, non-json
+            code, _, _ = helper._call(base, "/api/dns", "POST",
+                {"action": "create", "name": "x", "type": "A",
+                 "value": "192.0.2.1", "ttl": 600}, cookie=session,
+                headers={"origin": "https://evil.example"})
+            self.assertEqual(code, 403)
+            code, _, _ = helper._call(base, "/api/dns", "POST",
+                {"action": "create", "name": "x", "type": "A",
+                 "value": "192.0.2.1", "ttl": 600}, cookie=session,
+                headers={"content-type": "text/plain"})
+            self.assertEqual(code, 403)
+            self.assertEqual(calls, [])
+            # create: fqdn name normalized, ttl 60 clamps named
+            code, out, _ = helper._call(base, "/api/dns", "POST",
+                {"action": "create", "name": "Foo.casuconsulto.click",
+                 "type": "a", "value": "192.0.2.1", "ttl": 60},
+                cookie=session)
+            self.assertEqual(code, 200, out)
+            self.assertTrue(out["ok"])
+            self.assertEqual(out["id"], "99")
+            self.assertTrue(out["ttl_clamped"])
+            self.assertIn("ttl_clamped_to_600", out["detail"])
+            self.assertEqual(out["record"]["label"], "foo")
+            self.assertEqual(out["record"]["ttl"], 600)
+            self.assertTrue(calls[-1]["url"].endswith(
+                "/dns/create/casuconsulto.click"))
+            self.assertEqual(calls[-1]["body"],
+                             {"name": "foo", "type": "A",
+                              "content": "192.0.2.1", "ttl": "600"})
+            # validation refusals never reach porkbun
+            before = len(calls)
+            for body in (
+                    {"action": "create", "name": "bad name",
+                     "type": "A", "value": "192.0.2.1", "ttl": 600},
+                    {"action": "create", "name": "x", "type": "PTR",
+                     "value": "192.0.2.1", "ttl": 600},
+                    {"action": "create", "name": "x", "type": "A",
+                     "value": "", "ttl": 600},
+                    {"action": "create", "name": "x", "type": "A",
+                     "value": "192.0.2.1", "ttl": "soon"},
+                    {"action": "nuke", "confirm": True}):
+                code, out, _ = helper._call(base, "/api/dns", "POST",
+                                            body, cookie=session)
+                self.assertEqual(code, 400, body)
+                self.assertIn("dns_", out["error"])
+            self.assertEqual(len(calls), before)
+            # edit/delete: confirm required, then success
+            for body in (
+                    {"action": "edit", "id": "12", "name": "infra",
+                     "type": "A", "value": "192.0.2.2", "ttl": 600},
+                    {"action": "delete", "id": "12"}):
+                code, out, _ = helper._call(base, "/api/dns", "POST",
+                                            body, cookie=session)
+                self.assertEqual(code, 400, body)
+                self.assertIn("confirm_required", out["error"])
+            self.assertEqual(len(calls), before)
+            code, out, _ = helper._call(base, "/api/dns", "POST",
+                {"action": "edit", "id": "12", "confirm": True,
+                 "name": "infra", "type": "A", "value": "192.0.2.2",
+                 "ttl": 900}, cookie=session)
+            self.assertEqual(code, 200, out)
+            self.assertTrue(calls[-1]["url"].endswith(
+                "/dns/edit/casuconsulto.click/12"))
+            self.assertEqual(calls[-1]["body"]["content"], "192.0.2.2")
+            code, out, _ = helper._call(base, "/api/dns", "POST",
+                {"action": "delete", "id": "12", "confirm": True},
+                cookie=session)
+            self.assertEqual(code, 200, out)
+            self.assertTrue(out["deleted"])
+            self.assertTrue(calls[-1]["url"].endswith(
+                "/dns/delete/casuconsulto.click/12"))
+            # audit appended beside instance, no secrets anywhere
+            log = mod.actions_audit_path(root, auth)
+            records = [_json.loads(l)
+                       for l in log.read_text().splitlines()]
+            dns_records = [r for r in records
+                           if r["verb"] == "panel-dns"]
+            verbs = [(r["action"], r["status"]) for r in dns_records]
+            self.assertIn(("create", 200), verbs)
+            self.assertIn(("edit", 400), verbs)
+            self.assertIn(("delete", 200), verbs)
+            self.assertTrue(any(r.get("ttl_clamped")
+                                for r in dns_records))
+            self._assert_no_keys(records, out)
+        self._run(check)
+
+    def test_upstream_failure_error_name_only(self):
+        def check(helper, base, root, auth, session, calls):
+            code, out, _ = helper._call(base, "/api/dns.json",
+                                        cookie=session)
+            self.assertEqual(code, 200)
+            self.assertFalse(out["ok"])
+            self.assertEqual(out["error"], "dns_list_http_500")
+            self.assertEqual(out["records"], [])
+            code, out, _ = helper._call(base, "/api/dns", "POST",
+                {"action": "create", "name": "x", "type": "A",
+                 "value": "192.0.2.1", "ttl": 600}, cookie=session)
+            self.assertEqual(code, 502)
+            self.assertEqual(out["error"], "dns_create_http_500")
+            self._assert_no_keys(out)
+            self.assertNotIn("upstream said", _json.dumps(out))
+        self._run(check, fail=True)

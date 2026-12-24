@@ -36,7 +36,15 @@ schedule-create/schedule-cancel are panel-side immediate; schedules
 materialize due entries into the outbox (vm actions) or execute
 panel-side (existing actions) via a 60s background thread + on api
 hit. GET /api/actions returns catalog+queue+results+schedules+
-reports. no raw deploy/dns/secrets/canonical flips.
+reports. no raw deploy/secrets/canonical flips in the catalog.
+dns editor (oz 2026-12-23): GET /api/dns.json live porkbun zone
+list + POST /api/dns create/edit/delete, session-gated, csrf
+json+origin like actions, confirm:true required edit/delete,
+every mutation attempt audit-logged to actions-audit. porkbun
+api v3 pk/sk pair (PORKBUN_API_KEY/PORKBUN_SECRET_API_KEY) read
+from this host's env at request time, server-side only — never
+in any response or audit record; unconfigured/upstream failure
+is a named error state, never fabricated records.
 harness ledger (oz 2026-12-22): GET /api/harness-ledger.json,
 session-gated 401 unauth, fetches the 343 harness infra report +
 ledger server-side (CASU_HARNESS_URL + CASU_HARNESS_TOKEN env on
@@ -49,7 +57,7 @@ import argparse, base64, calendar, datetime, hashlib, hmac, html, json, os, re, 
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 BASE = os.environ.get("CASU_SERVER_BASE", "https://api.casuconsulto.click/casu")
 CLOUDZY_BASE = os.environ.get("CASU_CLOUDZY_BASE", "https://casu-host.preview.casuconsulto.click")
@@ -345,6 +353,285 @@ def vault_payload(env=None, fetch=None):
     out["ok"] = True
     return out
 
+
+# dns editor (oz 2026-12-23): live porkbun zone records behind the
+# session. the pk/sk pair lives only in this host's env
+# (PORKBUN_API_KEY/PORKBUN_SECRET_API_KEY, read at request time)
+# and only ever rides the x-api-key/x-secret-api-key headers to
+# porkbun api v3 — responses and audit records carry allowlisted
+# record fields and error names only, never keys or upstream
+# bodies. zone is server-chosen (CASU_DNS_ZONE, default
+# casuconsulto.click), never client-supplied. transport injectable
+# for tests: transport(url, headers, body, timeout) ->
+# (http_status, parsed_json_dict).
+DNS_ZONE_DEFAULT = "casuconsulto.click"
+PORKBUN_BASE_DEFAULT = "https://api.porkbun.com/api/json/v3"
+DNS_RECORD_TYPES = ("A", "AAAA", "CNAME", "TXT", "MX", "NS", "ALIAS",
+                    "SRV", "TLSA", "CAA", "HTTPS", "SVCB", "SSHFP")
+DNS_MIN_TTL = 600
+DNS_TIMEOUT_S = 15
+_DNS_LABEL = re.compile(r"^_?[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$")
+
+class _DnsFailure(Exception):
+    """named dns failure: http status for the panel response plus
+    an error name (detail carries names/field rules only)."""
+    def __init__(self, status, error, detail=None):
+        super().__init__(error)
+        self.status, self.error, self.detail = status, error, detail
+
+def _dns_config(env):
+    e = os.environ if env is None else env
+    zone = (e.get("CASU_DNS_ZONE") or DNS_ZONE_DEFAULT).strip().lower().rstrip(".")
+    base = (e.get("CASU_PORKBUN_BASE") or PORKBUN_BASE_DEFAULT).strip().rstrip("/")
+    api_key = (e.get("PORKBUN_API_KEY") or "").strip()
+    secret = (e.get("PORKBUN_SECRET_API_KEY") or "").strip()
+    missing = [name for name, value in
+               (("PORKBUN_API_KEY", api_key),
+                ("PORKBUN_SECRET_API_KEY", secret)) if not value]
+    if missing:
+        raise _DnsFailure(503, "dns_unconfigured",
+                          "not set on panel host: " + ", ".join(missing))
+    if not zone or len(zone) > 253 or not all(
+            _DNS_LABEL.match(label) for label in zone.split(".")):
+        raise _DnsFailure(503, "dns_unconfigured",
+                          "CASU_DNS_ZONE is not a valid zone name")
+    # keys must never ride plaintext or a lookalike base from a
+    # stray env value: https only, named refusal otherwise
+    if urlsplit(base).scheme != "https" or not urlsplit(base).netloc:
+        raise _DnsFailure(503, "dns_unconfigured",
+                          "CASU_PORKBUN_BASE is not an https url")
+    return zone, base, api_key, secret
+
+def _porkbun_transport(url, headers, body, timeout):
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode(), method="POST",
+        headers={"content-type": "application/json",
+                 "user-agent": "casu-panel-preview", **headers})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw = r.read()
+            return r.status, json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        try:
+            return exc.code, json.loads(exc.read() or b"{}")
+        except Exception:
+            return exc.code, {}
+
+def _porkbun_call(op, path, body, env, transport):
+    """one porkbun v3 call; returns the parsed success payload or
+    raises _DnsFailure with an error name only — upstream message
+    text and header values never propagate."""
+    zone, base, api_key, secret = _dns_config(env)
+    transport = transport or _porkbun_transport
+    try:
+        status, data = transport(
+            f"{base}/{path}",
+            {"x-api-key": api_key, "x-secret-api-key": secret},
+            body, DNS_TIMEOUT_S)
+    except (TimeoutError, socket.timeout):
+        raise _DnsFailure(502, f"dns_{op}_timeout")
+    except (urllib.error.URLError, OSError):
+        raise _DnsFailure(502, f"dns_{op}_unreachable")
+    if not isinstance(data, dict):
+        data = {}
+    if status != 200:
+        raise _DnsFailure(502, f"dns_{op}_http_{status}")
+    if data.get("status") != "SUCCESS":
+        raise _DnsFailure(502, f"dns_{op}_failed")
+    return zone, data
+
+def _dns_label(name, zone):
+    """zone-relative label from a client name: @/zone -> apex "",
+    fqdn in-zone -> label, bare label kept; anything else named."""
+    if name is None:
+        name = ""
+    if not isinstance(name, str):
+        raise _DnsFailure(400, "dns_name_invalid: name must be a string")
+    label = name.strip().lower().rstrip(".")
+    if label in ("", "@", zone):
+        return ""
+    if label.endswith("." + zone):
+        label = label[:-(len(zone) + 1)]
+    labels = label.split(".")
+    if len(label) > 253 or not all(
+            part == "*" and i == 0 or
+            len(part) <= 63 and _DNS_LABEL.match(part)
+            for i, part in enumerate(labels)):
+        raise _DnsFailure(400, f"dns_name_invalid: {label!r} is not a "
+                               f"label in {zone} (use @ for apex)")
+    return label
+
+def _dns_int(value, field):
+    if isinstance(value, bool):
+        raise _DnsFailure(400, f"dns_{field}_invalid: integer required")
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value.strip()):
+        value = int(value.strip())
+    if not isinstance(value, int):
+        raise _DnsFailure(400, f"dns_{field}_invalid: integer required")
+    return value
+
+def _validate_dns_record(body, zone):
+    """create/edit fields -> normalized record + ttl_clamped flag.
+    ttl below the porkbun floor clamps to 600 and says so by name
+    in the response/audit, never silently."""
+    rtype = body.get("type")
+    rtype = rtype.strip().upper() if isinstance(rtype, str) else ""
+    if rtype not in DNS_RECORD_TYPES:
+        raise _DnsFailure(400, "dns_type_invalid: type must be one of "
+                               + " ".join(DNS_RECORD_TYPES))
+    value = body.get("value")
+    if not isinstance(value, str) or not value.strip():
+        raise _DnsFailure(400, "dns_value_invalid: value required")
+    value = value.strip()
+    if len(value) > 4096 or any(ord(c) < 32 or ord(c) == 127
+                                 for c in value):
+        raise _DnsFailure(400, "dns_value_invalid: value too long or "
+                               "contains control characters")
+    ttl = DNS_MIN_TTL if body.get("ttl") is None else _dns_int(body["ttl"], "ttl")
+    if ttl < 0 or ttl > 2**31 - 1:
+        raise _DnsFailure(400, "dns_ttl_invalid: ttl out of range")
+    clamped = ttl < DNS_MIN_TTL
+    record = {"zone": zone, "name": _dns_label(body.get("name"), zone),
+              "type": rtype, "value": value,
+              "ttl": max(DNS_MIN_TTL, ttl)}
+    if body.get("priority") is not None:
+        priority = _dns_int(body["priority"], "priority")
+        if priority < 0 or priority > 65535:
+            raise _DnsFailure(400, "dns_priority_invalid: 0-65535 required")
+        record["priority"] = priority
+    return record, clamped
+
+def _dns_record_out(record):
+    """panel shape: name is the fqdn for display, label the
+    zone-relative name the edit form round-trips."""
+    label = record["name"]
+    out = {"zone": record["zone"], "label": label,
+           "name": f"{label}.{record['zone']}" if label else record["zone"],
+           "type": record["type"], "value": record["value"],
+           "ttl": record["ttl"]}
+    if record.get("id") is not None:
+        out["id"] = str(record["id"])
+    if record.get("priority") is not None:
+        out["priority"] = record["priority"]
+    return out
+
+def dns_payload(env=None, transport=None):
+    """live zone list for GET /api/dns.json. unconfigured or
+    upstream failure -> ok:false, named error, empty records —
+    never a snapshot presented as zone truth."""
+    out = {"ok": False, "v": 1, "generated_at": now_iso(),
+           "provider": "porkbun", "zone": None, "records": []}
+    try:
+        zone, _base, _k, _s = _dns_config(env)
+        out["zone"] = zone
+        _zone, data = _porkbun_call(
+            "list", f"dns/retrieve/{quote(zone, safe='')}", {}, env, transport)
+    except _DnsFailure as exc:
+        out["error"] = exc.error
+        if exc.detail:
+            out["detail"] = exc.detail
+        return out
+    raw = data.get("records")
+    if not isinstance(raw, list):
+        out["error"] = "dns_list_bad_shape"
+        return out
+    records = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        try:
+            ttl = int(item.get("ttl") or DNS_MIN_TTL)
+        except (TypeError, ValueError):
+            ttl = DNS_MIN_TTL
+        prio = item.get("prio")
+        try:
+            priority = int(prio) if prio not in (None, "") else None
+        except (TypeError, ValueError):
+            priority = None
+        name = str(item.get("name") or zone).strip().lower().rstrip(".")
+        label = "" if name == zone else (
+            name[:-(len(zone) + 1)] if name.endswith("." + zone) else name)
+        record = {"zone": zone, "name": label,
+                  "type": str(item.get("type") or "").upper(),
+                  "value": str(item.get("content") or ""), "ttl": ttl,
+                  "id": item.get("id"), "priority": priority}
+        records.append(_dns_record_out(record))
+    records.sort(key=lambda r: (r["name"], r["type"], r["value"]))
+    out.update({"ok": True, "records": records, "count": len(records)})
+    return out
+
+def dns_mutate(body, env=None, transport=None):
+    """POST /api/dns: create|edit|delete one record. returns
+    (http_status, payload); validation/confirm refusals happen
+    before any upstream call."""
+    try:
+        if not isinstance(body, dict):
+            raise _DnsFailure(400, "dns_body_invalid: object required")
+        unknown = sorted(set(body) - {"action", "id", "name", "type",
+                                      "value", "ttl", "priority",
+                                      "confirm"})
+        if unknown:
+            raise _DnsFailure(400, "dns_fields_invalid: unknown fields "
+                                   + ", ".join(unknown))
+        action = body.get("action")
+        if action not in ("create", "edit", "delete"):
+            raise _DnsFailure(400, "dns_action_invalid: action must be "
+                                   "create, edit, or delete")
+        if action in ("edit", "delete") and body.get("confirm") is not True:
+            raise _DnsFailure(400, "confirm_required: dns edit/delete "
+                                   "need an explicit confirm step "
+                                   "(confirm:true)")
+        zone, _base, _k, _s = _dns_config(env)
+        record_id = body.get("id")
+        if action in ("edit", "delete"):
+            if isinstance(record_id, int) and not isinstance(record_id, bool):
+                record_id = str(record_id)
+            if not isinstance(record_id, str) or not re.fullmatch(
+                    r"[A-Za-z0-9_-]+", record_id.strip()):
+                raise _DnsFailure(400, f"dns_id_invalid: {action} requires "
+                                       "a record id from the zone list")
+            record_id = record_id.strip()
+        if action == "delete":
+            _porkbun_call("delete",
+                          f"dns/delete/{quote(zone, safe='')}/"
+                          f"{quote(record_id, safe='')}",
+                          {}, env, transport)
+            return 200, {"ok": True, "action": action, "zone": zone,
+                         "id": record_id, "deleted": True}
+        record, clamped = _validate_dns_record(body, zone)
+        porkbun_body = {"name": record["name"], "type": record["type"],
+                        "content": record["value"],
+                        "ttl": str(record["ttl"])}
+        if record.get("priority") is not None:
+            porkbun_body["prio"] = str(record["priority"])
+        if action == "create":
+            _zone, data = _porkbun_call(
+                "create", f"dns/create/{quote(zone, safe='')}",
+                porkbun_body, env, transport)
+            if data.get("id") is not None:
+                record["id"] = data["id"]
+        else:
+            _porkbun_call("edit",
+                          f"dns/edit/{quote(zone, safe='')}/"
+                          f"{quote(record_id, safe='')}",
+                          porkbun_body, env, transport)
+            record["id"] = record_id
+        payload = {"ok": True, "action": action, "zone": zone,
+                   "record": _dns_record_out(record)}
+        if record.get("id") is not None:
+            payload["id"] = str(record["id"])
+        if clamped:
+            payload["ttl_clamped"] = True
+            payload["detail"] = (f"ttl_clamped_to_{DNS_MIN_TTL}: porkbun "
+                                 f"minimum ttl is {DNS_MIN_TTL}")
+        return 200, payload
+    except _DnsFailure as exc:
+        payload = {"ok": False, "error": exc.error}
+        if exc.detail:
+            payload["detail"] = exc.detail
+        return exc.status, payload
 
 def esc(v):
     return html.escape(str(v if v is not None else ""), quote=True)
@@ -2004,7 +2291,7 @@ STATIC_MIME = {".png": "image/png", ".jpg": "image/jpeg",
                ".json": "application/json", ".css": "text/css",
                ".js": "text/javascript"}
 
-def make_handler(root, token, auth=None):
+def make_handler(root, token, auth=None, dns_transport=None):
     auth = auth if auth is not None else Auth(root=root)
     class H(BaseHTTPRequestHandler):
         def log_message(self, *args): pass
@@ -2227,6 +2514,56 @@ def make_handler(root, token, auth=None):
                     if result.get("queued"):
                         payload["queued"] = True
                     return finish(code, payload)
+                return self.send_json(405, {"ok": False, "error": "method not allowed"})
+            if path in ("/api/dns.json", "/api/dns"):
+                # session first: zone data absent logged out, and
+                # porkbun is not even called for an unauth caller
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required"}, head)
+                if path == "/api/dns.json" and method in ("GET", "HEAD"):
+                    return self.send_json(
+                        200, dns_payload(transport=dns_transport), head)
+                if path == "/api/dns" and method == "POST":
+                    # csrf brake: json content-type + origin
+                    # allowlist when present, same as actions
+                    ctype = (self.headers.get("content-type") or "").split(";")[0].strip()
+                    origin = self.headers.get("origin")
+                    if ctype != "application/json" or \
+                            (origin and origin not in auth.origins):
+                        return self.send_json(403, {"ok": False,
+                            "error": "dns requires application/json from an allowlisted origin"})
+                    try:
+                        body = self.read_json()
+                    except Exception:
+                        return self.send_json(400, {"ok": False, "error": "invalid json"})
+                    if not isinstance(body, dict):
+                        body = {}
+                    action = body.get("action")
+                    record = {"ts": now_iso(), "verb": "panel-dns",
+                              "action": action if isinstance(action, str) else None,
+                              "environment": auth.environment,
+                              "actor": "panel-session",
+                              "params": {k: body.get(k) for k in
+                                         ("id", "name", "type", "value",
+                                          "ttl", "priority")
+                                         if k in body}}
+                    code, payload = dns_mutate(body, transport=dns_transport)
+                    record["ok"] = bool(payload.get("ok"))
+                    record["status"] = code
+                    if payload.get("error"):
+                        record["error"] = str(payload["error"])[:300]
+                    if payload.get("record"):
+                        record["result"] = payload["record"]
+                    if payload.get("ttl_clamped"):
+                        record["ttl_clamped"] = True
+                    try:
+                        payload["audit"] = {"ts": record["ts"],
+                            "log": append_actions_audit(root, auth, record)}
+                    except Exception as e:
+                        payload["audit"] = {"ts": record["ts"],
+                            "log": None, "error": type(e).__name__}
+                    return self.send_json(code, payload)
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
             if path == "/api/harness-ledger.json" and method in ("GET", "HEAD"):
                 # session first: payload absent logged out, and the
