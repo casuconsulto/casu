@@ -5,6 +5,9 @@
  * `lazy` declaration ({mode, idle_eviction, reason}) are
  * flagged aggregated/advisory. kb/laziness.md.
  */
+export const LAZY_MODES = ["static", "lazy-module",
+  "socket-activated", "always-on"];
+
 export function lazinessDebt(registry) {
   const projects = registry?.projects || {};
   const entries = Array.isArray(projects)
@@ -12,10 +15,14 @@ export function lazinessDebt(registry) {
     : Object.entries(projects);
   const undeclared = [];
   const unjustified = [];
+  const invalid = [];
   for (const [name, p] of entries) {
     if (!p || !p.service) continue;
     const lazy = p.lazy;
     if (!lazy || !lazy.mode) { undeclared.push(name); continue; }
+    if (!LAZY_MODES.includes(lazy.mode)) {
+      invalid.push(name); continue;
+    }
     if (lazy.mode === "always-on" && !lazy.reason)
       unjustified.push(name);
   }
@@ -28,5 +35,9 @@ export function lazinessDebt(registry) {
     kind: "always-on-unjustified", count: unjustified.length,
     names: unjustified.sort(),
   });
-  return { flags, undeclared, unjustified };
+  if (invalid.length) flags.push({
+    kind: "always-on-invalid-mode", count: invalid.length,
+    names: invalid.sort(),
+  });
+  return { flags, undeclared, unjustified, invalid };
 }

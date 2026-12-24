@@ -23,12 +23,18 @@ consequences:
   idle shutdown, or static. a dedicated always-on process
   needs a named reason (stateful worker, auth boundary,
   latency-critical) recorded in the registry manifest
-  (`lazy: {mode, idle_eviction, reason}`; mode `always-on`
-  requires reason).
-- doctor flags `always-on-undeclared`: registry projects
-  with a service and no laziness declaration. aggregated,
-  advisory; the fix is a declaration or a collapse, not a
-  bigger box.
+  (`lazy: {mode, idle_eviction, reason, evidence, cap_mb}`;
+  mode one of `static` / `lazy-module` / `socket-activated`
+  / `always-on` — S/L/K/A in the one-box spec; `always-on`
+  requires reason naming the held thing). driver manifest
+  schema validates the same shape.
+- doctor flags `always-on-undeclared` /
+  `always-on-unjustified` / `always-on-invalid-mode`:
+  registry projects with a service and no (valid, justified)
+  laziness declaration. aggregated, advisory; the fix is a
+  declaration or a collapse, not a bigger box. all 46
+  service entries classified: 14 static, 26 lazy-module,
+  2 socket-activated, 4 always-on with named reasons.
 - env duplicates (same property × dev/preview/prod
   processes) collapse to one process, env from host suffix,
   per-env data dirs — see one-box consolidation spec.
