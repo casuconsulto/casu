@@ -61,3 +61,14 @@ pre-existing body (oz/tacitus 2026-12-19 spec, stage1 routes) predates claim sha
 - genesis: de-novo
 - evidence: era-f #15; memory 2026-12-11 L1692 (built, shadow mode)
 - verdict: historical. superseded as a description of current gating by deploy.md's strict prod gates; kept as origin record only.
+
+## moved from kb/deploy.md (2026-12-23 cleanup)
+
+provenance: oz/tacitus 2026-12-19 spec; stage1 routes oz approved 2026-12-19 17:29 cst.
+
+origin (dec 11–12, 2026): after 103 production deploys in a day hit the platform limit, oz formalized deployment — iterate preview-first, prod as deliberate batched releases (hotfixes excepted), a formal budget with per-project allotment where borrowing requires oz's written justification, and every deployment tracked with tacitus's reason kept distinct from oz's overspend justification. the budget system started in shadow mode (record/warn, not gate) until reconciliation proved routing. the token contract from the same formalization is the success rule below; manifests-only is kb manifest. budget/allotment enforcement is not restated in the routes below — treat this paragraph as origin design until its live status is confirmed.
+
+- `landed porkbun 2026-12-19 (with infra canonical flip, docs/spec.md stage5 finish)` — *.dev wildcard
+
+- `(dec 20-21 2026)` — perms contract
+

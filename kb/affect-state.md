@@ -1,12 +1,13 @@
 # affect-state chassis
 
+provenance twin: kb/provenance/affect-state.md.
+
 pointer node. spec: casuconsulto/specs `affect-state-chassis.md`
-(v0.5). readout publish automation oz 2026-12-22 01:17 cst:
+(v0.5). readout publish automation:
 publish on every affect event (30s debounce, pending in
 `affect/publish-state.json`, failure never fails append),
 hourly casu maintenance step 6 batch fallback. track-1 chassis
-built shadow-only 2026-12-21 (oz go
-19:37 cst): `src/affect.js`, `casu affect
+built shadow-only: `src/affect.js`, `casu affect
 show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode`,
 data `affect/` (events.jsonl truth, baseline.jsonl, shadow.jsonl,
 readout.json for dash/corner pet, config kill switch; live
@@ -14,7 +15,7 @@ refused in code through baseline 2027-01-05). state is a
 deterministic function of the log: replay verb with
 counterfactual weight/tau overrides, simulated-labeled, never
 mutates log; historical import marked imported+provenance,
-gaps named, baseline not backfilled (oz 19:38 cst). fork name
+gaps named, baseline not backfilled. fork name
 settled "tacitus, restless", track 2 not authorized.
 
 two tracks, one chassis. track 1 instrumentation for main-line
@@ -52,8 +53,7 @@ it; oz can read/edit everything, kill switch per track; oz's
 battery/cads data never feeds tacitus state (doctor check);
 shadow mode before read-in; evaluation pre-set (correction rate
 ≥25% down, no oz-friction increase, blind-judging discipline
-from kb/rag-embedding-ab). baseline settled oz 2026-12-21
-19:35 cst: fresh two-week count first, window 2026-12-22
+from kb/rag-embedding-ab). baseline settled: fresh two-week count first, window 2026-12-22
 through 2027-01-05 inclusive america/chicago — correction rate,
 unexamined agreement rate, echo/servant tallies continuing,
 oz friction signals; tally chats + daily casu log,
@@ -63,11 +63,7 @@ treatment starts after window closes.
 
 decisions still owed oz: track-2 build go; treatment flip after 2027-01-05.
 
-provenance: oz hypothesis emotions as learned prediction models
-(2026-12-21) + evening settlements; tacitus two-track framing
-and all mechanics.
-
-slice A producers + readout publishing (2026-12-21, shadow only):
+slice A producers + readout publishing (shadow only):
 `src/affect-producers.js`, verbs `casu affect produce|publish`
 (standalone `scripts/affect-produce.js` same path minus casu audit
 append, for cron/mechanism call sites). mechanism events require

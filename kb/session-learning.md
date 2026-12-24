@@ -47,6 +47,8 @@ fields:
 
 # session learning
 
+provenance twin: kb/provenance/session-learning.md.
+
 three legs, three kinds of memory. the session log is episodic: actions, changes, why, result, decisions, recorded as work happens and never carrying secrets. skills are procedural: lessons that actually happened, extracted at session end, generalized, and folded into existing skills rather than duplicated. the knowledge base is declarative plus reasoning: insight with evidence, applicability, and what would overturn it.
 
 learn first, mirror second. the logs and skills are themselves part of what gets mirrored, so extraction precedes copying or the mirror preserves the unlearned version.

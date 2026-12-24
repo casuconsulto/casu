@@ -1,6 +1,8 @@
 # decision model
 
-provenance: oz 2026-12-19 17:16-17:22 cst — q system not in use (antigravity gone, revive maybe, not planned); workflow restructured here; portable workflow operating anywhere regardless of environment is the whole point. stage3 oz approved order 17:29 cst.
+provenance twin: kb/provenance/decision-model.md.
+
+portable workflow operating anywhere regardless of environment is the whole point. q system not in use (antigravity gone, revive maybe, not planned).
 
 form: pure rules + scores in `src/problems.js` (`decide()`, `DECISION_RULES` exported data, rules version casu-decision-v1). rules/scores/state/kb travel; adapters per environment feed inputs; no dependency on muse, antigravity, or q. same input, same output, anywhere bun/js or a port of the rules data runs.
 

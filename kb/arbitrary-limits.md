@@ -44,6 +44,8 @@ fields:
 
 # arbitrary limits
 
+provenance twin: kb/provenance/arbitrary-limits.md.
+
 a limit needs a resource story. memory, time, occupancy, cost — something that actually runs out. a round number chosen because it felt safe is not a bound; it is a guess that will reject valid work and permit invalid work with equal confidence.
 
 percent inputs accept the full range. a partial range is a claim about resources and needs the same justification as any other cap. existing arbitrary ranges get audited, not grandfathered by age.

@@ -44,6 +44,8 @@ fields:
 
 # verification measures the real thing
 
+provenance twin: kb/provenance/verification-measures-the-real-thing.md.
+
 this node holds one failure shape and its counter-practice. the
 surrounding machinery lives elsewhere and is not restated here: the
 proposal-to-proof sequence is casu:kb/process, decision scoring,

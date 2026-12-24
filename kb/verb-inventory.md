@@ -1,6 +1,6 @@
 # verb inventory
 
-provenance twin: kb/provenance/verb-inventory.md. verified 2026-12-22 by running the cli usage path and reading dispatch in src/casu.js; not from memory.
+provenance twin: kb/provenance/verb-inventory.md.
 
 principle: every recurring action in the estate is a casu verb (namespace + subverb), or is named debt. casu is the front gate; a verb may delegate to a driver, mcp module, panel action, or service api, but the name, gates, audit record, and doctor visibility live in casu. an action done by hand more than twice without a verb is a gap ranked by frequency × pain.
 
@@ -55,9 +55,9 @@ casu-mcp modules (per-property tool endpoints, not cli verbs): bouncer, cads, di
 | readme pass | casu readme sweep + lint | verb |
 | new project scaffold | casu new + examples | verb |
 | rag search/bootstrap | casu rag | verb |
-| spec capture / pull up | specs repo by hand, subagent briefs | **missing** |
-| elicit session create/results | casu-mcp elicit module + tools/elicit.py | elsewhere |
-| secret request / pull | keydrop page by hand; vault specced only | **missing** |
+| spec capture / pull up | casu spec (kb spec) | verb |
+| elicit session create/results | casu elicit + casu-mcp elicit module (kb elicit) | verb |
+| secret request / pull | casu vault (kb vault) | verb |
 | approval request / wake | local-agent proposals via casu-mcp local; muse cards | elsewhere, fragmented |
 | ledger explore (harness) | infra host-audit tenant | elsewhere (panel only) |
 | rename sweep | ad hoc coordinator briefs | **missing** |
@@ -77,7 +77,7 @@ namespaces for things with a lifecycle; flat verbs stay flat. every namespace ge
 
 - `casu spec new|show|list|search|doctor` — capture/pull, design below.
 - `casu elicit create|list|results|close|reopen|doctor` — thin verb over the elicit api/mcp module; session link + done-state in audit log. answers/done remain the human's, never a verb.
-- `casu vault request|list|status|wait|doctor|pull-to-env|widget` — scoped secret drop (kb vault, built 2026-12-23); widget encrypts in-widget, pull decrypts locally to env file, audit by name never value. filling is the human's, never a verb.
+- `casu vault request|list|status|wait|doctor|pull-to-env|widget` — scoped secret drop (kb vault); widget encrypts in-widget, pull decrypts locally to env file, audit by name never value. filling is the human's, never a verb.
 - `casu request create|wait|status|cancel` — blocking human-request primitive; elicit session, vault drop, approval grant are tenants. wait = long-poll/wake with submitted/denied/expired/cancelled as outcomes.
 - `casu git enroll|feed|doctor` — repo creation under org, discord git-feed routing by visibility, webhook verify; doctor already flags, verb closes the loop.
 - `casu rename <old> <new> [--dry-run]` — sweep plan: dir, repo, registry, dns, mcp module, spec, kb, connector doc; executes checklist, reports unverified remainders by name.
@@ -100,15 +100,12 @@ capture and retrieval of specifications as a casu action. storage is the specs g
 
 ## gaps ranked by frequency × pain
 
-1. **spec capture** — multiple times a day, every time by hand with format drift (verbatim quotes in bodies recurred tonight). verb + scaffold + doctor ends the class.
-2. **secret request/pull** — every provisioning step; tonight it blocked dns programmatic proof. vault spec exists; verb is its cli face.
-3. **blocking request/wake** — every human-in-loop step currently ends with a chat doorbell. one primitive, three tenants already built separately.
-4. **elicit verb** — sessions are now routine; cli/mcp split means no audit trail in casu and no doctor view of open/stale sessions.
-5. **git enroll/feed** — every new project; doctor flags unverified feeds that a verb could verify at creation.
-6. **rename sweep** — rare but brutal; tonight's rename half-landed silently. checklist verb with named remainders.
-7. **flip** — prod flips are deliberate and infrequent, but hand-run switch steps are exactly where silent half-states breed.
-8. **tally** — frequent, low pain per instance, findings currently die in files nobody re-reads; doctor surfacing is the value.
-9. **schedule/report promotion** — panel-only actions are invisible to agents; verb makes them composable.
-10. **auth/ledger read verbs** — visibility gaps; panel tenants exist, agents cannot query them.
+1. **blocking request/wake** — every human-in-loop step currently ends with a chat doorbell. one primitive, three tenants already built separately.
+2. **git enroll/feed** — every new project; doctor flags unverified feeds that a verb could verify at creation.
+3. **rename sweep** — rare but brutal; a rename half-landing silently is the failure mode. checklist verb with named remainders.
+4. **flip** — prod flips are deliberate and infrequent, but hand-run switch steps are exactly where silent half-states breed.
+5. **tally** — frequent, low pain per instance, findings currently die in files nobody re-reads; doctor surfacing is the value.
+6. **schedule/report promotion** — panel-only actions are invisible to agents; verb makes them composable.
+7. **auth/ledger read verbs** — visibility gaps; panel tenants exist, agents cannot query them.
 
 small fixes noted while inventorying: `stores` verb missing from usage string; panel vm actions (rag-reindex, delegate-ingest, report-generate) have no cli equivalent.

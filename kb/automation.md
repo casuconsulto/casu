@@ -1,6 +1,8 @@
 # automation
 
-provenance: oz 2026-12-20 tabula rasa gap g4 fix. inventory of record:
+provenance twin: kb/provenance/automation.md.
+
+inventory of record:
 `snapshots/automation.json`; print + drift check: `casu automation`
 (`--json` structured). kb tabula-rasa, docs/tabula-rasa.md stage 11/12.
 
@@ -15,7 +17,7 @@ post-commit/post-merge (non-vm), muse casu-maintenance-hourly
 hook casu-rag-rebuild-on-commit (60s HEAD poll), wiki-candidates
 daily 13:52:43 / weekly Sun 13:52:43 / monthly dom1 13:52:43,
 casu-export-weekly Sun 14:59:39 user_current retain 8. muse cron
-schedules are parent-record (cron.list verified 2026-12-20), marked
+schedules are parent-record, marked
 in each entry's source; definitions are platform state, recreate by
 hand at restore from this inventory.
 

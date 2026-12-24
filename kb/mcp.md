@@ -1,5 +1,7 @@
 # mcp
 
+provenance twin: kb/provenance/mcp.md.
+
 mcp (model context protocol) tool surfaces: how agents call
 tools. tools are for any agent, not tacitus only (gemini mcp
 eventually); casu keeps the inventory and doctors it.
@@ -22,7 +24,7 @@ eventually); casu keeps the inventory and doctors it.
   verbs only, spec_new deliberately excluded (scaffold writes
   to the specs repo; box has no specs checkout or push creds).
 
-project type `mcp-connector` (oz 2026-12-23): signature
+project type `mcp-connector`: signature
 mcp.json + CONNECTOR.md. mcp.json declares endpoint,
 transport, auth, tools[], writes[]; CONNECTOR.md carries the
 usage rules and deliberately-excluded writes. doctor flags

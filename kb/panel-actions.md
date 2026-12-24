@@ -1,6 +1,8 @@
 # panel actions
 
-vm-bound panel actions (oz 2026-12-22): rag-reindex, delegate-ingest, publish-doctor, report-generate kind infra run on the vm, never on the panel host. panel enqueues signed requests; vm runner verifies and executes fixed argv only. deploy/dns/secrets/canonical are never panel actions (kb admin-panel).
+provenance twin: kb/provenance/panel-actions.md.
+
+vm-bound panel actions: rag-reindex, delegate-ingest, publish-doctor, report-generate kind infra run on the vm, never on the panel host. panel enqueues signed requests; vm runner verifies and executes fixed argv only. deploy/dns/secrets/canonical are never panel actions (kb admin-panel).
 
 instances (deploy-budget registry infra entry): canonical infra.casuconsulto.click port 8098, instance /srv/projects/infra, auth store /srv/projects/casu-auth/passkeys.json; preview infra.preview.casuconsulto.click port 8095, instance /srv/preview/infra, auth store /srv/preview/infra/passkeys.json. both on cloudzy, ssh tacitus@cloud.casuconsulto.click:22.
 

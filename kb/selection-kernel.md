@@ -45,6 +45,8 @@ fields:
 
 # selection kernel
 
+provenance twin: kb/provenance/selection-kernel.md.
+
 delegate and agent output is a generator swarm. volume and variance are features: weak and strong responses average toward the wanted result only when selection is real, and failures inform later strategy instead of merely costing time.
 
 the human selection kernel is the critical vulnerability. whatever the kernel cannot recognize, the swarm cannot deliver, however much it generates. kernel quality — taste, criteria, attention — bounds system quality.

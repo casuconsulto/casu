@@ -41,6 +41,8 @@ fields:
 
 # model negotiation
 
+provenance twin: kb/provenance/model-negotiation.md.
+
 never hardcode a model name. lineups churn, tiers vanish, and a hardcoded fallback becomes a pointer at a model that no longer exists — discovered at the worst moment, by failure.
 
 negotiate instead: read the provider's current list live, pick lowest advertised cost subject to a capability floor, and validate the pick at set time against the live registry. cheapest is a preference, capability is a constraint, and the floor is what keeps the preference honest.

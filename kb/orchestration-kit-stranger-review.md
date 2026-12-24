@@ -48,6 +48,8 @@ fields:
 
 # orchestration kit stranger review
 
+provenance twin: kb/provenance/orchestration-kit-stranger-review.md.
+
 before a package goes anywhere, review the built artifact as strangers would: cold, from the docs, with no insider knowledge to patch the gaps. code soundness and docs truth are separate questions and both get asked.
 
 the failure shape is specific. following the docs exactly must not yield a system that exits clean while doing nothing — success-shaped silence is worse than a crash. and files with names swapped still carry a person's private life and working history intact; grep finding no identifiers proves nothing about content.

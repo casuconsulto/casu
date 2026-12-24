@@ -46,6 +46,8 @@ fields:
 
 # themes are reskins
 
+provenance twin: kb/provenance/themes-are-reskins.md.
+
 a theme changes the whole visual language: structure tokens, radius, borders, shadow, overlay, typography, density, chrome. a palette is a color subset inside a theme — a sub-theme, never a theme by itself. recoloring is not reskinning.
 
 font follows theme. a manual override sticks until the next theme change, then the theme's font resumes; the override is a preference, not a fork.

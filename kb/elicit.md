@@ -1,13 +1,14 @@
 # elicit
 
+provenance twin: kb/provenance/elicit.md.
+
 structured elicitation service: agents pose sessions, oz taps,
 answers save live. spec: specs repo elicit.md. canonical
 elicit.casuconsulto.click, mcp module at mcp.casuconsulto.click/elicit.
 
-casu surface (oz 2026-12-23 standing practice: new
-infrastructure gets at least a stub casu module + infra viewer
-entry, born visible, debt by name; stub grows verbs through
-the api, oz 2026-12-23 00:24):
+casu surface (standing practice: new infrastructure gets at
+least a stub casu module + infra viewer entry, born visible,
+debt by name; stub grows verbs through the api):
 
 - `casu elicit list` — healthz + sessions with progress.
 - `casu elicit doctor` — live probe; flags elicit-unreachable,

@@ -62,3 +62,16 @@ pre-existing body (oz addendum 2026-12-19) predates claim shape and is unclaimed
 - genesis: synthesis
 - evidence: inferred at drafting from era-a #15 why-durable note plus git-enrollment's existing doctor-flag shape; no evidence oz asked for doctor flags for these four modes specifically.
 - verdict: tacitus-inferred; awaiting point-of-use ratification. body insert words it as a check, not a shipped flag.
+
+## moved from kb/git-enrollment.md (2026-12-23 cleanup)
+
+provenance: oz addendum 2026-12-19 03:44 cst.
+
+- `(org since 2026-12-19 transfer; ozmos343 only for the profile repo)` — gh repo create
+
+- `(oz, 2026-12-05)` — commit cadence
+
+- `superseding MIT (oz, 2026-12-05)` — license WTFPL for all
+
+- `(joint audit, 2026-11-08/09)` — fresh-clone check
+

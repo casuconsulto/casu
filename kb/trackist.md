@@ -1,8 +1,10 @@
 # trackist
 
+provenance twin: kb/provenance/trackist.md.
+
 `casu trackist projects|doctor` — read-only stub for the
-p-<id> project backend. oz ruling 2026-12-23: trackist-projects
-is part of trackist, not its own canonical subdomain. public api
+p-<id> project backend. trackist-projects is part of
+trackist, not its own canonical subdomain. public api
 lives under the trackist host: `/api/projects/*` (plus
 `/api/session`, `/login` for the proposals ui). preview:
 trackist.preview.casuconsulto.click/api/projects/* (preview-server

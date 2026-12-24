@@ -1,0 +1,43 @@
+# provenance: rag
+
+twin of kb/rag.md. node body states the canon clean; this file carries origin and evidence.
+
+## moved from kb/rag.md (2026-12-23 cleanup)
+
+provenance: oz 2026-12-20 01:54-02:19 cst, discussion spec
+docs/rag-living-wiki-spec.md, open calls resolved §8, oz go
+2026-12-20. built v1: src/rag.js + `casu rag` cli verb +
+scripts/embed-gemini.py + tests/rag.test.js.
+
+- `provenance twins (oz 2026-12-20, built 2026-12-21):`
+
+- `oz 2026-12-21 bulk encrypted keydrop` — gemini keydrop pool file
+
+- `harness-client mode (2026-12-21, standing config 2026-12-22 oz "get that working"):`
+
+- `(was symmetric, fixed 2026-12-22)` — gemini taskType by role
+
+- `routing (oz 2026-12-20 14:31 cst):`
+
+provenance is NOT a ranking multiplier (oz 2026-12-20; origin weight removed
+2026-12-21, identical-text oz/joint/tacitus nodes score equal):
+
+embeddings verified 2026-12-20: 368 chunks embedded
+gemini-embedding-001 (chunked 25/batch, one 368-batch 429s quota).
+semantic search + bootstrap + related + doctor proven on real corpora;
+public scope returns zero wiki private nodes/titles/counts.
+
+candidate batches 2026-12-20 first review: promoted casu:kb/vercel-exit +
+casu:kb/blog (casu public) and four private wiki nodes (ids/titles stay in
+the private wiki; public corpus does not name them).
+
+- `rebuild-on-commit (oz 2026-12-20):`
+
+delegate network direction (oz, 2026-12-20 ~22:55-22:59 cst, recorded
+not built; full shape in living-wiki SPEC.md settled list):
+
+provenance is label/filter/flag, not a ranking multiplier
+(oz 2026-12-20; ranker + twins built 2026-12-21, this kb). every node
+with provenance carries a provenance-namespace twin
+(kb/provenance/<slug>.md here, index-derived until written).
+

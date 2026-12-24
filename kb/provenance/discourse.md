@@ -10,3 +10,8 @@
 - commits: discourse-api 8c94f7d..2097a23, cads-api 14eb17c..d0cfdef,
   taskitus daily 9e065b8f..b603f297, docs-site 4143e1d..81aad95,
   deploy-budget c83ea7d, specs 8ef743b.
+
+## moved from kb/discourse.md (2026-12-23 cleanup)
+
+- `landed dec 21 2026 (oz "go"):`
+

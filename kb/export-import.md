@@ -1,9 +1,10 @@
 # export-import — map + rebuild strategy backup
 
-provenance: oz 2026-12-20 16:36 cst, casu batch lane B. "back up
-the map and the strategy to replicate the data (if possible)", not
-"back up all the data" — mostly for the casu wiki + living wiki
-agentic knowledge store. built: src/export.js + `casu export` /
+provenance twin: kb/provenance/export-import.md.
+
+back up the map and the strategy to replicate the data, not all
+the data — mostly for the casu wiki + living wiki agentic
+knowledge store. built: src/export.js + `casu export` /
 `casu import` verbs + tests/export.test.js + workpath
 export-import.
 

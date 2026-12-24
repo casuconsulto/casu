@@ -1,10 +1,8 @@
 # rag embedding a/b — dual index, blind judging
 
-provenance: oz approved 2026-12-21 16:17 cst ("spec the embedding
-a/b: dual index + blind judging"), after the gemini key-pool fix
-(ad17586 partial-progress + rotation, 4423e19 pool file) and the
-nvidia nim key landing the same day. spec only; no implementation
-authorized by this document beyond what a later go names.
+provenance twin: kb/provenance/rag-embedding-ab.md.
+
+spec only; no implementation authorized by this document beyond what a later go names.
 
 ## why
 
@@ -28,9 +26,9 @@ let evidence accumulate instead of arguing from model cards.
 ## activation gate (blocking)
 
 the nvidia side does not exist until an embed endpoint actually
-answers. probed 2026-12-21 against
+answers. probed against
 `https://integrate.api.nvidia.com/v1/embeddings` with oz's key; the
-catalog lists 7 embedding models, none callable that day:
+catalog lists 7 embedding models, none callable at probe time:
 
 - `nvidia/nv-embedqa-mistral-7b-v2`, `snowflake/arctic-embed-l`,
   `nvidia/embed-qa-4`, `nvidia/llama-3.2-nv-embedqa-1b-v1` — 404.
@@ -237,8 +235,7 @@ any flip is announced in chat with the numbers that justified it.
   spec. if both models win different query classes consistently,
   that is a finding to bring back to oz, not a license to build
   fusion unasked.
-- no fine-tuning, no local embedder lane (discussed 2026-12-21, not
-  chosen; a local model would enter as a third adapter under this
+- no fine-tuning, no local embedder lane (not chosen; a local model would enter as a third adapter under this
   same protocol if oz revives it).
 - no change to bm25/graph ranking, chunking, or twin exclusion.
   embedder is the only variable; changing two things voids the test.

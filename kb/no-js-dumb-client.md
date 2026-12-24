@@ -36,6 +36,8 @@ fields:
 
 # no-js dumb-client rule
 
+provenance twin: kb/provenance/no-js-dumb-client.md.
+
 access is a design value, not a feature bolted on after. a surface that
 only works inside one full browser, with scripts running and state
 hydrated, has quietly decided who its readers are. the dumb client —

@@ -1,12 +1,16 @@
 # vault
 
+provenance twin: kb/provenance/vault.md.
+
 scoped secret drop: tacitus opens a request naming fields, a
 recipient, and a scope; oz fills it in a widget that encrypts
 in-widget; the service stores ciphertext only; tacitus pulls
-and decrypts locally to an env file. dev service
-vault.dev.casuconsulto.click (VAULT_API_BASE overrides).
+and decrypts locally to an env file. canonical service
+vault.casuconsulto.click (db+identity seeded from dev at
+flip; dev instance still runs at
+vault.dev.casuconsulto.click, VAULT_API_BASE overrides).
 
-dogfooding default (oz 2026-12-23 17:33 cst): the vault
+dogfooding default: the vault
 widget is the default fill surface for secrets tacitus needs
 to use — api keys, key pairs, tokens, env-shaped secrets.
 present the widget + start `casu vault wait` in the same
@@ -38,14 +42,13 @@ casu surface:
 - `casu vault list` / `status <id>` / `wait <id> [--timeout S]`
   — metadata only, allowlisted before printing.
 - `casu vault cancel <id>` — agent bearer on server
-  POST /api/requests/<id>/cancel (oz 2026-12-23): agent
+  POST /api/requests/<id>/cancel: agent
   withdraws its own dummy/test/superseded requests so doctor
   stops nagging before expiry; audited via=agent. real pending
   requests stay oz's to fill/cancel in the widget — cancel
   only known noise, ids from list/doctor.
 - `casu vault widget <id> [--out path]` — client-side
-  encryption, details from vault via signed manifest (oz
-  2026-12-23 12:18). mints a fill token, fetches
+  encryption, details from vault via signed manifest. mints a fill token, fetches
   GET /api/identity and GET /api/requests/<id>/manifest
   (generator-side, x-fill-token), verifies the envelope,
   writes a fixed versioned template (default
@@ -53,23 +56,11 @@ casu surface:
   only request id + fill token + vault base + pinned
   identity pubkey + the vault-signed manifest envelope
   embedded verbatim + template version/hash (footer shows
-  `vault-widget/7 · sha256:<12 hex>`; hash is sha256 of the
+  `vault-widget/<version> · sha256:<12 hex>`; hash is sha256 of the
   fixed template body before cfg substitution, same for
-  every request). v4 (2026-12-23 evening): zero manifest
-  fetch in the widget. v3 fetched the manifest on load with
-  no timeout and sat at "fetching signed manifest…" on oz's
-  ios for >40min while preflight (204, ACAO *, x-fill-token
-  allowed), manifest GET with the widget token (200), and
-  healthz all verified fine server-side — an ios chat-widget
-  iframe fetch can hang indefinitely with no error, so no
-  widget fetch is ever unbounded and load-time fetches are
-  designed out where the data can ride signed instead.
-  second v3 defect found by the v4 dummy e2e parse check:
-  the generated widget script did not parse at all
-  (single-escaped quotes inside the template literal in
-  field rendering), so it sat at its initial status forever
-  regardless of fetch — a regression test now parses the
-  generated script. the
+  every request). no widget fetch is ever unbounded and load-time fetches are
+  designed out where the data can ride signed instead; a
+  regression test parses the generated script. the
   generator is transport only for the envelope: it cannot
   forge or alter recipient pubkey/algorithm/scope/fields,
   because the widget verifies ECDSA P-256 SHA-256
@@ -92,17 +83,14 @@ casu surface:
   same sealed ciphertext byte-for-byte — no re-entry, no
   re-seal. hard rules: no localStorage; inputs
   type=password autocomplete=off; plaintext only in inputs
-  and local vars cleared on submit; no paste-back fallback
-  (oz 2026-12-23 16:26: no fallback, make it work). sealed
+  and local vars cleared on submit; no paste-back fallback. sealed
   ciphertext also rides the widget state bridge (setState,
   ciphertext only, incl. the sealed_send_failed state) so
   the agent can land it in-chat via fill-paste if the POST
   is blocked. cors: manifest/identity/fill carry ACAO *
   no-credentials on every response incl errors + preflight
-  — missing manifest cors was the ios "Load failed" root
-  cause; second bug: unread POST body corrupted keep-alive
-  next request ("{}GET" 501), fixed by consuming body up
-  front.
+  — and request bodies are consumed up front (an unread POST
+  body corrupts keep-alive for the next request).
 - `casu vault pull-to-env <id> --scope '<json>' --out <path>
   [--recipient R]` — decrypts locally, atomic write mode 600,
   prints name/out/field count only. values are never printed,
@@ -118,7 +106,7 @@ casu surface:
   server holds the token, field allowlist (no ciphertext,
   pubkey, or fill url), named error states.
 
-generic widget form builder (oz 2026-12-23): `casu vault
+generic widget form builder: `casu vault
 widget <id>` is the one callable builder for every request —
 fixed template + embedded signed manifest drive
 name/purpose/recipient/scope display, fields by kind
@@ -129,13 +117,13 @@ submit seals + POSTs ciphertext with timeout/retry.
 `createVaultFillSender` in src/vault.js (sources embedded
 verbatim in widget); spec vault-secret-store "generic widget
 form builder". new requests are data, never new widget code.
-v7 visual (oz screenshot 2026-12-23): muse secure-entry
+visual: muse secure-entry
 language — centered lock icon, title, muted purpose subtitle,
 small scope chips under it, grouped rounded surface fields
 with placeholder labels + dividers, 20px padding, big pill
 submit, cancel affordance, tiny hash footer. sent
 collapses to title + chips + ● sent, persisted across replay.
-v9 cancel (oz redesign 2026-12-23): local-only terminal
+widget cancel: local-only terminal
 state, no communication required — widget state
 {status:cancelled, request_id} persisted across replay is
 the agent's cancel signal (read widget state); no server
@@ -147,10 +135,9 @@ any fill verb — filling is oz's, in the widget.
 
 ## wake on form interaction (submit and cancel)
 
-oz ruling 2026-12-23: acting on the form must wake +
-react the agent. submit and cancel are both submissions.
-presenting a widget without a watcher is the bug oz hit
-twice ("sealed + sent", no reaction; cancel invisible).
+acting on the form must wake + react the agent. submit and
+cancel are both submissions. presenting a widget without a
+watcher leaves both invisible.
 
 presenting pattern, same turn as embedding the widget:
 spawn ONE watcher subagent whose brief is: poll (a) widget

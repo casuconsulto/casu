@@ -1,6 +1,6 @@
 # process — proposal, reconstruction, evaluation, then implementation
 
-provenance: oz confirmed 2026-12-19 (casu discussion format 02:35-02:55 cst; standing process restated 18:39 cst).
+provenance twin: kb/provenance/process.md.
 
 standing process for casu/system changes:
 
@@ -10,4 +10,4 @@ standing process for casu/system changes:
 4. **implementation** — only after reconstruction aligns / spec formalizes / oz says go. formalized spec = build, no second go; underspecified edges answered by building, spec amended as build teaches.
 5. **proof + record** — tests counts read, live token/health where deployed, docs/kb/spec/index updated same feature set, commits batched + pushed, owed items named.
 
-example, embed gate (oz 2026-12-19 18:37 cst): proposal og/embed info in deployment, flag/block prod. reconstruction: identity declared in scaffold/manifest, template generates metadata, doctor/deploy validates rendered. evaluation: already doctor flags + deploy env gates + example templates + panel render; partial panel had title only, examples no embed metadata, hosted server served only `/`; missing embed module/identity declaration/assets/rendered verification; conflict registry manifest schema refuses unknown keys (declaration lives in source casu.json/package casu.embed, not registry), service type is conditional (infra panel declared web explicitly), rendered preview-dist can be stale until build (doctor flags stale rendered truth). implementation followed that evaluation. kb: embed.
+example: the embed gate (kb embed) ran proposal → reconstruction → evaluation (already/partial/missing/conflict) → implementation, in that order.

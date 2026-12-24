@@ -35,7 +35,9 @@ fields:
 
 # embed — og / twitter / favicon / theme / manifest gate
 
-provenance: oz 2026-12-19 18:37 cst — og image and embed information included in deployment; missing at least flag, maybe block prod. casu ruling implemented: dev nag, preview flag with generous deadline, prod immediate block for public/canonical web surfaces.
+provenance twin: kb/provenance/embed.md.
+
+og image and embed information included in deployment: dev nag, preview flag with generous deadline, prod immediate block for public/canonical web surfaces.
 
 ## applicability
 
@@ -58,8 +60,7 @@ html entry (declared `embed.entry`, else index.html / public / dist / preview-di
 - link `rel=icon` favicon, meta `theme-color` hex
 - link `rel=manifest` required when `embed.pwa` or declared-web `client/app`; validated whenever linked (name/short_name, icons in source, theme_color hex)
 
-- link `rel=apple-touch-icon`: one custom home-screen touch icon per project, shared by all its pages, declared in the shared head template (oz, 2026-12-07) — per project, not per page, and not a generic default. `[tacitus]` (inferred, awaiting point-of-use ratification) declared/validated like the favicon: asset in source, ships in the deploy set, reachable in preview proof.
-
+- link `rel=apple-touch-icon`: one custom home-screen touch icon per project, shared by all its pages, declared in the shared head template — per project, not per page, and not a generic default. `[tacitus]` (inferred, awaiting point-of-use ratification) declared/validated like the favicon: asset in source, ships in the deploy set, reachable in preview proof.
 
 ## asset proof
 
@@ -70,7 +71,5 @@ html entry (declared `embed.entry`, else index.html / public / dist / preview-di
 - assets ship in the deploy set through the driver; preview proof checks og:image/favicon/manifest urls reachable live.
 
 ## gates
-
-evaluation (process kb): already doctor flags/deploy gates/examples/panel; partial title-only panel, no example metadata, hosted server `/` only; missing embed module/identity/assets/rendered verification; conflict registry schema unknown-key refusal (declaration in source, not registry), conditional service type, stale rendered dist, shared source trees (declaration applies_to scopes one property, e.g. infra panel vs casu-api).
 
 doctor flags `embed-missing` / `embed-invalid` (one per project, detail lists every missing/invalid fact). deploy: dev nag, preview flag + 14d deadline, prod blocker. canonical criterion includes embed-metadata for infra. examples: web templates ship metadata + assets, non-web templates declare `embed.exempt` reason; `casu examples verify` checks both. workpath: `casu workpath embed-metadata`.

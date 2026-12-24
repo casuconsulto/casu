@@ -1,6 +1,8 @@
 # readme freshness
 
-provenance: oz, main chat 2026-12-21 01:12 cst — flag readme not updated within an interval (30d proposed), override recorded with date/reason, reflag after the interval. interval and reflag shape are oz's; nag-not-prod-block is tacitus's call, oz can override.
+provenance twin: kb/provenance/readme-freshness.md.
+
+flag readme not updated within an interval, override recorded with date/reason, reflag after the interval. nag only, no prod block (tacitus framing, oz can override).
 
 - doctor flag `readme-stale` when README.md/readme.md at the project root was last updated more than 30 days ago. age shown as whole percent of interval (150% = 45d). no readme at all stays `missing-docs`, not double-flagged.
 - "updated" = last git commit touching the readme. uncommitted readme edit counts by mtime, labeled. non-git source dir falls back to mtime, labeled. checkout mtime never counts in a git repo.

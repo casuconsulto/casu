@@ -49,6 +49,8 @@ fields:
 
 # docs/wiki split
 
+provenance twin: kb/provenance/docs-wiki-split.md.
+
 docs operates, wiki remembers. documentation splits by kind: the docs side is technical and operational, how to run and fix the thing; the wiki side is personal, what it means and how it got here. the sides cross-link; neither duplicates the other to feel complete.
 
 the operators manual is built so it cannot rot: mechanism chapters written once, per-project reference generated from manifests and docstrings. human writing is reserved for why, and rationale is captured as things are built rather than reconstructed from memory later.

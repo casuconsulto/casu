@@ -1,7 +1,8 @@
 # cloudzy wave0 backup + restore proof 2026-12-21
 
-provenance: oz 2026-12-21 wave0 (kb cloudzy-migration readiness
-inventory 2026-12-20 data-loss list). backup + restore proof only;
+provenance twin: kb/provenance/cloudzy-wave0-backup-2026-12-21.md.
+
+backup + restore proof only;
 no migration, no dns change, no cutover.
 
 destination (vm, durable, mode 700, not in git):

@@ -15,3 +15,8 @@
 - three layers (declared/inferred/usage), weights,
   threshold, dismissal signature: tacitus design,
   ratified by the build go.
+
+## moved from kb/mcp.md (2026-12-23 cleanup)
+
+- `(oz 2026-12-23)` — project type mcp-connector
+

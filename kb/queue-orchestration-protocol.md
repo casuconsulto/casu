@@ -49,6 +49,8 @@ fields:
 
 # queue orchestration protocol
 
+provenance twin: kb/provenance/queue-orchestration-protocol.md.
+
 the constraint is the design. with no mobile data and only messaging available, relay, handshake, and a shared queue do the work that a data connection would make trivial. agents communicate through the queue, not directly.
 
 only explicitly tagged commands create or update items. untagged free text is discourse, never an item — the queue must not hallucinate work out of conversation. every state change gets a timestamped audit entry, nothing archives without a final outcome, and stalled is its own status carrying a plain-english reason.

@@ -46,6 +46,8 @@ fields:
 
 # minimum viable shared context
 
+provenance twin: kb/provenance/minimum-viable-shared-context.md.
+
 expressive form tracks assumed shared grammar. tag, throw-up, and piece sit on a legibility-immediacy tradeoff, and the form chosen says how much grammar the producer believes the receiver already has. the same curve runs through rhetoric, compression, and onboarding documents.
 
 below a bootstrapping floor, embellishment cannot form. compressed pointers do not decompress, shorthand reads as noise, and more compressed material does not raise the floor — only explicit, legible, low-assumption material does.

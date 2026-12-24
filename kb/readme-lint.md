@@ -1,6 +1,8 @@
 # readme lint
 
-provenance: oz, 2026-12-21 23:09 cst — newcomer readme pass over every casuconsulto org repo, plus a doctor lint so the shape holds after the pass. rules below are the brief's; nag-not-prod-block and heuristic-warn grading are tacitus's call, oz can override.
+provenance twin: kb/provenance/readme-lint.md.
+
+newcomer readme pass over every casuconsulto org repo, plus a doctor lint so the shape holds after the pass. nag-not-prod-block and heuristic-warn grading are tacitus framing, oz can override.
 
 goal: every README is a normal github readme for a reader with zero context — what it is, what it does, how it works, structure, how to run it, status only if genuinely useful and timelessly phrased.
 

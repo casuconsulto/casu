@@ -1,14 +1,14 @@
 # hosts — provisioning, recovery, key backup
 
-provenance: gap g1, docs/tabula-rasa.md; oz 2026-12-20 17:42 cst
-"fix the gaps". facts below verified from kb/registry/dec 19-20
-records; account facts only oz holds are named owed, never guessed.
+provenance twin: kb/provenance/hosts.md.
+
+account facts only oz holds are named owed, never guessed.
 names/places/routes only — no secret values, ever.
 
 ## the boxes
 
 - **ec2** — aws ec2, api host `api.casuconsulto.click`, user
-  `ubuntu`, 2 core / ~909MiB / 30GB (verified 2026-12-19).
+  `ubuntu`, 2 core / ~909MiB / 75GB.
   login key file `/home/hatch/.ssh/bouncer-aws.pem` (registry
   service specs reference it; casu ssh flags verify-before-relying
   for the ec2 entry). role: api/mcp/bidipoqo/audio/add/bownser/
@@ -17,7 +17,7 @@ names/places/routes only — no secret values, ever.
   `tacitus` (passwordless sudo) + `oz` checkout owner, 1 core /
   ~1GB / 25GB. login key `/home/hatch/.ssh/id_ed25519`. role:
   preview/dev/canonical statics, infra panel, casu-host counterpart.
-  payment unreliable (oz 2026-12-19) — migration plan + watch in
+  payment unreliable — migration plan + watch in
   kb cloudzy-migration; execution is oz's call, never automatic.
 - **vm** — muse vm, agent runs as root, checkouts
   `~/workspace/<repo>`, keys `/home/hatch/.ssh/` (survives vm
@@ -54,8 +54,8 @@ github api / `casu ssh doctor`; material never read or printed.
   access as oz, append new public key to
   `~tacitus/.ssh/authorized_keys`, verify `casu ssh cloudzy`,
   remove old line. a second authorized key held by oz is the
-  break-glass — verified present 2026-12-20 via `casu ssh
-  cloudzy` (fingerprints/comments only): `oz` account has 2
+  break-glass — verified present via `casu ssh cloudzy`
+  (fingerprints/comments only): `oz` account has 2
   ed25519 keys, `oz@FLYUSA-32`
   (`SHA256:Q7QQaw5xic1dZdt2cHL3q1Kw2YtIng4ioH8sct7z6Rc`) and
   `oz-github`
@@ -75,8 +75,8 @@ github api / `casu ssh doctor`; material never read or printed.
   new public key to `~ubuntu/.ssh/authorized_keys`, then update
   registry `ssh_key` paths if the file name changes. **owed oz**:
   confirm console/instance-connect access works before it is needed.
-- backup location: oz confirmed 2026-12-20 18:07 cst the
-  `oz@FLYUSA-32` ssh private key is stored in Bitwarden (vault +
+- backup location: the `oz@FLYUSA-32` ssh private key is
+  stored in Bitwarden (vault +
   key name only recorded here, never values; Bitwarden entry title
   not yet recorded — **owed oz**). that covers break-glass into
   cloudzy `oz`/`tacitus`/`root` even if the FLYUSA-32 machine is
@@ -86,7 +86,7 @@ github api / `casu ssh doctor`; material never read or printed.
   recorded here once they exist. until oz confirms those, the vm
   copy + regeneration routes above are the recovery story for
   them, stated honestly rather than assumed backed up.
-- known_hosts durability is solved in code (kb ssh lane D):
+- known_hosts durability is solved in code (kb ssh):
   `/home/hatch/.ssh/known_hosts` pinned everywhere, survives vm
   replacement, mismatch hard-fails.
 

@@ -1,5 +1,7 @@
 # triage
 
+provenance twin: kb/provenance/triage.md.
+
 box info for diagnosis without shell. spec: specs repo
 `triage-service.md`. `casu triage box|services|logs <unit>|doctor
 [--host ec2|cloudzy|both] [--json]` reads existing server-casu +

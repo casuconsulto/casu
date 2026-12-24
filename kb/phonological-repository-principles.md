@@ -48,6 +48,8 @@ fields:
 
 # phonological repository principles
 
+provenance twin: kb/provenance/phonological-repository-principles.md.
+
 admission is open door with provenance: a source declares what it is, where it came from, and its convention, and then it is in. disagreement keeps all variants. normalization keeps both forms with the derivation between them. nothing is destroyed to make the data tidy.
 
 ranking belongs to the consumer. the core does not care about frequency and prefers completeness over relevance, because relevance is a query-time judgment and completeness is a storage-time one.

@@ -48,6 +48,8 @@ fields:
 
 # faithful ports
 
+provenance twin: kb/provenance/faithful-ports.md.
+
 port means port. when an original project is ported — a space recreated as a standalone site, a tool moved to a new substrate — the result must be a faithful recreation of the original in features and content, while still maintaining the new design direction. the design may move; the tool may not quietly become a different, lesser tool wearing the original's name.
 
 ## no port shortcuts

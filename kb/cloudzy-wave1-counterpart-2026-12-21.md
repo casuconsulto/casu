@@ -1,6 +1,8 @@
 # cloudzy wave1 statics counterpart on ec2 2026-12-21
 
-provenance: oz 2026-12-21 wave1, no dns flip. context kb
+provenance twin: kb/provenance/cloudzy-wave1-counterpart-2026-12-21.md.
+
+context kb
 cloudzy-migration (cloudzy may disappear ~2027-01-02 inferred from
 one dec 2 charge, not a recorded renewal date) + wave0 backup
 restore-proven same day. counterpart only; canonical switches and
@@ -77,7 +79,7 @@ that trap cost one verify run).
   (preview-host as tacitus can, so previews work). counterpart
   chmod a+rX makes those three canonicals 200 on ec2; cloudzy
   itself left untouched.
-- fixed same day (oz go): chmod -R a+rX on cloudzy
+- fixed: chmod -R a+rX on cloudzy
   journal/essays/game/themes dist (themes same shape, canonical
   404) + ec2 themes dist; all four canonical + preview 200
   byte-identical cloudzy, counterpart previews 200. root cause

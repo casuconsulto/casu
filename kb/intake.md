@@ -1,6 +1,8 @@
 # intake
 
-interview before creating a new project, inside the `casu new` flow — not a standalone tool (oz 2026-12-23). spec: `~/workspace/specs/project-intake.md`.
+provenance twin: kb/provenance/intake.md.
+
+interview before creating a new project, inside the `casu new` flow — not a standalone tool. spec: `~/workspace/specs/project-intake.md`.
 
 ## flow
 
@@ -18,4 +20,3 @@ interview before creating a new project, inside the `casu new` flow — not a st
 
 feature-of-existing over new property. a backend needing its own process is not a boundary; data ownership and public surface are. born-visible (stub casu module + infra entry) still applies to whatever shape placement picks — it does not by itself create a property.
 
-provenance: [provenance/intake.provenance.md](provenance/intake.provenance.md)

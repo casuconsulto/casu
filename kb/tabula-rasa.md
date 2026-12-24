@@ -1,6 +1,6 @@
 # tabula rasa — restore from blank slate
 
-provenance: oz 2026-12-20 16:36 cst, living document ask.
+provenance twin: kb/provenance/tabula-rasa.md.
 
 full procedure: docs/tabula-rasa.md — ordered stages blank
 machine/accounts to current state (accounts, clones, casu ssh,

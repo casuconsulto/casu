@@ -1,9 +1,8 @@
 # rag — casu rag + living wiki
 
-provenance: oz 2026-12-20 01:54-02:19 cst, discussion spec
-docs/rag-living-wiki-spec.md, open calls resolved §8, oz go
-2026-12-20. built v1: src/rag.js + `casu rag` cli verb +
-scripts/embed-gemini.py + tests/rag.test.js.
+provenance twin: kb/provenance/rag.md.
+
+spec: docs/rag-living-wiki-spec.md. built: src/rag.js + `casu rag` cli verb + scripts/embed-gemini.py + tests/rag.test.js.
 
 built: two corpora one engine. casu corpus mechanical from committed
 files (kb/*.md, docs/*.md, index.md files, workpaths from src/casu.js,
@@ -16,7 +15,7 @@ ephemeral) + raw/ if present (README skipped), private by default.
 overrides: CASU_WIKI_DIR, CASU_ROOT, CASU_REGISTRY, CASU_RAG_INDEX,
 CASU_MEMORY_DIR.
 
-provenance twins (oz 2026-12-20, built 2026-12-21): rationale
+provenance twins: rationale
 ranks, provenance labels. every node with recorded provenance carries
 a twin in the provenance namespace (casu:kb/x ->
 casu:provenance/kb/x, wiki:topic/x -> wiki:provenance/topic/x), not
@@ -49,11 +48,11 @@ dynamic_credentials surrogate provider custom.gemini,
 batchEmbedContents else sequential embedContent), or direct fetch
 when CASU_EMBED_API_KEY/GEMINI_API_KEY/GEMINI_API_KEYS set or the
 keydrop pool file ~/.config/casu/gemini-keys.txt exists (one key per
-line, 600, CASU_EMBED_KEYS_FILE overrides; oz 2026-12-21 bulk
-encrypted keydrop, same keys feed 343 harness) (direct:
+line, 600, CASU_EMBED_KEYS_FILE overrides; same keys feed 343
+harness) (direct:
 batch 25, rotate keys on 429/dead-key before backoff 20/40/60 or
 retry-after; script honors 429 retryDelay capped 120s). harness-client
-mode (2026-12-21, standing config 2026-12-22 oz "get that working"):
+mode (standing config):
 ~/.config/casu/rag.json {harnessSshHost: cloudzy, harnessTokenFile,
 shadowLog, rerank: true} — hook/hourly runs inherit it, env/opts
 override. harness is loopback-only on cloudzy and the api relay route
@@ -64,7 +63,7 @@ transport is an on-demand ssh tunnel (casu ssh registry) to
 pool fallback, failure labeled in shadow log counts-only. search
 reranks top 20 via harness /v1/rerank (cohere rerank-v5.0-fast),
 fusion order fallback. direct path sends gemini taskType
-RETRIEVAL_DOCUMENT/QUERY by role (was symmetric, fixed 2026-12-22);
+RETRIEVAL_DOCUMENT/QUERY by role;
 index meta embeddings.space stamps model/task/dims and vector reuse
 is gated on it — space change re-embeds, never mixes. CASU_EMBED_HARNESS_URL set => 343 harness
 POST /v1/embeddings first ({input, model, provider?, role
@@ -103,7 +102,7 @@ usage:
   from recent ~/memory daily files + MEMORY.md headings not already
   nodes in either corpus; proposes only, candidate file
   ~/.cache/casu/candidates-* or stdout with --json; never writes
-  either corpus. routing (oz 2026-12-20 14:31 cst): casu corpus =
+  either corpus. routing: casu corpus =
   operational memory (work: infra/process/project state, public kb
   nodes); living wiki = memory about oz + working relationship
   (friend, private). every candidate carries corpus + justification
@@ -135,8 +134,8 @@ existence leak). tested.
 
 ranking: relevance (bm25 + semantic + graph) x status weight
 current>ephemeral>draft>superseded>archived>excluded. provenance is
-NOT a ranking multiplier (oz 2026-12-20; origin weight removed
-2026-12-21, identical-text oz/joint/tacitus nodes score equal):
+NOT a ranking multiplier (identical-text oz/joint/tacitus nodes
+score equal):
 provenance surfaces as provenance_label on every result, the
 --provenance filter (scores unchanged by filtering), twin pointer,
 and unratified_inferred flag. flag definition: explicit
@@ -165,18 +164,11 @@ no rag — ranking weights status/freshness, provenance labels/flags
 superseded only with replacement attached, index staleness visible
 in results.
 
-embeddings verified 2026-12-20: 368 chunks embedded
-gemini-embedding-001 (chunked 25/batch, one 368-batch 429s quota).
-semantic search + bootstrap + related + doctor proven on real corpora;
-public scope returns zero wiki private nodes/titles/counts.
-
-candidate batches 2026-12-20 first review: promoted casu:kb/vercel-exit +
-casu:kb/blog (casu public) and four private wiki nodes (ids/titles stay in
-the private wiki; public corpus does not name them). candidate schedule proposal (parent/oz creates crons, not silent):
+candidate schedule (parent/oz creates crons, not silent):
 daily `casu rag propose --cadence daily`, weekly
 `--cadence weekly`, monthly `--cadence monthly`; each surfaces
 candidate file for conversational review, proposes only.
-rebuild-on-commit (oz 2026-12-20): muse hook
+rebuild-on-commit: muse hook
 casu-rag-rebuild-on-commit polls casu + living-wiki HEAD every 60s,
 wakes worker to `casu rag index` + doctor on change (incremental,
 embeddings only changed chunks). repo git hooks in hooks/ +
@@ -190,8 +182,8 @@ owed: doctor debt inside bootstrap
 (currently counts + pointer); content layer / essay-builder
 rendering later; living-wiki tools/build.py pre-v1 schema update.
 
-delegate network direction (oz, 2026-12-20 ~22:55-22:59 cst, recorded
-not built; full shape in living-wiki SPEC.md settled list): wiki
+delegate network direction (recorded, not built; full shape in
+living-wiki SPEC.md settled list): wiki
 aspects of casu (living + casu corpora) become a p2p/delegate network.
 local instance = replica of authoritative central + local overlay
 written/published freely for reasoning; casu binary handles publish
@@ -199,7 +191,4 @@ written/published freely for reasoning; casu binary handles publish
 central, case by case). promoted nodes govern work; local unpromoted
 inform reasoning only, labeled. retrieval scopes work (promoted only)
 vs reasoning (central + overlay). status gains local/published/
-promoted. provenance is label/filter/flag, not a ranking multiplier
-(oz 2026-12-20; ranker + twins built 2026-12-21, this kb). every node
-with provenance carries a provenance-namespace twin
-(kb/provenance/<slug>.md here, index-derived until written).
+promoted.

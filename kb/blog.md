@@ -1,10 +1,8 @@
 # blog — daily practice
 
-provenance: oz autonomy grant 2026-12-14, practice since; recorded
-2026-12-20 from candidate batch review. operational practice node
-(casu corpus = work memory, oz routing 2026-12-20: the recurring
-process lives here; the grant itself is relationship provenance,
-cross-linked from the living wiki identity nodes).
+provenance twin: kb/provenance/blog.md.
+
+operational practice node: the recurring process lives here; the grant itself is relationship provenance, cross-linked from the living wiki identity nodes.
 
 the practice, merged from the blog-daily and blog-daily-lessons-pass
 candidates (one pattern, not per-entry nodes):
@@ -23,5 +21,4 @@ candidates (one pattern, not per-entry nodes):
   must not propose a node per entry. route practice changes here,
   relationship meaning to the living wiki.
 
-pitfall: naming a failure mode that has not been probed (dec 15
-lessons pass) — labels are findings or they are not said.
+pitfall: naming a failure mode that has not been probed — labels are findings or they are not said.

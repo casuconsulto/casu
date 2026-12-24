@@ -1,14 +1,15 @@
 # host audit
 
-provenance: oz 2026-12-20 15:33 cst spec+build approved. spec:
-docs/audit-spec.md. workpath: host-audit.
+provenance twin: kb/provenance/host-audit.md.
+
+spec: docs/audit-spec.md. workpath: host-audit.
 
 collectors on server casu both hosts (ec2 api.casuconsulto.click/casu,
 cloudzy casu-host.preview.casuconsulto.click), same server/app.py:
 specs, memory, cpu, load, uptime, storage, storage-audit (where usage
 sits: top dirs/largest files under scan roots), historical (series/
 trends from stored results). independent: subset or full battery, one
-failing never poisons others. partial preferred ad hoc (oz explicit);
+failing never poisons others. partial preferred ad hoc;
 full battery requestable but interface advises against; storage-audit
 heavy, scheduled daily in-process, cached, ad hoc panel run
 login-gated. cooldown + single-flight + walk budget host-side; cached
@@ -24,7 +25,7 @@ latest + trends, never runs), /audit/run.json?collectors=load,memory
 use: `casu audit` cached latest both hosts; `casu audit cloudzy
 load,memory,storage` partial run preferred; `casu audit both full`
 advised against. panel host audit section: viewer layer over
-captured data (oz 2026-12-20 23:25 cst) — `src/audit-viewers.js`
+captured data — `src/audit-viewers.js`
 registry (gauge/trend/facts/bars/tree/treemap/series/raw),
 per-collector default + selectable viewers, human units, contained
 sparklines, hatch+label never color alone; storage-audit treemap
@@ -44,8 +45,7 @@ maintenance cron publishes + rag reindex fallback + cloudzy watch.
 pitfall: host audit ≠ casu audit log (audit/audit.jsonl, casu
 actions). names stay distinct in code and panel.
 
-daemon trim (oz 2026-12-23 01:35 cst "we definitely don't need
-most of those daemons"): ec2 disabled+masked multipathd
+daemon trim: ec2 disabled+masked multipathd
 (single nvme, ~19mb), snapd + amazon-ssm-agent (only snap was
 ssm, ~28mb; recovery route is instance-connect/console per
 kb/hosts, ssm session manager no longer available until

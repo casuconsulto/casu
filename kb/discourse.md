@@ -1,5 +1,7 @@
 # discourse
 
+provenance twin: kb/provenance/discourse.md.
+
 site-wide annotation/dialectic layer: living summary + curated turn-by-turn
 history attachable to any property subject, raw discussion stays in chat.
 
@@ -9,7 +11,7 @@ history attachable to any property subject, raw discussion stays in chat.
   docs.casuconsulto.click/projects/discourse/
 - founding: dsc_1504dafd7558 cads/entry/20 public/open rev1, untouched by
   later slices.
-- landed dec 21 2026 (oz "go"): f1 tdd intake (.ptest + deterministic
+- landed: f1 tdd intake (.ptest + deterministic
   translator, hash-gated generated tests, suite 52/15 pending), f4 visitor
   commentary sweep + drafts + explicit oz approval gate (never
   auto-publish; crisis needs_attention bypasses drafts, leads digest),

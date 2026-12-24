@@ -46,6 +46,8 @@ fields:
 
 # programmatic-first ssr registry
 
+provenance twin: kb/provenance/programmatic-first-ssr-registry.md.
+
 programmatic first. static redeployment is the exception, taken only when absolutely necessary and even then with suspicion: the exception names why the programmatic route fails and what would remove it.
 
 content is entries plus manifest, rendered on demand. server rendering is the core mechanism; prebaking belongs at the edge cache where staleness is bounded and labeled, not in the source of truth where it silently ages.

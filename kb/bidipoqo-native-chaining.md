@@ -48,6 +48,8 @@ fields:
 
 # bidipoqo native chaining
 
+provenance twin: kb/provenance/bidipoqo-native-chaining.md.
+
 when a worker cannot perform an action, it does not fail and it does not improvise. it returns not-done, its needs, and the proof required. the wake system brings the main agent, which satisfies the need and returns proof; a continuation verifies and completes the original job.
 
 chain state lives on the original job id and is pollable: working, waiting-on-needs, done, failed, stalls named rather than silent. origin is a signed self-reported label, validated reject-never-sanitize — a bad label fails outright instead of being cleaned into acceptability.

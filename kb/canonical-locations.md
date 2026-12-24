@@ -48,6 +48,8 @@ fields:
 
 # canonical locations
 
+provenance twin: kb/provenance/canonical-locations.md.
+
 one home per thing, pointers everywhere else. duplication feels harmless — a copy here for convenience, a copy there for safety — and it is how a system ends up with three versions of the truth and no way to say which one governs. the placement rule is the one the substrate and inventory rules assume: files and git can only be truth, and a store inventory can only be honest, if each thing lives in exactly one canonical place.
 
 ## point, don't duplicate

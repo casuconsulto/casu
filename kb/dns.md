@@ -1,6 +1,8 @@
 # dns
 
-provenance: oz 2026-12-20 22:53 cst, after harness.casuconsulto.click had to be created through the porkbun browser ui because no api access existed and the driver deploy blocked on dns; muse connector vault declined porkbun (multi-secret pk+sk, one-secret deposit), so casu holds the pair server-side. oz correction same minute: provider-agnostic core, porkbun as extension/adapter — no porkbun shapes in core, second provider = new adapter only. same boundary as 343 router/provider adapters.
+provenance twin: kb/provenance/dns.md.
+
+provider-agnostic core, porkbun as extension/adapter — no porkbun shapes in core, second provider = new adapter only. same boundary as 343 router/provider adapters. casu holds the credential pair server-side.
 
 ## shape
 
@@ -28,7 +30,7 @@ driver deploy hook: before token/health verification, run `casu dns ensure-host 
 
 names only, values server-side, never repo/logs/chat:
 
-- `PORKBUN_API_KEY` (pk1_) + `PORKBUN_SECRET_API_KEY` (sk1_) pair, pk/sk headers. correction 2026-12-23: pair still issued, secret shown once; casu-dns fill carried pk1_ only and bearer was refused "Invalid Token" live. new key + both fields needed.
+- `PORKBUN_API_KEY` (pk1_) + `PORKBUN_SECRET_API_KEY` (sk1_) pair, pk/sk headers. secret shown once at creation, both fields needed — a pk-only fill does not authenticate. new key + both fields still needed.
 - read from process env or env file `CASU_DNS_ENV_FILE` (default `~/.config/casu/dns.env`), file chmod 600.
 - either missing = provider null; doctor/list name the missing half.
 
@@ -40,11 +42,11 @@ provisioning (parent/oz step, not done by module): porkbun account → API Acces
 - no dnssec/registrar operations; records only.
 - porkbun ttl floor 600: desired ttl below that clamps in adapter, core record keeps requested value, ensure ttl-drift compares zone truth.
 
-## standing debt surfacing (oz 2026-12-22 23:19 cst)
+## standing debt surfacing
 
-lesson: built-unprovisioned = standing debt, and doctor must surface it without being asked the specific question. this module shipped 2026-12-20, was never provisioned (`~/.config/casu/dns.env` absent, no porkbun key), and nothing said so until elicit canonical NXDOMAIN'd while its dev host resolved — oz: "casu should already have reported this". `casu dns doctor` knew; main doctor didn't ask.
+lesson: built-unprovisioned = standing debt, and doctor must surface it without being asked the specific question.
 
-- main `casu doctor` (cli + problems + panel/publish payload) names `dns-unprovisioned` until credentials exist, and DoH-checks registry canonical + dev/preview hosts: canonical NXDOMAIN = prod-blocking debt by name with exact record needed, dev/preview absence names the wildcard, resolver failure = `dns-unchecked` (unknown, never claimed ok, never claimed NXDOMAIN). bounded: A-only DoH queries, concurrency 8, 15s deadline, per-process cache — two queries/host at doctor scale throttled through vm egress into all-unchecked (measured 2026-12-22).
+- main `casu doctor` (cli + problems + panel/publish payload) names `dns-unprovisioned` until credentials exist, and DoH-checks registry canonical + dev/preview hosts: canonical NXDOMAIN = prod-blocking debt by name with exact record needed, dev/preview absence names the wildcard, resolver failure = `dns-unchecked` (unknown, never claimed ok, never claimed NXDOMAIN). bounded: A-only DoH queries, concurrency 8, 15s deadline, per-process cache — two queries/host at doctor scale throttles through vm egress into all-unchecked.
 - prod deploy gate (`casu deploy <project> prod`) checks canonical dns before flip: missing record blocks with exact `name A value ttl` record; DoH down = named unchecked flag, not a blocker.
 - panel read/report slice: dns tab + host-audit dns tenant, zone vs registry expected, missing/conflict by name, unprovisioned state. mutations stay cli/driver-gated (`ensure-host --apply`); no panel dns writes.
 - provisioning itself (porkbun key creation + blind secret install) is parent/browser route, not module work. until then this debt stays on the ledger on purpose.

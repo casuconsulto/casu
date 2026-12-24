@@ -1,14 +1,15 @@
 # stores — per-property store inventory (gap g2)
 
-provenance: g2 brief 2026-12-20. built: src/stores.js, verb
+provenance twin: kb/provenance/stores.md.
+
+built: src/stores.js, verb
 `casu stores [--json] [--no-live] [--write] [--project X]`,
 tests/stores.test.js, generated snapshot snapshots/stores.json,
 workpath store-inventory.
 
 what it is: one entry per registry property (deploy-budget
 registry.json, read live at run time — the count moves as the
-registry grows; 68 at brief time, 69 when first run after
-casu-gitlog enrolled), plus one entry per live store that maps to
+registry grows), plus one entry per live store that maps to
 no registry property (registered:false, never dropped, never
 force-mapped). each entry: property, store_kind
 (sqlite|jsonl|json|files|none-known|unknown), location_class

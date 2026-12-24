@@ -41,3 +41,10 @@ pre-existing body predates claim shape and is unclaimed pending a retrofit pass;
 - genesis: synthesis
 - evidence: inferred at drafting; era-a records one audit and a generalizing checklist, not a standing rerun rule.
 - verdict: tacitus-inferred; awaiting point-of-use ratification.
+
+## moved from kb/docs-tests.md (2026-12-23 cleanup)
+
+- `(oz 2026-12-21)` — readme freshness
+
+- `(joint audit, 2026-11-08/09)` — fresh-clone verification
+

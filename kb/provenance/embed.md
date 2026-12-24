@@ -41,3 +41,12 @@ pre-existing body (oz 2026-12-19 18:37 cst embed gate) predates claim shape and 
 - genesis: synthesis
 - evidence: inferred at drafting by extension from embed's existing favicon/manifest asset proof; oz stated the icon rule and template placement, not a doctor validation for it. no icon size is asserted — none is in the evidence.
 - verdict: tacitus-inferred; awaiting point-of-use ratification.
+
+## moved from kb/embed.md (2026-12-23 cleanup)
+
+provenance: oz 2026-12-19 18:37 cst — og image and embed information included in deployment; missing at least flag, maybe block prod. casu ruling implemented: dev nag, preview flag with generous deadline, prod immediate block for public/canonical web surfaces.
+
+- `(oz, 2026-12-07)` — apple-touch-icon
+
+evaluation (process kb): already doctor flags/deploy gates/examples/panel; partial title-only panel, no example metadata, hosted server `/` only; missing embed module/identity/assets/rendered verification; conflict registry schema unknown-key refusal (declaration in source, not registry), conditional service type, stale rendered dist, shared source trees (declaration applies_to scopes one property, e.g. infra panel vs casu-api).
+
