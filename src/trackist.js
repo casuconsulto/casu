@@ -3,14 +3,14 @@
 // accept/reject stays oz-session in the service; no casu accept.
 // oz ruling dec 23: projects are part of trackist, no own
 // canonical subdomain — api under the trackist host
-// (/api/projects/*). default base is the preview host until
-// oz flips canonical routing; env override wins.
+// (/api/projects/*). default base is the canonical host
+// (flipped dec 23 2026); env override wins.
 import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 const BASE = process.env.TRACKIST_PROJECTS_API_BASE
-  || "https://trackist.preview.casuconsulto.click";
+  || "https://trackist.casuconsulto.click";
 
 function token() {
   const p = join(homedir(), ".config/trackist-projects/agent-token");

@@ -9,11 +9,11 @@ lives under the trackist host: `/api/projects/*` (plus
 `/api/session`, `/login` for the proposals ui). preview:
 trackist.preview.casuconsulto.click/api/projects/* (preview-server
 proxies to the backend service on :8141); canonical caddy handle
-is staged in the trackist registry service snippet, un-deployed —
-service-channel deploy + canonical frontend bundle is oz's flip.
+live since the dec 23 2026 flip (service-channel deploy +
+canonical frontend bundle, same-origin base).
 trackist-projects.dev.casuconsulto.click stays the dev backend /
 direct host (healthz there). casu verb + casu-mcp trackist tools
-default to the preview host base until the flip
+default to the canonical host base
 (`TRACKIST_PROJECTS_API_BASE` overrides). projects lists server
 projects with editor links; doctor flags missing agent token,
 unreachable service, unconfigured auth by name. proposals land
