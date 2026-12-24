@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, renderLoginHtml, renderPanelHtml, ENVIRONMENTS, PANEL_ACTIONS, PANEL_TABS } from "../src/panel.js";
+import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, renderLoginHtml, renderPanelHtml, renderSettingsSection, validateAgentSettings, AGENT_SETTINGS_FIELDS, ENVIRONMENTS, PANEL_ACTIONS, PANEL_TABS } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
 import { buildPanelPreview } from "../scripts/build-panel-preview.js";
 import { readFileSync, existsSync } from "node:fs";
@@ -228,7 +228,7 @@ test("unit sections, env/gates split, global search only", () => {
   // tab layout: nav buttons + panels, overview visible, others hidden
   expect(html).toContain('id="nav-toggle"');
   expect(html).toContain('data-tab="host-audit"');
-  expect((html.match(/data-tab-panel=/g) || []).length).toBe(16);
+  expect((html.match(/data-tab-panel=/g) || []).length).toBe(17);
   expect(html).toContain('id="tab-panel-overview" role="tabpanel"');
   expect(html).toContain("pushState");
   expect(html).toContain("popstate");
@@ -252,7 +252,7 @@ test("unit sections, env/gates split, global search only", () => {
   // per-section filter (oz 2026-12-22 units/chrome, finished
   // 2026-12-23); global sidebar search is the one search
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
-  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "workpaths", "rag", "kb", "audit"]);
+  expect(sections).toEqual(["doctor", "git-discord", "environments", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "workpaths", "rag", "kb", "audit"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
   expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");
@@ -517,9 +517,48 @@ test("kb library: catalog rows + one-open reader, rendered markdown, no frontmat
   expect(html).not.toContain("kb/environments.md");
   expect(html).toContain('data-catalog="workpaths"');
   // details only where expansion is the job: actions history (5)
-  expect((html.replace(/<script>[\s\S]*<\/script>/, "").match(/<details[ >]/g) || []).length).toBe(5);
+  // + settings groups (2)
+  expect((html.replace(/<script>[\s\S]*<\/script>/, "").match(/<details[ >]/g) || []).length).toBe(7);
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
   expect(script).toContain("catalogOpen");
   expect(script).toContain("data-unit-tab");
   expect(() => new Function(script)).not.toThrow();
+});
+
+test("settings tab: expandable groups, empty+disabled until live read, confirm save (oz 2026-12-24)", () => {
+  expect(PANEL_TABS.map((t) => t.id)).toContain("settings");
+  expect(AGENT_SETTINGS_FIELDS.map((f) => f.id)).toEqual([
+    "max_live_ssh", "ssh_ttl_default_seconds", "ssh_ttl_max_seconds",
+    "proposal_expiry_seconds", "queue_max_queued", "queued_ttl_seconds"]);
+  const good = { max_live_ssh: 2, ssh_ttl_default_seconds: 3600,
+    ssh_ttl_max_seconds: 14400, proposal_expiry_seconds: 900,
+    queue_max_queued: 8, queued_ttl_seconds: 14400 };
+  expect(validateAgentSettings(good)).toEqual([]);
+  expect(validateAgentSettings({ ...good, max_live_ssh: 0 }).length).toBe(1);
+  expect(validateAgentSettings({ ...good, max_live_ssh: 2.5 }).length).toBe(1);
+  expect(validateAgentSettings({ ...good, ssh_ttl_default_seconds: 20000 }))
+    .toContain("ssh grant ttl, default: above the max ttl");
+  const section = renderSettingsSection();
+  for (const marker of ["◆ ssh grants", "◆ proposals + queue",
+    "live ssh grants at once", "fresh node starts at 2",
+    'id="settings-node"', 'id="settings-load"', 'id="settings-save" disabled',
+    'id="settings-confirm" hidden', "confirm and save"])
+    expect(section).toContain(marker);
+  // no value prefilled as if current: every field input starts empty
+  for (const f of AGENT_SETTINGS_FIELDS) {
+    expect(section).toContain(`id="settings-${f.id}"`);
+    expect(section).not.toMatch(new RegExp(`id="settings-${f.id}"[^>]*value=`));
+  }
+  const html = renderPanelHtml(fixtureData());
+  expect(html).toContain('<h2 class="unit-title">settings</h2>');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  for (const marker of ["/page/settings/", "method:'PUT'",
+    "validateAgentSettings", "settingsMount"])
+    expect(script).toContain(marker);
+  expect(() => new Function(script)).not.toThrow();
+  // bounds mirror preview-server.py SETTINGS_BOUNDS
+  const server = readFileSync(join(ROOT, "scripts/preview-server.py"), "utf8");
+  for (const f of AGENT_SETTINGS_FIELDS)
+    expect(server).toContain(`"${f.id}": (${f.min}, ${f.max})`);
+  expect(server).toContain('"settings"');
 });

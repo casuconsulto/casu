@@ -45,6 +45,21 @@ api v3 pk/sk pair (PORKBUN_API_KEY/PORKBUN_SECRET_API_KEY) read
 from this host's env at request time, server-side only — never
 in any response or audit record; unconfigured/upstream failure
 is a named error state, never fabricated records.
+agent settings (oz 2026-12-24): GET/PUT /page/settings/<node>,
+session-gated (passkey/passcode session), proxies server-side to
+the casu-mcp relay settings endpoint
+(CASU_SETTINGS_RELAY_URL, default
+https://mcp.casuconsulto.click/local-agent/relay/v1, +
+/page/settings/<node>; optional CASU_SETTINGS_TOKEN bearer,
+server-side only). contract {node_id, settings:{max_live_ssh,
+ssh_ttl_default_seconds, ssh_ttl_max_seconds,
+proposal_expiry_seconds, queue_max_queued, queued_ttl_seconds},
+updated_at, updated_by}; panel-side bounds mirror src/panel.js
+AGENT_SETTINGS_FIELDS, relay/agent is final validator. PUT needs
+json + allowlisted origin (csrf brake, like actions/dns) and
+every attempt is audit-logged to actions-audit. unconfigured /
+unreachable / bad shape is a named error, never fabricated
+settings.
 harness ledger (oz 2026-12-22): GET /api/harness-ledger.json,
 session-gated 401 unauth, fetches the 343 harness infra report +
 ledger server-side (CASU_HARNESS_URL + CASU_HARNESS_TOKEN env on
@@ -67,7 +82,8 @@ HOST_BASES = {"ec2": BASE, "cloudzy": CLOUDZY_BASE}
 # src/panel.js PANEL_TABS.
 TAB_SLUGS = {"overview", "doctor", "git-discord", "environments",
              "projects", "problems", "server-ec2", "server-cloudzy",
-             "migration", "host-audit", "actions", "dns", "workpaths", "rag",
+             "migration", "host-audit", "actions", "settings", "dns",
+             "workpaths", "rag",
              "kb", "audit"}
 ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"]
 _cache = {"at": 0.0, "bundle": None, "bundles": None}
@@ -352,6 +368,131 @@ def vault_payload(env=None, fetch=None):
         return out
     out["ok"] = True
     return out
+
+
+# agent settings (oz 2026-12-24): session-gated GET/PUT
+# /page/settings/<node> on this host, proxied server-side to the
+# casu-mcp relay settings endpoint (same path under
+# CASU_SETTINGS_RELAY_URL). the browser never talks to the relay
+# directly: no cors surface, session cookie stays same-origin,
+# optional bearer (CASU_SETTINGS_TOKEN) never leaves this host.
+# responses are allowlisted to the contract shape; upstream error
+# bodies never ride through (named error + status only).
+SETTINGS_RELAY_DEFAULT = ("https://mcp.casuconsulto.click"
+                          "/local-agent/relay/v1")
+SETTINGS_TIMEOUT_S = 10
+# field -> (min, max); mirrors src/panel.js AGENT_SETTINGS_FIELDS
+SETTINGS_BOUNDS = {
+    "max_live_ssh": (1, 8),
+    "ssh_ttl_default_seconds": (60, 86400),
+    "ssh_ttl_max_seconds": (60, 604800),
+    "proposal_expiry_seconds": (60, 86400),
+    "queue_max_queued": (1, 64),
+    "queued_ttl_seconds": (60, 604800),
+}
+_SETTINGS_NODE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+def validate_agent_settings(settings):
+    """panel-side bounds + ttl default <= max. returns refusal
+    lines; empty = forwardable. relay/agent validates finally."""
+    if not isinstance(settings, dict):
+        return ["settings object required"]
+    errors = []
+    for field, (lo, hi) in SETTINGS_BOUNDS.items():
+        v = settings.get(field)
+        if not isinstance(v, int) or isinstance(v, bool):
+            errors.append(f"{field}: whole number required")
+        elif v < lo or v > hi:
+            errors.append(f"{field}: {lo}-{hi}")
+    extra = sorted(set(settings) - set(SETTINGS_BOUNDS))
+    if extra:
+        errors.append("unknown settings: " + ", ".join(extra))
+    if not errors and (settings["ssh_ttl_default_seconds"]
+                       > settings["ssh_ttl_max_seconds"]):
+        errors.append("ssh_ttl_default_seconds above "
+                      "ssh_ttl_max_seconds")
+    return errors
+
+def _settings_transport(method, url, token, body, timeout):
+    """real transport: (http_status, parsed_json_dict). http
+    errors return their status + parsed body instead of raising,
+    so the proxy can name them; network failures raise."""
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {"cache-control": "no-cache",
+               "user-agent": "casu-panel-preview"}
+    if data is not None:
+        headers["content-type"] = "application/json"
+    if token:
+        headers["authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.loads(r.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode() or "{}")
+        except Exception:
+            return e.code, {}
+
+def settings_proxy(node_id, method="GET", body=None, env=None,
+                   transport=None):
+    """one settings read/write through the relay. returns
+    (http_status, payload). payload is the contract shape on
+    success, {ok:false, error, detail?} named refusal otherwise;
+    settings values are never fabricated."""
+    e = os.environ if env is None else env
+    transport = transport or _settings_transport
+    if not _SETTINGS_NODE.match(node_id or ""):
+        return 400, {"ok": False, "error": "settings_bad_node",
+                     "detail": "node id required"}
+    settings = None
+    if method == "PUT":
+        raw = body.get("settings") if isinstance(body, dict) else None
+        errors = validate_agent_settings(raw)
+        if errors:
+            return 400, {"ok": False, "error": "settings_invalid",
+                         "detail": "; ".join(errors)}
+        settings = {k: raw[k] for k in SETTINGS_BOUNDS}
+    base = (e.get("CASU_SETTINGS_RELAY_URL")
+            or SETTINGS_RELAY_DEFAULT).strip().rstrip("/")
+    if urlsplit(base).scheme not in ("http", "https") \
+            or not urlsplit(base).netloc:
+        return 503, {"ok": False, "error": "settings_unconfigured",
+                     "detail": "CASU_SETTINGS_RELAY_URL is not an "
+                               "http(s) url"}
+    token = (e.get("CASU_SETTINGS_TOKEN") or "").strip()
+    url = f"{base}/page/settings/{quote(node_id, safe='')}"
+    upstream_body = ({"node_id": node_id, "settings": settings}
+                     if method == "PUT" else None)
+    try:
+        code, data = transport(method, url, token, upstream_body,
+                               SETTINGS_TIMEOUT_S)
+    except Exception as exc:
+        name = ("settings_timeout"
+                if isinstance(exc, (TimeoutError, socket.timeout))
+                else "settings_unreachable")
+        return 502, {"ok": False, "error": name,
+                     "detail": "relay settings endpoint did not answer"}
+    if code == 404:
+        return 404, {"ok": False, "error": "settings_node_unknown",
+                     "detail": f"no settings for node {node_id}"}
+    if not 200 <= code < 300:
+        detail = data.get("error") if isinstance(data, dict) else None
+        return 502, {"ok": False,
+                     "error": f"settings_relay_http_{code}",
+                     "detail": str(detail)[:200] if detail else
+                     "relay refused the settings request"}
+    got = data.get("settings") if isinstance(data, dict) else None
+    errors = validate_agent_settings(got)
+    if errors or data.get("node_id") not in (None, node_id):
+        return 502, {"ok": False, "error": "settings_bad_shape",
+                     "detail": "; ".join(errors) or
+                     "relay answered for a different node"}
+    return 200, {"ok": True, "node_id": node_id,
+                 "settings": {k: got[k] for k in SETTINGS_BOUNDS},
+                 "updated_at": data.get("updated_at"),
+                 "updated_by": data.get("updated_by")}
 
 
 # dns editor (oz 2026-12-23): live porkbun zone records behind the
@@ -2291,13 +2432,15 @@ STATIC_MIME = {".png": "image/png", ".jpg": "image/jpeg",
                ".json": "application/json", ".css": "text/css",
                ".js": "text/javascript"}
 
-def make_handler(root, token, auth=None, dns_transport=None):
+def make_handler(root, token, auth=None, dns_transport=None,
+                 settings_transport=None):
     auth = auth if auth is not None else Auth(root=root)
     class H(BaseHTTPRequestHandler):
         def log_message(self, *args): pass
         def do_GET(self): self.handle_req()
         def do_HEAD(self): self.handle_req(head=True)
         def do_POST(self): self.handle_req()
+        def do_PUT(self): self.handle_req()
         def do_DELETE(self): self.handle_req()
         def is_https(self):
             proto = self.headers.get("x-forwarded-proto") or ""
@@ -2515,6 +2658,68 @@ def make_handler(root, token, auth=None, dns_transport=None):
                         payload["queued"] = True
                     return finish(code, payload)
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
+            if path.startswith("/page/settings/"):
+                # session first: settings absent logged out, relay
+                # not even called for an unauth caller
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False,
+                        "error": "unauthorized",
+                        "detail": "login required"}, head)
+                node_id = path[len("/page/settings/"):]
+                if method in ("GET", "HEAD"):
+                    code, payload = settings_proxy(
+                        node_id, "GET",
+                        transport=settings_transport)
+                    return self.send_json(code, payload, head)
+                if method == "PUT":
+                    # csrf brake: json content-type + origin
+                    # allowlist when present, same as actions/dns
+                    ctype = (self.headers.get("content-type")
+                             or "").split(";")[0].strip()
+                    origin = self.headers.get("origin")
+                    if ctype != "application/json" or \
+                            (origin and origin not in auth.origins):
+                        return self.send_json(403, {"ok": False,
+                            "error": "settings require "
+                                     "application/json from an "
+                                     "allowlisted origin"})
+                    try:
+                        body = self.read_json()
+                    except Exception:
+                        return self.send_json(400, {"ok": False,
+                            "error": "invalid json"})
+                    if not isinstance(body, dict):
+                        body = {}
+                    record = {"ts": now_iso(),
+                              "verb": "panel-settings",
+                              "action": "put",
+                              "environment": auth.environment,
+                              "actor": "panel-session",
+                              "params": {"node_id": node_id,
+                                         "settings":
+                                         body.get("settings")}}
+                    code, payload = settings_proxy(
+                        node_id, "PUT", body,
+                        transport=settings_transport)
+                    record["ok"] = bool(payload.get("ok"))
+                    record["status"] = code
+                    if payload.get("error"):
+                        record["error"] = str(payload["error"])[:300]
+                    if payload.get("settings"):
+                        record["result"] = {
+                            "settings": payload["settings"],
+                            "updated_at": payload.get("updated_at"),
+                            "updated_by": payload.get("updated_by")}
+                    try:
+                        payload["audit"] = {"ts": record["ts"],
+                            "log": append_actions_audit(
+                                root, auth, record)}
+                    except Exception as e:
+                        payload["audit"] = {"ts": record["ts"],
+                            "log": None, "error": type(e).__name__}
+                    return self.send_json(code, payload)
+                return self.send_json(405, {"ok": False,
+                    "error": "method not allowed"})
             if path in ("/api/dns.json", "/api/dns"):
                 # session first: zone data absent logged out, and
                 # porkbun is not even called for an unauth caller

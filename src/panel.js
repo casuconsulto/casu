@@ -12,6 +12,14 @@
  * harness ledger audit tenant (oz 2026-12-22): explorer over the
  * harness infra report + ledger via session-gated
  * /api/harness-ledger.json; ui never holds a harness token.
+ * agent settings (oz 2026-12-24): centralized configure section
+ * for the local-agent node — persistent live ssh cap, ssh ttl
+ * default/max, proposal expiry, queue limit/expiry — read/written
+ * same-origin via GET/PUT /page/settings/<node>, session-gated
+ * server-side (scripts/preview-server.py proxies to the casu-mcp
+ * relay settings endpoint; contract {node_id, settings:{...},
+ * updated_at, updated_by}). values render only from a live read,
+ * never from defaults dressed as current.
  * data comes from casu library functions: status, doctor, explain/kb, workpaths.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -49,6 +57,7 @@ export const PANEL_TABS = [
   { id: "migration", label: "◆ migration" },
   { id: "host-audit", label: "◆ host audit" },
   { id: "actions", label: "◆ actions" },
+  { id: "settings", label: "◆ settings" },
   { id: "workpaths", label: "◆ workpaths" },
   { id: "rag", label: "◆ rag" },
   { id: "kb", label: "▸ kb" },
@@ -598,6 +607,82 @@ ${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-
 <p class="action-result" id="actions-audit" role="status" aria-live="polite">▲ login required</p></details>`;
 }
 
+/** agent settings fields (oz 2026-12-24): the relay contract's
+ * settings object, grouped for the expandable settings pattern
+ * (details groups, one save for the whole node). ranges are the
+ * panel-side sanity bounds; the relay/agent remains the final
+ * validator and its refusal renders as-is. default is the value
+ * a fresh node starts from (live ssh cap 2, oz 2026-12-24) —
+ * shown as a hint only, never prefilled as if current. */
+export const AGENT_SETTINGS_GROUPS = [
+  { id: "ssh", label: "◆ ssh grants", fields: [
+    { id: "max_live_ssh", label: "live ssh grants at once", unit: "grants",
+      min: 1, max: 8, step: 1, default: 2 },
+    { id: "ssh_ttl_default_seconds", label: "ssh grant ttl, default", unit: "seconds",
+      min: 60, max: 86400, step: 60 },
+    { id: "ssh_ttl_max_seconds", label: "ssh grant ttl, max", unit: "seconds",
+      min: 60, max: 604800, step: 60 },
+  ] },
+  { id: "queue", label: "◆ proposals + queue", fields: [
+    { id: "proposal_expiry_seconds", label: "signable proposal expiry", unit: "seconds",
+      min: 60, max: 86400, step: 60 },
+    { id: "queue_max_queued", label: "queued proposals at once", unit: "proposals",
+      min: 1, max: 64, step: 1, default: 8 },
+    { id: "queued_ttl_seconds", label: "queued proposal ttl", unit: "seconds",
+      min: 60, max: 604800, step: 60 },
+  ] },
+];
+export const AGENT_SETTINGS_FIELDS = AGENT_SETTINGS_GROUPS.flatMap((g) => g.fields);
+
+/** validate a settings object against the field bounds + the one
+ * cross-field rule (ttl default never above ttl max). returns a
+ * list of plain refusal lines; empty = saveable. self-contained:
+ * source is inlined into the panel script verbatim, so it may
+ * only reference AGENT_SETTINGS_FIELDS (also inlined). */
+export function validateAgentSettings(settings) {
+  const errors = [];
+  for (const f of AGENT_SETTINGS_FIELDS) {
+    const v = settings ? settings[f.id] : undefined;
+    if (!Number.isInteger(v)) { errors.push(`${f.label}: whole number required`); continue; }
+    if (v < f.min || v > f.max) errors.push(`${f.label}: ${f.min}–${f.max} ${f.unit}`);
+  }
+  if (!errors.length && settings.ssh_ttl_default_seconds > settings.ssh_ttl_max_seconds)
+    errors.push("ssh grant ttl, default: above the max ttl");
+  return errors;
+}
+
+/** settings tab (oz 2026-12-24): node picker + expandable groups,
+ * fields empty and save disabled until a live read lands; save
+ * goes through a confirm step naming every changed field. */
+export function renderSettingsSection() {
+  const field = (f) => `<div class="settings-field" ${searchAttrs(`settings ${f.id} ${f.label}`)}>
+<label class="auth-label" for="settings-${f.id}">${esc(f.label)}</label>
+<input id="settings-${f.id}" data-settings-field="${f.id}" type="number" inputmode="numeric" min="${f.min}" max="${f.max}" step="${f.step}" disabled>
+<p class="muted settings-hint">${f.min}–${f.max} ${esc(f.unit)}${f.default != null ? ` · fresh node starts at ${f.default}` : ""} <span data-settings-human="${f.id}"></span></p>
+</div>`;
+  const groups = AGENT_SETTINGS_GROUPS.map((g) =>
+    `<details ${searchAttrs(`settings ${g.label}`)}><summary>${esc(g.label)}</summary>${g.fields.map(field).join("")}</details>`).join("");
+  return `<p class="muted unit-auth-state" id="settings-status" role="status" aria-live="polite">▲ enter a node and load its settings</p>
+<label class="auth-label" for="settings-node">node</label>
+<input id="settings-node" type="text" placeholder="node id" enterkeyhint="go">
+<div class="action-actions">
+<button type="button" id="settings-load">◆ load settings</button>
+</div>
+${groups}
+<p class="muted" id="settings-updated"></p>
+<div class="action-actions">
+<button type="button" id="settings-save" disabled>◆ save settings…</button>
+</div>
+<div class="action-confirm" id="settings-confirm" hidden>
+<p><strong>confirm:</strong></p>
+<ul id="settings-confirm-list"></ul>
+<div class="action-actions">
+<button type="button" id="settings-confirm-go">● confirm and save</button>
+<button type="button" class="action-cancel" id="settings-confirm-no">▲ cancel</button>
+</div></div>
+<p class="action-result" id="settings-result" role="status" aria-live="polite"></p>`;
+}
+
 /** render panel html. expandable sections, text/shape labels not color alone. */
 export function renderPanelHtml(data, opts = {}) {
   const debtRows = data.doctor.ledger.map((l) => `<tr ${searchAttrs(`flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="share">${l.percent ?? ""}${l.percent != null ? "%" : ""}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
@@ -762,6 +847,8 @@ body.searching [data-unit-pane]{display:block!important}
 .reader-back{min-height:48px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:#222;color:#eee;border:2px solid #777;border-radius:10px;touch-action:manipulation}
 .reader pre{border:1px solid #444;border-radius:8px;padding:10px;background:#181818}
 .reader blockquote{border-left:4px solid #0f8;margin:12px 0;padding:4px 14px}
+.settings-field{margin:4px 0 14px}
+.settings-hint{font-size:13px;margin:6px 0 0}
 .unit-title{margin-top:6px}
 .unit-auth-state{font-size:13px;margin:6px 0}
 .unit-tabbar{display:flex;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;max-width:100%;border-bottom:3px solid #0f8;padding:2px 2px 0;scrollbar-width:thin}
@@ -882,6 +969,7 @@ ${unitSection("server-cloudzy", "server cloudzy", `<!--casu-live-cloudzy:start--
 ${unitSection("migration", "migration", renderMigration(data.migration))}
 ${unitSection("host-audit", "host audit", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit, null, null, data.dns)}</div><!--casu-audit:end-->`)}
 ${unitSection("actions", "actions", renderActionsSection())}
+${unitSection("settings", "settings", renderSettingsSection())}
 ${unitSection("workpaths", "workpaths", `<!--casu-workpaths:start--><p>${data.workpaths.length} workpaths</p>` + workpaths + `<!--casu-workpaths:end-->` )}
 ${unitSection("rag", "rag", `<p>${data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(data.rag.indexed_at))}` : ""} · embeddings ${esc(data.rag?.embeddings || "unknown")}${data.rag?.model ? ` (${esc(data.rag.model)})` : ""}</p>
 <ul>
@@ -1367,7 +1455,119 @@ function dnsMount(){
   loadDns();
 }
 
-auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();dnsMount();});
+// agent settings client (oz 2026-12-24): same-origin GET/PUT
+// /page/settings/<node>, session-gated server-side; the panel
+// server proxies to the casu-mcp relay. fields stay empty and
+// save disabled until a live read lands — defaults are hints in
+// the markup, never values dressed as current. save confirms
+// with every changed field named, then re-reads from the PUT
+// response (the relay's stored truth, incl. updated_at/by).
+const AGENT_SETTINGS_FIELDS=${JSON.stringify(AGENT_SETTINGS_FIELDS)};
+const validateAgentSettings=${validateAgentSettings.toString()};
+let settingsLoaded=null,settingsNode='';
+function settingsHuman(field,v){
+  if(!Number.isInteger(v)||field.unit!=='seconds')return '';
+  if(v%86400===0)return '· '+(v/86400)+'d';
+  if(v%3600===0)return '· '+(v/3600)+'h';
+  if(v%60===0)return '· '+(v/60)+'m';
+  return '';
+}
+function settingsReadForm(){
+  const out={};
+  for(const f of AGENT_SETTINGS_FIELDS){
+    const el=hlEl('#settings-'+f.id);
+    out[f.id]=el&&el.value.trim()!==''?Number(el.value):NaN;
+  }
+  return out;
+}
+function settingsRefresh(){
+  for(const f of AGENT_SETTINGS_FIELDS){
+    const el=hlEl('#settings-'+f.id);if(!el)continue;
+    el.disabled=!settingsLoaded;
+    const hint=document.querySelector('[data-settings-human="'+f.id+'"]');
+    if(hint)hint.textContent=settingsHuman(f,Number(el.value));
+  }
+  const save=hlEl('#settings-save');if(!save)return;
+  if(!settingsLoaded){save.disabled=true;return;}
+  const cur=settingsReadForm();
+  const dirty=AGENT_SETTINGS_FIELDS.some(f=>cur[f.id]!==settingsLoaded[f.id]);
+  save.disabled=!dirty||validateAgentSettings(cur).length>0;
+}
+function settingsApply(d){
+  settingsLoaded={};
+  for(const f of AGENT_SETTINGS_FIELDS){
+    settingsLoaded[f.id]=d.settings?d.settings[f.id]:undefined;
+    const el=hlEl('#settings-'+f.id);
+    if(el)el.value=settingsLoaded[f.id]!=null?String(settingsLoaded[f.id]):'';
+  }
+  const upd=hlEl('#settings-updated');
+  if(upd)upd.textContent=d.updated_at?('updated '+hlTime(d.updated_at)+(d.updated_by?' by '+d.updated_by:'')):'';
+  hlEl('#settings-confirm').hidden=true;
+  settingsRefresh();
+}
+async function loadSettings(){
+  const status=hlEl('#settings-status');if(!status)return;
+  const node=hlEl('#settings-node').value.trim();
+  if(!node){status.textContent='▲ enter a node id first';hlEl('#settings-node').focus();return;}
+  status.textContent='◆ loading settings for '+node+'…';
+  try{
+    const {r,d}=await fetchJson('/page/settings/'+encodeURIComponent(node),{},20000);
+    if(r.status===401){status.textContent='▲ login required';settingsLoaded=null;settingsRefresh();return;}
+    if(!r.ok)throw new Error(d.error||('http '+r.status));
+    settingsNode=node;
+    try{localStorage.setItem('casu-settings-node',node);}catch(e){}
+    settingsApply(d);
+    status.textContent='● settings · '+node;
+    hlEl('#settings-result').textContent='';
+  }catch(e){
+    settingsLoaded=null;settingsRefresh();
+    status.textContent='▲ settings unavailable for '+node+': '+(e.name==='AbortError'?'request timed out':e.message);
+  }
+}
+async function saveSettings(){
+  const result=hlEl('#settings-result');
+  const cur=settingsReadForm();
+  const errors=validateAgentSettings(cur);
+  if(errors.length){result.textContent='▲ '+errors.join('; ');return;}
+  result.textContent='◆ saving settings for '+settingsNode+'…';
+  try{
+    const {r,d}=await fetchJson('/page/settings/'+encodeURIComponent(settingsNode),
+      {method:'PUT',headers:{'content-type':'application/json'},
+       body:JSON.stringify({node_id:settingsNode,settings:cur})},20000);
+    if(r.status===401){result.textContent='▲ login required';return;}
+    if(!r.ok)throw new Error(d.error||('http '+r.status));
+    settingsApply(d);
+    hlEl('#settings-status').textContent='● settings · '+settingsNode;
+    result.textContent='● saved';
+  }catch(e){result.textContent='▲ save failed: '+(e.name==='AbortError'?'request timed out':e.message);}
+}
+function settingsMount(){
+  const pane=hlEl('#settings-status');if(!pane||pane.dataset.bound)return;
+  pane.dataset.bound='1';
+  try{const remembered=localStorage.getItem('casu-settings-node');
+    if(remembered)hlEl('#settings-node').value=remembered;}catch(e){}
+  hlEl('#settings-load').addEventListener('click',loadSettings);
+  hlEl('#settings-node').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();loadSettings();}});
+  for(const f of AGENT_SETTINGS_FIELDS)
+    hlEl('#settings-'+f.id).addEventListener('input',settingsRefresh);
+  hlEl('#settings-save').addEventListener('click',()=>{
+    const cur=settingsReadForm();
+    const changed=AGENT_SETTINGS_FIELDS.filter(f=>cur[f.id]!==settingsLoaded[f.id]);
+    if(!changed.length)return;
+    hlEl('#settings-confirm-list').innerHTML=changed.map(f=>
+      '<li>'+escHtml(f.label)+': '+escHtml(settingsLoaded[f.id])+' → '+escHtml(cur[f.id])+' '+escHtml(f.unit)+'</li>').join('');
+    hlEl('#settings-confirm').hidden=false;
+  });
+  hlEl('#settings-confirm-no').addEventListener('click',()=>{
+    hlEl('#settings-confirm').hidden=true;});
+  hlEl('#settings-confirm-go').addEventListener('click',()=>{
+    hlEl('#settings-confirm').hidden=true;saveSettings();});
+  settingsRefresh();
+  if(hlEl('#settings-node').value.trim())loadSettings();
+}
+
+auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();dnsMount();settingsMount();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
   if(hlEl('#hl-status')&&!hlLoaded)loadHarnessLedger(false);
   if(hlEl('#el-status')&&!elLoaded)loadElicit();

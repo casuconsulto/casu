@@ -56,7 +56,8 @@ class PreviewLiveTest(unittest.TestCase):
         self.assertIn("unavailable", h); self.assertNotIn("fallback snapshot", h)
 
 class ActionsV2Test(unittest.TestCase):
-    def _server(self, tmp, dns_transport=None):
+    def _server(self, tmp, dns_transport=None,
+                settings_transport=None):
         import threading
         from http.server import ThreadingHTTPServer
         root = _Path(tmp) / "dist" / "preview-dist"
@@ -72,7 +73,8 @@ class ActionsV2Test(unittest.TestCase):
         auth = make_auth(str(tmp))
         server = ThreadingHTTPServer(("127.0.0.1", 0),
                                      mod.make_handler(root, token, auth=auth,
-                                                      dns_transport=dns_transport))
+                                                      dns_transport=dns_transport,
+                                                      settings_transport=settings_transport))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         return server, root, auth, f"http://127.0.0.1:{server.server_address[1]}"
 
@@ -1396,3 +1398,164 @@ class DnsApiTest(unittest.TestCase):
             self._assert_no_keys(out)
             self.assertNotIn("upstream said", _json.dumps(out))
         self._run(check, fail=True)
+
+
+class AgentSettingsTest(unittest.TestCase):
+    """oz 2026-12-24: session-gated GET/PUT /page/settings/<node>
+    proxied to the casu-mcp relay settings endpoint; contract
+    shape allowlisted, bounds enforced, PUT audit-logged, token
+    server-side only, named errors never fabricated settings."""
+    GOOD = {"max_live_ssh": 2, "ssh_ttl_default_seconds": 3600,
+            "ssh_ttl_max_seconds": 14400,
+            "proposal_expiry_seconds": 900, "queue_max_queued": 8,
+            "queued_ttl_seconds": 14400}
+    TOKEN = "settings-token-not-real"
+
+    def _fake(self, calls, mode="ok"):
+        def transport(method, url, token, body, timeout):
+            calls.append({"method": method, "url": url,
+                          "token": token, "body": body,
+                          "timeout": timeout})
+            if mode == "down":
+                raise ConnectionError("nope")
+            if mode == "unknown":
+                return 404, {"ok": False, "error": "no such node"}
+            if mode == "badshape":
+                return 200, {"node_id": "other",
+                             "settings": dict(self.GOOD)}
+            stored = dict(self.GOOD)
+            if method == "PUT":
+                stored.update(body["settings"])
+            return 200, {"node_id": "lenovo", "settings": stored,
+                         "updated_at": "2026-12-24T08:00:00Z",
+                         "updated_by": "oz", "extra": "dropped"}
+        return transport
+
+    def _run(self, fn, mode="ok", env=None):
+        import os
+        from unittest import mock
+        helper = ActionsV2Test()
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            server, root, auth, base = helper._server(
+                tmp, settings_transport=self._fake(calls, mode))
+            full_env = {"CASU_SETTINGS_RELAY_URL":
+                        "https://relay.example/local-agent/relay/v1",
+                        "CASU_SETTINGS_TOKEN": self.TOKEN}
+            if env is not None:
+                full_env = env
+            try:
+                with mock.patch.dict(os.environ, full_env, clear=False):
+                    if env is not None:
+                        for name in ("CASU_SETTINGS_RELAY_URL",
+                                     "CASU_SETTINGS_TOKEN"):
+                            if name not in env:
+                                os.environ.pop(name, None)
+                    code, _, cookie = helper._call(
+                        base, "/api/auth", "POST",
+                        {"passcode": "test-passcode-123"})
+                    self.assertEqual(code, 200)
+                    fn(helper, base, root, auth,
+                       cookie.split(";")[0], calls)
+            finally:
+                server.shutdown()
+
+    def test_unauth_401_no_upstream_call(self):
+        def check(helper, base, root, auth, session, calls):
+            self.assertEqual(
+                helper._call(base, "/page/settings/lenovo")[0], 401)
+            self.assertEqual(helper._call(
+                base, "/page/settings/lenovo", "PUT",
+                {"settings": self.GOOD})[0], 401)
+            self.assertEqual(calls, [])
+        self._run(check)
+
+    def test_get_contract_allowlisted_token_server_side(self):
+        def check(helper, base, root, auth, session, calls):
+            code, out, _ = helper._call(base, "/page/settings/lenovo",
+                                        cookie=session)
+            self.assertEqual(code, 200, out)
+            self.assertEqual(out["node_id"], "lenovo")
+            self.assertEqual(out["settings"], self.GOOD)
+            self.assertEqual(out["updated_by"], "oz")
+            self.assertNotIn("extra", out)
+            self.assertNotIn(self.TOKEN, _json.dumps(out))
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0]["method"], "GET")
+            self.assertTrue(calls[0]["url"].endswith(
+                "/local-agent/relay/v1/page/settings/lenovo"))
+            self.assertEqual(calls[0]["token"], self.TOKEN)
+        self._run(check)
+
+    def test_put_validates_forwards_audits(self):
+        def check(helper, base, root, auth, session, calls):
+            bad = dict(self.GOOD, max_live_ssh=99)
+            code, out, _ = helper._call(
+                base, "/page/settings/lenovo", "PUT",
+                {"node_id": "lenovo", "settings": bad},
+                cookie=session)
+            self.assertEqual(code, 400, out)
+            self.assertEqual(out["error"], "settings_invalid")
+            self.assertEqual(calls, [])  # refused before upstream
+            code, out, _ = helper._call(
+                base, "/page/settings/lenovo", "PUT",
+                {"node_id": "lenovo",
+                 "settings": dict(self.GOOD, max_live_ssh=3)},
+                cookie=session)
+            self.assertEqual(code, 200, out)
+            self.assertEqual(out["settings"]["max_live_ssh"], 3)
+            self.assertEqual(calls[0]["method"], "PUT")
+            self.assertEqual(calls[0]["body"]["settings"]
+                             ["max_live_ssh"], 3)
+            self.assertNotIn(self.TOKEN, _json.dumps(out))
+            records = mod.read_actions_audit(root, auth)
+            puts = [r for r in records
+                    if r["verb"] == "panel-settings"]
+            self.assertEqual([(r["status"], r["ok"]) for r in puts],
+                             [(200, True), (400, False)])  # newest first
+            self.assertNotIn(self.TOKEN, _json.dumps(records))
+        self._run(check)
+
+    def test_put_csrf_origin_brake(self):
+        def check(helper, base, root, auth, session, calls):
+            code, _, _ = helper._call(
+                base, "/page/settings/lenovo", "PUT",
+                {"settings": self.GOOD}, cookie=session,
+                headers={"origin": "https://evil.example"})
+            self.assertEqual(code, 403)
+            self.assertEqual(calls, [])
+        self._run(check)
+
+    def test_unknown_node_and_bad_shape_named(self):
+        def check(helper, base, root, auth, session, calls):
+            code, out, _ = helper._call(base, "/page/settings/ghost",
+                                        cookie=session)
+            self.assertEqual(code, 404)
+            self.assertEqual(out["error"], "settings_node_unknown")
+            self.assertNotIn("settings", out)
+        self._run(check, mode="unknown")
+        def check2(helper, base, root, auth, session, calls):
+            code, out, _ = helper._call(base, "/page/settings/lenovo",
+                                        cookie=session)
+            self.assertEqual(code, 502)
+            self.assertEqual(out["error"], "settings_bad_shape")
+        self._run(check2, mode="badshape")
+
+    def test_unreachable_named_no_fabricated_settings(self):
+        def check(helper, base, root, auth, session, calls):
+            code, out, _ = helper._call(base, "/page/settings/lenovo",
+                                        cookie=session)
+            self.assertEqual(code, 502)
+            self.assertEqual(out["error"], "settings_unreachable")
+            self.assertNotIn("settings", out)
+        self._run(check, mode="down")
+
+    def test_validate_bounds_and_cross_field(self):
+        self.assertEqual(mod.validate_agent_settings(self.GOOD), [])
+        self.assertTrue(mod.validate_agent_settings(
+            dict(self.GOOD, ssh_ttl_default_seconds=99999)))
+        self.assertTrue(mod.validate_agent_settings(
+            dict(self.GOOD, max_live_ssh=True)))
+        self.assertTrue(mod.validate_agent_settings(
+            dict(self.GOOD, signable_slots=1)))
+        self.assertTrue(mod.validate_agent_settings(None))
