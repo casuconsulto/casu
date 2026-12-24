@@ -1015,7 +1015,7 @@ document.addEventListener('click',e=>{
 // load-more paging by offset. summary/by-family aggregate the
 // loaded rows beside the server total; provider strip renders the
 // report families. named error states render as-is, no rows invented.
-let hlLoaded=false,hlLoading=false,hlRows=[],hlTotal=0,hlReport=null;
+let hlLoaded=false,hlLoading=false,hlRows=[],hlTotal=0,hlReport=null,hlStarted=0;
 const hlState={q:'',family:'',status:'',turn:'',window:''};
 const HL_PAGE=100;
 const hlKnown={family:new Set(),status:new Set(),turn_type:new Set()};
@@ -1121,7 +1121,7 @@ function hlRenderAll(){
   if(globalSearch.value.trim())applySearch();
 }
 async function loadHarnessLedger(append=false){
-  if(hlLoading)return;hlLoading=true;
+  if(hlLoading&&Date.now()-hlStarted<25000)return;hlLoading=true;hlStarted=Date.now();
   const status=hlEl('#hl-status');if(!status)return;
   status.textContent='◆ loading harness ledger…';
   try{
@@ -1148,7 +1148,7 @@ async function loadHarnessLedger(append=false){
     }
     hlRenderAll();
   }catch(e){
-    status.textContent='▲ harness ledger unavailable: '+(e.name==='AbortError'?'request timed out':e.message);
+    status.textContent='▲ harness ledger unavailable: '+(e.name==='AbortError'?'request timed out':e.message)+' — tap refresh to retry';
     hlLoaded=false;
   }finally{hlLoading=false;}
 }
@@ -1182,9 +1182,9 @@ function hlMount(){
 // elicit tenant client (oz 2026-12-23): read-only sessions list
 // from session-gated /api/elicit.json on pane mount + refresh.
 // named error states render as-is, no sessions invented.
-let elLoaded=false,elLoading=false,elSessions=[];
+let elLoaded=false,elLoading=false,elSessions=[],elStarted=0;
 async function loadElicit(){
-  if(elLoading)return;elLoading=true;
+  if(elLoading&&Date.now()-elStarted<25000)return;elLoading=true;elStarted=Date.now();
   const status=hlEl('#el-status');if(!status){elLoading=false;return;}
   status.textContent='◆ loading elicit sessions…';
   try{
@@ -1212,7 +1212,7 @@ async function loadElicit(){
     refreshSearchItems();
     if(globalSearch.value.trim())applySearch();
   }catch(e){
-    status.textContent='▲ elicit unavailable: '+(e.name==='AbortError'?'request timed out':e.message);
+    status.textContent='▲ elicit unavailable: '+(e.name==='AbortError'?'request timed out':e.message)+' — tap refresh to retry';
     elLoaded=false;
   }finally{elLoading=false;}
 }
@@ -1227,9 +1227,9 @@ function elMount(){
 // vault tenant client (oz 2026-12-23): read-only request
 // metadata from session-gated /api/vault.json on pane mount +
 // refresh. named error states render as-is, nothing invented.
-let vaLoaded=false,vaLoading=false,vaRequests=[];
+let vaLoaded=false,vaLoading=false,vaRequests=[],vaStarted=0;
 async function loadVault(){
-  if(vaLoading)return;vaLoading=true;
+  if(vaLoading&&Date.now()-vaStarted<25000)return;vaLoading=true;vaStarted=Date.now();
   const status=hlEl('#va-status');if(!status){vaLoading=false;return;}
   status.textContent='◆ loading vault requests…';
   try{
@@ -1258,7 +1258,7 @@ async function loadVault(){
     refreshSearchItems();
     if(globalSearch.value.trim())applySearch();
   }catch(e){
-    status.textContent='▲ vault unavailable: '+(e.name==='AbortError'?'request timed out':e.message);
+    status.textContent='▲ vault unavailable: '+(e.name==='AbortError'?'request timed out':e.message)+' — tap refresh to retry';
     vaLoaded=false;
   }finally{vaLoading=false;}
 }
@@ -1271,6 +1271,10 @@ function vaMount(){
 }
 
 auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
+  if(hlEl('#hl-status')&&!hlLoaded)loadHarnessLedger(false);
+  if(hlEl('#el-status')&&!elLoaded)loadElicit();
+  if(hlEl('#va-status')&&!vaLoaded)loadVault();});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};

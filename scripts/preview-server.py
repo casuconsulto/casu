@@ -250,12 +250,22 @@ def elicit_payload(env=None, fetch=None):
                     "detail": "CASU_ELICIT_URL is not an http(s) url"})
         return out
     errors = {}
+    # parallel halves, bounded total (oz 2026-12-23 stuck-loading:
+    # sequential hairpin fetches stacked past client patience)
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        futs = {"health": ex.submit(fetch, f"{base}/healthz", token),
+                "sessions": ex.submit(fetch, f"{base}/api/sessions", token)}
+        got = {}
+        for part, fut in futs.items():
+            try:
+                got[part] = fut.result(timeout=HARNESS_TIMEOUT_S + 1)
+            except Exception as exc:
+                errors[part] = _harness_error_name(exc, f"elicit_{part}")
+    out["health"] = got.get("health")
     try:
-        out["health"] = fetch(f"{base}/healthz", token)
-    except Exception as exc:
-        errors["health"] = _harness_error_name(exc, "elicit_health")
-    try:
-        body = fetch(f"{base}/api/sessions", token)
+        body = got.get("sessions")
+        if body is None:
+            raise ValueError("sessions fetch failed")
         sessions = body.get("sessions") if isinstance(body, dict) else None
         if not isinstance(sessions, list):
             errors["sessions"] = "elicit_sessions_bad_shape"
@@ -298,12 +308,20 @@ def vault_payload(env=None, fetch=None):
                     "detail": "CASU_VAULT_URL is not an http(s) url"})
         return out
     errors = {}
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        futs = {"doctor": ex.submit(fetch, f"{base}/api/doctor", token),
+                "requests": ex.submit(fetch, f"{base}/api/requests", token)}
+        got = {}
+        for part, fut in futs.items():
+            try:
+                got[part] = fut.result(timeout=HARNESS_TIMEOUT_S + 1)
+            except Exception as exc:
+                errors[part] = _harness_error_name(exc, f"vault_{part}")
+    out["doctor"] = got.get("doctor")
     try:
-        out["doctor"] = fetch(f"{base}/api/doctor", token)
-    except Exception as exc:
-        errors["doctor"] = _harness_error_name(exc, "vault_doctor")
-    try:
-        body = fetch(f"{base}/api/requests", token)
+        body = got.get("requests")
+        if body is None:
+            raise ValueError("requests fetch failed")
         requests = body.get("requests") if isinstance(body, dict) else None
         if not isinstance(requests, list):
             errors["requests"] = "vault_requests_bad_shape"
