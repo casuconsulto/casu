@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-23T18:41:40Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-24T00:41:27Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -273,14 +273,9 @@ harness.casuconsulto.click {
 
 # metapoiesis stage0 slice1 dev (dec 21, 2026) - static terminal, dev only.
 metapoiesis.dev.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	reverse_proxy 127.0.0.1:8123
 }
+
 
 # reaction-prosthesis dev (dec 21, 2026) - static prosthesis ui, dev only.
 reaction-prosthesis.dev.casuconsulto.click {
@@ -298,12 +293,6 @@ reaction-prosthesis.dev.casuconsulto.click {
 
 # markus-judge dev (dec 22, 2026) - blind a/b judge, dev only.
 markus-judge.dev.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -314,6 +303,7 @@ markus-judge.dev.casuconsulto.click {
 	}
 	reverse_proxy 127.0.0.1:8126
 }
+
 
 # ratify.dev retired dec 22 2026 (oz: call it elicit) - old links land canonical.
 ratify.dev.casuconsulto.click {
@@ -389,6 +379,89 @@ vault.dev.casuconsulto.click {
 		}
 	}
 	reverse_proxy 127.0.0.1:8142
+}
+
+# vault (dec 23, 2026) - ciphertext-only secret store, canonical.
+vault.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8143
+}
+
+# euthymia canonical (dec 23, 2026, oz do-all flip): static file_server, no always-on process (laziness)
+euthymia.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/euthymia/dist
+	file_server
+}
+
+# rd2000 canonical (dec 23, 2026, oz do-all flip): static file_server, no always-on process (laziness)
+rd2000.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/rd2000/dist
+	file_server
+}
+
+# markus-judge canonical (dec 23, 2026, oz do-all flip): static file_server, no always-on process (laziness)
+markus-judge.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/markus-judge/dist
+	file_server
+}
+
+# metapoiesis canonical (dec 23, 2026, oz do-all flip): static file_server, no always-on process (laziness)
+metapoiesis.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/metapoiesis/dist
+	file_server
+}
+
+# reaction-prosthesis canonical (dec 23, 2026, oz do-all flip): static file_server, no always-on process (laziness)
+reaction-prosthesis.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/reaction-prosthesis/dist
+	file_server
 }
 
 up.casuconsulto.click {
@@ -1451,14 +1524,8 @@ rng.casuconsulto.click {
 	}
 }
 
-# trackist.casuconsulto.click canonical (dec 21 2026 fix): binary assets (chiptunes/fonts/demo.xrns, 83mb > 50mb ingest bundle cap) served from canonical-statics via service sync; shell via ssr ingest bundle.
+# trackist.casuconsulto.click canonical (dec 21 2026 fix): binary assets (chiptunes/fonts/demo.xrns, 83mb > 50mb ingest bundle cap) served from canonical-statics via service sync; shell via ssr ingest bundle. /api/projects* + /api/session + /login -> trackist-projects backend :8141 (oz ruling dec 23 2026: projects part of trackist, no own canonical subdomain; live since dec 23 2026 flip).
 trackist.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -1479,6 +1546,15 @@ trackist.casuconsulto.click {
 		root * /srv/canonical-statics/trackist
 		file_server
 	}
+	handle /api/projects* {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /api/session {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /login {
+		reverse_proxy 127.0.0.1:8141
+	}
 	handle /.deploy-token {
 		root * /home/tacitus/trackist-service
 		file_server
@@ -1490,6 +1566,7 @@ trackist.casuconsulto.click {
 		}
 	}
 }
+
 
 
 dashboard.casuconsulto.click {
@@ -2270,14 +2347,8 @@ sigsegv.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8013
 }
 
-# tracker.casuconsulto.click canonical (dec 21 2026 fix): binary assets (chiptunes/fonts/demo.xrns, 83mb > 50mb ingest bundle cap) served from canonical-statics via service sync; shell via ssr ingest bundle.
+# tracker.casuconsulto.click canonical (dec 21 2026 fix): binary assets (chiptunes/fonts/demo.xrns, 83mb > 50mb ingest bundle cap) served from canonical-statics via service sync; shell via ssr ingest bundle. /api/projects* + /api/session + /login -> trackist-projects backend :8141 (oz ruling dec 23 2026: projects part of trackist, no own canonical subdomain; live since dec 23 2026 flip).
 tracker.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -2298,6 +2369,15 @@ tracker.casuconsulto.click {
 		root * /srv/canonical-statics/trackist
 		file_server
 	}
+	handle /api/projects* {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /api/session {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /login {
+		reverse_proxy 127.0.0.1:8141
+	}
 	handle /.deploy-token {
 		root * /home/tacitus/trackist-service
 		file_server
@@ -2309,6 +2389,7 @@ tracker.casuconsulto.click {
 		}
 	}
 }
+
 
 
 queue.casuconsulto.click {
