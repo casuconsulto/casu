@@ -19,3 +19,18 @@ projects with editor links; doctor flags missing agent token,
 unreachable service, unconfigured auth by name. proposals land
 via trackist mcp; accept/reject is oz-session only in the
 service, never casu/mcp. spec: specs/trackist-project-backend.md.
+
+instruments (dec 23 2026, phase 1-1d preview/dev, canonical
+flip oz's call): server projects carry instruments — live
+subtractive + live drum synth, baked synth-gen engines, meta
+kit/layer/split, sample entries from bake-instrument renders
+(content-addressed `/api/assets/<sha256>`, server-rendered
+only; user uploads phase 2 not built). template songs
+(`template:true`, instantiate with derived_from; seeds acid
+p-51cf9c5dc5aa26212601, phonk p-477eae54a992decb962c).
+proposal patch kinds + base_version stale guard.
+instrument-schema.json published on preview; mcp/backend fetch
+canonical-then-preview pre-flip. flip checklist: canonical
+bundle + schema staging, caddy `/api/templates` +
+`/api/assets/*` handles. spec:
+specs/trackist-project-instruments.md.
