@@ -36,3 +36,20 @@ hosts; mcp template_list/schema succeed canonical-side.
 frontend bundle 17b1048da9954173 @ d4b8b7be, rollback is
 previous bundle e74933fe via ingest rollback. spec:
 specs/trackist-project-instruments.md.
+
+modality+pool (dec 23 2026 late, canonical flip landed
+~23:41 cst on oz authorization): bottom-sheet input
+follows selected instrument (meta kit/layer/split = pads
+button + labelled pad sheet, else piano); project load +
+track switch select track defaultInstrument; nano wheel
+scrubs edit parameter. sub-instruments live in shared
+instrumentPool (stable ids, membership not ownership, no
+number, hidden from main list, pool view promote/demote,
+export flatten deduplicated, xrns split-map import folds).
+backend d14ee14 + casu-mcp b0d6018 deployed; frontend
+bundle 1e2c4cfbd552237a @ 93e8ef37 inst-3 token_verified
+canonical, switch prod; rollback bundle
+17b1048da9954173 @ d4b8b7be. template pool-form
+re-authors pending oz accept: acid proposal #3, phonk
+proposal #4. pool bake verified throwaway
+p-9e5fee4c83a0ae77f998 proposal #5.
