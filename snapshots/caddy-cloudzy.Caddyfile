@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-24T09:41:32Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-24T10:41:42Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -1502,6 +1502,13 @@ rng.casuconsulto.click {
 			roll_keep 3
 		}
 	}
+	# rng direct entry (dec 24 2026): /?direct=1 302s to /api/direct, query preserved. was a vercel.json redirect; vercel retired, caddy owns it now.
+	@rng_direct {
+		path /
+		query direct=1
+	}
+	redir @rng_direct /api/direct?{query} 302
+
 	@fn path /api/* /s/*
 	handle @fn {
 		reverse_proxy 127.0.0.1:8090
