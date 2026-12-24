@@ -734,6 +734,19 @@ input{min-width:0}
 .hl-strip{margin:12px 0}
 .hl-entry{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:4px 0}
 .hl-entry .section-count{margin-left:auto}
+.stat-strip{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0}
+.stat-strip .stat b{font-size:22px;display:block;line-height:1.15}
+.stat-strip .stat span{font-size:12px;opacity:.75}
+.compact-rows{display:grid;gap:0;border-top:1px solid #444}
+.compact-row{border:0;border-bottom:1px solid #333;border-radius:0;padding:0;margin:0;background:transparent}
+.compact-row>summary{min-height:44px;padding:7px 2px;font-size:14px;font-weight:400;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.compact-row>summary .grow{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}
+.compact-row>summary .num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.compact-detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:4px 16px;padding:4px 2px 12px;font-size:13px}
+.compact-detail div{min-width:0;overflow-wrap:anywhere}
+.compact-detail b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.72}
+.fam-row{display:flex;flex-wrap:wrap;gap:2px 12px;padding:6px 2px;border-bottom:1px solid #333;font-size:14px}
+.fam-row .grow{flex:1 1 10ch;min-width:0}
 /* oz 2026-12-22: ios datetime-local intrinsic width overflows card;
    constrain to container */
 input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
@@ -811,9 +824,9 @@ ${AUDIT_CSS}
   .table-scroll{overflow-x:visible}
   table{position:relative}table,thead,tbody,tr,td{display:block;width:100%;max-width:100%}
   thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  tbody{display:grid;gap:10px}
-  tr{border:1px solid #555;border-radius:10px;padding:10px 12px;background:#1a1a1a}
-  td{border:0;padding:5px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+  tbody{display:grid;gap:6px}
+  tr{border:1px solid #555;border-radius:8px;padding:6px 10px;background:#1a1a1a}
+  td{border:0;padding:2px 0;display:grid;grid-template-columns:minmax(84px,32%) minmax(0,1fr);gap:10px;align-items:baseline}
   td::before{content:attr(data-label);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.72;overflow-wrap:normal;word-break:normal}
   /* narrow: title takes the full row, badge stacks below it whole */
   .section-title{flex-basis:100%}
@@ -1056,14 +1069,14 @@ function hlRenderSummary(){
     const b=byFamily[f]=byFamily[f]||{calls:0,tokens:0,cost:0,errors:0};
     b.calls++;b.tokens+=hlTokens(r);b.cost+=Number(r.cost_usd||0);if(hlIsError(r))b.errors++;}
   const famRows=Object.entries(byFamily).sort((a,b)=>b[1].calls-a[1].calls).map(([f,b])=>
-    '<tr data-search-item data-search="'+escHtml(('harness ledger family '+f).toLowerCase())+'"><td data-label="family"><strong>'+escHtml(f)+'</strong></td><td data-label="calls">'+hlNum(b.calls)+'</td><td data-label="tokens">'+hlNum(b.tokens)+'</td><td data-label="cost">'+hlCost(b.cost)+'</td><td data-label="errors">'+(b.errors?'▲ ':'● ')+hlNum(b.errors)+'</td></tr>').join('');
-  el.innerHTML='<div class="cards">'
-    +'<div class="card"><div class="big">'+hlNum(hlTotal)+'</div>calls</div>'
-    +'<div class="card"><div class="big">'+hlNum(tokens)+'</div>tokens (loaded rows)</div>'
-    +'<div class="card"><div class="big">'+hlCost(cost)+'</div>cost (loaded rows)</div>'
-    +'<div class="card"><div class="big">'+(errors?'▲ ':'● ')+hlNum(errors)+'</div>errors (loaded rows, '+errPct+'%)</div></div>'
-    +'<p class="muted">showing '+hlNum(hlRows.length)+' of '+hlNum(hlTotal)+' rows</p>'
-    +(famRows?'<details><summary>◆ by family (loaded rows)</summary><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>family</th><th>calls</th><th>tokens</th><th>cost</th><th>errors</th></tr></thead><tbody>'+famRows+'</tbody></table></div></details>':'');
+    '<div class="fam-row" data-search-item data-search="'+escHtml(('harness ledger family '+f).toLowerCase())+'"><strong class="grow">'+escHtml(f)+'</strong><span>'+hlNum(b.calls)+' calls</span><span>'+hlNum(b.tokens)+' tok</span><span>'+hlCost(b.cost)+'</span><span>'+(b.errors?'▲ ':'● ')+hlNum(b.errors)+' err</span></div>').join('');
+  el.innerHTML='<div class="stat-strip">'
+    +'<div class="stat"><b>'+hlNum(hlTotal)+'</b><span>calls</span></div>'
+    +'<div class="stat"><b>'+hlNum(tokens)+'</b><span>tokens loaded</span></div>'
+    +'<div class="stat"><b>'+hlCost(cost)+'</b><span>cost loaded</span></div>'
+    +'<div class="stat"><b>'+(errors?'▲ ':'● ')+hlNum(errors)+'</b><span>errors loaded '+errPct+'%</span></div>'
+    +'<div class="stat"><b>'+hlNum(hlRows.length)+'</b><span>of '+hlNum(hlTotal)+' shown</span></div></div>'
+    +(famRows?'<details class="compact-row"><summary>◆ by family (loaded rows)</summary>'+famRows+'</details>':'');
 }
 function hlEntryState(e){
   if(e.configured===false)return '▲ not configured';
@@ -1076,37 +1089,41 @@ function hlRenderProviders(){
   const el=hlEl('#hl-providers');if(!el)return;
   const families=(hlReport&&hlReport.providers)||[];
   if(!families.length){el.innerHTML='';return;}
-  el.innerHTML='<h3>◆ providers</h3><div class="cards hl-strip">'+families.map(fam=>{
+  el.innerHTML='<h3>◆ providers</h3><div class="compact-rows">'+families.map(fam=>{
     const entries=fam.entries||[];
     const lines=entries.map(e=>{
       const meta=[(e.lanes||[]).join('/'),(e.capabilities||[]).join('/'),
         e.model_pin?'pin '+e.model_pin:''].filter(Boolean).join(' · ');
       return '<div class="hl-entry" data-search-item data-search="'+escHtml(('harness provider '+fam.family+' '+e.name+' '+hlEntryState(e)).toLowerCase())+'"><span>'+escHtml(hlEntryState(e))+'</span><strong>'+escHtml(e.name)+'</strong>'+(meta?'<span class="muted">'+escHtml(meta)+'</span>':'')+'</div>';
     }).join('');
-    return '<div class="card wide"><h3>◆ '+escHtml(fam.family)+' <span class="section-count">'+entries.length+' entr'+(entries.length===1?'y':'ies')+'</span></h3>'+lines+'</div>';
+    return '<details class="compact-row"><summary><strong class="grow">◆ '+escHtml(fam.family)+'</strong><span class="num">'+entries.length+' entr'+(entries.length===1?'y':'ies')+'</span></summary>'+lines+'</details>';
   }).join('')+'</div>';
 }
 function hlRenderRows(){
   const el=hlEl('#hl-rows');if(!el)return;
   if(!hlRows.length){el.innerHTML='<p class="muted">● no rows match</p>';return;}
-  const rows=hlRows.map(r=>{
+  const detail=(label,value)=>'<div><b>'+label+'</b>'+value+'</div>';
+  el.innerHTML='<div class="compact-rows">'+hlRows.map(r=>{
     const model=r.served_model||r.model||r.requested_model||'—';
-    const req=r.requested_model&&r.requested_model!==model?'<br><span class="muted">requested '+escHtml(r.requested_model)+'</span>':'';
     const who=[r.client,r.user].filter(Boolean).join(' · ')||'—';
     const dur=r.duration_ms==null?'—':(r.duration_ms>=1000?(r.duration_ms/1000).toFixed(1)+'s':Math.round(r.duration_ms)+'ms');
     const search=('harness ledger '+[r.family,r.provider_entry,r.model,r.requested_model,r.served_model,r.client,r.user,r.status,r.turn_type,r.key_alias].filter(Boolean).join(' ')).toLowerCase();
-    return '<tr data-search-item data-search="'+escHtml(search)+'">'
-      +'<td data-label="time">'+escHtml(hlTime(r.timestamp))+'</td>'
-      +'<td data-label="outcome">'+escHtml(hlOutcome(r))+(r.error?'<br><span class="muted">'+escHtml(r.error)+'</span>':'')+'</td>'
-      +'<td data-label="family / entry"><strong>'+escHtml(r.family||'—')+'</strong><br>'+escHtml(r.provider_entry||'')+(r.key_alias?'<br><span class="muted">'+escHtml(r.key_alias)+'</span>':'')+'</td>'
-      +'<td data-label="model">'+escHtml(model)+req+'</td>'
-      +'<td data-label="client">'+escHtml(who)+'</td>'
-      +'<td data-label="tokens">'+hlNum(hlTokens(r))+'<br><span class="muted">'+hlNum(r.prompt_tokens)+' + '+hlNum(r.completion_tokens)+'</span></td>'
-      +'<td data-label="cost">'+hlCost(r.cost_usd)+'</td>'
-      +'<td data-label="duration">'+escHtml(dur)+'</td>'
-      +'<td data-label="turn type">'+escHtml(r.turn_type||'—')+'</td></tr>';
-  }).join('');
-  el.innerHTML='<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>time</th><th>outcome</th><th>family / entry</th><th>model</th><th>client</th><th>tokens</th><th>cost</th><th>duration</th><th>turn type</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    return '<details class="compact-row" data-search-item data-search="'+escHtml(search)+'"><summary>'
+      +'<span class="num">'+escHtml(hlTime(r.timestamp))+'</span>'
+      +'<span>'+escHtml(hlOutcome(r))+'</span>'
+      +'<strong class="grow">'+escHtml(model)+'</strong>'
+      +'<span class="num">'+hlNum(hlTokens(r))+' tok</span>'
+      +'<span class="num">'+hlCost(r.cost_usd)+'</span>'
+      +'<span class="num">'+escHtml(dur)+'</span></summary>'
+      +'<div class="compact-detail">'
+      +detail('family / entry','<strong>'+escHtml(r.family||'—')+'</strong> '+escHtml(r.provider_entry||'')+(r.key_alias?' · '+escHtml(r.key_alias):''))
+      +detail('client',escHtml(who))
+      +detail('tokens',hlNum(r.prompt_tokens)+' + '+hlNum(r.completion_tokens))
+      +detail('turn type',escHtml(r.turn_type||'—'))
+      +(r.requested_model&&r.requested_model!==model?detail('requested',escHtml(r.requested_model)):'')
+      +(r.error?detail('error',escHtml(r.error)):'')
+      +'</div></details>';
+  }).join('')+'</div>';
 }
 function hlRenderAll(){
   if(!hlEl('#hl-status'))return;
@@ -1198,17 +1215,16 @@ async function loadElicit(){
       :('● elicit · '+open+' open / '+elSessions.length+' sessions'+(d.health&&d.health.channel?' · channel '+d.health.channel:''));
     const el=hlEl('#el-sessions');if(!el)return;
     if(!elSessions.length){el.innerHTML='<p class="muted">● no sessions</p>';return;}
-    const rows=elSessions.map(x=>{
+    el.innerHTML='<div class="compact-rows">'+elSessions.map(x=>{
       const prog=x.progress||{};
       const search=('elicit session '+[x.id,x.title,x.status,x.created_by].filter(Boolean).join(' ')).toLowerCase();
-      return '<tr data-search-item data-search="'+escHtml(search)+'">'
-        +'<td data-label="session"><a href="https://elicit.casuconsulto.click/s/'+escHtml(x.id)+'" target="_blank" rel="noopener"><strong>'+escHtml(x.id)+'</strong></a></td>'
-        +'<td data-label="title">'+escHtml(x.title||'—')+'</td>'
-        +'<td data-label="status">'+(x.status==='open'?'● ':'◆ ')+escHtml(x.status||'—')+'</td>'
-        +'<td data-label="answered">'+escHtml(prog.answered!=null?prog.answered:'?')+' / '+escHtml(prog.total!=null?prog.total:'?')+'</td>'
-        +'<td data-label="created by">'+escHtml(x.created_by||'—')+'</td></tr>';
-    }).join('');
-    el.innerHTML='<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>session</th><th>title</th><th>status</th><th>answered</th><th>created by</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      return '<details class="compact-row" data-search-item data-search="'+escHtml(search)+'"><summary>'
+        +'<span>'+(x.status==='open'?'● ':'◆ ')+escHtml(x.status||'—')+'</span>'
+        +'<strong class="grow">'+escHtml(x.title||x.id)+'</strong>'
+        +'<span class="num">'+escHtml(prog.answered!=null?prog.answered:'?')+' / '+escHtml(prog.total!=null?prog.total:'?')+'</span></summary>'
+        +'<div class="compact-detail"><div><b>session</b><a href="https://elicit.casuconsulto.click/s/'+escHtml(x.id)+'" target="_blank" rel="noopener">'+escHtml(x.id)+'</a></div>'
+        +'<div><b>created by</b>'+escHtml(x.created_by||'—')+'</div></div></details>';
+    }).join('')+'</div>';
     refreshSearchItems();
     if(globalSearch.value.trim())applySearch();
   }catch(e){
@@ -1243,18 +1259,17 @@ async function loadVault(){
       :('● vault · '+pending+' pending / '+vaRequests.length+' requests');
     const el=hlEl('#va-requests');if(!el)return;
     if(!vaRequests.length){el.innerHTML='<p class="muted">● no requests</p>';return;}
-    const rows=vaRequests.map(x=>{
+    el.innerHTML='<div class="compact-rows">'+vaRequests.map(x=>{
       const fields=(x.fields||[]).map(f=>f.name).join(',');
       const search=('vault request '+[x.id,x.name,x.status,x.recipient].filter(Boolean).join(' ')).toLowerCase();
-      return '<tr data-search-item data-search="'+escHtml(search)+'">'
-        +'<td data-label="request"><strong>'+escHtml(x.id)+'</strong></td>'
-        +'<td data-label="name">'+escHtml(x.name||'—')+'</td>'
-        +'<td data-label="status">'+(x.status==='filled'?'● ':'◆ ')+escHtml(x.status||'—')+'</td>'
-        +'<td data-label="recipient">'+escHtml(x.recipient||'—')+'</td>'
-        +'<td data-label="fields">'+escHtml(fields||'—')+'</td>'
-        +'<td data-label="expires">'+escHtml(x.expires_at||'—')+'</td></tr>';
-    }).join('');
-    el.innerHTML='<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>request</th><th>name</th><th>status</th><th>recipient</th><th>fields</th><th>expires</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      return '<details class="compact-row" data-search-item data-search="'+escHtml(search)+'"><summary>'
+        +'<span>'+(x.status==='filled'?'● ':'◆ ')+escHtml(x.status||'—')+'</span>'
+        +'<strong class="grow">'+escHtml(x.name||x.id)+'</strong>'
+        +'<span class="num">'+escHtml(x.recipient||'—')+'</span></summary>'
+        +'<div class="compact-detail"><div><b>request</b>'+escHtml(x.id)+'</div>'
+        +'<div><b>fields</b>'+escHtml(fields||'—')+'</div>'
+        +'<div><b>expires</b>'+escHtml(x.expires_at||'—')+'</div></div></details>';
+    }).join('')+'</div>';
     refreshSearchItems();
     if(globalSearch.value.trim())applySearch();
   }catch(e){
