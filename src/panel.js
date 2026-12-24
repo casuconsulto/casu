@@ -314,15 +314,16 @@ export function renderDns(dns) {
     conflict: "▲ conflict", unchecked: "◆ unchecked" };
   const rows = (dns.rows || []).map((r) => `<tr ${searchAttrs(`dns ${r.name} ${r.type} ${r.status} ${r.expected}`)}><td data-label="name"><strong>${esc(r.name)}</strong></td><td data-label="type">${esc(r.type)}</td><td data-label="expected">${esc(r.expected)}</td><td data-label="actual">${esc((r.actual || []).join(", ") || "—")}</td><td data-label="status">${esc(mark[r.status] || r.status)}</td></tr>`).join("");
   const extra = dns.extra == null
-    ? `<p class="muted">◆ extra zone records unknown — zone unchecked</p>`
-    : `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>value</th><th>ttl</th></tr></thead><tbody>${dns.extra.map((r) => `<tr ${searchAttrs(`dns extra ${r.name} ${r.type}`)}><td data-label="name">${esc(r.name)}</td><td data-label="type">${esc(r.type)}</td><td data-label="value">${esc(r.value)}</td><td data-label="ttl">${esc(r.ttl)}</td></tr>`).join("")}</tbody></table></div>`;
+    ? `<p class="muted">◆ other zone records unknown — zone unchecked</p>`
+    : `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>value</th><th>ttl</th></tr></thead><tbody>${dns.extra.map((r) => `<tr ${searchAttrs(`dns other ${r.name} ${r.type}`)}><td data-label="name">${esc(r.name)}</td><td data-label="type">${esc(r.type)}</td><td data-label="value">${esc(r.value)}</td><td data-label="ttl">${esc(r.ttl)}</td></tr>`).join("")}</tbody></table></div>`;
   return `<p ${searchAttrs("dns provisioned porkbun credentials zone")}>${dns.provisioned
       ? `● dns provisioned via ${esc(dns.provider || "porkbun")}`
       : `▲ dns unprovisioned — no porkbun credentials; zone unchecked`} · zone ${esc(dns.zone)} · ${esc(c.expected ?? "?")} expected records · ● ${esc(c.present ?? "?")} present · ▲ ${esc(c.missing ?? "?")} missing · ▲ ${esc(c.conflict ?? "?")} conflict · ◆ ${esc(c.unchecked ?? "?")} unchecked · ${esc(c.wildcard_covered ?? "?")} dev/preview hosts wildcard-covered${c.zone_records != null ? ` · ${esc(c.zone_records)} zone records` : ""}</p>
 ${dns.provider_error ? `<p class="muted">▲ provider error: ${esc(dns.provider_error)}</p>` : ""}
 ${unitTabs("dns", [
-    { id: "records", label: `records (${(dns.rows || []).length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>expected</th><th>actual</th><th>status</th></tr></thead><tbody>${rows}</tbody></table></div>` },
-    { id: "extra", label: dns.extra == null ? "extra" : `extra (${dns.extra.length})`, body: extra },
+    { id: "records", label: `expected by registry (${(dns.rows || []).length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>expected</th><th>actual</th><th>status</th></tr></thead><tbody>${rows}</tbody></table></div>` },
+    { id: "extra", label: dns.extra == null ? "everything else in zone" : `everything else in zone (${dns.extra.length})`, body: extra },
+    { id: "edit", label: "edit zone records", body: `<p id="dns-status">◆ loading zone records…</p><p><button type="button" id="dns-refresh">◆ refresh</button></p><div id="dns-editor"></div>` },
   ])}`;
 }
 
@@ -1285,11 +1286,93 @@ function vaMount(){
   loadVault();
 }
 
-auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();});
+
+// dns editor client (oz 2026-12-23): live zone records from
+// session-gated /api/dns.json; create/edit/delete via POST
+// /api/dns, confirm step on edit/delete, keys never client-side.
+let dnsLoaded=false,dnsLoading=false,dnsRecords=[],dnsStarted=0;
+async function dnsPost(body){
+  const {r,d}=await fetchJson('/api/dns',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)},30000);
+  if(!r.ok)throw new Error(d.error||('http '+r.status));
+  return d;
+}
+function dnsRenderEditor(){
+  const el=hlEl('#dns-editor');if(!el)return;
+  const types=['A','AAAA','CNAME','TXT','MX','NS','ALIAS','SRV','CAA'];
+  const opts=types.map(t=>'<option>'+t+'</option>').join('');
+  const rows=dnsRecords.map((x,i)=>'<tr data-search-item data-search="'+escHtml(('dns record '+x.name+' '+x.type+' '+x.value).toLowerCase())+'">'
+    +'<td data-label="name"><strong>'+escHtml(x.name)+'</strong></td>'
+    +'<td data-label="type">'+escHtml(x.type)+'</td>'
+    +'<td data-label="value">'+escHtml(x.value)+'</td>'
+    +'<td data-label="ttl">'+escHtml(x.ttl)+'</td>'
+    +'<td data-label="actions"><button type="button" data-dns-edit="'+i+'">edit</button> <button type="button" data-dns-delete="'+i+'">delete</button></td></tr>').join('');
+  el.innerHTML='<h3>new record</h3><p><label>name <input id="dns-new-name" placeholder="label or @"></label> '
+    +'<label>type <select id="dns-new-type">'+opts+'</select></label> '
+    +'<label>value <input id="dns-new-value"></label> '
+    +'<label>ttl <input id="dns-new-ttl" type="number" value="600" min="600"></label> '
+    +'<button type="button" id="dns-create">create</button></p>'
+    +'<div id="dns-confirm" hidden></div>'
+    +'<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>value</th><th>ttl</th><th>actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  const status=hlEl('#dns-status');
+  const confirmBox=(html,fn)=>{const c=hlEl('#dns-confirm');c.hidden=false;
+    c.innerHTML=html+' <button type="button" id="dns-confirm-go">confirm</button> <button type="button" id="dns-confirm-no">cancel</button>';
+    hlEl('#dns-confirm-no').addEventListener('click',()=>{c.hidden=true;});
+    hlEl('#dns-confirm-go').addEventListener('click',async()=>{c.hidden=true;
+      try{await fn();status.textContent='● saved';await loadDns();}
+      catch(e){status.textContent='▲ '+e.message;}});};
+  hlEl('#dns-create').addEventListener('click',async()=>{
+    try{await dnsPost({action:'create',name:hlEl('#dns-new-name').value,type:hlEl('#dns-new-type').value,
+      value:hlEl('#dns-new-value').value,ttl:Number(hlEl('#dns-new-ttl').value)});
+      status.textContent='● created';await loadDns();}
+    catch(e){status.textContent='▲ '+e.message;}});
+  for(const b of el.querySelectorAll('[data-dns-delete]'))b.addEventListener('click',()=>{
+    const x=dnsRecords[Number(b.dataset.dnsDelete)];
+    confirmBox('▲ delete '+escHtml(x.name)+' '+escHtml(x.type)+' '+escHtml(x.value)+'?',
+      ()=>dnsPost({action:'delete',id:x.id,confirm:true}));});
+  for(const b of el.querySelectorAll('[data-dns-edit]'))b.addEventListener('click',()=>{
+    const x=dnsRecords[Number(b.dataset.dnsEdit)];
+    const c=hlEl('#dns-confirm');c.hidden=false;
+    c.innerHTML='<label>name <input id="dns-edit-name" value="'+escHtml(x.label!=null?x.label:x.name)+'"></label> '
+      +'<label>type <select id="dns-edit-type">'+types.map(t=>'<option'+(t===x.type?' selected':'')+'>'+t+'</option>').join('')+'</select></label> '
+      +'<label>value <input id="dns-edit-value" value="'+escHtml(x.value)+'"></label> '
+      +'<label>ttl <input id="dns-edit-ttl" type="number" min="600" value="'+escHtml(x.ttl)+'"></label> '
+      +'<button type="button" id="dns-edit-go">confirm edit</button> <button type="button" id="dns-edit-no">cancel</button>';
+    hlEl('#dns-edit-no').addEventListener('click',()=>{c.hidden=true;});
+    hlEl('#dns-edit-go').addEventListener('click',async()=>{c.hidden=true;
+      try{await dnsPost({action:'edit',id:x.id,confirm:true,name:hlEl('#dns-edit-name').value,
+        type:hlEl('#dns-edit-type').value,value:hlEl('#dns-edit-value').value,
+        ttl:Number(hlEl('#dns-edit-ttl').value)});status.textContent='● saved';await loadDns();}
+      catch(e){status.textContent='▲ '+e.message;}});});
+  refreshSearchItems();if(globalSearch.value.trim())applySearch();
+}
+async function loadDns(){
+  if(dnsLoading&&Date.now()-dnsStarted<25000)return;dnsLoading=true;dnsStarted=Date.now();
+  const status=hlEl('#dns-status');if(!status){dnsLoading=false;return;}
+  status.textContent='◆ loading zone records…';
+  try{
+    const {r,d}=await fetchJson('/api/dns.json',{},20000);
+    if(r.status===401){status.textContent='▲ login required';dnsLoaded=false;return;}
+    if(!r.ok)throw new Error(d.error||('http '+r.status));
+    dnsRecords=d.records||[];dnsLoaded=true;
+    status.textContent=d.error?('▲ '+String(d.error).replaceAll('_',' ')+(d.detail?' — '+d.detail:''))
+      :('● '+(d.zone||'')+' · '+dnsRecords.length+' zone records');
+    dnsRenderEditor();
+  }catch(e){status.textContent='▲ dns unavailable: '+(e.name==='AbortError'?'request timed out':e.message)+' — tap refresh to retry';dnsLoaded=false;}
+  finally{dnsLoading=false;}
+}
+function dnsMount(){
+  const pane=hlEl('#dns-status');if(!pane||pane.dataset.bound)return;
+  pane.dataset.bound='1';
+  hlEl('#dns-refresh').addEventListener('click',()=>loadDns());
+  loadDns();
+}
+
+auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();dnsMount();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
   if(hlEl('#hl-status')&&!hlLoaded)loadHarnessLedger(false);
   if(hlEl('#el-status')&&!elLoaded)loadElicit();
-  if(hlEl('#va-status')&&!vaLoaded)loadVault();});
+  if(hlEl('#va-status')&&!vaLoaded)loadVault();
+  if(hlEl('#dns-status')&&!dnsLoaded)loadDns();});
 const $=id=>document.querySelector(id);
 const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
 const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};
