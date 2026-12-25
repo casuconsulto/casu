@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-25T22:42:33Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-25T23:42:03Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -39,7 +39,7 @@ player.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8020
 }
 
-# the battery api preview (dec 14, 2026) - empty store, backend on :8026.
+# the battery api preview wave3b flip (dec 25, 2026) - lazy-python-host cads tenant env=preview via host-router :8145; rollback cads-preview.service :8026.
 cads.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
@@ -47,7 +47,24 @@ cads.preview.casuconsulto.click {
 		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
 	}
 	respond @reflectionbot_binary 403
-	reverse_proxy 127.0.0.1:8026
+	@cads_root {
+		method GET
+		path /
+	}
+	handle @cads_root {
+		uri replace / /lazy-py/cads 1
+		uri query env preview
+		reverse_proxy 127.0.0.1:8145
+	}
+	handle /cads* {
+		uri replace /cads /lazy-py/cads 1
+		uri query env preview
+		reverse_proxy 127.0.0.1:8145
+	}
+	handle {
+		header Content-Type "application/json; charset=utf-8"
+		respond "{\"error\": \"no such route\", \"manifest\": \"/cads/manifest.json\"}" 404
+	}
 }
 
 
@@ -89,14 +106,18 @@ api.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	# casu server read-only /casu ec2 :8034 no prefix strip
+	# casu wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; casu.service stays as audit-scheduler owner, rollback :8034.
 	handle /casu* {
-		reverse_proxy 127.0.0.1:8034
+		uri query -env
+		uri replace /casu /lazy-py/casu 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
-	# casu server read-only /casu-preview ec2 :8033 no prefix strip
+	# casu preview wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced preview; casu-preview.service stays as audit-scheduler owner, rollback :8033.
 	handle /casu-preview* {
-		reverse_proxy 127.0.0.1:8033
+		uri replace /casu-preview /lazy-py/casu 1
+		uri query env preview
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# casu-deck prompt -> 343-harness (dec 16 2026): relay
@@ -156,13 +177,18 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8024
 	}
 
+	# blog api wave3b flip (2026-12-25) - lazy-python-host tenant via host-router :8145, env forced prod; rollback blog.service :8021 (Caddyfile.bak-wave3b-blog-* + systemctl enable --now blog blog-preview)
 	handle /blog* {
-		reverse_proxy 127.0.0.1:8021
+		uri query -env
+		uri replace /blog /lazy-py/blog 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
-	# blog api (dec 13, 2026) - posts/topics/skips, backend on :8022. no prefix strip.
+	# blog api preview wave3b flip (2026-12-25) - lazy-python-host tenant via host-router :8145, env forced preview; rollback blog-preview.service :8022
 	handle /blog-preview* {
-		reverse_proxy 127.0.0.1:8022
+		uri query env preview
+		uri replace /blog-preview /lazy-py/blog 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# la.playa api (dec 13 2026) - player api on api box, backend :8019. no prefix strip.
@@ -175,24 +201,32 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8020
 	}
 
-	# registry api (dec 13, 2026) - site-wide project registry, backend on :8017. no prefix strip.
+	# registry api wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; rollback registry.service :8017.
 	handle /registry* {
-		reverse_proxy 127.0.0.1:8017
+		uri query -env
+		uri replace /registry /lazy-py/registry 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
-	# registry api preview (dec 13, 2026) - site-wide project registry, backend on :8018. no prefix strip.
+	# registry api preview wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced preview; rollback registry-preview.service :8018.
 	handle /registry-preview* {
-		reverse_proxy 127.0.0.1:8018
+		uri replace /registry-preview /lazy-py/registry 1
+		uri query env preview
+		reverse_proxy 127.0.0.1:8145
 	}
 
-	# discourse api (dec 13, 2026) - living summaries + dialectic turns, backend on :8010. no prefix strip.
+	# discourse api wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; rollback discourse.service :8010.
 	handle /discourse* {
-		reverse_proxy 127.0.0.1:8010
+		uri query -env
+		uri replace /discourse /lazy-py/discourse 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
-	# discourse api preview (dec 13, 2026) - backend on :8015. no prefix strip.
+	# discourse api preview wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced preview; rollback discourse-preview.service :8015.
 	handle /discourse-preview* {
-		reverse_proxy 127.0.0.1:8015
+		uri replace /discourse-preview /lazy-py/discourse 1
+		uri query env preview
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# agenda api wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; rollback agenda.service :8012.
@@ -214,6 +248,14 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8008
 	}
 
+	# budget switch paths wave3b flip (dec 25, 2026) - switch-writer lazy tenant via host-router :8145, env forced prod; budget.service keeps ssr/ingest/backup + rest of /budget, rollback :8008.
+	@budget_switch path_regexp ^/budget/switch(/[^/]+(/mode)?)?$
+	handle @budget_switch {
+		uri query -env
+		uri replace /budget/switch /lazy-py/switch-writer/switch 1
+		reverse_proxy 127.0.0.1:8145
+	}
+
 	# deployment budget api (dec 11, 2026) - backend
 	# on :8008. no prefix strip.
 	handle /budget* {
@@ -226,10 +268,11 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8008
 	}
 
-	# cads/pems api (Dec 11, 2026) — recovery measurements,
-	# backend on :8006. no prefix strip.
+	# cads/pems api wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; rollback cads.service :8006.
 	handle /cads* {
-		reverse_proxy 127.0.0.1:8006
+		uri query -env
+		uri replace /cads /lazy-py/cads 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# tasks api (Dec 9, 2026) — durable task store for the muse
@@ -1197,3 +1240,130 @@ http://tracker.casuconsulto.click {
 }
 
 # === wave1 counterpart end ===
+
+# wave3b slice2 canonical hosts (dec 25 2026): six vercel-shim tenants
+# flipped cloudzy -> ec2 lazy-node-host via host-router host dispatch
+# (:8145). rollback: dns back to cloud.casuconsulto.click / apex A
+# 172.86.85.253, cloudzy vhosts + vercel-shim untouched.
+rng.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+dashboard.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+www.casuconsulto.click {
+	redir https://casuconsulto.click{uri} 308
+}
+
+iop.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+themes.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+music.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+daily.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}

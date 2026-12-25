@@ -1,7 +1,7 @@
 {
   "kind": "casu-snapshot-switches",
   "gap": "g6",
-  "generated_at": "2026-12-24T23:42:19Z",
+  "generated_at": "2026-12-25T23:42:03Z",
   "live": true,
   "source": "deploy-budget driver/switch.py status -> GET api.casuconsulto.click/budget/switch (bearer inside switch.py, never read by casu); positions only, flip reasons/by omitted",
   "counts": {
@@ -221,37 +221,5 @@
       "updated_at": "2026-12-13T07:59:28Z"
     }
   ],
-  "ssr_projects": [
-    "agent-onboarding",
-    "ai-or-nah",
-    "aohell",
-    "barback",
-    "blog",
-    "cybergnosis",
-    "dashboard",
-    "docs",
-    "essays",
-    "game",
-    "glitch",
-    "hardchats",
-    "ipa",
-    "journal",
-    "kinesys",
-    "lyrics",
-    "markus",
-    "music",
-    "orchestration",
-    "plates",
-    "projects-hub",
-    "recomp",
-    "rng",
-    "roland-rack",
-    "sigsegv",
-    "suno",
-    "tacitus",
-    "themes",
-    "trackist",
-    "tunes",
-    "wordspace"
-  ]
+  "ssr_projects": []
 }

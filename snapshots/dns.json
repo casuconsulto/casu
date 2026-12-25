@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-25T09:41:49Z",
+  "generated_at": "2026-12-25T23:42:00Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
@@ -198,12 +198,12 @@
     {
       "name": "casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of projects-hub; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of projects-hub; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -242,15 +242,15 @@
     {
       "name": "daily.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of daily; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of daily; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": [
-          "cloud.casuconsulto.click"
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -258,15 +258,15 @@
     {
       "name": "dashboard.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of dashboard; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of dashboard; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": [
-          "cloud.casuconsulto.click"
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -532,15 +532,15 @@
     {
       "name": "music.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of music; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of music; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": [
-          "cloud.casuconsulto.click"
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -664,15 +664,15 @@
     {
       "name": "rng.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of rng; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of rng; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": [
-          "cloud.casuconsulto.click"
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -744,15 +744,15 @@
     {
       "name": "themes.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of themes; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of themes; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": [
-          "cloud.casuconsulto.click"
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
