@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-24T23:42:15Z",
+  "generated_at": "2026-12-25T09:41:49Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
@@ -136,7 +136,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "tabula stage4: api -> ec2 box; also registry canonical_host of deploy-budget; also registry canonical_host of digest-api; also registry canonical_host of affect-api; also registry canonical_host of agenda; also registry canonical_host of discourse; also registry canonical_host of tasks; also registry canonical_host of registry; also registry canonical_host of player-api; also registry canonical_host of blog-api; also registry canonical_host of cads; also registry canonical_host of ssr-host; also registry canonical_host of casu-api; also registry canonical_host of casu-clown; also registry canonical_host of casu-gitlog",
+      "provenance": "tabula stage4: api -> ec2 box; also registry canonical_host of lazy-python-host; also registry canonical_host of lazy-node-host; also registry canonical_host of deploy-budget; also registry canonical_host of digest-api; also registry canonical_host of affect-api; also registry canonical_host of agenda; also registry canonical_host of discourse; also registry canonical_host of tasks; also registry canonical_host of registry; also registry canonical_host of player-api; also registry canonical_host of blog-api; also registry canonical_host of cads; also registry canonical_host of ssr-host; also registry canonical_host of casu-api; also registry canonical_host of casu-clown; also registry canonical_host of casu-gitlog",
       "observed": {
         "a": [
           "54.204.96.124"
