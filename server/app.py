@@ -9,9 +9,19 @@ unit inventory derived from hosted filesystem structure
 (CASU_SCAN_ROOTS, colon-separated; ec2 /home/ubuntu, cloudzy /srv/*).
 GET/HEAD only. public summary only: no env values, no process args,
 no log content, no secret/private fields. actions are v2.
+
+one-box wave 3 (cap 30mb, env-collapse 3->1 lazy python tenant):
+config is read at request time from os.environ, so one module serves
+every env inside the lazy tenant host (instance environ via the host
+os shim) and as its own unit (process env) unchanged. payloads are
+compact json behind a byte-capped ttl cache; audit history is
+tail-read with a byte budget, never whole-file; storage-audit keeps
+a bounded top-N heap; malloc_trim after heavy work. the audit
+scheduler only runs under __main__ (own unit); a lazy tenant serves
+cached reads + on-demand runs and never starts a second scheduler.
 """
-import calendar, json, os, platform, shutil, subprocess, threading, time
-from collections import Counter
+import calendar, ctypes, gc, heapq, json, os, platform, shutil, subprocess, threading, time
+from collections import Counter, OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -25,12 +35,67 @@ ROOTS = [Path(p) for p in os.environ.get(
 ROOT = ROOTS[0]
 TOKEN_FILE = os.environ.get("CASU_DEPLOY_TOKEN_FILE", "")
 
+# request-time config: instance environ (lazy host shim) wins over the
+# import-time globals, which stay as the own-unit/test fallback. this
+# is what makes env data, not a second process: prod/preview/cloudzy
+# differ only in these values.
+def _base(): return os.environ.get("CASU_BASE", BASE)
+def _host_label(): return os.environ.get("CASU_HOST_LABEL", HOST_LABEL)
+def _token_file(): return os.environ.get("CASU_DEPLOY_TOKEN_FILE", TOKEN_FILE)
+def _roots_cfg():
+    raw = os.environ.get("CASU_SCAN_ROOTS") or os.environ.get("CASU_SCAN_ROOT")
+    return [Path(x) for x in raw.split(":") if x] if raw else ROOTS
+
+def malloc_trim():
+    try: ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception: pass
+
+# byte-capped ttl payload cache: serialized bytes are the charge, lru
+# eviction, an entry bigger than half the cap is served uncached.
+# cap via CASU_CACHE_MAX_BYTES (default 1MiB, inside the 30mb tenant
+# cap with room for interpreter + one in-flight payload).
+_cache = OrderedDict(); _cache_bytes = 0; _cache_lock = threading.Lock()
+def _cache_max():
+    try: return max(65536, int(os.environ.get("CASU_CACHE_MAX_BYTES", "1048576")))
+    except ValueError: return 1048576
+def _dumps(obj): return (json.dumps(obj, separators=(",", ":")) + "\n").encode()
+def cached_payload(key, ttl, producer):
+    """(obj, bytes) for key; producer() runs at most once per ttl."""
+    global _cache_bytes
+    now_s = time.time()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit and hit[0] > now_s:
+            _cache.move_to_end(key); return hit[1], hit[2]
+    obj = producer(); data = _dumps(obj)
+    cap = _cache_max()
+    if len(data) <= cap // 2:
+        evicted = 0
+        with _cache_lock:
+            old = _cache.pop(key, None)
+            if old: _cache_bytes -= len(old[2])
+            while _cache and _cache_bytes + len(data) > cap:
+                _, victim = _cache.popitem(last=False)
+                _cache_bytes -= len(victim[2]); evicted += len(victim[2])
+            _cache[key] = (now_s + ttl, obj, data); _cache_bytes += len(data)
+        if evicted > 65536: malloc_trim()
+    return obj, data
+def cache_drop(prefix):
+    global _cache_bytes
+    with _cache_lock:
+        for key in [k for k in _cache if k.startswith(prefix)]:
+            _cache_bytes -= len(_cache.pop(key)[2])
+def cache_stats():
+    with _cache_lock:
+        return {"entries": len(_cache), "bytes": _cache_bytes,
+                "max_bytes": _cache_max()}
+
 def now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 def safe_stat(p):
     try: s=p.stat(); return s.st_size, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(s.st_mtime))
     except OSError: return None, None
 def _roots(roots):
-    if roots is None: return ROOTS
+    if roots is None: return _roots_cfg()
     return roots if isinstance(roots, (list, tuple)) else [roots]
 
 def structure(roots=None):
@@ -49,9 +114,9 @@ def structure(roots=None):
                               "has_data": (p/"data").is_dir()})
                 count += 1
         root_rows.append({"root": str(root), "exists": root.exists(), "count": count})
-    return {"host_label": HOST_LABEL, "root": str(roots[0]), "roots": root_rows,
+    return {"host_label": _host_label(), "root": str(roots[0]), "roots": root_rows,
             "exists": any(r["exists"] for r in root_rows), "count": len(items),
-            "items": items, "source": f"{HOST_LABEL} filesystem-structure",
+            "items": items, "source": f"{_host_label()} filesystem-structure",
             "generated_at": now()}
 
 def processes():
@@ -70,11 +135,11 @@ def processes():
                     if line.startswith("VmRSS:"):
                         rss[name]+=int(line.split()[1]); break
             except (OSError, ValueError, IndexError): pass
-    return {"host_label": HOST_LABEL, "total": total,
+    return {"host_label": _host_label(), "total": total,
             "by_name": dict(names.most_common(40)),
             "rss_kb_by_name": dict(rss.most_common(20)),
             "rss_kb_total": sum(rss.values()),
-            "source": f"{HOST_LABEL} /proc comm names + VmRSS only",
+            "source": f"{_host_label()} /proc comm names + VmRSS only",
             "generated_at": now()}
 
 def units():
@@ -89,9 +154,9 @@ def units():
         except (OSError, subprocess.TimeoutExpired):
             return []
     running, failed = names("running"), names("failed")
-    return {"host_label": HOST_LABEL, "running_count": len(running),
+    return {"host_label": _host_label(), "running_count": len(running),
             "running": running, "failed": failed,
-            "source": f"{HOST_LABEL} systemctl unit names only",
+            "source": f"{_host_label()} systemctl unit names only",
             "generated_at": now()}
 
 def stores(roots=None):
@@ -107,9 +172,9 @@ def stores(roots=None):
                     if q.is_file() and q.suffix.lower() in {".db",".sqlite",".sqlite3",".jsonl"}:
                         size,mtime=safe_stat(q); out.append({"project":p.parent.name,"root":str(root),"file":p.name+"/"+q.name,"bytes":size,"mtime":mtime})
     out=sorted(out,key=lambda x:(x["root"],x["project"],x["file"]))
-    return {"host_label": HOST_LABEL, "count":len(out),
+    return {"host_label": _host_label(), "count":len(out),
             "bytes_total": sum(i["bytes"] or 0 for i in out),
-            "items":out[:200], "source":f"{HOST_LABEL} filesystem-structure",
+            "items":out[:200], "source":f"{_host_label()} filesystem-structure",
             "generated_at":now()}
 
 def logs(roots=None):
@@ -120,9 +185,9 @@ def logs(roots=None):
         for p in list(root.glob("*/*.log"))+list(root.glob("*/logs/*.log")):
             size,mtime=safe_stat(p); out.append({"project":p.parent.name if p.parent.name!="logs" else p.parent.parent.name,"root":str(root),"file":p.name,"bytes":size,"mtime":mtime})
     out=sorted(out,key=lambda x:(x["root"],x["project"],x["file"]))
-    return {"host_label": HOST_LABEL, "count":len(out),
+    return {"host_label": _host_label(), "count":len(out),
             "bytes_total": sum(i["bytes"] or 0 for i in out),
-            "items":out[:200], "source":f"{HOST_LABEL} filesystem-structure",
+            "items":out[:200], "source":f"{_host_label()} filesystem-structure",
             "generated_at":now()}
 
 def _mem_kb():
@@ -134,17 +199,21 @@ def _mem_kb():
     return mem
 
 def status():
-    disk=shutil.disk_usage(str(ROOT) if ROOT.exists() else "/")
+    root=_roots_cfg()[0]
+    disk=shutil.disk_usage(str(root) if root.exists() else "/")
     mem=_mem_kb()
     def kb(k):
         try: return int(mem[k].split()[0])
         except (KeyError, ValueError, IndexError): return None
     total_kb, avail_kb = kb("MemTotal"), kb("MemAvailable")
     load=list(os.getloadavg()); cores=os.cpu_count() or 1
-    st, pr, un = structure(), processes(), units()
+    st = cached_payload("structure", 15, structure)[0]
+    pr = cached_payload("processes", 15, processes)[0]
+    un = cached_payload("units", 15, units)[0]
     return {"ok":True,"service":"casu-server","mode":"read-only",
-      "host_label":HOST_LABEL,"base":BASE,
-      "generated_at":now(),"source":HOST_LABEL,
+      "host_label":_host_label(),"base":_base(),
+      "env":os.environ.get("CASU_ENV"),"cache":cache_stats(),
+      "generated_at":now(),"source":_host_label(),
       "host":{"loadavg":load,"cpu_count":cores,
               "load_per_core":round(load[0]/cores,3),
               "disk_total":disk.total,"disk_free":disk.free,
@@ -154,13 +223,14 @@ def status():
       "structure_count":st.get("count",0),"processes_total":pr["total"],
       "rss_kb_total":pr["rss_kb_total"],
       "units_running":un["running_count"],"units_failed":un["failed"],
-      "stores_count":stores()["count"],"logs_count":logs()["count"],
+      "stores_count":cached_payload("stores",15,stores)[0]["count"],
+      "logs_count":cached_payload("logs",15,logs)[0]["count"],
       "auth":"login required for actions",
-      "endpoints":[BASE+"/health",BASE+"/status.json",BASE+"/structure.json",BASE+"/processes.json",BASE+"/stores.json",BASE+"/logs.json",BASE+"/units.json",BASE+"/manifest.json",BASE+"/audit.json",BASE+"/audit/run.json",BASE+"/audit/history.json",BASE+"/registry-doctor.json"]}
+      "endpoints":[_base()+e for e in ("/health","/status.json","/structure.json","/processes.json","/stores.json","/logs.json","/units.json","/manifest.json","/audit.json","/audit/run.json","/audit/history.json","/registry-doctor.json")]}
 
 def manifest():
     s=status(); return {"name":"casu-server","version":"0.2.0","mode":s["mode"],
-      "host_label":HOST_LABEL,"base":BASE,"endpoints":s["endpoints"],
+      "host_label":_host_label(),"base":_base(),"endpoints":s["endpoints"],
       "auth":s["auth"],"generated_at":now()}
 
 # ------------------------------------------------------------- host audit --
@@ -171,6 +241,9 @@ def manifest():
 AUDIT_STORE = os.environ.get("CASU_AUDIT_STORE") or str(Path(__file__).resolve().parent / "audit-history.jsonl")
 REGISTRY_DOCTOR_FILE = os.environ.get("CASU_REGISTRY_DOCTOR_FILE") or str(Path(__file__).resolve().parent / "registry-doctor.json")
 REGISTRY_DOCTOR_STALE_S = 2 * 3600
+def _audit_store(): return os.environ.get("CASU_AUDIT_STORE", AUDIT_STORE)
+def _registry_doctor_file():
+    return os.environ.get("CASU_REGISTRY_DOCTOR_FILE", REGISTRY_DOCTOR_FILE)
 COLLECTORS = {
  "specs":         {"cost":"cheap","cooldown_s":3600,"schedule_s":86400,"headline":"mem_total_kb","description":"cpu model/cores, mem/disk totals, kernel, os, boot"},
  "memory":        {"cost":"cheap","cooldown_s":60,"schedule_s":900,"headline":"mem_available_ratio","description":"mem total/available/used, swap"},
@@ -224,7 +297,7 @@ def _collect_specs():
               "disk_total_bytes": disk.total}
     return values, {"cpu_model": model, "kernel": platform.release(), "os": os_name,
                     "python": platform.python_version(), "arch": platform.machine(),
-                    "boot_time": _ts(boot) if boot else None, "host_label": HOST_LABEL}
+                    "boot_time": _ts(boot) if boot else None, "host_label": _host_label()}
 
 def _collect_memory():
     m = _meminfo(); total, avail = m.get("MemTotal"), m.get("MemAvailable")
@@ -278,7 +351,7 @@ def _collect_uptime():
 
 def _collect_storage():
     seen, rows = set(), []
-    for path in ["/"] + [str(r) for r in ROOTS]:
+    for path in ["/"] + [str(r) for r in _roots_cfg()]:
         try:
             du = shutil.disk_usage(path); dev = os.stat(path).st_dev
         except OSError: continue
@@ -297,7 +370,7 @@ def _collect_storage_audit(roots=None, max_entries=None, max_seconds=None):
     max_entries = int(max_entries or os.environ.get("CASU_AUDIT_MAX_ENTRIES", "250000"))
     max_seconds = float(max_seconds or os.environ.get("CASU_AUDIT_MAX_SECONDS", "25"))
     deadline = time.time() + max_seconds
-    per_root, top_dirs, largest = [], {}, []
+    per_root, top_dirs, largest = [], {}, []  # largest: top-15 heap
     files = dirs = scanned = entries = 0; partial = False; reason = None
     for root in _roots(roots):
         root_bytes = root_files = 0
@@ -313,8 +386,11 @@ def _collect_storage_audit(roots=None, max_entries=None, max_seconds=None):
                 except OSError: continue
                 scanned += size; root_bytes += size
                 key = f"{root}/{top}"
-                top_dirs[key] = top_dirs.get(key, 0) + size
-                largest.append((size, str(Path(dirpath, name).relative_to(root)), str(root)))
+                if key in top_dirs or len(top_dirs) < 4096:
+                    top_dirs[key] = top_dirs.get(key, 0) + size
+                entry = (size, str(Path(dirpath, name).relative_to(root)), str(root))
+                if len(largest) < 15: heapq.heappush(largest, entry)
+                elif size > largest[0][0]: heapq.heapreplace(largest, entry)
                 if entries >= max_entries or time.time() > deadline:
                     partial = True
                     reason = "entry budget" if entries >= max_entries else "time budget"
@@ -324,7 +400,7 @@ def _collect_storage_audit(roots=None, max_entries=None, max_seconds=None):
                 partial = True; reason = "entry budget" if entries >= max_entries else "time budget"; break
         per_root.append({"root": str(root), "exists": True, "bytes": root_bytes, "files": root_files})
         if partial: break
-    largest.sort(reverse=True)
+    largest.sort(reverse=True)  # <=15 entries by construction
     values = {"scanned_bytes": scanned, "files": files, "dirs": dirs,
               "entries": entries, "partial": 1 if partial else 0}
     detail = {"per_root": per_root, "partial": partial, "partial_reason": reason,
@@ -361,31 +437,52 @@ COLLECTOR_FNS = {"specs": _collect_specs, "memory": _collect_memory, "cpu": _col
  "storage-audit": _collect_storage_audit, "historical": _collect_historical}
 
 def read_audit_history(collector=None, limit=500):
-    path = Path(AUDIT_STORE); out = []
-    if not path.is_file(): return out
-    try: lines = path.read_text().splitlines()
-    except OSError: return out
+    """tail-read with a byte budget: seek to the last
+    CASU_AUDIT_TAIL_BYTES (default scaled by limit, capped 4MiB) and
+    parse only that window into a bounded deque. the store is
+    append-only, so the tail is the newest records; a collector
+    sparser than the window returns fewer than limit, never a
+    whole-file load."""
+    path = Path(_audit_store())
+    try: size = path.stat().st_size
+    except OSError: return []
+    try: budget = int(os.environ.get("CASU_AUDIT_TAIL_BYTES", "0"))
+    except ValueError: budget = 0
+    if budget <= 0: budget = min(4 * 1024 * 1024, max(256 * 1024, limit * 8192))
+    out = deque(maxlen=max(1, limit))
+    try:
+        with path.open("rb") as f:
+            start = max(0, size - budget)
+            f.seek(start)
+            raw = f.read(budget)
+    except OSError: return []
+    lines = raw.decode("utf-8", "ignore").splitlines()
+    if start > 0 and lines: lines = lines[1:]  # partial first line
     for line in lines:
         try: r = json.loads(line)
         except ValueError: continue
         if collector and r.get("collector") != collector: continue
         out.append(r)
-    return out[-limit:]
+    return list(out)
 
 def _append_audit_record(record):
     with _audit_lock:
-        path = Path(AUDIT_STORE); path.parent.mkdir(parents=True, exist_ok=True)
+        path = Path(_audit_store()); path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as f: f.write(json.dumps(record) + "\n")
-        # retention prune only when file grows past cap: 90 days kept.
+        # retention prune only when file grows past cap: 90 days kept,
+        # streamed line by line, never whole-file in heap.
         try:
             if path.stat().st_size > 8 * 1024 * 1024:
                 cutoff = time.time() - 90 * 86400
-                kept = [r for r in read_audit_history(limit=100000)
-                        if (_epoch(r.get("ts","")) or 0) >= cutoff]
                 tmp = path.with_suffix(".tmp")
-                tmp.write_text("".join(json.dumps(r) + "\n" for r in kept))
-                tmp.replace(path)
+                with path.open() as src, tmp.open("w") as dst:
+                    for line in src:
+                        try: ts = json.loads(line).get("ts", "")
+                        except ValueError: continue
+                        if (_epoch(ts) or 0) >= cutoff: dst.write(line)
+                tmp.replace(path); gc.collect(); malloc_trim()
         except OSError: pass
+    cache_drop("audit")
 
 def _latest_by_collector():
     latest = {}
@@ -413,20 +510,21 @@ def run_collectors(ids, trigger="ad-hoc", force=False):
         started = time.time()
         try:
             values, detail = COLLECTOR_FNS[cid]()
-            record = {"ts": _ts(), "host_label": HOST_LABEL, "collector": cid,
+            record = {"ts": _ts(), "host_label": _host_label(), "collector": cid,
                       "trigger": trigger, "ok": True,
                       "duration_ms": int((time.time()-started)*1000),
                       "values": values, "detail": detail}
         except Exception as e:  # one collector never poisons the subset
-            record = {"ts": _ts(), "host_label": HOST_LABEL, "collector": cid,
+            record = {"ts": _ts(), "host_label": _host_label(), "collector": cid,
                       "trigger": trigger, "ok": False, "error": type(e).__name__,
                       "duration_ms": int((time.time()-started)*1000),
                       "values": {}, "detail": {}}
         finally:
             _collector_locks[cid].release()
         _append_audit_record(record)
+        if COLLECTORS[cid]["cost"] == "heavy": gc.collect(); malloc_trim()
         results[cid] = {**record, "cached": False, "age_seconds": 0}
-    return {"ok": all(r.get("ok") for r in results.values()), "host_label": HOST_LABEL,
+    return {"ok": all(r.get("ok") for r in results.values()), "host_label": _host_label(),
             "generated_at": _ts(), "trigger": trigger, "results": results,
             "advice": "partial audits preferred ad hoc; full battery + storage-audit are heavy, daily-cached, incident/migration use"}
 
@@ -451,33 +549,48 @@ def audit_payload():
                            "delta_previous": round(pts[-1][1]-pts[-2][1],4) if len(pts) > 1 else None,
                            "spark": [v for _, v in pts[-24:]]}}
         collectors[cid] = entry
-    return {"ok": True, "host_label": HOST_LABEL, "generated_at": _ts(),
-            "source": f"{HOST_LABEL} host audit collectors, cached latest (run via /audit/run.json?collectors=...)",
+    return {"ok": True, "host_label": _host_label(), "generated_at": _ts(),
+            "source": f"{_host_label()} host audit collectors, cached latest (run via /audit/run.json?collectors=...)",
             "advice": "partial audits preferred ad hoc; full battery advised against, storage-audit daily cached",
             "collectors": collectors}
 
 def audit_history_payload(collector=None, limit=96):
     records = read_audit_history(collector=collector, limit=max(1, min(limit, 1000)))
-    return {"ok": True, "host_label": HOST_LABEL, "collector": collector,
+    return {"ok": True, "host_label": _host_label(), "collector": collector,
             "count": len(records), "records": records}
 
 def registry_doctor():
     """live registry/doctor: vm-computed, published over ssh, served
     here, panel fetches at request time. age/stale always labeled."""
-    path = Path(REGISTRY_DOCTOR_FILE)
+    path = Path(_registry_doctor_file())
     if not path.is_file():
-        return {"ok": False, "live": False, "stale": True, "host_label": HOST_LABEL,
+        return {"ok": False, "live": False, "stale": True, "host_label": _host_label(),
                 "error": "registry-doctor not published yet", "generated_at": None,
                 "age_seconds": None, "source": "vm casu publish-doctor (hourly)"}
-    try: data = json.loads(path.read_text())
+    try: cap = max(65536, int(os.environ.get(
+        "CASU_REGISTRY_DOCTOR_MAX_BYTES", "2097152")))
+    except ValueError: cap = 2097152
+    try:
+        if path.stat().st_size > cap:
+            return {"ok": False, "live": False, "stale": True,
+                    "host_label": _host_label(),
+                    "error": f"registry-doctor payload over {cap} byte cap",
+                    "generated_at": None, "age_seconds": None}
+        chunks = []
+        with path.open("rb") as f:
+            while True:
+                chunk = f.read(65536)
+                if not chunk: break
+                chunks.append(chunk)
+        data = json.loads(b"".join(chunks))
     except (OSError, ValueError) as e:
-        return {"ok": False, "live": False, "stale": True, "host_label": HOST_LABEL,
+        return {"ok": False, "live": False, "stale": True, "host_label": _host_label(),
                 "error": type(e).__name__, "generated_at": None, "age_seconds": None}
     age = int(time.time() - (_epoch(data.get("generated_at","")) or 0))
     data.update({"ok": True, "live": age <= REGISTRY_DOCTOR_STALE_S,
                  "stale": age > REGISTRY_DOCTOR_STALE_S, "age_seconds": age,
                  "stale_after_seconds": REGISTRY_DOCTOR_STALE_S,
-                 "served_by": HOST_LABEL, "fetched_at": _ts()})
+                 "served_by": _host_label(), "fetched_at": _ts()})
     return data
 
 def _scheduler():
@@ -497,11 +610,14 @@ def _scheduler():
         time.sleep(60)
 
 
-ROUTES={"/health":lambda:{"ok":True,"service":"casu-server","host_label":HOST_LABEL,"mode":"read-only","generated_at":now()},
-"/status.json":status,"/structure.json":structure,"/processes.json":processes,
-"/stores.json":stores,"/logs.json":logs,"/units.json":units,
-"/manifest.json":manifest,"":manifest,"/":manifest,
-"/audit.json":audit_payload,"/registry-doctor.json":registry_doctor}
+# route -> (ttl_s, producer); health uncached, audit/run + history
+# uncached (run has side effects, history is tail-bounded already).
+ROUTES={"/status.json":(15,status),"/structure.json":(15,structure),
+"/processes.json":(15,processes),"/stores.json":(15,stores),
+"/logs.json":(15,logs),"/units.json":(15,units),
+"/manifest.json":(60,manifest),"":(60,manifest),"/":(60,manifest),
+"/audit.json":(30,audit_payload),
+"/registry-doctor.json":(30,registry_doctor)}
 
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
@@ -512,27 +628,34 @@ class H(BaseHTTPRequestHandler):
         if self.command!="HEAD": self.wfile.write(b)
     def _handle(self):
         parsed=urlparse(self.path); path=parsed.path
-        query=parse_qs(parsed.query)
-        if path==BASE+"/.deploy-token" and TOKEN_FILE and Path(TOKEN_FILE).exists():
-            return self._send(200,Path(TOKEN_FILE).read_text(),"text/plain")
-        if BASE and not (path==BASE or path.startswith(BASE+"/")):
-            return self._send(404,json.dumps({"error":"not found"}))
-        rel=path[len(BASE):]
+        query=parse_qs(parsed.query); base=_base(); token=_token_file()
+        if path==base+"/.deploy-token" and token and Path(token).exists():
+            return self._send(200,Path(token).read_text(),"text/plain")
+        if base and not (path==base or path.startswith(base+"/")):
+            return self._send(404,_dumps({"error":"not found"}))
+        rel=path[len(base):]
+        if rel=="/health":
+            return self._send(200,_dumps({"ok":True,"service":"casu-server",
+                "host_label":_host_label(),"mode":"read-only",
+                "env":os.environ.get("CASU_ENV"),"generated_at":now()}))
         if rel=="/audit/run.json":
             ids=[c.strip() for c in (query.get("collectors",[""])[0]).split(",") if c.strip()]
-            if not ids: return self._send(400,json.dumps({"ok":False,"error":"collectors required, e.g. ?collectors=load,memory or full (advised against)","collectors":list(COLLECTORS)}))
+            if not ids: return self._send(400,_dumps({"ok":False,"error":"collectors required, e.g. ?collectors=load,memory or full (advised against)","collectors":list(COLLECTORS)}))
             out=run_collectors(ids, trigger=query.get("trigger",["ad-hoc"])[0][:40])
-            return self._send(200 if out.get("ok") or "results" in out else 400,json.dumps(out,indent=2)+"\n")
+            return self._send(200 if out.get("ok") or "results" in out else 400,_dumps(out))
         if rel=="/audit/history.json":
             try: limit=int(query.get("limit",["96"])[0])
             except ValueError: limit=96
-            return self._send(200,json.dumps(audit_history_payload(query.get("collector",[None])[0],limit),indent=2)+"\n")
-        fn=ROUTES.get(rel)
-        if not fn: return self._send(404,json.dumps({"error":"unknown casu endpoint","endpoints":status()["endpoints"]}))
-        return self._send(200,json.dumps(fn(),indent=2)+"\n")
+            return self._send(200,_dumps(audit_history_payload(query.get("collector",[None])[0],limit)))
+        route=ROUTES.get(rel)
+        if not route: return self._send(404,_dumps({"error":"unknown casu endpoint","endpoints":status()["endpoints"]}))
+        ttl,fn=route
+        return self._send(200,cached_payload(rel or "/",ttl,fn)[1])
     do_GET=_handle; do_HEAD=_handle
-    def _405(self): self._send(405,json.dumps({"error":"read-only, GET/HEAD only"}))
+    def _405(self): self._send(405,_dumps({"error":"read-only, GET/HEAD only"}))
     do_POST=do_PUT=do_DELETE=do_PATCH=_405
+
+Handler = H  # lazy tenant host entry (config handler default)
 
 if __name__=="__main__":
     if os.environ.get("CASU_AUDIT_SCHEDULER","1")!="0":

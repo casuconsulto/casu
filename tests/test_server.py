@@ -78,3 +78,89 @@ class HostAuditTest(unittest.TestCase):
    f.write_text(json.dumps({"generated_at":m.now(),"status":{"projects":2}}))
    rd=m.registry_doctor(); self.assertTrue(rd["live"]); self.assertFalse(rd["stale"])
   finally: m.REGISTRY_DOCTOR_FILE=old
+
+class Wave3EnvCollapseTest(unittest.TestCase):
+ """cap30 env-collapse: one module, env as request-time data."""
+ def _instance(self, name, environ):
+  # mirror lazy python host: fresh module, os shim with instance env
+  spec=importlib.util.spec_from_file_location(name, Path(__file__).parents[1]/"server/app.py")
+  mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+  class Shim:
+   def __init__(s, env): object.__setattr__(s, "environ", env)
+   def __getattr__(s, n): return getattr(os, n)
+  mod.os=Shim(environ); return mod
+ def test_two_envs_one_module_partitioned(self):
+  with tempfile.TemporaryDirectory() as d:
+   prod=self._instance("casu_prod", {"CASU_BASE":"/casu","CASU_ENV":"prod",
+    "CASU_HOST_LABEL":"ec2","CASU_SCAN_ROOT":d,
+    "CASU_AUDIT_STORE":str(Path(d)/"prod-audit.jsonl")})
+   prev=self._instance("casu_prev", {"CASU_BASE":"/casu","CASU_ENV":"preview",
+    "CASU_HOST_LABEL":"ec2","CASU_SCAN_ROOT":d,
+    "CASU_AUDIT_STORE":str(Path(d)/"prev-audit.jsonl")})
+   self.assertEqual(prod.status()["env"],"prod")
+   self.assertEqual(prev.status()["env"],"preview")
+   prod.run_collectors(["load"],trigger="test",force=True)
+   self.assertEqual(len(prod.read_audit_history()),1)
+   self.assertEqual(len(prev.read_audit_history()),0)
+   self.assertIs(prod.Handler, prod.H)
+ def test_cache_byte_cap_lru_and_oversize_uncached(self):
+  old=os.environ.get("CASU_CACHE_MAX_BYTES")
+  os.environ["CASU_CACHE_MAX_BYTES"]="65536"
+  try:
+   m.cache_drop("")
+   calls=[]
+   def prod_big():
+    calls.append(1); return {"blob":"x"*20000}
+   for i in range(6):
+    m.cached_payload(f"k{i}",60,prod_big)
+   stats=m.cache_stats()
+   self.assertLessEqual(stats["bytes"],65536)
+   self.assertLess(stats["entries"],6)  # lru evicted under cap
+   _,data=m.cached_payload("huge",60,lambda:{"blob":"y"*100000})
+   self.assertGreater(len(data),65536)
+   self.assertNotIn("huge",m._cache)  # over half-cap: served uncached
+   m.cached_payload("k5",60,prod_big)
+   self.assertEqual(len(calls),6)  # fresh hit, producer not rerun
+  finally:
+   m.cache_drop("")
+   if old is None: os.environ.pop("CASU_CACHE_MAX_BYTES",None)
+   else: os.environ["CASU_CACHE_MAX_BYTES"]=old
+ def test_audit_history_tail_budget(self):
+  with tempfile.TemporaryDirectory() as d:
+   store=Path(d)/"audit.jsonl"; old=m.AUDIT_STORE; m.AUDIT_STORE=str(store)
+   try:
+    with store.open("w") as f:
+     for i in range(2000):
+      f.write(json.dumps({"ts":"2026-12-25T00:00:00Z","collector":"load",
+       "ok":True,"values":{"load_per_core":i},"pad":"x"*200})+"\n")
+    hist=m.read_audit_history(limit=10)
+    self.assertEqual(len(hist),10)
+    self.assertEqual(hist[-1]["values"]["load_per_core"],1999)
+    os.environ["CASU_AUDIT_TAIL_BYTES"]="4096"
+    try:
+     hist=m.read_audit_history(limit=5000)
+     self.assertLess(len(hist),100)  # window, not whole 440kb file
+     self.assertEqual(hist[-1]["values"]["load_per_core"],1999)
+    finally: os.environ.pop("CASU_AUDIT_TAIL_BYTES",None)
+   finally: m.AUDIT_STORE=old
+ def test_registry_doctor_byte_cap(self):
+  with tempfile.TemporaryDirectory() as d:
+   f=Path(d)/"registry-doctor.json"
+   f.write_text(json.dumps({"generated_at":m.now(),"pad":"x"*200000}))
+   old=m.REGISTRY_DOCTOR_FILE; m.REGISTRY_DOCTOR_FILE=str(f)
+   os.environ["CASU_REGISTRY_DOCTOR_MAX_BYTES"]="65536"
+   try:
+    rd=m.registry_doctor()
+    self.assertFalse(rd["ok"]); self.assertIn("byte cap",rd["error"])
+   finally:
+    m.REGISTRY_DOCTOR_FILE=old
+    os.environ.pop("CASU_REGISTRY_DOCTOR_MAX_BYTES",None)
+ def test_storage_audit_largest_bounded(self):
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d); (root/"p").mkdir()
+   for i in range(100):
+    (root/"p"/f"f{i}.bin").write_bytes(b"x"*(i+1))
+   values,detail=m._collect_storage_audit([root])
+   self.assertEqual(len(detail["largest_files"]),15)
+   self.assertEqual(detail["largest_files"][0]["bytes"],100)
+   self.assertEqual(values["files"],100)
