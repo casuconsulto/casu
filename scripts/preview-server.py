@@ -80,11 +80,14 @@ HOST_BASES = {"ec2": BASE, "cloudzy": CLOUDZY_BASE}
 # spa tab slugs (oz 2026-12-21): direct slug loads panel at that tab;
 # in-ui navigation is pushState, no page load. keep in sync with
 # src/panel.js PANEL_TABS.
-TAB_SLUGS = {"overview", "doctor", "git-discord", "environments",
+# oz 2026-12-24: reference is the one reference section; legacy
+# environments/workpaths/kb slugs still serve the shell and the
+# client maps them onto reference.
+TAB_SLUGS = {"overview", "doctor", "git-discord",
              "projects", "problems", "server-ec2", "server-cloudzy",
              "migration", "host-audit", "actions", "settings", "dns",
-             "workpaths", "rag",
-             "kb", "audit"}
+             "rag", "audit", "reference",
+             "environments", "workpaths", "kb"}
 ENDPOINTS = ["status", "structure", "processes", "stores", "logs", "units"]
 _cache = {"at": 0.0, "bundle": None, "bundles": None}
 

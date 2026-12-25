@@ -48,7 +48,6 @@ export const PANEL_TABS = [
   { id: "overview", label: "■ overview" },
   { id: "doctor", label: "▲ doctor" },
   { id: "git-discord", label: "◆ git / discord" },
-  { id: "environments", label: "● environments" },
   { id: "projects", label: "■ projects" },
   { id: "problems", label: "▲ problems" },
   { id: "dns", label: "▲ dns" },
@@ -58,10 +57,11 @@ export const PANEL_TABS = [
   { id: "host-audit", label: "◆ host audit" },
   { id: "actions", label: "◆ actions" },
   { id: "settings", label: "◆ settings" },
-  { id: "workpaths", label: "◆ workpaths" },
   { id: "rag", label: "◆ rag" },
-  { id: "kb", label: "▸ kb" },
   { id: "audit", label: "■ audit log" },
+  // oz 2026-12-24: reference material lives in one reference
+  // section; every other tab is live state or an action surface.
+  { id: "reference", label: "▸ reference" },
 ];
 export const PANEL_TAB_IDS = PANEL_TABS.map((t) => t.id);
 
@@ -201,7 +201,7 @@ export function renderMarkdown(md) {
  * one entry open at a time, back to catalog, #<kind>/<id> hash.
  * rows carry body search attrs so global search finds entries. */
 export function catalogReader(kind, entries) {
-  const rows = entries.map((e) => `<button type="button" class="catalog-row" data-catalog-open="${esc(kind)}:${esc(e.id)}" ${searchAttrs(`${kind} ${e.id} ${e.title} ${e.summary} ${e.search || ""}`)}><span class="catalog-title">${esc(e.title)}</span>${e.summary ? `<span class="catalog-summary muted">${esc(e.summary)}</span>` : ""}</button>`).join("");
+  const rows = entries.map((e) => `<button type="button" class="catalog-row" data-catalog-open="${esc(kind)}:${esc(e.id)}" ${e.attrs || ""} ${searchAttrs(`${kind} ${e.id} ${e.title} ${e.summary} ${e.search || ""}`)}><span class="catalog-title">${esc(e.title)}</span>${e.summary ? `<span class="catalog-summary muted">${esc(e.summary)}</span>` : ""}</button>`).join("");
   const readers = entries.map((e) => `<article class="reader" data-reader="${esc(kind)}:${esc(e.id)}" hidden>
 <button type="button" class="reader-back" data-catalog-back="${esc(kind)}">← ${esc(kind)}</button>
 <h3>${esc(e.title)}</h3>
@@ -282,17 +282,32 @@ export function renderLiveServer(server, label = "ec2") {
   const mem = host.memory || {};
   const failed = st.units_failed || [];
   const when = st.generated_at || server.fetched_at || "";
-  const fileRows = (items, kind) => items.map((i)=>`<tr ${searchAttrs(`${label} ${kind} ${i.project} ${i.file}`)}><td data-label="project">${esc(i.project)}</td><td data-label="file">${esc(i.file)}</td><td data-label="size">${esc(humanBytes(i.bytes))}</td><td data-label="updated">${esc(i.mtime ? localTimeLabel(i.mtime) : "—")}</td></tr>`).join("");
-  const fileTable = (items, kind) => `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>file</th><th>size</th><th>updated</th></tr></thead><tbody>${fileRows(items, kind)}</tbody></table></div>`;
+  const fileCatalog = (items, kind) => catalogReader(`${label}-${kind}`, items.map((i) => ({
+    id: `${i.project}/${i.file}`, title: i.file,
+    summary: `${i.project} · ${humanBytes(i.bytes)}`,
+    search: `${label} ${kind}`,
+    body: `<div class="compact-detail"><div><b>project</b>${esc(i.project)}</div><div><b>size</b>${esc(humanBytes(i.bytes))}</div><div><b>updated</b>${esc(i.mtime ? localTimeLabel(i.mtime) : "—")}</div></div>`,
+  })));
   return `<p>● live${when ? ` · ${esc(localTimeLabel(when))}` : ""} · load/core ${esc(typeof host.load_per_core === "number" ? Math.round(host.load_per_core * 100) + "%" : "—")} · units running ${esc(st.units_running ?? "—")} · ${failed.length ? `▲ failed: ${esc(failed.join(", "))}` : "● no failed units"}</p>
-<div class="cards"><div class="card"><div class="big">${esc(st.structure_count ?? structure.length)}</div>hosted structure</div><div class="card"><div class="big">${esc(st.processes_total ?? server.processes?.total ?? "")}</div>processes</div><div class="card"><div class="big">${esc(st.stores_count ?? stores.length)}</div>state stores</div><div class="card"><div class="big">${esc(st.logs_count ?? logs.length)}</div>log files</div>
-<div class="card wide"><strong>host load</strong><br>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}<br><span class="muted">disk free ${esc(typeof host.disk_free_ratio === "number" ? Math.round(host.disk_free_ratio * 100) + "%" : "—")}</span></div>
-<div class="card wide"><strong>memory</strong><br>${esc(humanKb(host.mem_available_kb ?? mem.MemAvailable))} available of ${esc(humanKb(host.mem_total_kb ?? mem.MemTotal))}<br><span class="muted">${esc(humanKb(mem.MemFree))} free</span></div></div>
+<div class="stat-strip">
+<div class="stat"><b>${esc(st.structure_count ?? structure.length)}</b><span>hosted structure</span></div>
+<div class="stat"><b>${esc(st.processes_total ?? server.processes?.total ?? "")}</b><span>processes</span></div>
+<div class="stat"><b>${esc(st.stores_count ?? stores.length)}</b><span>state stores</span></div>
+<div class="stat"><b>${esc(st.logs_count ?? logs.length)}</b><span>log files</span></div>
+<div class="stat"><b>${esc((host.loadavg||[]).map((n)=>Number(n).toFixed(2)).join(" · "))}</b><span>host load · disk free ${esc(typeof host.disk_free_ratio === "number" ? Math.round(host.disk_free_ratio * 100) + "%" : "—")}</span></div>
+<div class="stat"><b>${esc(humanKb(host.mem_available_kb ?? mem.MemAvailable))}</b><span>memory available of ${esc(humanKb(host.mem_total_kb ?? mem.MemTotal))} · ${esc(humanKb(mem.MemFree))} free</span></div></div>
 ${unitTabs(label, [
-    { id: "structure", label: `structure (${structure.length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>project</th><th>markers</th><th>units</th><th>data</th></tr></thead><tbody>${structure.map((i)=>`<tr ${searchAttrs(`${label} structure ${i.name} ${(i.markers||[]).join(" ")} ${(i.units||[]).join(" ")}`)}><td data-label="project"><strong>${esc(i.name)}</strong></td><td data-label="markers">${esc((i.markers||[]).join(", "))}</td><td data-label="units">${esc((i.units||[]).join(", "))}</td><td data-label="data">${i.has_data?"● yes":"—"}</td></tr>`).join("")}</tbody></table></div>` },
-    { id: "processes", label: `processes (top ${processes.length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>count</th></tr></thead><tbody>${processes.map(([k,v])=>`<tr ${searchAttrs(`${label} process ${k} ${v}`)}><td data-label="name">${esc(k)}</td><td data-label="count">${v}</td></tr>`).join("")}</tbody></table></div>` },
-    { id: "stores", label: `stores (${stores.length})`, body: fileTable(stores, "store") },
-    { id: "logs", label: `logs (${logs.length})`, body: fileTable(logs, "log") },
+    { id: "structure", label: `structure (${structure.length})`, body: catalogReader(`${label}-structure`, structure.map((i) => ({
+      id: i.name, title: i.name, summary: (i.units || []).join(", ") || (i.markers || []).join(", "),
+      search: `${label} structure ${(i.markers||[]).join(" ")} ${(i.units||[]).join(" ")}`,
+      body: `<div class="compact-detail"><div><b>markers</b>${esc((i.markers||[]).join(", ") || "—")}</div><div><b>units</b>${esc((i.units||[]).join(", ") || "—")}</div><div><b>data</b>${i.has_data?"● yes":"—"}</div></div>`,
+    }))) },
+    { id: "processes", label: `processes (top ${processes.length})`, body: catalogReader(`${label}-processes`, processes.map(([k,v]) => ({
+      id: k, title: k, summary: `${v}`, search: `${label} process`,
+      body: `<p>${v} processes</p>`,
+    }))) },
+    { id: "stores", label: `stores (${stores.length})`, body: fileCatalog(stores, "store") },
+    { id: "logs", label: `logs (${logs.length})`, body: fileCatalog(logs, "log") },
   ])}`;
 }
 
@@ -300,7 +315,12 @@ ${unitTabs(label, [
 /** render ranked problems/advisory section. records only, no actions; shape+text labels. */
 export function renderProblems(problems) {
   if (!problems) return `<p class="muted">▲ problems unavailable</p>`;
-  const rows = (problems.problems || []).map((p) => `<tr ${searchAttrs(`problem ${p.project} ${p.kind} ${p.band_name} ${p.action} ${p.route} ${p.fix_workpath}`)}><td data-label="band">${p.band}</td><td data-label="band name">${esc(p.band_name)}</td><td data-label="score">${p.score}</td><td data-label="project"><strong>${esc(p.project)}</strong></td><td data-label="kind">▲ ${esc(p.kind)}</td><td data-label="detail">${esc(p.detail || "")}</td><td data-label="action/route">${esc(p.action)}/${esc(p.route)}</td><td data-label="authority">${esc(p.authority?.mode || "")}</td><td data-label="fix workpath">${esc(p.fix_workpath)}</td></tr>`).join("");
+  const ranked = catalogReader("problems", (problems.problems || []).map((p, i) => ({
+    id: `${i}-${p.project}-${p.kind}`, title: `${p.project} · ▲ ${p.kind}`,
+    summary: `band ${p.band} ${p.band_name} · score ${p.score}`,
+    search: `problem ${p.action} ${p.route} ${p.fix_workpath}`,
+    body: `<div class="compact-detail"><div><b>detail</b>${esc(p.detail || "—")}</div><div><b>action/route</b>${esc(p.action)}/${esc(p.route)}</div><div><b>authority</b>${esc(p.authority?.mode || "—")}</div><div><b>fix workpath</b>${esc(p.fix_workpath)}</div></div>`,
+  })));
   const adv = (problems.advisory?.assignments || []).map((a) => `<li ${searchAttrs(`advisory ${a.project} ${a.kind} ${a.action} ${a.route} ${a.status}`)}>#${a.rank} ${esc(a.assignment_id)} ${esc(a.project)} ${esc(a.kind)} → ${esc(a.action)}/${esc(a.route)} (${esc(a.authority.mode)}, notice ${esc(a.authority.notice_oz)}${a.authority.confirm_required ? ", confirm" : ""}) · ${esc(a.status)}</li>`).join("");
   const rf = problems.readme_freshness;
   const rl = problems.readme_lint;
@@ -308,7 +328,7 @@ export function renderProblems(problems) {
   const readmeLine = rf ? `<p>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%)${rf.stale ? ` · ▲ ${rf.stale} stale (${rf.stale_percent}%)` : ""}${rf.overridden ? ` · ${rf.overridden} overridden` : ""}${rf.missing ? ` · ▲ ${rf.missing} missing` : ""}</p>` : "";
   return `${readmeLine}${lintLine}<p>${problems.counts.total} problems · doctor debt ${problems.counts.doctor_debt} · live ${problems.counts.live} · bands ${esc(counts(problems.counts.by_band))}</p>
 ${unitTabs("problems", [
-    { id: "ranked", label: `top ${problems.shown}`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>band</th><th>band name</th><th>score</th><th>project</th><th>kind</th><th>detail</th><th>action/route</th><th>authority</th><th>fix workpath</th></tr></thead><tbody>${rows}</tbody></table></div>` },
+    { id: "ranked", label: `top ${problems.shown}`, body: ranked },
     { id: "advisory", label: `advisory (${(problems.advisory?.assignments || []).length})`, body: `<ul>${adv}</ul>` },
   ])}`;
 }
@@ -321,16 +341,25 @@ export function renderDns(dns) {
   const c = dns.counts || {};
   const mark = { present: "● present", missing: "▲ missing",
     conflict: "▲ conflict", unchecked: "◆ unchecked" };
-  const rows = (dns.rows || []).map((r) => `<tr ${searchAttrs(`dns ${r.name} ${r.type} ${r.status} ${r.expected}`)}><td data-label="name"><strong>${esc(r.name)}</strong></td><td data-label="type">${esc(r.type)}</td><td data-label="expected">${esc(r.expected)}</td><td data-label="actual">${esc((r.actual || []).join(", ") || "—")}</td><td data-label="status">${esc(mark[r.status] || r.status)}</td></tr>`).join("");
+  const records = catalogReader("dns-records", (dns.rows || []).map((r) => ({
+    id: `${r.name}-${r.type}`, title: r.name,
+    summary: `${r.type} · ${mark[r.status] || r.status}`,
+    search: `dns ${r.expected}`,
+    body: `<div class="compact-detail"><div><b>expected</b>${esc(r.expected)}</div><div><b>actual</b>${esc((r.actual || []).join(", ") || "—")}</div><div><b>status</b>${esc(mark[r.status] || r.status)}</div></div>`,
+  })));
   const extra = dns.extra == null
     ? `<p class="muted">◆ other zone records unknown — zone unchecked</p>`
-    : `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>value</th><th>ttl</th></tr></thead><tbody>${dns.extra.map((r) => `<tr ${searchAttrs(`dns other ${r.name} ${r.type}`)}><td data-label="name">${esc(r.name)}</td><td data-label="type">${esc(r.type)}</td><td data-label="value">${esc(r.value)}</td><td data-label="ttl">${esc(r.ttl)}</td></tr>`).join("")}</tbody></table></div>`;
+    : catalogReader("dns-extra", dns.extra.map((r) => ({
+        id: `${r.name}-${r.type}-${r.value}`, title: r.name,
+        summary: `${r.type} · ttl ${r.ttl}`, search: "dns other",
+        body: `<div class="compact-detail"><div><b>value</b>${esc(r.value)}</div><div><b>ttl</b>${esc(r.ttl)}</div></div>`,
+      })));
   return `<p ${searchAttrs("dns provisioned porkbun credentials zone")}>${dns.provisioned
       ? `● dns provisioned via ${esc(dns.provider || "porkbun")}`
       : `▲ dns unprovisioned — no porkbun credentials; zone unchecked`} · zone ${esc(dns.zone)} · ${esc(c.expected ?? "?")} expected records · ● ${esc(c.present ?? "?")} present · ▲ ${esc(c.missing ?? "?")} missing · ▲ ${esc(c.conflict ?? "?")} conflict · ◆ ${esc(c.unchecked ?? "?")} unchecked · ${esc(c.wildcard_covered ?? "?")} dev/preview hosts wildcard-covered${c.zone_records != null ? ` · ${esc(c.zone_records)} zone records` : ""}</p>
 ${dns.provider_error ? `<p class="muted">▲ provider error: ${esc(dns.provider_error)}</p>` : ""}
 ${unitTabs("dns", [
-    { id: "records", label: `expected by registry (${(dns.rows || []).length})`, body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>name</th><th>type</th><th>expected</th><th>actual</th><th>status</th></tr></thead><tbody>${rows}</tbody></table></div>` },
+    { id: "records", label: `expected by registry (${(dns.rows || []).length})`, body: records },
     { id: "extra", label: dns.extra == null ? "everything else in zone" : `everything else in zone (${dns.extra.length})`, body: extra },
     { id: "edit", label: "edit zone records", body: `<p id="dns-status">◆ loading zone records…</p><p><button type="button" id="dns-refresh">◆ refresh</button></p><div id="dns-editor"></div>` },
   ])}`;
@@ -339,7 +368,12 @@ ${unitTabs("dns", [
 /** render stage4 hosts/migration section. plan only, source labels, triggers/guardrails. */
 export function renderMigration(mig) {
   if (!mig) return `<p class="muted">▲ migration plan unavailable</p>`;
-  const waves = mig.waves.map((w) => `<tr ${searchAttrs(`migration wave ${w.wave} ${w.name} ${Array.isArray(w.items) ? w.items.join(" ") : w.items}`)}><td data-label="wave">${esc(w.wave)}</td><td data-label="name"><strong>${esc(w.name)}</strong></td><td data-label="items">${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</td><td data-label="proof">${esc(w.proof)}</td></tr>`).join("");
+  const waves = catalogReader("migration-waves", mig.waves.map((w) => ({
+    id: String(w.wave), title: `${w.wave} · ${w.name}`,
+    summary: Array.isArray(w.items) ? `${w.items.length} items` : String(w.items),
+    search: `migration wave ${Array.isArray(w.items) ? w.items.join(" ") : w.items}`,
+    body: `<div class="compact-detail"><div><b>items</b>${esc(Array.isArray(w.items) ? w.items.join(", ") : w.items)}</div><div><b>proof</b>${esc(w.proof)}</div></div>`,
+  })));
   const te = mig.trigger_evaluation;
   const guard = (te.ec2_guardrails?.checks || []).map((c) => `<li ${searchAttrs(`guardrail ${c.id} ${c.detail}`)}>${c.ok ? "●" : "▲"} ${esc(c.id)}: ${esc(c.detail)}</li>`).join("");
   const fired = (te.fired || []).map((f) => typeof f === "string" ? f : f.id || JSON.stringify(f));
@@ -347,7 +381,7 @@ export function renderMigration(mig) {
   return `<p>hosting ${esc(counts(mig.inventory.counts))}</p>
 <p><strong>trigger:</strong> ${esc(te.verdict)}${fired.length ? ` · ▲ fired: ${esc(fired.join(", "))}` : ""}${watch.length ? ` · ◆ watch: ${esc(watch.join(", "))}` : ""}</p>
 ${unitTabs("migration", [
-    { id: "waves", label: "waves", body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>wave</th><th>name</th><th>items</th><th>proof</th></tr></thead><tbody>${waves}</tbody></table></div>` },
+    { id: "waves", label: "waves", body: waves },
     { id: "guardrails", label: "ec2 guardrails", body: `<ul>${guard || "<li>▲ ec2 status unavailable</li>"}</ul>` },
   ])}
 <p class="muted">rollback: ${esc(mig.rollback)}</p>`;
@@ -446,7 +480,7 @@ const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-l
 let authed=false,enrolled=0,configured=true,statusKnown=false;
 const authUiState=${authUiState.toString()};
 const TAB_IDS=${JSON.stringify(PANEL_TAB_IDS)};
-const nextTab=(()=>{const n=new URLSearchParams(location.search).get('next')||'';return TAB_IDS.includes(n)?n:'overview';})();
+const nextTab=(()=>{const n=new URLSearchParams(location.search).get('next')||'';const legacy={environments:'reference',workpaths:'reference',kb:'reference'};return TAB_IDS.includes(n)?n:(legacy[n]||'overview');})();
 $('#open-panel').href='/'+nextTab;
 const b64uToBuf=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
 const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -685,12 +719,32 @@ ${groups}
 
 /** render panel html. expandable sections, text/shape labels not color alone. */
 export function renderPanelHtml(data, opts = {}) {
-  const debtRows = data.doctor.ledger.map((l) => `<tr ${searchAttrs(`flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="share">${l.percent ?? ""}${l.percent != null ? "%" : ""}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("");
+  const flagCatalog = (kind, ledger) => catalogReader(kind, ledger.map((l) => ({
+    id: l.kind, title: `▲ ${l.kind}`,
+    summary: `${l.count}${l.percent != null ? ` · ${l.percent}%` : ""}`,
+    search: `flag ${l.deadline}`,
+    body: `<div class="compact-detail"><div><b>count</b>${l.count}</div>${l.percent != null ? `<div><b>share</b>${l.percent}%</div>` : ""}<div><b>deadline / gate</b>${esc(l.deadline)}</div></div>`,
+  })));
+  const debtCatalog = flagCatalog("doctor-flags", data.doctor.ledger);
   const rf = data.doctor.readme_freshness;
   const readmeSummary = rf ? `<p ${searchAttrs("readme freshness stale overridden missing")}>◆ readme freshness: ${rf.checked} checked · ${rf.fresh} fresh (${rf.fresh_percent}%)${rf.stale ? ` · ▲ ${rf.stale} stale (${rf.stale_percent}%)` : ""}${rf.overridden ? ` · ${rf.overridden} overridden` : ""}${rf.missing ? ` · ▲ ${rf.missing} missing` : ""}</p>` : "";
   const rl = data.doctor.readme_lint;
   const lintSummary = rl ? `<p ${searchAttrs("readme lint flagged")}>◆ readme lint: ${rl.checked} checked · ${rl.clean} clean (${rl.clean_percent}%)${rl.flagged ? ` · ▲ ${rl.flagged} flagged (${rl.flagged_percent}%) · ${esc(counts(rl.by_rule))}` : ""}</p>` : "";
-  const projectRows = data.doctor.items.map((p) => `<tr ${searchAttrs(`project ${p.name} ${p.type} ${p.tier} ${p.hosting || ""} ${p.canonical_host || ""} ${p.preview_host || ""} ${p.flags.map((f) => f.kind).join(" ")}`)}"><td data-label="project"><strong>${esc(p.name)}</strong></td><td data-label="type">${esc(p.type)}</td><td data-label="tier">${esc(p.tier)}</td><td data-label="hosting">${esc(p.hosting || "")}</td><td data-label="canonical">${esc(p.canonical_host || "—")}</td><td data-label="preview">${esc(p.preview_host || "—")}</td><td data-label="flags">${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</td></tr>`).join("");
+  // registry (oz 2026-12-24): compact rows, filter in place, tap
+  // opens the project detail pane — never a card per project.
+  const projectCatalog = catalogReader("projects", data.doctor.items.map((p) => ({
+    id: p.name, title: p.name,
+    summary: [p.type, p.hosting, p.flags.length ? `▲ ${p.flags.map((f) => f.kind).join(", ")}` : "● clear"].filter(Boolean).join(" · "),
+    search: `${p.tier} ${p.canonical_host || ""} ${p.preview_host || ""}`,
+    attrs: `data-project-row data-hosting="${esc(p.hosting || "")}" data-flagged="${p.flags.length ? "1" : "0"}"`,
+    body: `<div class="compact-detail">
+<div><b>type</b>${esc(p.type)}</div><div><b>tier</b>${esc(p.tier)}</div>
+<div><b>hosting</b>${esc(p.hosting || "—")}</div>
+<div><b>canonical</b>${esc(p.canonical_host || "—")}</div>
+<div><b>preview</b>${esc(p.preview_host || "—")}</div>
+<div><b>flags</b>${p.flags.length ? p.flags.map((f) => `▲ ${esc(f.kind)}`).join("<br>") : "● clear"}</div></div>`,
+  })));
+  const projectHosts = [...new Set(data.doctor.items.map((p) => p.hosting).filter(Boolean))].sort();
   const workpaths = catalogReader("workpaths", data.workpaths.map((w) => ({
     id: w.name, title: w.name, summary: w.purpose,
     search: `${w.route} ${w.steps.join(" ")}`,
@@ -701,10 +755,15 @@ export function renderPanelHtml(data, opts = {}) {
     return { id: e.topic, title: e.title, summary: e.summary,
       search: e.body.slice(0, 4000), body: renderMarkdown(e.body) };
   }));
-  const auditRows = data.audit.entries.map((e) => `<tr ${searchAttrs(`audit ${e.agent || ""} ${e.verb || ""} ${e.hash || ""}`)}><td data-label="time">${esc(e.ts ? localTimeLabel(e.ts) : "")}</td><td data-label="agent">${esc(e.agent || "")}</td><td data-label="verb">${esc(e.verb || "")}</td><td data-label="projects">${esc(e.projects ?? "")}</td><td data-label="hash">${esc(e.hash || "")}</td><td data-label="debt"><code>${esc(JSON.stringify(e.debt || {}))}</code></td></tr>`).join("");
+  const auditCatalog = catalogReader("audit-log", data.audit.entries.map((e, i) => ({
+    id: `${i}-${e.hash || e.ts || ""}`, title: `${e.verb || ""} · ${e.agent || ""}`,
+    summary: e.ts ? localTimeLabel(e.ts) : "",
+    search: `audit ${e.hash || ""}`,
+    body: `<div class="compact-detail"><div><b>time</b>${esc(e.ts ? localTimeLabel(e.ts) : "—")}</div><div><b>projects</b>${esc(e.projects ?? "—")}</div><div><b>hash</b>${esc(e.hash || "—")}</div><div><b>debt</b><code>${esc(JSON.stringify(e.debt || {}))}</code></div></div>`,
+  })));
   const envRows = data.environments.map((e) => `<tr ${searchAttrs(`environment gate ${e.name} ${e.deploys} ${e.tests} ${e.docs} ${e.promotion}`)}><td data-label="environment"><strong>${esc(e.name)}</strong></td><td data-label="deploys">${esc(e.deploys)}</td><td data-label="tests">${esc(e.tests)}</td><td data-label="docs">${esc(e.docs)}</td><td data-label="promotion">${esc(e.promotion)}</td></tr>`).join("");
-  const gitRows = data.gitDiscord.map((l) => `<tr ${searchAttrs(`git discord flag ${l.kind} ${l.deadline}`)}><td data-label="flag">▲ ${esc(l.kind)}</td><td data-label="count">${l.count}</td><td data-label="deadline / gate">${esc(l.deadline)}</td></tr>`).join("") || `<tr><td data-label="status" colspan="3">● clear</td></tr>`;
-  const envSection = unitSection("environments", "environments", unitTabs("environments", [
+  const gitCatalog = data.gitDiscord.length ? flagCatalog("git-discord-flags", data.gitDiscord) : `<p>● clear</p>`;
+  const envUnits = unitTabs("environments", [
     { id: "environments", label: "dev / preview / prod", body: `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr><th>environment</th><th>deploys</th><th>tests</th><th>docs</th><th>promotion</th></tr></thead><tbody>${envRows}</tbody></table></div>` },
     { id: "gates", label: "deploy gates", body: `<ul>
 <li ${searchAttrs("gate tests dev minor nag preview flag deadline prod failing tests always block")}>▲ tests: dev minor nag · preview flag + generous deadline · prod failing tests always block</li>
@@ -718,15 +777,24 @@ export function renderPanelHtml(data, opts = {}) {
 <li ${searchAttrs("promotion flipped preview prod-facing notice authority")}>◆ flipped preview is prod-facing (notice + authority)</li>
 <li ${searchAttrs("rollback dev preview autonomous prod verification failure oz informed")}>◆ rollback: autonomous dev/preview and prod verification failure, oz informed immediately</li>
 </ul>` },
+  ]);
+  const referenceSection = unitSection("reference", "reference", unitTabs("reference", [
+    { id: "environments", label: "environments", body: envUnits },
+    { id: "workpaths", label: "workpaths", body: `<!--casu-workpaths:start--><p>${data.workpaths.length} workpaths</p>` + workpaths + `<!--casu-workpaths:end-->` },
+    { id: "kb", label: "kb", body: `<!--casu-kb:start--><p>${data.kb.length} topics</p>` + kb + `<!--casu-kb:end-->` },
+    { id: "rag", label: "rag", body: `<ul>
+<li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
+<li ${searchAttrs("rag retrieval bm25 graph semantic")}>● retrieval: BM25 + graph, embeddings additive</li>
+</ul>` },
   ]));
   const table = (head, rows) => `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>casu admin panel</title>
-<meta name="description" content="casu admin panel: doctor debt, servers, problems, environments and gates.">
+<meta name="description" content="casu admin panel: doctor debt, servers, problems, actions.">
 <link rel="canonical" href="https://infra.casuconsulto.click/">
 <meta property="og:title" content="casu admin panel">
-<meta property="og:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
+<meta property="og:description" content="casu admin panel: doctor debt, servers, problems, actions.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://infra.casuconsulto.click/">
 <meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
@@ -735,7 +803,7 @@ export function renderPanelHtml(data, opts = {}) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="casu admin panel">
-<meta name="twitter:description" content="deterministic infrastructure front gate: doctor debt, live server structure, problems/advisory, deploy gates.">
+<meta name="twitter:description" content="casu admin panel: doctor debt, servers, problems, actions.">
 <meta name="twitter:image" content="https://infra.casuconsulto.click/assets/og.png">
 <meta name="twitter:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -839,6 +907,9 @@ input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0
 .unit-section{padding:0 2px}
 body.searching [data-unit-pane]{display:block!important}
 .catalog{display:grid;gap:1px}
+.project-filter{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:10px 0}
+.project-filter select{width:auto;min-height:52px}
+@media(max-width:560px){.project-filter{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.project-filter input{grid-column:1/-1}}
 .catalog-row{display:grid;gap:2px;width:100%;min-height:52px;padding:10px 12px;font:inherit;text-align:left;cursor:pointer;background:transparent;color:#eee;border:0;border-left:4px solid transparent;border-bottom:1px solid #333;border-radius:6px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
 .catalog-row:hover,.catalog-row:focus-visible{background:#1d1d1d;border-left-color:#0f8;outline:none}
 .catalog-title{font-weight:700}
@@ -912,9 +983,10 @@ ${AUDIT_CSS}
   .table-scroll{overflow-x:visible}
   table{position:relative}table,thead,tbody,tr,td{display:block;width:100%;max-width:100%}
   thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  tbody{display:grid;gap:6px}
-  tr{border:1px solid #555;border-radius:8px;padding:6px 10px;background:#1a1a1a}
-  td{border:0;padding:2px 0;display:grid;grid-template-columns:minmax(84px,32%) minmax(0,1fr);gap:10px;align-items:baseline}
+  tbody{display:grid;gap:0}
+  /* oz 2026-12-24: dense lists are compact rows, not cards */
+  tr{border:0;border-bottom:1px solid #444;border-radius:0;padding:5px 2px;background:transparent}
+  td{border:0;padding:1px 0;display:grid;grid-template-columns:minmax(76px,30%) minmax(0,1fr);gap:10px;align-items:baseline;font-size:14px}
   td::before{content:attr(data-label);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.72;overflow-wrap:normal;word-break:normal}
   /* narrow: title takes the full row, badge stacks below it whole */
   .section-title{flex-basis:100%}
@@ -958,10 +1030,9 @@ ${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" d
 ${renderAuthSection()}
 </div>
 
-${unitSection("doctor", "doctor", `<!--casu-doctor:start--><p>${data.doctor.ledger.length} flags</p>` + readmeSummary + lintSummary + table("<th>flag</th><th>count</th><th>share</th><th>deadline / gate</th>", debtRows) + `<!--casu-doctor:end-->`)}
-${unitSection("git-discord", "git / discord", `<!--casu-git-discord:start--><p>${data.gitDiscord.length} flags</p>` + table("<th>flag</th><th>count</th><th>deadline / gate</th>", gitRows) + `<!--casu-git-discord:end-->`)}
-${envSection}
-${unitSection("projects", "projects", `<!--casu-projects:start--><p>${data.doctor.items.length} projects</p><div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table id="projects"><thead><tr><th>project</th><th>type</th><th>tier</th><th>hosting</th><th>canonical</th><th>preview</th><th>flags</th></tr></thead><tbody>${projectRows}</tbody></table></div><!--casu-projects:end-->`)}
+${unitSection("doctor", "doctor", `<!--casu-doctor:start--><p>${data.doctor.ledger.length} flags</p>` + readmeSummary + lintSummary + debtCatalog + `<!--casu-doctor:end-->`)}
+${unitSection("git-discord", "git / discord", `<!--casu-git-discord:start--><p>${data.gitDiscord.length} flags</p>` + gitCatalog + `<!--casu-git-discord:end-->`)}
+${unitSection("projects", "projects", `<!--casu-projects:start--><p>${data.doctor.items.length} projects</p><div class="project-filter"><input id="project-filter" type="search" aria-label="filter projects" placeholder="filter projects"><select id="project-host-filter" aria-label="hosting"><option value="">all hosts</option>${projectHosts.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("")}</select><select id="project-flag-filter" aria-label="flags"><option value="">all</option><option value="1">▲ flagged</option><option value="0">● clear</option></select></div>` + projectCatalog + `<!--casu-projects:end-->`)}
 ${unitSection("problems", "problems", `<!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end-->`)}
 ${unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(data.dns)}<!--casu-dns:end-->`)}
 ${unitSection("server-ec2", "server ec2", `<!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end-->`)}
@@ -970,14 +1041,9 @@ ${unitSection("migration", "migration", renderMigration(data.migration))}
 ${unitSection("host-audit", "host audit", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit, null, null, data.dns)}</div><!--casu-audit:end-->`)}
 ${unitSection("actions", "actions", renderActionsSection())}
 ${unitSection("settings", "settings", renderSettingsSection())}
-${unitSection("workpaths", "workpaths", `<!--casu-workpaths:start--><p>${data.workpaths.length} workpaths</p>` + workpaths + `<!--casu-workpaths:end-->` )}
-${unitSection("rag", "rag", `<p>${data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(data.rag.indexed_at))}` : ""} · embeddings ${esc(data.rag?.embeddings || "unknown")}${data.rag?.model ? ` (${esc(data.rag.model)})` : ""}</p>
-<ul>
-<li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
-<li ${searchAttrs("rag retrieval bm25 graph semantic")}>● retrieval: BM25 + graph, embeddings additive</li>
-</ul>`)}
-${unitSection("kb", "kb", `<!--casu-kb:start--><p>${data.kb.length} topics</p>` + kb + `<!--casu-kb:end-->` )}
-${unitSection("audit", "audit log", `<p>${data.audit.entries.length} entries${data.audit.malformed ? ` · ▲ ${data.audit.malformed} malformed` : ""}</p>` + table("<th>time</th><th>agent</th><th>verb</th><th>projects</th><th>hash</th><th>debt</th>", auditRows))}
+${unitSection("rag", "rag", `<p>${data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(data.rag.indexed_at))}` : ""} · embeddings ${esc(data.rag?.embeddings || "unknown")}${data.rag?.model ? ` (${esc(data.rag.model)})` : ""}</p>`)}
+${unitSection("audit", "audit log", `<p>${data.audit.entries.length} entries${data.audit.malformed ? ` · ▲ ${data.audit.malformed} malformed` : ""}</p>` + auditCatalog)}
+${referenceSection}
 </div>
 <footer class="muted">${opts.preview ? "preview" : "canonical"} · generated ${esc(localTimeLabel(data.generated_at))}</footer>
 </div></main><script>
@@ -994,7 +1060,9 @@ const matches=(item,q)=>!q||q.split(/\s+/).filter(Boolean).every(t=>(item.datase
 function closeNav(){document.body.classList.remove('nav-open');
   const t=document.querySelector('#nav-toggle');if(t){t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','open navigation');}
   const sc=document.querySelector('#drawer-scrim');if(sc)sc.hidden=true;}
+const LEGACY_TABS={environments:'reference',workpaths:'reference',kb:'reference'};
 function activateTab(id,push=true){
+  id=LEGACY_TABS[id]||id;
   if(!TAB_IDS.includes(id))id='overview';
   activeTab=id;
   for(const panel of tabPanels)panel.hidden=panel.dataset.tabPanel!==id;
@@ -1073,13 +1141,25 @@ function catalogOpen(key,push){
     const on=r.dataset.reader===key;r.hidden=!on;if(on)found=true;}
   const list=wrap.querySelector('[data-catalog-list]');
   if(list)list.hidden=found&&!!id;
-  if(push)history.replaceState(null,'','/'+kind+(id?'#'+kind+'/'+id:''));
+  const pane=wrap.closest('[data-unit-pane]');
+  if(pane){const outer=pane.closest('[data-unit-tabs]');
+    if(outer){for(const b of outer.querySelectorAll(':scope > .unit-tabbar [data-unit-tab]'))b.setAttribute('aria-selected',String(b.dataset.unitTab===pane.dataset.unitPane));
+    for(const p2 of outer.querySelectorAll(':scope > [data-unit-pane]'))p2.hidden=p2!==pane;}}
+  const tab=(wrap.closest('[data-tab-panel]')||{}).dataset?.tabPanel||'overview';
+  if(push)history.replaceState(null,'','/'+tab+(id&&['kb','workpaths','projects'].includes(kind)?'#'+kind+'/'+id:''));
   const content=document.querySelector('#content');if(content)content.scrollTop=0;
   return found;
 }
 activateTab(location.pathname.replace(/^\\//,'')||'overview',false);
-(()=>{const m=(location.hash||'').replace(/^#/,'').match(/^(kb|workpaths)\\/(.+)$/);
-  if(m&&catalogOpen(m[1]+':'+decodeURIComponent(m[2]),false))activateTab(m[1],false);})();
+(()=>{const m=(location.hash||'').replace(/^#/,'').match(/^(kb|workpaths|projects)\\/(.+)$/);
+  if(m&&catalogOpen(m[1]+':'+decodeURIComponent(m[2]),false))activateTab(m[1]==='projects'?'projects':'reference',false);})();
+// project filter (oz 2026-12-24): text + hosting + flagged, rows only
+(()=>{const q=document.querySelector('#project-filter'),host=document.querySelector('#project-host-filter'),flag=document.querySelector('#project-flag-filter');
+  if(!q)return;
+  const apply=()=>{const needle=q.value.trim().toLowerCase();
+    for(const row of document.querySelectorAll('[data-project-row]'))
+      row.hidden=!!((needle&&!(row.dataset.search||'').includes(needle))||(host.value&&row.dataset.hosting!==host.value)||(flag.value!==''&&row.dataset.flagged!==flag.value));};
+  q.addEventListener('input',apply);host.addEventListener('change',apply);flag.addEventListener('change',apply);})();
 if(location.pathname==='/'||!TAB_IDS.includes(location.pathname.replace(/^\\//,'')))history.replaceState({tab:activeTab},'', '/'+activeTab);
 async function runAuditFromPanel(collectors,host,btn){
   const status=document.querySelector('#audit-status');
@@ -1836,7 +1916,7 @@ export function createPanelHandler(opts = {}) {
     if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit public (local panel; auth on hosted instances)" });
     if (url.pathname === "/api/panel.json") return Response.json(await data());
     if (url.pathname === "/login") return new Response(renderLoginHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    if (url.pathname === "/" || PANEL_TAB_IDS.includes(url.pathname.replace(/^\//, ""))) return new Response(renderPanelHtml(await data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname === "/" || PANEL_TAB_IDS.includes(url.pathname.replace(/^\//, "")) || ["environments", "workpaths", "kb"].includes(url.pathname.replace(/^\//, ""))) return new Response(renderPanelHtml(await data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname.startsWith("/assets/")) {
       const assetsRoot = resolve(ROOT, "assets");
       const file = resolve(assetsRoot, "." + url.pathname.slice("/assets".length));
