@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-25T09:41:52Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-25T22:42:33Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -73,9 +73,11 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8025
 	}
 
-	# affect api (dec 21, 2026) - tacitus track-1 readout, shadow only, backend on :8029. no prefix strip.
+	# affect api wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; rollback affect.service :8029.
 	handle /affect* {
-		reverse_proxy 127.0.0.1:8029
+		uri query -env
+		uri replace /affect /lazy-py/affect 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# casu-egress 2026-12-20: compression + access log for egress attribution
@@ -193,14 +195,18 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8015
 	}
 
-	# agenda api (dec 12, 2026) - calendar extras, backend on :8012. no prefix strip.
+	# agenda api wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; rollback agenda.service :8012.
 	handle /agenda* {
-		reverse_proxy 127.0.0.1:8012
+		uri query -env
+		uri replace /agenda /lazy-py/agenda 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
-	# digest api (dec 12, 2026) - daily tech digest editions, backend on :8009. no prefix strip.
+	# digest api wave3b flip (dec 25, 2026) - lazy-python-host tenant via host-router :8145, env forced prod; rollback digest.service :8009.
 	handle /digest* {
-		reverse_proxy 127.0.0.1:8009
+		uri query -env
+		uri replace /digest /lazy-py/digest 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# ssr toggle router (dec 12, 2026) - same service, :8008. canonical shell rewrites land here; switch decides prod/preview per request. no prefix strip.
