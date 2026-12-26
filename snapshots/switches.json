@@ -1,13 +1,13 @@
 {
   "kind": "casu-snapshot-switches",
   "gap": "g6",
-  "generated_at": "2026-12-25T23:42:03Z",
+  "generated_at": "2026-12-26T10:42:53Z",
   "live": true,
   "source": "deploy-budget driver/switch.py status -> GET api.casuconsulto.click/budget/switch (bearer inside switch.py, never read by casu); positions only, flip reasons/by omitted",
   "counts": {
-    "switches": 42,
+    "switches": 43,
     "prod": 35,
-    "preview": 7
+    "preview": 8
   },
   "switches": [
     {
@@ -214,6 +214,11 @@
       "slug": "tunes",
       "mode": "preview",
       "updated_at": "2026-12-13T22:03:36Z"
+    },
+    {
+      "slug": "wanderlust",
+      "mode": "preview",
+      "updated_at": "2026-12-26T10:09:41Z"
     },
     {
       "slug": "wordspace",

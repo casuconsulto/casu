@@ -2,19 +2,20 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-26T04:41:45Z",
+  "generated_at": "2026-12-26T10:42:49Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 54,
-    "wildcard_covered": 70,
-    "observed_mismatch": 1,
+    "records": 55,
+    "wildcard_covered": 71,
+    "observed_mismatch": 2,
     "unobserved": 0
   },
   "observed_mismatches": [
-    "pentest.casuconsulto.click"
+    "pentest.casuconsulto.click",
+    "wanderlust.casuconsulto.click"
   ],
   "unobserved": [],
   "records": [
@@ -820,6 +821,18 @@
       "observed_matches_derived": true
     },
     {
+      "name": "wanderlust.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of wanderlust; manifest service ssh_host is cloudzy",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
+    },
+    {
       "name": "wiki.casuconsulto.click",
       "type_derived": "A",
       "target": "172.86.85.253",
@@ -1192,6 +1205,11 @@
       "name": "vault.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of vault"
+    },
+    {
+      "name": "wanderlust.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of wanderlust"
     },
     {
       "name": "wiki.preview.casuconsulto.click",

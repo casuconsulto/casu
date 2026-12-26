@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-26T04:41:47Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-26T10:42:51Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -464,6 +464,11 @@ diglet.preview.casuconsulto.click {
 # diglet canonical (dec 24, 2026, oz named the host; serves the preview build, switch defaults preview, no separate prod build)
 diglet.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8147
+}
+
+# wanderlust preview (dec 26, 2026; synthetic demo, preview only)
+wanderlust.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8148
 }
 
 up.casuconsulto.click {
