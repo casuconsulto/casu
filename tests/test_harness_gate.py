@@ -210,5 +210,53 @@ class GateTest(unittest.TestCase):
                                "credential": cred})
         self.assertEqual(code, 400)
 
+class SocketActivationTest(unittest.TestCase):
+    def test_activity_idle(self):
+        import time
+        act = gate.Activity()
+        self.assertGreaterEqual(act.idle_for(), 0)
+        act.start()
+        self.assertEqual(act.idle_for(now=time.monotonic() + 9999), 0.0)
+        act.finish()
+        self.assertGreater(
+            act.idle_for(now=time.monotonic() + 9999), 9000)
+
+    def test_fd_server_serves(self):
+        import socket as _socket
+        lsock = _socket.socket()
+        lsock.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
+        lsock.bind(("127.0.0.1", 0)); lsock.listen(5)
+        port = lsock.getsockname()[1]
+        env = {
+            "CASU_UI_PASSCODE_HASH": hashlib.sha256(b"1234").hexdigest(),
+            "CASU_UI_SECRET": "test-secret",
+            "CASU_AUTH_STORE": "/nonexistent/passkeys.json",
+            "CASU_PASSKEY_ORIGINS": "https://harness.casuconsulto.click",
+            "CASU_PANEL_ENV": "prod",
+        }
+        srv = gate._FdServer(
+            lsock, gate.make_handler(gate.Auth(env=env),
+                                     ("127.0.0.1", 1),
+                                     activity=gate.Activity()))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port,
+                                              timeout=10)
+            conn.request("GET", "/healthz")
+            r = conn.getresponse(); body = r.read(); conn.close()
+            self.assertEqual(r.status, 200)
+            self.assertTrue(json.loads(body)["ok"])
+        finally:
+            srv.shutdown(); srv.server_close()
+
+    def test_idle_watchdog_exits(self):
+        import time
+        act = gate.Activity()
+        act.last = time.monotonic() - 100
+        fired = []
+        gate.idle_watchdog(act, 10, exit_fn=lambda: fired.append(1))
+        self.assertEqual(fired, [1])
+
+
 if __name__ == "__main__":
     unittest.main()

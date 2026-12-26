@@ -22,8 +22,15 @@ authenticated allowlisted proxied request (client authorization
 stripped first), so a passkey-authenticated oz never types it;
 it never reaches the browser, a url, or a bundle. client
 cookies/forwarding headers never reach upstream.
+
+one-box wave4 (2026-12-25): socket-activated on ec2, idle exit
+after 10m with no active request (an open sse stream counts as
+active the whole time) — the gate is a K tenant, not always-on;
+that demotion is the 8mb that brings the A bucket to 205.
+upstream on ec2 is the harness-tunnel port to cloudzy harness.
 """
-import argparse, http.client, importlib.util, json, os, re
+import argparse, http.client, importlib.util, json, os, re, socket
+import threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -160,7 +167,35 @@ def allowed(method, path):
                for methods, rx in ALLOW)
 
 
-def make_handler(auth=None, upstream=UPSTREAM, token_file=None):
+class Activity:
+    """active-request count + last-activity clock for idle exit.
+    a proxied sse stream holds active>0 for its whole life, so the
+    gate never idle-exits under an open shell."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.active = 0
+        self.last = time.monotonic()
+
+    def start(self):
+        with self._lock:
+            self.active += 1
+            self.last = time.monotonic()
+
+    def finish(self):
+        with self._lock:
+            self.active -= 1
+            self.last = time.monotonic()
+
+    def idle_for(self, now=None):
+        with self._lock:
+            if self.active > 0:
+                return 0.0
+            return (now or time.monotonic()) - self.last
+
+
+def make_handler(auth=None, upstream=UPSTREAM, token_file=None,
+                 activity=None):
     auth = auth if auth is not None else Auth()
     operator_token = (os.environ.get("HARNESS_OPERATOR_TOKEN") or "").strip()
 
@@ -208,6 +243,15 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None):
                             "application/json", head, extra)
 
         def handle_req(self, head=False):
+            if activity is not None:
+                activity.start()
+                try:
+                    return self._handle_req(head)
+                finally:
+                    activity.finish()
+            return self._handle_req(head)
+
+        def _handle_req(self, head=False):
             parsed = urlsplit(self.path)
             path, method = parsed.path, self.command
             if path == "/.deploy-token" and method in ("GET", "HEAD"):
@@ -361,19 +405,73 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None):
     return H
 
 
+class _FdServer(ThreadingHTTPServer):
+    """threading http server on a systemd-passed listening socket
+    (fd 3, LISTEN_FDS protocol) instead of binding its own."""
+    daemon_threads = True
+
+    def __init__(self, sock, handler):
+        self.socket = sock
+        # skip TCPServer.__init__'s bind/activate; set what it sets
+        import socketserver
+        socketserver.BaseServer.__init__(
+            self, sock.getsockname(), handler)
+        self.server_name = "127.0.0.1"
+        self.server_port = sock.getsockname()[1]
+
+
+def systemd_socket():
+    """the passed listening socket, or None when not socket-
+    activated (plain --port bind, the cloudzy/rollback shape)."""
+    try:
+        fds = int(os.environ.get("LISTEN_FDS") or 0)
+        pid = int(os.environ.get("LISTEN_PID") or 0)
+    except ValueError:
+        return None
+    if fds < 1 or pid != os.getpid():
+        return None
+    return socket.socket(fileno=3)
+
+
+def idle_watchdog(activity, idle_secs, exit_fn=None):
+    """exit the process after idle_secs with no active request;
+    systemd's socket stays listening and re-activates on demand."""
+    while True:
+        time.sleep(min(5.0, max(0.05, idle_secs / 10)))
+        if activity.idle_for() >= idle_secs:
+            (exit_fn or (lambda: os._exit(0)))()
+            return
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8099)
     ap.add_argument("--token", default=None)
     ap.add_argument("--upstream-port", type=int, default=8085)
+    ap.add_argument("--idle-secs", type=float, default=None,
+                    help="idle exit seconds; default 600 when "
+                         "socket-activated, off otherwise")
     a = ap.parse_args()
     auth = Auth()
     if not auth.configured:
         raise SystemExit("harness-gate: auth not configured "
                          "(CASU_UI_PASSCODE_HASH/CASU_UI_SECRET); refusing")
-    ThreadingHTTPServer(("127.0.0.1", a.port),
-                        make_handler(auth, ("127.0.0.1", a.upstream_port),
-                                     a.token)).serve_forever()
+    activity = Activity()
+    handler = make_handler(auth, ("127.0.0.1", a.upstream_port),
+                           a.token, activity)
+    sock = systemd_socket()
+    idle = a.idle_secs
+    if idle is None:
+        idle = 600.0 if sock is not None else 0.0
+    if idle > 0:
+        threading.Thread(target=idle_watchdog,
+                         args=(activity, idle), daemon=True,
+                         name="idle-exit").start()
+    if sock is not None:
+        _FdServer(sock, handler).serve_forever()
+    else:
+        ThreadingHTTPServer(("127.0.0.1", a.port),
+                            handler).serve_forever()
 
 
 if __name__ == "__main__":
