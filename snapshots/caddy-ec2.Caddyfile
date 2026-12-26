@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-26T03:42:11Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-26T04:41:49Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -322,6 +322,19 @@ api.casuconsulto.click {
 	}
 
 	reverse_proxy 127.0.0.1:8000
+}
+
+# vault (dec 23, 2026; ec2 own unit wave4 dec 25) - ciphertext-only secret store, canonical.
+vault.casuconsulto.click {
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8143
 }
 
 audio.casuconsulto.click {
@@ -1392,6 +1405,54 @@ ransom.preview.casuconsulto.click {
 		}
 	}
 	reverse_proxy 127.0.0.1:8145
+}
+
+# harness-gate wave4 slice A flip (2026-12-25): ec2 socket-activated gate :8099 (idle exit 10m, K tenant cap8), upstream ec2 343-harness :18085, passkey store copied from cloudzy (rp unchanged); rollback dns A 172.86.85.253 + systemctl enable --now harness-gate on cloudzy (passkeys enrolled after flip live only on ec2: copy store back before rollback)
+harness.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	reverse_proxy 127.0.0.1:8099 {
+		flush_interval -1
+	}
+}
+
+
+# up wave4 slice A flip (2026-12-25): ec2 up.service :8045 (tasks holds ec2 :8005), files/screenshots.db/up.env migrated copy-first from cloudzy, deck-edge mirror + sync cron moved with the site; rollback dns CNAME cloud.casuconsulto.click + systemctl enable --now up there + re-enable deck-edge cron there (uploads after flip live only on ec2: copy files/ + screenshots.db back before rollback)
+up.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	handle /.deploy-token {
+		root * /home/ubuntu
+		rewrite * /up-deploy-token.txt
+		file_server
+	}
+	# casu-deck edge mirror (dec 16 2026): oz machine dies
+	# mid-download from github assets; box serves zip+range.
+	handle /deck/* {
+		uri strip_prefix /deck
+		root * /srv/deck-edge
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8045
+	}
 }
 
 # wave3b slice2 canonical hosts (dec 25 2026): six vercel-shim tenants

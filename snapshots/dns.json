@@ -2,13 +2,13 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-26T03:42:07Z",
+  "generated_at": "2026-12-26T04:41:45Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 53,
+    "records": 54,
     "wildcard_covered": 70,
     "observed_mismatch": 1,
     "unobserved": 0
@@ -396,12 +396,12 @@
     {
       "name": "harness.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of harness-gate; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of harness-gate; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -790,14 +790,30 @@
       "observed_matches_derived": true
     },
     {
-      "name": "vault.casuconsulto.click",
+      "name": "up.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of vault; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of up; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
+        ],
+        "cname": [
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
+        ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "vault.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of vault; manifest service ssh_host is ec2",
+      "observed": {
+        "a": [
+          "54.204.96.124"
         ],
         "cname": []
       },

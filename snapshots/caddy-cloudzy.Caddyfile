@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-25T20:42:14Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-26T04:41:47Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -69,7 +69,13 @@ ransom.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8077
+	# wave3b ransom flip: stale-dns bridge to ec2 tenant (dns ttl 600); rollback restore this backup + enable --now ransom
+	reverse_proxy https://54.204.96.124 {
+		header_up Host ransom.casuconsulto.click
+		transport http {
+			tls_server_name ransom.casuconsulto.click
+		}
+	}
 }
 
 
@@ -77,7 +83,13 @@ ransom.casuconsulto.click {
 # ransom preview instance (dec 13, 2026) - second service,
 # shared corpus via symlinks, own renders.
 ransom.preview.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8086
+	# wave3b ransom flip: stale-dns bridge to ec2 tenant; rollback restore backup + enable --now ransom-preview
+	reverse_proxy https://54.204.96.124 {
+		header_up Host ransom.preview.casuconsulto.click
+		transport http {
+			tls_server_name ransom.preview.casuconsulto.click
+		}
+	}
 }
 
 
@@ -226,7 +238,13 @@ harness.casuconsulto.click {
 		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
 	}
 	respond @reflectionbot_binary 403
-	reverse_proxy 127.0.0.1:8099
+	# wave4 stale-dns bridge to ec2 harness-gate (dec 25 2026)
+	reverse_proxy https://54.204.96.124 {
+		header_up Host harness.casuconsulto.click
+		transport http {
+			tls_server_name harness.casuconsulto.click
+		}
+	}
 }
 
 # metapoiesis stage0 slice1 dev (dec 21, 2026) - static terminal, dev only.
@@ -349,7 +367,13 @@ vault.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8143
+	# wave4 stale-dns bridge to ec2 vault (dec 25 2026)
+	reverse_proxy https://54.204.96.124 {
+		header_up Host vault.casuconsulto.click
+		transport http {
+			tls_server_name vault.casuconsulto.click
+		}
+	}
 }
 
 # euthymia canonical (dec 23, 2026, oz do-all flip): static file_server, no always-on process (laziness)
