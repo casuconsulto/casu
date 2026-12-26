@@ -39,7 +39,7 @@ number trimmed to at most 3 decimals, no trailing zeros.
 
 seconds -> compact duration, e.g. 1403830 -> "16d 5h".
 
-iso timestamp -> "2026-12-20 20:00 utc" (label, not raw dump).
+iso timestamp -> oz local time label, never raw iso.
 
 format a collector value by its key's unit convention.
 
@@ -98,6 +98,23 @@ patterns; collectors pick from these, never bespoke cards.
 
 per-collector viewer choices, first = default.
 
+dns audit tenant (oz 2026-12-22): zone vs registry expected,
+missing/conflict by name, unprovisioned state. read-only.
+
+harness ledger tenant (oz 2026-12-22, finished as audit tenant):
+explorer shell only — rows/summary/providers load client-side from
+session-gated /api/harness-ledger.json; panel client (hlMount)
+binds + loads when this pane mounts. no token browser-side.
+
+elicit tenant (oz 2026-12-23): sessions shell only — rows load
+client-side from session-gated /api/elicit.json; panel client
+(elMount) binds + loads on mount. read-only, no token browser-side.
+
+vault tenant (oz 2026-12-23): requests shell only — rows load
+client-side from session-gated /api/vault.json; panel client
+(vaMount) binds + loads on mount. read-only, metadata only,
+no token/ciphertext browser-side.
+
 render one collector card: header, meta, viewer switcher,
 viewer body, run button. choice = selected viewer id.
 
@@ -107,9 +124,10 @@ run controls per host: subset checkboxes + selected run,
 partial preset (preferred), full battery (advised against).
 
 whole host-audit section over captured data {ec2, cloudzy}.
-choices: {"host:collector": viewerId} from viewer switching.
-selectedHost: host selector (oz 2026-12-21 tab layout) — one host
-at a time, audit list jumps to collector cards.
+unit tab bar first (oz 2026-12-22): audits + dns tenant in a
+horizontally scrolling tab bar, one pane at a time, host
+dropdown retained, viewer switching preserved per audit.
+choices: {"host:collector": viewerId, __unit: activeUnitId}.
 
 audit viewer css, interpolated into panel style. patterns are
 hatch angles/dots so series identity is never color alone.
@@ -141,6 +159,18 @@ audit report across hosts. collectors null = cached latest only;
 named subset/full = run first (partial preferred), then latest.
 
 human summary: per host/collector last-run, headline, trend shape+number.
+
+## src/auth.js
+
+casu auth debt (kb/auth): per-host rp every passkey surface,
+never shared apex (oz dec 22, reaffirmed dec 24 after approve
+login enrollment associated casuconsulto.click). sync layer
+reads registry declarations; live probe (doctorWithDns path)
+checks ceremony rpId == host + enrolled_by_rp summary shape.
+probe is read-only: status GET + login-options POST only,
+never register-options, never a passcode attempt, counts only.
+
+pure evaluation of one surface's live status + login-options.
 
 ## src/automation.js
 
@@ -248,6 +278,27 @@ build status summary from registry.
 
 run doctor inventory and debt ledger. read-only except audit append when requested.
 
+harness ledger wiring debt (oz 2026-12-22): the explorer sat
+built-but-unconfigured because nothing reported the missing env
+wiring. doctor names it: infra registry env_files must carry
+CASU_HARNESS_URL + CASU_HARNESS_TOKEN on every service channel,
+and the local source files must exist non-empty. names only,
+never values. opts.harnessLedger=false skips (tests/fixtures).
+
+elicit tenant wiring debt (oz 2026-12-23): infra env_files
+must carry CASU_ELICIT_URL + CASU_ELICIT_TOKEN per channel and
+local source files exist. names only, never values.
+
+vault tenant wiring debt (oz 2026-12-23): infra env_files
+must carry CASU_VAULT_URL + CASU_VAULT_TOKEN per channel and
+local source files exist. names only, never values.
+
+doctor + dns resolution debt (oz 2026-12-22): DoH-checks
+registry canonical + dev/preview hosts (bounded, cached) and
+merges NXDOMAIN flags into the same debt ledger. cli doctor and
+problems use this; sync doctor() callers (panel/publish) still
+get the unprovisioned flag, resolution labeled not-checked.
+
 casu policy deadline per flag kind. casu enforces, projects do not move goalposts.
 
 list kb topics.
@@ -303,6 +354,20 @@ desired manifest for a host from deploy-budget registry. pure.
 build + redact + sign a report. collectors injectable for tests.
 
 desired-vs-applied divergence + stale/no-report/bad-signature flags. pure.
+
+date-only expiry is valid through that day (utc); iso instants as-is.
+
+baseline entry validation. reason and expiry are mandatory —
+no entry without both, no span over BASELINE_MAX_DAYS. pure.
+
+classify observed divergences against the baseline for one host.
+pure in (observed, baseline, now): new (observed, unrecorded),
+resolved (recorded, no longer observed), acknowledged (both,
+unexpired — count only, never listed), expired (both, past
+expiry — full volume again). ok = no new and no expired. an
+invalid baseline acknowledges nothing (fail closed).
+
+baseline entries from the versioned record; missing file = empty.
 
 compare independent spot measurements against report claims. pure.
 
@@ -387,12 +452,14 @@ live here and only here: api v3 POST endpoints, pk/sk header pair,
 record fields (name/content/prio), min ttl 600, per-domain api
 access toggle. core sees only {id,zone,name,type,value,ttl,priority}.
 
-credentials: env names PORKBUN_API_KEY + PORKBUN_SECRET_API_KEY,
-server-side env file chmod 600 (CASU_DNS_ENV_FILE, default
-~/.config/casu/dns.env) or process env. values never logged,
-returned, or put in errors. missing either -> provider null,
-doctor names it. muse connector vault declined porkbun
-multi-secret 2026-12-20; casu holds the pair itself (kb/dns.md).
+credentials: PORKBUN_API_KEY (pk1_) + PORKBUN_SECRET_API_KEY
+(sk1_) pair, pk/sk headers. 2026-12-23 correction: porkbun
+still issues a pair; the casu-dns fill carried only pk1_ and
+bearer auth was refused "Invalid Token" live — no bearer
+form. secret shown once at creation. server-side env file
+chmod 600 (CASU_DNS_ENV_FILE, default ~/.config/casu/dns.env)
+or process env. values never logged/returned/in errors.
+either missing -> provider null, doctor names it.
 
 parse KEY=value env file, names only returned to caller via map.
 values stay in this module's closure.
@@ -446,11 +513,66 @@ with named detail, deploy should stop on it, not guess.
 expected records from registry (snapshots deriveDns): canonical +
 known infra A records, wildcards excluded (covered, not records).
 
+external ec2 public hostname encodes its ip:
+ec2-<a-b-c-d>.compute[-N].amazonaws.com -> a.b.c.d, else null.
+
+expected A satisfied by a CNAME at the same name whose chain
+resolves to the same ip (music CNAME cloud…, cloud A <ip> is
+present, not missing). chain follows zone records only —
+in-zone targets hop through their A/CNAME records, loop-safe
+via visited labels — plus external ec2 hostnames, whose ip is
+parsed from the name. other external targets are unresolved
+from zone truth alone: named in targets, never claimed present.
+returns null when no CNAME sits at the expected name; else
+{ satisfied, targets (chain hostnames), resolved (terminal
+ips), consumed (same-name CNAME records that satisfied, for
+extra exclusion) }. intermediate chain records are not
+consumed: they stay extra unless they satisfy their own row.
+
 doctor: expected vs provider zone truth (+ optional resolver
 observation injected as observe(fqdn)->{a:[],cname:[]} | null).
 provider may be null (no credentials): then checks are
 expected-vs-resolver only and provider absence is a named check,
 never silently ok.
+
+provisioning state, names only — values never read into a
+return value, logged, or compared. env vars or the env file
+(CASU_DNS_ENV_FILE, default ~/.config/casu/dns.env) carrying
+both pair names with non-empty values = provisioned.
+
+exact record a canonical host needs, registry convention
+(snapshots deriveDns target/box). label is zone-relative.
+
+bounded-concurrency map with an overall deadline: work not
+started by the deadline is reported unchecked, never waited on.
+doctor must not hang on dns.
+
+per-process observation memo (panel/doctor repeat calls);
+60s, successes and NXDOMAIN alike, failures not cached.
+
+dns standing debt for main doctor/problems/panel: unprovisioned
+state + registry hosts DoH says have no record. canonical
+NXDOMAIN is prod-blocking debt; dev/preview hosts are
+wildcard-covered, so their absence names the wildcard, not a
+per-project record. observe injectable; default cloudflare DoH
+short-timeout single-attempt. observe() null (resolver failure)
+or deadline-skipped = unchecked, named as a count, never
+claimed NXDOMAIN and never silently ok.
+
+prod-flip dns gate for one canonical host: resolves / missing
+(blocker, exact record named) / unchecked (resolver failure —
+named, not a blocker: never block a flip on DoH being down,
+never claim the record exists either).
+
+read/report slice for panel/audit (oz 2026-12-22 23:20 cst):
+zone records vs registry expected, missing/conflict by name,
+unprovisioned state. read-only — mutations stay cli/driver
+gated (ensure-host --apply). provider null (unprovisioned) =
+expected-vs-DoH only, zone truth labeled unchecked, never
+presented as zone state. observe/provider injectable.
+
+sync panel summary when no async report was computed:
+provisioning + expected names, resolution labeled unchecked.
 
 provider registry: name -> async factory(env) -> provider|null.
 adapters register here; core never imports adapter internals.
@@ -458,6 +580,27 @@ adapters register here; core never imports adapter internals.
 cli: casu dns list|ensure|ensure-host|create|edit|delete|doctor.
 mutations dry-run unless --apply. provider/registry injected for
 tests; returns result object, casu.js prints + audits.
+
+## src/elicit.js
+
+casu elicit (kb elicit). standing practice (oz 2026-12-23):
+new infrastructure gets at least a stub casu module + infra
+viewer entry, born visible, debt by name. the stub grows
+verbs by interacting with the elicit api (oz 2026-12-23
+00:24): list/doctor/create/results/close/reopen. answers
+and done are oz's — no respond/done verb ever. mcp tools
+are for other agents too; casu is almost entirely for
+tacitus, with an mcp layer exposed as well (casu-mcp /casu).
+
+probe healthz + (token permitting) session list. failures are
+named states, never fabricated sessions.
+
+doctor debt, sync-cheap: env/file wiring only, no network.
+live probe is `casu elicit doctor`. registry env wiring for the
+infra tenant is checked in casu.js beside harness-ledger.
+
+one agent-api call. token required for everything but
+healthz; missing token is a named refusal, never a guess.
 
 ## src/embed.js
 
@@ -619,6 +762,81 @@ cli: export/import verbs. returns report object (summary only).
 
 human summary for export/import reports. ids/counts only.
 
+## src/intake.js
+
+casu intake (kb intake, spec project-intake). interview
+before creating a new project, inside the casu new flow
+(oz 2026-12-23): agent answers to best of knowledge,
+unknowns go to oz via elicit, placement recommendation
+decides scaffold shape. default bias feature-of-existing
+over new property; a backend process is not a boundary,
+data ownership and public surface are.
+
+normalize answers: {id: "value"} or {id:{value,confidence,note}}.
+missing/empty/"unknown" value = unknown, the oz queue.
+
+placement recommendation with rationale. deterministic rules,
+feature-of-existing bias. unknowns that could flip placement
+mark it provisional.
+
+elicit session payload for the unknowns. answers/done are oz's.
+
+## src/kb-provenance.js
+
+kb provenance twins (oz 2026-12-23): kb bodies carry the rule;
+quotes, dates, incidents, and attribution live in the twin
+kb/provenance/<name>.md. body keeps a one-line pointer.
+doctor names inline provenance and missing/orphan twins.
+
+inline-provenance heuristic for kb bodies. flags:
+- attribution parentheticals: (oz, 2026-12-23 ...), (oz approved ...)
+- provenance:/incident: lead-ins
+- verbatim oz quotes (long quoted span with oz attribution)
+plain dates in operational facts (expiry, version) pass.
+
+kb doctor: kinds kb-inline-provenance,
+kb-missing-provenance-twin, kb-orphan-provenance-twin.
+missing twin only flagged when the body carries provenance
+or a pointer to a twin that does not exist — a clean body
+with nothing to twin is not debt. index.md exempt.
+
+aggregated flags for main casu doctor (spec pattern).
+
+## src/lanes.js
+
+lanes: lane status briefs (spec lane-status-relay, slice 1).
+side chats publish small machine-readable briefs to casu so main
+chat reads state instead of being state. storage is the versioned
+record snapshots/lane-briefs.json (registry tables first, per spec
+open-question default; stub verb namespace `casu lane` either way).
+slice 1: schema + storage + one-call write/read + census seed.
+census query (slice 2) and relay queue (slice 3) build on this.
+pinned chats (cad/pems, lifelog, dashboard) and the peer chat are
+excluded by construction: validation refuses them, reads filter
+them even if a hand edit sneaks one in.
+
+brief validation. pure. errors name the field.
+
+normalize a brief input into stored shape (defaults empty lists).
+
+age/stale annotation. seed briefs are stale from birth until touched.
+
+load the record; missing file = empty store, never an error.
+
+one-call upsert. touching a seed brief clears its seed flag.
+
+casu lane list|show <id>|set <id> --work <line> [--blocked who:what]
+ [--pending <decision>] [--properties a,b] [--by <who>] [--clear-blocked]
+ [--clear-pending]. one call writes a brief.
+
+## src/laziness.js
+
+laziness debt: backend nothing-loaded-at-once is the
+default pattern; a dedicated always-on process needs a
+named reason. registry projects with a service and no
+`lazy` declaration ({mode, idle_eviction, reason}) are
+flagged aggregated/advisory. kb/laziness.md.
+
 ## src/live.js
 
 live registry/doctor source (oz 2026-12-20 item 2).
@@ -632,10 +850,60 @@ identity paths pinned to /home/hatch/.ssh (ssh module registry),
 never homedir()/$HOME for ssh material: /root/.ssh does not survive
 vm replacement (2026-12-20 lane D).
 
-vm-computed registry/doctor payload. pure over registry object.
+vm-computed registry/doctor payload. pure over registry object
+when doc/dns precomputed; defaults sync doctor + dns summary
+(unprovisioned named, resolution labeled unchecked). publish
+path passes doctorWithDns + dnsReport so panel data carries
+NXDOMAIN/missing/conflict by name (oz 2026-12-22).
 
 publish payload to both hosts over ssh/scp, then verify fetch-back
 generated_at matches on cloudzy + ec2. no public write surface.
+
+## src/mcp-scan.js
+
+casu mcp scan — advisory candidates for an mcp connector
+(oz 2026-12-23 00:27 idea, 00:32 go). three signal layers:
+declared interfaces in manifest, inference from repo shape
+(bounded, labeled a guess), usage evidence from the casu
+audit log. advisory only: never blocks or stalls deploy or
+doctor; candidates carry evidence, dismissal records a
+reason, re-flag only when the evidence signature changes.
+
+module name -> registry project names it already covers.
+
+names already served by an mcp module/connector.
+
+declared interfaces: registry entry wins, else casu.json.
+
+bounded shape inference: names at root + one level into
+src/tools/bin/scripts/api, package.json, and a capped
+content probe for api routes. no deep crawl.
+
+usage evidence: audit records naming the project. manual
+operation repeated is revealed demand. counts only.
+
+record a dismissal with reason + current evidence signature.
+
+scan with optional cache (doctor path). cache key covers
+registry shape + dismissals; ttl bounds staleness.
+
+doctor surface: one aggregated advisory flag, never a block.
+
+## src/mcp.js
+
+casu mcp — enumerate mcp sources (oz 2026-12-23 00:25).
+mcp tools are for any agent, not tacitus only; casu keeps
+the inventory: casu-mcp modules/endpoints, custom
+connectors (mcp client vs plain api), hosted mcp servers.
+doctor probes health + unauth refusal by name. project
+type mcp-connector: signature mcp.json + CONNECTOR.md.
+
+tool names declared in a casu-mcp module file (cheap, static).
+
+classify a custom connector from its doc head.
+
+probe: healthz properties vs modules on disk, unauth 401
+per casu-mcp endpoint. failures named, never invented.
 
 ## src/migration.js
 
@@ -705,6 +973,17 @@ oz 2026-12-22): gated catalog (PANEL_ACTIONS) — panel-side
 immediate, vm-bound signed queue, schedules — login + confirm
 step, audit-logged server-side, result in place, queue/results/
 schedules/reports shown. no raw deploy/dns/secrets/canonical.
+harness ledger audit tenant (oz 2026-12-22): explorer over the
+harness infra report + ledger via session-gated
+/api/harness-ledger.json; ui never holds a harness token.
+agent settings (oz 2026-12-24): centralized configure section
+for the local-agent node — persistent live ssh cap, ssh ttl
+default/max, proposal expiry, queue limit/expiry — read/written
+same-origin via GET/PUT /page/settings/<node>, session-gated
+server-side (scripts/preview-server.py proxies to the casu-mcp
+relay settings endpoint; contract {node_id, settings:{...},
+updated_at, updated_by}). values render only from a live read,
+never from defaults dressed as current.
 data comes from casu library functions: status, doctor, explain/kb, workpaths.
 
 environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts.
@@ -721,18 +1000,47 @@ generated time in oz local time (america/chicago), plain label
 for header/footer chrome (oz 2026-12-22: no snapshot/registry/
 filesystem narration in production ui).
 
-searchable item attrs: global + section filter match on data-search text.
+bytes -> human size for rendered tables/cards.
 
-collapsed major section: expandable heading, count badge, no-results line.
+meminfo value ("931292 kB") or kibibytes -> human size.
+
+searchable item attrs: global search matches on data-search text.
+
+unit section (oz 2026-12-22): plain title, tab bar first inside,
+no count pill, no filter, no narration above the bar. switching
+is for units; scrolling is for reading.
+
+unit tab bar + panes (oz 2026-12-23): expanding cards are not
+the default container — units switch, dense lists scroll to
+read, counts sit in the open. details only where expansion is
+the job (settings, secondary history, raw viewer). searching
+shows every pane so matched rows surface.
+
+kb entry: frontmatter title/summary when present, else first
+heading / first paragraph. body excludes the frontmatter block.
+
+small safe markdown subset for the kb reader: escape first,
+then headings/lists/tables/code fences/blockquote/hr + inline
+code/bold/italic/links (http/https/mailto/root/hash only).
+
+catalog -> reader (oz 2026-12-23 kb library): compact rows,
+one entry open at a time, back to catalog, #<kind>/<id> hash.
+rows carry body search attrs so global search finds entries.
 
 read last audit records from append-only jsonl. malformed lines skipped, counted.
 
 collect panel data from casu core functions. injectable registry/audit for tests.
 read-only: doctor audit append is not requested here.
 
-render detailed live server casu bundle. source/freshness labels, no secrets/log content/process args.
+render live server bundle: plain status line + cards + expandable
+tables. data oz acts on only — no endpoint/source/auth narration,
+whatever strings the bundle carries (oz 2026-12-23).
 
 render ranked problems/advisory section. records only, no actions; shape+text labels.
+
+render dns read/report section (oz 2026-12-22): zone vs
+registry expected, missing/conflict by name, unprovisioned
+state. read-only; mutations stay cli/driver gated.
 
 render stage4 hosts/migration section. plan only, source labels, triggers/guardrails.
 
@@ -767,6 +1075,24 @@ actions tab: cards inside tab, confirm step per action, result in
 place (aria-live). buttons start disabled until auth status known
 and logged in; server enforces login + confirm regardless.
 queue/results/schedules/reports load from GET /api/actions.
+
+agent settings fields (oz 2026-12-24): the relay contract's
+settings object, grouped for the expandable settings pattern
+(details groups, one save for the whole node). ranges are the
+panel-side sanity bounds; the relay/agent remains the final
+validator and its refusal renders as-is. default is the value
+a fresh node starts from (live ssh cap 3, oz 2026-12-24) —
+shown as a hint only, never prefilled as if current.
+
+validate a settings object against the field bounds + the one
+cross-field rule (ttl default never above ttl max). returns a
+list of plain refusal lines; empty = saveable. self-contained:
+source is inlined into the panel script verbatim, so it may
+only reference AGENT_SETTINGS_FIELDS (also inlined).
+
+settings tab (oz 2026-12-24): node picker + expandable groups,
+fields empty and save disabled until a live read lands; save
+goes through a confirm step naming every changed field.
 
 render panel html. expandable sections, text/shape labels not color alone.
 
@@ -830,6 +1156,9 @@ environment for a registry project: canonical=prod, preview, else dev.
 one ranked problem record from a decision + source facts.
 
 doctor debt ledger -> ranked problems. hybrid source one.
+dns standing debt (doctorResult.dns.flags, oz 2026-12-22) rides
+the same surface: canonical NXDOMAIN is prod debt, provisioning
+is a dns-boundary escalation (credentials are oz/parent step).
 
 live log/process adapter over a server casu bundle (existing
 endpoints, inventory only). bundle null / live=false is itself a
@@ -876,6 +1205,23 @@ separate visit, not rationale), and surface via label/filter/flag:
 provenance_label on every result, --provenance filter,
 --include-twins/--twins-only, unratified-inferred flag. provenance
 origin is NOT a ranking multiplier; status weight stays.
+
+vector-space version: model + task pairing + dims. reuse across versions is mixing spaces.
+
+source-tier weight (spec memory-retrieval-ranking slice 1): canonical
+sources outrank restatements. registry project (state) > spec body
+(design) > kb topic (process) > workpath > doc/topic/note > index >
+raw source. explicit fields.source_tier (number) overrides.
+
+valid-until instant for a node, or null. date-only = through that day utc.
+
+recency tiebreak only: at most +5%, decaying over ~180d, so a fresh
+restatement never outranks the canonical record it restates (tier
+gaps are larger). unknown date = neutral.
+
+truth-status first: relevance x status x tier x recency, and
+superseded/expired demoted below ANY active match (sort class),
+labeled with replacement / valid-until in the row.
 
 provenance origins seen in corpus (synthesis = agent-synthesized from recorded material). label/filter vocabulary, never a ranking weight.
 
@@ -963,12 +1309,25 @@ appends counts-only jsonl per harness-mode call
 content, titles, or keys. throws with a secret-free reason when
 every route fails; caller labels unavailable.
 
+standing rag embed config: ~/.config/casu/rag.json (env/opts override).
+{harnessUrl, harnessSshHost, harnessTokenFile, shadowLog, rerank}.
+hook/hourly runs have no env plumbing, so standing config lives in a
+file; absent file = direct pool path exactly as before.
+
+harness is loopback-only on cloudzy; the api relay route does not
+expose /v1/embeddings yet. standing transport = ssh tunnel to the
+harness loopback, spawned on demand, health-checked, reused while
+alive. failure throws -> caller falls back to direct pool.
+
 counts-only shadow log append (best-effort; never content/keys).
 
 harness embedder: POST <harnessUrl>/v1/embeddings (a harnessUrl
 already ending /v1 or /v1/embeddings is honored as-is). throws on
 any failure — http, shape, dimension, or model-pin mismatch — so
 the caller can fall back; reasons are secret-free.
+
+harness rerank (cohere via pool). throws on any failure; search
+labels rerank unavailable and keeps fusion order. never faked.
 
 build index over both corpora. incremental: chunk vectors reused by
 chunk content hash from previous index. embedding failure never
@@ -1251,6 +1610,51 @@ derived defaults when the ledger api is inaccessible: every
 registry switch_slug with a canonical host assumed prod
 (fail-open prod, docs/toggle.md), labeled derived.
 
+## src/spec.js
+
+casu spec — capture and retrieval of specifications (kb spec).
+specs repo is source of truth; spec bodies are specification
+only, provenance lives in provenance/<slug>.provenance.md twins.
+the scaffold has no discourse field, so verbatim quotes in a
+body become a doctor flag instead of a habit.
+
+parse title + status line from a spec body. status is the
+leading phrase of the status line ("proposed", "spec v0.5");
+raw line kept for display. missing status = null (doctor).
+
+list specs: slug, title, status, date (status-line date, else
+last commit date, else mtime — labeled by source).
+
+show one spec body (or its provenance twin, or just paths).
+
+search spec bodies + twins. grep, labeled grep: specs are not
+in the casu rag corpus yet (named gap, kb spec), so no rag
+claim is made here.
+
+secret scan: pattern names only, never the matched value.
+
+verbatim-quote heuristic for spec bodies. flags discourse that
+belongs in the provenance twin:
+- a long quoted span (>=120 chars) with oz/verbatim attribution
+  in the preceding text of the same paragraph, or
+- a blockquote block attributed to oz.
+short quoted terms, ui strings, and unattributed examples pass.
+
+spec doctor: debt by name, per spec. kinds:
+spec-missing-provenance-twin, spec-orphan-provenance-twin,
+spec-verbatim-quote, spec-missing-status,
+spec-unpushed-commits, spec-dirty-tree, spec-dir-missing.
+
+aggregated flags for main casu doctor: one flag per kind,
+names in detail (dns/harness-ledger pattern).
+
+create a spec + provenance twin. refuses overwrite, secret
+scans both files before writing. default: write only, report
+the exact commit command. --commit commits + pushes the two
+files (specs land same turn). --dry-run writes nothing.
+
+cli dispatch for the spec namespace.
+
 ## src/ssh.js
 
 casu ssh module — one place that knows our hosts, keys, and traps.
@@ -1386,3 +1790,138 @@ fetch both hosts' stores.json, labeled. read-only GET.
 write the generated snapshot json. returns the path.
 
 human summary: counts first, stateful unknowns named.
+
+## src/trackist.js
+
+## src/triage.js
+
+casu triage (kb triage, spec triage-service). box info for
+diagnosis without shell: reads existing server-casu +
+host-audit surfaces on both hosts, no new box service v1.
+read-only; gaps (log tail, per-unit restarts, caddy rates)
+named in output, never faked.
+
+box summary per host from status.json + audit memory collector
+(swap lives there). partial failure named per host/section.
+
+services per host: running/failed unit names, failed first.
+
+logs for a unit/project: inventory rows matching, tail gap named.
+
+## src/vault.js
+
+casu vault (kb vault). oz ratified vault 2026-12-23: scoped
+secret drop — oz fills a request in a widget, plaintext is
+encrypted in the widget (AES-256-GCM, AAD = canonical scope
+json, data key wrapped RSA-OAEP SHA-256 to the recipient
+pubkey), service stores ciphertext only, tacitus pulls and
+decrypts locally to an env file. secret values are never
+printed or logged; widget state carries ciphertext only,
+never plaintext, and no localStorage: plaintext lives
+only in the input elements and local vars cleared on submit.
+
+canonical json: recursive sorted keys, compact. the scope
+AAD bytes, identical in widget, service, and pull decrypt.
+
+one agent-api call. token required; missing token is a named
+refusal, never a guess.
+
+metadata allowlist for anything printed/logged: no ciphertext,
+no pubkey, no token ever rides along.
+
+doctor debt, sync-cheap: token presence only, no network.
+live probe is `casu vault doctor`. registry env wiring for
+the infra tenant is checked in casu.js beside elicit.
+
+decrypt a pull payload locally. returns {fields} plaintext
+object; caller writes it out, never prints it. ciphertext is
+webcrypto shape: gcm tag appended, last 16 bytes.
+
+atomic env write, mode 600, overwrite ok.
+
+signed-manifest widget (oz 2026-12-23 12:18: client-side
+manifest; 16:25 ios chat widget "manifest fetch failed
+(Load failed)": root cause was missing CORS on
+manifest/identity — fixed server-side (ACAO * no
+credentials, errors + preflight), oz: no fallback, make
+fetch+POST work. v2/v3: widget fetched signed manifest,
+verified ECDSA P-256 SHA-256 vs pinned identity, sealed,
+POSTed fill. v4 (2026-12-23 evening): ios widget sat at
+"fetching signed manifest…" >40min while server-side
+preflight/manifest/healthz all verified fine and the
+template fetch had no timeout — an ios iframe fetch can
+hang indefinitely with no error. (also found in v4
+dummy e2e: v3's generated script did not parse at all —
+single-escaped quotes inside the template literal in the
+field-rendering code — so it sat at the initial status
+forever regardless of fetch; parse regression test now
+pins the generated script.) root-cause fix: zero
+manifest fetch in the widget. the generator fetches the
+vault-signed manifest envelope from vault and embeds it
+verbatim in cfg; the widget verifies the signature vs
+the pinned identity before rendering any input, so the
+agent transporting it cannot forge or alter recipient/
+scope/fields — tampering refuses. the one remaining
+network call, POST fill, carries a 10s AbortController
+timeout, a visible error, and a retry button that
+re-POSTs the same sealed ciphertext (no re-entry).
+sealed ciphertext also rides the widget state bridge
+(setState, ciphertext only) so the agent can land it via
+fill-paste if POST is blocked — in-chat transport, never
+paste-back, never plaintext.
+
+generic widget form builder (oz 2026-12-23): one callable
+builder, `casu vault widget <id>` / renderVaultWidget, presents
+every vault request — never rebuilt per request. the fixed
+template + signed manifest drive everything: name/purpose/
+recipient/scope display, declared fields, submit. per-request
+cfg is only {requestId, fillToken, base, identityPubkey,
+manifestEnvelope, templateVersion, templateHash}, where
+manifestEnvelope is the vault-signed envelope fetched from
+vault by the generator and embedded verbatim — transport
+only, widget-side signature verification vs the pin is
+what makes it trustworthy. field kinds: secret (password
+input), text, textarea; unknown kind refuses before inputs.
+required fields must be non-empty to seal. submit seals
+client-side and POSTs ciphertext (10s timeout, retry
+re-POSTs the same sealed body); state bridge ciphertext
+only. spec vault-secret-store "generic widget form builder".
+
+validate/normalize manifest fields for the generic form.
+self-contained: source embedded in the widget verbatim, so
+the widget runs exactly this tested code. returns
+{ok:true, fields:[{name,label,kind,required}]} or refusal.
+
+DER ECDSA signature -> raw r||s (64 bytes) for webcrypto.
+self-contained: source is embedded in the widget verbatim.
+
+verify a manifest envelope against the pinned identity
+pubkey (spki b64). envelope: {manifest, signature_b64,
+sig_format} or flat manifest fields + signature fields.
+signature covers canonical manifest json. refuses on bad
+signature, unknown suite, request_id mismatch, expiry.
+self-contained apart from canonicalJson/derToRaw, whose
+sources are embedded beside it in the widget — the widget
+runs exactly this tested code.
+
+fill sender: POSTs one sealed body with an
+AbortController timeout (default 10s — an ios iframe
+fetch can hang forever with no error, so no vault fetch
+is ever unbounded). the body text is captured once at
+construction: retry is the same send, byte-identical
+sealed ciphertext, never a re-seal and never re-entry.
+self-contained: source embedded in the widget verbatim.
+
+fixed template body; per-request cfg is substituted into
+the __VAULT_CFG__ slot only. hash pins this exact body.
+
+generate the fixed template: id + fill token + base +
+pinned identity pubkey + the vault-signed manifest
+envelope embedded verbatim + version/hash. the envelope
+is required — no envelope, no widget (fail closed; the
+widget never fetches a manifest). the generator is only
+transport for it: recipient pubkey/scope/fields are
+trusted in the widget solely because the vault signature
+verifies against the pin before inputs render, so an
+agent cannot forge or alter them. state bridge carries
+ciphertext only; no localStorage.
