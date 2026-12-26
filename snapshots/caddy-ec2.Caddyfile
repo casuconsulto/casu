@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-25T23:42:03Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-26T03:42:11Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -144,10 +144,13 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8145
 	}
 
-	# lazy python tenant host wave2 verification handle (dec 25 2026) - router asserts env, no canonical flip.
+	# lazy python tenant host wave2 verification handle (dec 25 2026) - router asserts env; flush_interval -1 for streamed tenants (aohell generation).
 	handle /lazy-py* {
-		reverse_proxy 127.0.0.1:8145
+		reverse_proxy 127.0.0.1:8145 {
+			flush_interval -1
+		}
 	}
+
 
 	# lazy node tenant host wave2 verification handle (dec 25 2026) - router asserts env, no canonical flip.
 	handle /lazy-node* {
@@ -191,9 +194,11 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8145
 	}
 
-	# la.playa api (dec 13 2026) - player api on api box, backend :8019. no prefix strip.
+	# player api wave3b flip (2026-12-25) - pinned lazy-node tenant via host-router :8145, env forced prod; rollback player-api.service :8019 (Caddyfile.bak-wave3b-player-* + copy tenant store back + systemctl enable --now player-api)
 	handle /player* {
-		reverse_proxy 127.0.0.1:8019
+		uri query -env
+		uri replace /player /lazy-node/player 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# la.playa api preview (dec 13 2026) - separate store, backend :8020. no prefix strip.
@@ -281,20 +286,20 @@ api.casuconsulto.click {
 		reverse_proxy 127.0.0.1:8005
 	}
 
-	# ransom api (dec 13, 2026) - audio ransom note content served
-	# via the api host; backend is the cloudzy ransom service.
-	# prefix stripped; passcode gate lives in the app.
-	handle_path /ransom-preview* {
-		reverse_proxy https://ransom.preview.casuconsulto.click {
-			header_up Host ransom.preview.casuconsulto.click
-		}
+	# ransom preview api wave3b flip (2026-12-25) - lazy-python-host tenant via host-router :8145, env forced preview; rollback restore ec2 Caddyfile.bak-wave3b-ransom-* (cloudzy proxy handle)
+	handle /ransom-preview* {
+		uri query env preview
+		uri replace /ransom-preview /lazy-py/ransom 1
+		reverse_proxy 127.0.0.1:8145
 	}
 
-	handle_path /ransom* {
-		reverse_proxy https://ransom.casuconsulto.click {
-			header_up Host ransom.casuconsulto.click
-		}
+	# ransom api wave3b flip (2026-12-25) - lazy-python-host tenant via host-router :8145, env forced prod; rollback restore ec2 Caddyfile.bak-wave3b-ransom-* (cloudzy proxy handle)
+	handle /ransom* {
+		uri query -env
+		uri replace /ransom /lazy-py/ransom 1
+		reverse_proxy 127.0.0.1:8145
 	}
+
 
 	# bownser api (dec 16 2026): daemon on ec2 (oz ruling), loopback
 	# 8031 (8015 is discourse-preview here); strip /bownser prefix.
@@ -1240,6 +1245,154 @@ http://tracker.casuconsulto.click {
 }
 
 # === wave1 counterpart end ===
+
+# blog preview origin wave3b flip (2026-12-25): host-router lazy_shell -> blog-web tenant preview env; rollback delete explicit A (wildcard cloudzy :8088 resumes)
+blog.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+# blog prod origin wave3b flip (2026-12-25): host-router lazy_shell -> blog-web tenant prod env; rollback delete explicit A (wildcard cloudzy :8087 resumes)
+blog-prod.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+# blog canonical wave3b flip (2026-12-25): host-router lazy_shell -> blog-web tenant (switch prod/preview); rollback dns CNAME cloud.casuconsulto.click (cloudzy shell :8091)
+blog.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	reverse_proxy 127.0.0.1:8145
+}
+
+# aohell canonical wave3b flip (2026-12-25): host-router lazy_shell -> aohell tenant (switch prod/preview), streamed generation (flush_interval -1); rollback dns CNAME cloud.casuconsulto.click (cloudzy shell :8092)
+aohell.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
+}
+
+# aohell preview wave3b flip (2026-12-25): host-router lazy_shell -> aohell tenant preview env, streamed generation (flush_interval -1); rollback delete explicit A (wildcard cloudzy :8079 resumes)
+aohell.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
+}
+
+# aohell prod origin wave3b flip (2026-12-25): host-router lazy_shell -> aohell tenant prod env, streamed generation (flush_interval -1); rollback delete explicit A (wildcard cloudzy :8078 resumes)
+aohell-prod.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
+}
+
+# ransom wave3b flip (2026-12-25): host-router lazy_shell -> ransom tenant prod env (cap40, render K subprocess); rollback dns back to cloudzy 172.86.85.253 + systemctl enable --now ransom ransom-preview there (corpus writes after flip live only on ec2: copy back before rollback)
+ransom.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+# ransom preview wave3b flip (2026-12-25): host-router lazy_shell -> ransom tenant preview env (cap40, render K subprocess); rollback dns back to cloudzy 172.86.85.253 + systemctl enable --now ransom ransom-preview there (corpus writes after flip live only on ec2: copy back before rollback)
+ransom.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	# casu-egress 2026-12-20: compression + access log for egress attribution
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
 
 # wave3b slice2 canonical hosts (dec 25 2026): six vercel-shim tenants
 # flipped cloudzy -> ec2 lazy-node-host via host-router host dispatch

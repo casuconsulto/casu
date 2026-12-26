@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-25T23:42:00Z",
+  "generated_at": "2026-12-26T03:42:07Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
@@ -118,15 +118,15 @@
     {
       "name": "aohell.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of aohell; manifest service ssh_host is cloudzy; also registry canonical_host of aohell-shell",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of aohell; manifest service ssh_host is ec2; also registry canonical_host of aohell-shell",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": [
-          "cloud.casuconsulto.click"
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -182,15 +182,15 @@
     {
       "name": "blog.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of blog; manifest service ssh_host is cloudzy; also registry canonical_host of blog-shell",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of blog; manifest service ssh_host is ec2; also registry canonical_host of blog-shell",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": [
-          "cloud.casuconsulto.click"
+          "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -606,12 +606,12 @@
     {
       "name": "ransom.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of ransom; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of ransom; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
