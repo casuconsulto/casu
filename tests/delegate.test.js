@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { buildReport, canonical, compareSpot, DELEGATE_HOSTS, delegateCli, delegateDoctor, formatDelegate,
-  desiredForHost, evidenceHash, keygen, parseUnits, redact, spotSampleUrls, spotUrlsForEntry,
-  unitForSpec, validateReport, verifyReport } from "../src/delegate.js";
+import { buildReport, canonical, classifyDivergences, compareSpot, DELEGATE_HOSTS, delegateCli, delegateDoctor, formatDelegate,
+  desiredForHost, evidenceHash, keygen, loadBaseline, parseUnits, redact, spotSampleUrls, spotUrlsForEntry,
+  unitForSpec, validateBaseline, validateReport, verifyReport } from "../src/delegate.js";
 
 const registry = { projects: {
   alpha: { channels: ["service"], preview_host: "alpha.preview.example",
@@ -198,5 +198,113 @@ describe("delegate verb cli", () => {
     const bad = await delegateCli(["frobnicate"], opts);
     expect(bad.ok).toBe(false);
     expect(bad.error).toContain("casu delegate [status|doctor|ingest]");
+  });
+});
+
+describe("divergence baseline (spec slice 1, offline fixtures)", () => {
+  const now = new Date("2026-12-26T18:00:00Z");
+  const entry = (over = {}) => ({ host: "cloudzy", entry: "alpha",
+    kind: "dir-missing", reason: "one-box migration fixture",
+    owner: "infrastructure", recorded: "2026-12-26", expiry: "2027-01-09", ...over });
+  const baseline = [entry(), entry({ kind: "unit-inactive" })];
+  const observed = [{ name: "alpha", issue: "dir-missing" },
+    { name: "alpha", issue: "unit-inactive" }];
+
+  test("observed == baseline unexpired: ok, acknowledged counted not listed", () => {
+    const d = classifyDivergences({ host: "cloudzy", observed, baseline, now });
+    expect(d.ok).toBe(true);
+    expect(d.acknowledged_count).toBe(2);
+    expect(d.new).toEqual([]);
+    expect(d.expired).toEqual([]);
+    expect(d.resolved).toEqual([]);
+    expect(JSON.stringify(d)).not.toContain("alpha/dir-missing\""); // no acknowledged list
+  });
+
+  test("one extra observed: ok=false, named new, acknowledged still count-only", () => {
+    const d = classifyDivergences({ host: "cloudzy", baseline, now,
+      observed: [...observed, { name: "beta", issue: "dir-missing" }] });
+    expect(d.ok).toBe(false);
+    expect(d.new).toEqual([{ id: "cloudzy/beta/dir-missing", host: "cloudzy",
+      entry: "beta", kind: "dir-missing" }]);
+    expect(d.acknowledged_count).toBe(2);
+  });
+
+  test("baseline past expiry still observed: ok=false, named expired", () => {
+    const d = classifyDivergences({ host: "cloudzy", observed, baseline,
+      now: new Date("2027-01-10T00:00:01Z") });
+    expect(d.ok).toBe(false);
+    expect(d.expired.map((e) => e.id).sort()).toEqual(
+      ["cloudzy/alpha/dir-missing", "cloudzy/alpha/unit-inactive"]);
+    expect(d.acknowledged_count).toBe(0);
+    // expiry day itself still acknowledged
+    expect(classifyDivergences({ host: "cloudzy", observed, baseline,
+      now: new Date("2027-01-09T23:00:00Z") }).ok).toBe(true);
+  });
+
+  test("no longer observed: resolved once, silent after baseline edit", () => {
+    const d = classifyDivergences({ host: "cloudzy", baseline, now,
+      observed: [observed[0]] });
+    expect(d.ok).toBe(true);
+    expect(d.resolved.map((e) => e.id)).toEqual(["cloudzy/alpha/unit-inactive"]);
+    const pruned = baseline.filter((e) => e.kind !== "unit-inactive");
+    const next = classifyDivergences({ host: "cloudzy", baseline: pruned, now,
+      observed: [observed[0]] });
+    expect(next.resolved).toEqual([]);
+    expect(next.ok).toBe(true);
+  });
+
+  test("validation rejects missing reason and missing expiry (and >45d)", () => {
+    expect(validateBaseline([entry({ reason: "" })]).ok).toBe(false);
+    expect(validateBaseline([entry({ reason: undefined })]).errors.join())
+      .toContain("reason required");
+    expect(validateBaseline([entry({ expiry: undefined })]).errors.join())
+      .toContain("expiry required");
+    expect(validateBaseline([entry({ expiry: "2027-03-01" })]).ok).toBe(false);
+    expect(validateBaseline(baseline).ok).toBe(true);
+    // invalid baseline acknowledges nothing
+    const d = classifyDivergences({ host: "cloudzy", observed, now,
+      baseline: [entry({ reason: "" })] });
+    expect(d.ok).toBe(false);
+    expect(d.acknowledged_count).toBe(0);
+    expect(d.new.length).toBe(2);
+  });
+
+  test("other host's entries never acknowledge this host", () => {
+    const d = classifyDivergences({ host: "ec2", observed, baseline, now });
+    expect(d.ok).toBe(false);
+    expect(d.new.length).toBe(2);
+    expect(d.resolved).toEqual([]);
+  });
+
+  test("seeded record: cloudzy 14 exp 2027-01-09, ec2 8 exp 2027-01-02, valid", () => {
+    const seed = loadBaseline();
+    expect(validateBaseline(seed)).toEqual({ ok: true, errors: [] });
+    const cz = seed.filter((e) => e.host === "cloudzy");
+    const ec = seed.filter((e) => e.host === "ec2");
+    expect(cz.length).toBe(14);
+    expect(ec.length).toBe(8);
+    expect(new Set(cz.map((e) => e.entry))).toEqual(new Set(
+      ["daily", "dashboard", "music", "projects-hub", "rng", "themes", "vault"]));
+    expect(cz.every((e) => e.expiry === "2027-01-09")).toBe(true);
+    expect(ec.every((e) => e.kind === "unit-inactive" && e.expiry === "2027-01-02")).toBe(true);
+    expect(seed.every((e) => e.reason && e.owner && e.recorded === "2026-12-26")).toBe(true);
+  });
+
+  test("doctor/ingest additive: diff rides along, full list + ok contract kept", async () => {
+    const r = mkReport();
+    r.sections[2].data.entries[0].dir_exists = false;
+    r.sections[2].data.entries[0].unit_active = false;
+    r.sections[2].evidence_hash = evidenceHash(r.sections[2].data);
+    const d = delegateDoctor({ desired, report: r, now, baseline });
+    expect(d.divergence_diff.ok).toBe(true);
+    expect(d.divergence_diff.acknowledged_count).toBe(2);
+    expect(d.ok).toBe(false); // slice 1: hourly contract unchanged
+    expect(d.flags.find((f) => f.kind === "delegate-divergence").divergence.length).toBe(2);
+    const out = await delegateCli(["ingest", "cloudzy"],
+      { registry, now, pinFile: "/nonexistent/delegate-keys.json", baseline,
+        ingest: async () => ({ report: r, fetch_error: null, refresh_error: null }) });
+    expect(out.hosts[0].divergence_diff.counts)
+      .toEqual({ new: 0, resolved: 0, expired: 0, acknowledged: 2 });
+    expect(out.hosts[0].divergence_count).toBe(2);
   });
 });

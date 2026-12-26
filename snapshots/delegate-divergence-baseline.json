@@ -1,0 +1,205 @@
+{
+  "schema": "casu.delegate.divergence-baseline",
+  "version": 1,
+  "spec": "specs/divergence-baseline.md slice 1; entries require reason+expiry (max 45d), no auto-acknowledge",
+  "entries": [
+    {
+      "host": "cloudzy",
+      "entry": "daily",
+      "kind": "dir-missing",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "daily",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "dashboard",
+      "kind": "dir-missing",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "dashboard",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "music",
+      "kind": "dir-missing",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "music",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "projects-hub",
+      "kind": "dir-missing",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "projects-hub",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "rng",
+      "kind": "dir-missing",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "rng",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "themes",
+      "kind": "dir-missing",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "themes",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: lazy-node tenant not materialized on cloudzy; dir/unit absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "vault",
+      "kind": "dir-missing",
+      "reason": "one-box migration: vault not present on cloudzy; absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "cloudzy",
+      "entry": "vault",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: vault not present on cloudzy; absence expected until migration completes",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-09"
+    },
+    {
+      "host": "ec2",
+      "entry": "affect-api",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    },
+    {
+      "host": "ec2",
+      "entry": "agenda",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    },
+    {
+      "host": "ec2",
+      "entry": "blog-api",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    },
+    {
+      "host": "ec2",
+      "entry": "cads",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    },
+    {
+      "host": "ec2",
+      "entry": "digest-api",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    },
+    {
+      "host": "ec2",
+      "entry": "discourse",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    },
+    {
+      "host": "ec2",
+      "entry": "harness-gate",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    },
+    {
+      "host": "ec2",
+      "entry": "registry",
+      "kind": "unit-inactive",
+      "reason": "one-box migration: python tenant unit inactive on ec2; lazy-host intentional vs desired-manifest bug unanswered (divergence-baseline spec open question), short expiry pending infrastructure answer",
+      "owner": "infrastructure",
+      "recorded": "2026-12-26",
+      "expiry": "2027-01-02"
+    }
+  ]
+}

@@ -234,7 +234,7 @@ export function buildReport({ delegateId, host, desired, privatePem,
 /* ---- core-side doctor ---- */
 /** desired-vs-applied divergence + stale/no-report/bad-signature flags. pure. */
 export function delegateDoctor({ desired, report, publicPem = null,
-    now = new Date(), spot = null }) {
+    now = new Date(), spot = null, baseline = null }) {
   const flags = [];
   const add = (kind, detail, extra = {}) => flags.push({ kind, detail, ...extra });
   if (!report) {
@@ -289,7 +289,89 @@ export function delegateDoctor({ desired, report, publicPem = null,
     generated_at: report.generated_at, age_seconds: ageS,
     disk_free_percent: disk?.free_percent ?? null,
     applied_entries: applied?.entries.length ?? null,
-    divergence_count: divergence.length, flags, counts };
+    divergence_count: divergence.length, flags, counts,
+    ...(baseline != null ? { divergence_diff: classifyDivergences({
+      host: desired?.host || report.host, observed: divergence, baseline, now }) } : {}) };
+}
+
+/* ---- divergence baseline (spec divergence-baseline, slice 1) ----
+ * known divergences are acknowledged debt recorded once in
+ * snapshots/delegate-divergence-baseline.json; ingest classifies
+ * observed-vs-baseline so only change is signal. slice 1 is
+ * additive: the full divergence list and top-level ok keep their
+ * hourly contract; the diff rides along as divergence_diff. */
+export const BASELINE_MAX_DAYS = 45;
+export const baselineId = (host, entry, kind) => `${host}/${entry}/${kind}`;
+/** date-only expiry is valid through that day (utc); iso instants as-is. */
+const expiryInstant = (expiry) => /^\d{4}-\d{2}-\d{2}$/.test(expiry || "")
+  ? Date.parse(`${expiry}T23:59:59.999Z`) : Date.parse(expiry);
+
+/** baseline entry validation. reason and expiry are mandatory —
+ * no entry without both, no span over BASELINE_MAX_DAYS. pure. */
+export function validateBaseline(entries) {
+  const errors = [];
+  if (!Array.isArray(entries)) return { ok: false, errors: ["baseline entries must be an array"] };
+  const seen = new Set();
+  for (const e of entries) {
+    const id = baselineId(e?.host, e?.entry, e?.kind);
+    for (const f of ["host", "entry", "kind", "reason", "owner"])
+      if (!e?.[f] || typeof e[f] !== "string" || !e[f].trim())
+        errors.push(`${id}: ${f} required`);
+    const recorded = Date.parse(e?.recorded || "");
+    if (Number.isNaN(recorded)) errors.push(`${id}: recorded must be a date`);
+    if (!e?.expiry || Number.isNaN(expiryInstant(e.expiry)))
+      errors.push(`${id}: expiry required (date)`);
+    else if (!Number.isNaN(recorded)) {
+      const spanDays = (expiryInstant(e.expiry) - recorded) / 86400000;
+      if (spanDays <= 0) errors.push(`${id}: expiry must be after recorded`);
+      if (spanDays > BASELINE_MAX_DAYS + 1)
+        errors.push(`${id}: expiry span ${Math.floor(spanDays)}d > max ${BASELINE_MAX_DAYS}d`);
+    }
+    if (seen.has(id)) errors.push(`${id}: duplicate baseline entry`);
+    seen.add(id);
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+/** classify observed divergences against the baseline for one host.
+ * pure in (observed, baseline, now): new (observed, unrecorded),
+ * resolved (recorded, no longer observed), acknowledged (both,
+ * unexpired — count only, never listed), expired (both, past
+ * expiry — full volume again). ok = no new and no expired. an
+ * invalid baseline acknowledges nothing (fail closed). */
+export function classifyDivergences({ host, observed = [], baseline = [], now = new Date() }) {
+  const mine = (baseline || []).filter((e) => e?.host === host);
+  const v = validateBaseline(mine);
+  const obs = observed.map((d) => ({ id: baselineId(host, d.name, d.issue),
+    host, entry: d.name, kind: d.issue }));
+  if (!v.ok)
+    return { ok: false, host, errors: v.errors, new: obs, resolved: [],
+      expired: [], acknowledged_count: 0,
+      counts: { new: obs.length, resolved: 0, expired: 0, acknowledged: 0 } };
+  const byId = new Map(mine.map((e) => [baselineId(e.host, e.entry, e.kind), e]));
+  const obsIds = new Set(obs.map((o) => o.id));
+  const fresh = [], expired = [];
+  let acknowledged = 0;
+  for (const o of obs) {
+    const b = byId.get(o.id);
+    if (!b) fresh.push(o);
+    else if (now > expiryInstant(b.expiry)) expired.push({ id: o.id, ...b });
+    else acknowledged++;
+  }
+  const resolved = mine.filter((e) => !obsIds.has(baselineId(e.host, e.entry, e.kind)))
+    .map((e) => ({ id: baselineId(e.host, e.entry, e.kind), ...e }));
+  return { ok: fresh.length === 0 && expired.length === 0, host, errors: [],
+    new: fresh, resolved, expired, acknowledged_count: acknowledged,
+    counts: { new: fresh.length, resolved: resolved.length,
+      expired: expired.length, acknowledged } };
+}
+
+/** baseline entries from the versioned record; missing file = empty. */
+export function loadBaseline(file = join(dirname(fileURLToPath(import.meta.url)),
+    "..", "snapshots/delegate-divergence-baseline.json")) {
+  if (!existsSync(file)) return [];
+  const doc = JSON.parse(readFileSync(file, "utf8"));
+  return Array.isArray(doc) ? doc : doc.entries || [];
 }
 
 /** compare independent spot measurements against report claims. pure. */
@@ -444,7 +526,8 @@ export async function delegateCli(args = [], opts = {}) {
       ? await (opts.spot || spotCheck)(report, host) : null;
     const d = delegateDoctor({ desired, report,
       publicPem: pinnedKey(host, opts.pinFile)?.public_pem || null,
-      now: opts.now || new Date(), spot });
+      now: opts.now || new Date(), spot,
+      baseline: opts.baseline ?? loadBaseline(opts.baselineFile) });
     hosts.push({ host, ...d,
       disk_free_percent: wholePercent(d.disk_free_percent),
       desired_entries: desired.entries.length,
@@ -531,7 +614,10 @@ async function main(argv) {
     else {
       const spot = rest.includes("--spot") && report ? await spotCheck(report, host) : null;
       out = delegateDoctor({ desired: loadDesired(), report,
-        publicPem: pin?.public_pem || null, spot });
+        publicPem: pin?.public_pem || null, spot,
+        baseline: loadBaseline(arg("--baseline",
+          join(dirname(fileURLToPath(import.meta.url)),
+            "..", "snapshots/delegate-divergence-baseline.json"))) });
       if (fetchError) out.fetch_error = fetchError;
       if (refreshError) out.refresh_error = refreshError;
       if (spot) out.spot = spot;
