@@ -2133,7 +2133,10 @@ class Auth:
                 return 200, {"ok": True, "token": token, "options": {
                     "challenge": challenge,
                     "rp": {"id": rp_id, "name": rp_id},
-                    "user": {"id": b64u(b"oz"), "name": "oz", "displayName": "oz"},
+                    "user": {"id": b64u(hashlib.sha256(
+                        ("oz:" + rp_id).encode()).digest()[:16]),
+                        "name": "oz@" + rp_id,
+                        "displayName": "oz@" + rp_id},
                     "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in PASSKEY_ALGS],
                     "timeout": 60000, "attestation": "none",
                     # discoverable (resident) required: one synced
