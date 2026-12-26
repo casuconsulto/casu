@@ -35,6 +35,43 @@ export const EMBED_MODEL = "gemini-embedding-001";
 /** vector-space version: model + task pairing + dims. reuse across versions is mixing spaces. */
 export const EMBED_SPACE = "gemini-embedding-001/retrieval-task/256";
 export const STATUS_WEIGHT = { current: 1, ephemeral: 0.7, draft: 0.6, superseded: 0.35, archived: 0.3, excluded: 0.2 };
+/** source-tier weight (spec memory-retrieval-ranking slice 1): canonical
+ * sources outrank restatements. registry project (state) > spec body
+ * (design) > kb topic (process) > workpath > doc/topic/note > index >
+ * raw source. explicit fields.source_tier (number) overrides. */
+export const SOURCE_TIER = { project: 1.15, spec: 1.12, "kb-topic": 1.1, workpath: 1.05,
+  doc: 1, topic: 1, decision: 1, note: 0.95, index: 0.85, "raw-source": 0.7, provenance: 0.6 };
+export function sourceTier(node) {
+  const t = Number(node?.fields?.source_tier);
+  return Number.isFinite(t) && t > 0 ? t : (SOURCE_TIER[node?.kind] ?? 1);
+}
+/** valid-until instant for a node, or null. date-only = through that day utc. */
+export function validUntil(node) {
+  const v = node?.fields?.valid_until || node?.fields?.["valid-until"] || node?.fields?.expires;
+  if (!v) return null;
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? Date.parse(`${v}T23:59:59.999Z`) : Date.parse(v);
+  return Number.isNaN(t) ? null : t;
+}
+export const isExpired = (node, now = new Date()) => {
+  const t = validUntil(node); return t !== null && now > t;
+};
+/** recency tiebreak only: at most +5%, decaying over ~180d, so a fresh
+ * restatement never outranks the canonical record it restates (tier
+ * gaps are larger). unknown date = neutral. */
+export function recencyFactor(node, now = new Date()) {
+  const t = Date.parse(node?.updated || node?.created || "");
+  if (Number.isNaN(t)) return 1;
+  const ageDays = Math.max(0, (now - t) / 86400000);
+  return 1 + 0.05 * Math.exp(-ageDays / 180);
+}
+/** truth-status first: relevance x status x tier x recency, and
+ * superseded/expired demoted below ANY active match (sort class),
+ * labeled with replacement / valid-until in the row. */
+export function rankScore(node, relevance, now = new Date()) {
+  return relevance * (STATUS_WEIGHT[node.status] ?? 0.5) * sourceTier(node) * recencyFactor(node, now);
+}
+export const demoted = (row) => row.status === "superseded" || row.expired ? 1 : 0;
+export const rankCompare = (a, b) => demoted(a) - demoted(b) || b.score - a.score || a.id.localeCompare(b.id);
 /** provenance origins seen in corpus (synthesis = agent-synthesized from recorded material). label/filter vocabulary, never a ranking weight. */
 export const PROVENANCE_ORIGINS = ["oz", "tacitus", "joint", "external", "legacy", "synthesis"];
 export const VIS_RANK = { public: 0, internal: 1, private: 2 };
@@ -171,7 +208,9 @@ export function normalizeNode(raw) {
     topics, relations, aliases,
     created: raw.created ? String(raw.created) : prov.date ? String(prov.date) : null,
     updated: raw.updated ? String(raw.updated) : raw.last_verified ? String(raw.last_verified) : prov.date ? String(prov.date) : null,
-    fields: { ...(raw.fields || {}), ...(legacyId ? { legacy_id: legacyId } : {}) },
+    fields: { ...(raw.fields || {}), ...(legacyId ? { legacy_id: legacyId } : {}),
+      ...(raw.valid_until ? { valid_until: String(raw.valid_until) } : {}),
+      ...(raw.source_tier !== undefined ? { source_tier: raw.source_tier } : {}) },
     body: String(raw.body || "").trim(),
     source_path: raw.source_path || null,
     source_commit: raw.source_commit || null,
@@ -456,6 +495,8 @@ export function collectCasu(opts = {}) {
             source: rel, genesis: "committed-file" },
       topics: data.topics || [], relations: data.relations || [], aliases: data.aliases || [],
       created: data.created, updated: data.updated,
+      valid_until: data.valid_until || data["valid-until"] || data.expires,
+      source_tier: data.source_tier,
       body, source_path: rel, source_commit: head,
       fields: { uncommitted: dirty.has(rel), ...(data.fields || {}), ...extra },
     }));
@@ -570,6 +611,8 @@ export function collectWiki(opts = {}) {
       topics: data.topics || [], relations, aliases: data.aliases || [],
       created: data.created || data.provenance?.date,
       updated: data.updated || data.last_verified || data.provenance?.date,
+      valid_until: data.valid_until || data["valid-until"] || data.expires,
+      source_tier: data.source_tier,
       legacy_id: data.fields?.legacy_id,
       fields, body, source_path: rel, source_commit: head,
     }));
@@ -994,7 +1037,7 @@ export function twinMap(nodes) {
   return map;
 }
 
-function resultRow(node, score, why, index, stale, scope = "private", twins = null) {
+function resultRow(node, score, why, index, stale, scope = "private", twins = null, now = new Date()) {
   const twin = isProvenanceTwin(node) ? node : twins?.get(node.id);
   return { id: node.id, corpus: node.corpus, kind: node.kind, title: node.title,
     summary: node.summary, visibility: node.visibility, status: node.status,
@@ -1005,6 +1048,9 @@ function resultRow(node, score, why, index, stale, scope = "private", twins = nu
     ...(isProvenanceTwin(node) ? { is_provenance_twin: true, twin_of: node.fields.twin_of || null,
       synthesized_twin: Boolean(node.fields.synthesized_twin) } : {}),
     score: Number(score.toFixed(4)), why,
+    source_tier: sourceTier(node), updated: node.updated || null,
+    ...(validUntil(node) !== null ? { valid_until: node.fields.valid_until || node.fields["valid-until"] || node.fields.expires,
+      expired: isExpired(node, now) } : { expired: false }),
     source_path: node.source_path, source_commit: node.source_commit,
     indexed_at: index?.meta.indexed_at || null, stale: stale.stale,
     ...(stale.warnings.length ? { stale_warnings: stale.warnings } : {}),
@@ -1087,10 +1133,12 @@ export async function search(index, query, opts = {}) {
   for (const [id, hit] of scores) {
     const n = byId.get(id); if (!n || !visible.has(id)) continue;
     if (!provenanceMatches(n, opts.provenance)) continue; // filter, not weight: scores unchanged
-    // rationale ranks: relevance x status only. provenance origin is a
+    // rationale ranks: relevance x status x source-tier x recency
+    // (spec memory-retrieval-ranking slice 1). provenance origin is a
     // label/filter/flag, never a multiplier (oz 2026-12-20).
-    const weighted = hit.score * (STATUS_WEIGHT[n.status] ?? 0.5);
-    const row = resultRow(n, weighted, hit.why, index, stale, scope, twins);
+    const now = opts.now || new Date();
+    const row = resultRow(n, rankScore(n, hit.score, now), hit.why, index, stale, scope, twins, now);
+    if (row.expired) row.why = [...row.why, `expired: valid-until ${row.valid_until}`];
     if (n.status === "superseded") {
       const rep = replacementFor(n, index.nodes, map);
       if (!rep || !inScope(rep, scope)) continue; // never bare superseded
@@ -1099,7 +1147,7 @@ export async function search(index, query, opts = {}) {
     }
     rows.push(row);
   }
-  rows.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  rows.sort(rankCompare);
   // rerank top candidates through harness when configured (oz
   // 2026-12-22: get the embedding routing working end to end).
   // fusion order is the fallback; rerank failure labeled, never faked.
@@ -1113,8 +1161,9 @@ export async function search(index, query, opts = {}) {
         top.map((r) => `${r.title}\n${r.summary || ""}`.slice(0, 2000)), opts);
       const order = new Map(results.map((h) => [h.index, h.relevance_score]));
       top.forEach((r, i) => { r.rerank_score = order.get(i); r.why = [...r.why, `rerank ${model} ${Number(order.get(i)).toFixed(3)}`]; });
-      top.sort((a, b) => (b.rerank_score ?? -1) - (a.rerank_score ?? -1));
+      top.sort((a, b) => demoted(a) - demoted(b) || (b.rerank_score ?? -1) - (a.rerank_score ?? -1));
       rows.splice(0, top.length, ...top);
+      rows.sort((a, b) => demoted(a) - demoted(b)); // stable: demotion survives rerank
       rerank = `ok (${model}, top ${top.length})`;
     } catch (e) { rerank = `unavailable: ${String(e.message || e).slice(0, 160)}`; }
   }
@@ -1156,8 +1205,8 @@ export async function related(index, id, opts = {}) {
   const rows = [...hits.values()]
     .filter(({ node: n }) => provenanceMatches(n, opts.provenance))
     .map(({ node: n, score, why }) => resultRow(n,
-      score * (STATUS_WEIGHT[n.status] ?? 0.5), why, index, stale, scope, twins))
-    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit);
+      rankScore(n, score, opts.now || new Date()), why, index, stale, scope, twins, opts.now || new Date()))
+    .sort(rankCompare).slice(0, limit);
   return { id: node.id, resolved_from: id !== node.id ? id : undefined, scope,
     indexed_at: index.meta.indexed_at, stale: stale.stale,
     ...(stale.warnings.length ? { stale_warnings: stale.warnings } : {}),
@@ -1499,6 +1548,7 @@ export function formatRag(sub, out) {
       lines.push(`  [${r.score}] ${r.id} (${r.corpus}/${r.kind}/${r.visibility}/${r.status}) [provenance: ${r.provenance_label}]${r.unratified_inferred ? " ⚠ unratified-inferred" : ""} ${r.title}`);
       if (r.summary) lines.push(`      ${r.summary.slice(0, 160)}`);
       lines.push(`      why: ${r.why.join("; ")}${r.uncommitted ? " [uncommitted]" : ""}${r.provenance_twin && !r.is_provenance_twin ? ` twin: ${r.provenance_twin}` : ""}${r.is_provenance_twin ? ` twin_of: ${r.twin_of}${r.synthesized_twin ? " (index-derived)" : " (explicit)"}` : ""}`);
+      if (r.expired) lines.push(`      expired: valid-until ${r.valid_until}`);
       if (r.replacement) lines.push(`      superseded -> replacement ${r.replacement.id}: ${r.replacement.title}`);
     }
   } else if (sub === "node") {

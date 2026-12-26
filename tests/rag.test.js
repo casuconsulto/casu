@@ -675,3 +675,33 @@ describe("casu rag harness routing (oz 2026-12-22)", () => {
     expect(third.meta.embeddings.embedded).toBeGreaterThan(0);
   });
 });
+
+describe("ranking fixtures (spec memory-retrieval-ranking slice 1)", () => {
+  test("fixture set: superseded trap, expired label, canonical over fresh restatement", async () => {
+    const fx = JSON.parse(readFileSync(join(import.meta.dir, "fixtures/rag-ranking.json"), "utf8"));
+    const nodes = fx.nodes.map((n) => normalizeNode(n));
+    const index = { nodes, chunks: nodes.flatMap((n) => chunkNode(n)),
+      meta: { indexed_at: fx.now, source_commits: {}, casu_root: "/nonexistent", wiki_dir: "/nonexistent" } };
+    for (const q of fx.queries) {
+      const out = await search(index, q.query, { embed: false, limit: 20, now: new Date(fx.now) });
+      expect(out.results[0]?.id).toBe(q.expect_first);
+      if (q.expect_demoted) {
+        const demoted = out.results.find((r) => r.id === q.expect_demoted);
+        expect(demoted).toBeTruthy();
+        // demoted below every active (non-superseded, unexpired) match
+        const activeIdx = out.results.map((r, i) => [r, i])
+          .filter(([r]) => r.status !== "superseded" && !r.expired).map(([, i]) => i);
+        expect(out.results.indexOf(demoted)).toBeGreaterThan(Math.max(...activeIdx));
+      }
+      if (q.expect_replacement) {
+        const sup = out.results.find((r) => r.status === "superseded");
+        expect(sup.replacement.id).toBe(q.expect_replacement);
+      }
+      if (q.expect_expired_label) {
+        const exp = out.results.find((r) => r.expired);
+        expect(exp.valid_until).toBe(q.expect_expired_label);
+        expect(exp.why.join()).toContain("expired: valid-until");
+      }
+    }
+  });
+});

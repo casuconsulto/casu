@@ -133,7 +133,16 @@ arithmetically). node/related outside scope answer as unknown (no
 existence leak). tested.
 
 ranking: relevance (bm25 + semantic + graph) x status weight
-current>ephemeral>draft>superseded>archived>excluded. provenance is
+current>ephemeral>draft>superseded>archived>excluded x source-tier
+(registry project > spec > kb topic > workpath > doc/topic > index >
+raw; frontmatter `source_tier` overrides) x recency tiebreak (max
++5%, ~180d decay — a fresh restatement never outranks the canonical
+record it restates). superseded and expired (`valid_until`
+frontmatter) entries are demoted below any active match and labeled
+(replacement / valid-until), rerank included. fixture set
+`tests/fixtures/rag-ranking.json` (superseded trap, expired,
+canonical-over-restatement) gates ranking changes in CI. spec:
+memory-retrieval-ranking slice 1. provenance is
 NOT a ranking multiplier (identical-text oz/joint/tacitus nodes
 score equal):
 provenance surfaces as provenance_label on every result, the
