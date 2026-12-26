@@ -1,0 +1,609 @@
+{
+  "version": 1,
+  "seeded_at": "2026-12-26T09:47:00.000Z",
+  "seed_source": "pending-census-2026-12-26",
+  "briefs": [
+    {
+      "lane_id": "343-engine",
+      "property_ids": [
+        "ozmos-343"
+      ],
+      "current_work": "field-expression fork (oz); Yung: instrumentals ingest, 6 raw publish + lyrics edits (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "343-harness",
+      "property_ids": [
+        "343-harness"
+      ],
+      "current_work": "cloudzy exit / harness relocation before box goes (~jan 2 inferred)",
+      "blocked_on": [],
+      "pending_oz": [
+        "cloudzy exit / harness relocation before box goes (~jan 2 inferred)"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "affect-state",
+      "property_ids": [
+        "affect-state"
+      ],
+      "current_work": "baseline count dec 22–jan 5 + friction checks",
+      "blocked_on": [],
+      "pending_oz": [
+        "treatment flip after jan 5"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "agent-onboarding",
+      "property_ids": [
+        "gemini-transcript-still-owed"
+      ],
+      "current_work": "operator-grant gemini prune test",
+      "blocked_on": [],
+      "pending_oz": [
+        "operator-grant gemini prune test"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "ai-or-nah",
+      "property_ids": [
+        "ai-or-nah"
+      ],
+      "current_work": "detector spec ratification + build authorization",
+      "blocked_on": [],
+      "pending_oz": [
+        "detector spec ratification + build authorization"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "aws",
+      "property_ids": [
+        "aws"
+      ],
+      "current_work": "cost explorer recheck ~dec 27, schedule-vs-pane pick, pane build go, credential placement (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "blog",
+      "property_ids": [
+        "blog"
+      ],
+      "current_work": "dec 25 daily post generation, next run dec 26 ~05:27",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "bouncer",
+      "property_ids": [
+        "bownser"
+      ],
+      "current_work": "messenger parked (oz go+cookies); diglet: layer1 audits/rar parked, ios download check",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "casu-deck",
+      "property_ids": [
+        "casu-deck"
+      ],
+      "current_work": "daemon stop wedge fix",
+      "blocked_on": [
+        {
+          "who": "oz-device",
+          "what": "snapshot 473 pull + caps overlay check"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "code-reading",
+      "property_ids": [
+        "code-reading"
+      ],
+      "current_work": "part c (oz); markus: phone eyeball, audit reconciliation; generative dsl: spec red-pen/build go (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "discord",
+      "property_ids": [
+        "discord"
+      ],
+      "current_work": "command proofs, ransom/dl scope (oz), registry entries; suno: cat industrial, audit wave, module/host/m00n (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "discourse",
+      "property_ids": [
+        "discourse"
+      ],
+      "current_work": "crisis-commentary cadence ruling",
+      "blocked_on": [],
+      "pending_oz": [
+        "crisis-commentary cadence ruling"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "docs-wiki",
+      "property_ids": [
+        "docs",
+        "wiki"
+      ],
+      "current_work": "chapters, public-node decision (oz); open-source life: tracker + takeout ingest (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "elicit",
+      "property_ids": [
+        "discourse"
+      ],
+      "current_work": "24h observation + sizing re-measure",
+      "blocked_on": [],
+      "pending_oz": [
+        "wave 5 cloudzy decommission"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "gibberish-phoneme",
+      "property_ids": [
+        "gibberish-phoneme"
+      ],
+      "current_work": "next build + tuning (oz); hardchats: archive backup (oz), phone checks, rp reconcile",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "gigglebitch",
+      "property_ids": [
+        "api",
+        "renderer-also-discord-bot"
+      ],
+      "current_work": "ses mailer setup",
+      "blocked_on": [],
+      "pending_oz": [
+        "ses mailer setup"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "hal-dll-re",
+      "property_ids": [
+        "hal-dll-re"
+      ],
+      "current_work": "delegate-extensions first upload (oz), infra pane mount",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "infrastructure",
+      "property_ids": [
+        "infrastructure"
+      ],
+      "current_work": "passkeys disappearing + dashboard 502 investigation",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "la-cast",
+      "property_ids": [
+        "la-cast"
+      ],
+      "current_work": "onn tv device proof",
+      "blocked_on": [
+        {
+          "who": "oz-device",
+          "what": "onn tv device proof"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "la-lay",
+      "property_ids": [
+        "la-lay-irc-tenant"
+      ],
+      "current_work": "pin/dim checks",
+      "blocked_on": [
+        {
+          "who": "oz-device",
+          "what": "pin/dim checks"
+        },
+        {
+          "who": "tacitus",
+          "what": "shell crash loop + slice 2 pull (casu-deck lane)"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "la-logia",
+      "property_ids": [
+        "la-logia"
+      ],
+      "current_work": "slice 1 + dispatch entries device apply/verify",
+      "blocked_on": [
+        {
+          "who": "oz-device",
+          "what": "slice 1 + dispatch entries device apply/verify"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "la-logos",
+      "property_ids": [
+        "la-logos"
+      ],
+      "current_work": "overlay/insertion/tap/esc check (behind shell apply)",
+      "blocked_on": [
+        {
+          "who": "oz-device",
+          "what": "overlay/insertion/tap/esc check (behind shell apply)"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "la-pet-la-lay",
+      "property_ids": [
+        "la-pet-la-lay"
+      ],
+      "current_work": "pet/toy hide while overlay summoned (HideOnOverlay seam)",
+      "blocked_on": [
+        {
+          "who": "tacitus",
+          "what": "pet/toy hide while overlay summoned (HideOnOverlay seam)"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "la-playa-tunes",
+      "property_ids": [
+        "la-playa-tunes"
+      ],
+      "current_work": "playback commands auto-work without approval",
+      "blocked_on": [
+        {
+          "who": "tacitus",
+          "what": "playback commands auto-work without approval"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "lisa",
+      "property_ids": [
+        "lisa"
+      ],
+      "current_work": "parts 3–6 logistics (oz); step four: sponsor feedback (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "lisa-letters",
+      "property_ids": [
+        "lisa-letters"
+      ],
+      "current_work": "parts 1–2 print/mail outcome confirmation",
+      "blocked_on": [],
+      "pending_oz": [
+        "parts 1–2 print/mail outcome confirmation"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "minecraft",
+      "property_ids": [
+        "minecraft"
+      ],
+      "current_work": "fabric scaffold parked; pair: handler phases (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "pair-programming",
+      "property_ids": [
+        "pair-programming"
+      ],
+      "current_work": "terminal watcher (lenovo unreachable), tcpdirect watch, gibberish forwarding",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "pentester",
+      "property_ids": [
+        "pentest"
+      ],
+      "current_work": "burp jar, phone proof, friend questions (oz); local-agent: v0.6.3 install, per-service passcodes (oz), grant drill",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "poop",
+      "property_ids": [
+        "poop"
+      ],
+      "current_work": "slice 2 scope (oz); bidipoqo: partition + alerting (oz), lyric drip running",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "poop-structures",
+      "property_ids": [
+        "poop-structures"
+      ],
+      "current_work": "ear check, does little chimpus slap",
+      "blocked_on": [],
+      "pending_oz": [
+        "ear check, does little chimpus slap"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "ransom",
+      "property_ids": [
+        "ransom"
+      ],
+      "current_work": "phoneme labeling/scope (oz), demucs long videos, db sync",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "rd2000",
+      "property_ids": [
+        "rd2000"
+      ],
+      "current_work": "hardware test load needs goodmaki go",
+      "blocked_on": [],
+      "pending_oz": [
+        "hardware test load needs goodmaki go"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "sigsegv",
+      "property_ids": [
+        "sigsegv"
+      ],
+      "current_work": "pool redesign playtest preview v45",
+      "blocked_on": [
+        {
+          "who": "oz-device",
+          "what": "pool redesign playtest preview v45"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "suno",
+      "property_ids": [
+        "suno"
+      ],
+      "current_work": "ssr explorer canonical flip + db move eyeball/call",
+      "blocked_on": [],
+      "pending_oz": [
+        "ssr explorer canonical flip + db move eyeball/call"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "tdd",
+      "property_ids": [
+        "tdd"
+      ],
+      "current_work": "bootstrap queue, driver gate, casu-mcp onboarding, pilot (oz)",
+      "blocked_on": [],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "totp-vault",
+      "property_ids": [
+        "totp-vault"
+      ],
+      "current_work": "windows retest + github 2fa enrollment + recovery codes to bitwarden",
+      "blocked_on": [],
+      "pending_oz": [
+        "windows retest + github 2fa enrollment + recovery codes to bitwarden"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "trackist",
+      "property_ids": [
+        "trackist"
+      ],
+      "current_work": "adapter queue, 14 silent-loss defects (parked)",
+      "blocked_on": [
+        {
+          "who": "tacitus",
+          "what": "adapter queue, 14 silent-loss defects (parked)"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "wordspace",
+      "property_ids": [
+        "wordspace"
+      ],
+      "current_work": "decipher mode ship call (site on dec 11 build until then)",
+      "blocked_on": [],
+      "pending_oz": [
+        "decipher mode ship call (site on dec 11 build until then)"
+      ],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    },
+    {
+      "lane_id": "yung-innanet",
+      "property_ids": [
+        "yung-innanet"
+      ],
+      "current_work": "stems grind 26/131 dead since dec 22",
+      "blocked_on": [
+        {
+          "who": "tacitus",
+          "what": "stems grind 26/131 dead since dec 22"
+        }
+      ],
+      "pending_oz": [],
+      "last_touched": "2026-12-26T09:47:00.000Z",
+      "updated_by": "census-seed",
+      "seed": true,
+      "seed_source": "pending-census-2026-12-26"
+    }
+  ]
+}

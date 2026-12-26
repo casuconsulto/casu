@@ -25,3 +25,4 @@
 - scaffold.js: stage2 examples/templates every type, verify (manifest/plug-in/index/signature inference/tests/gates), casu new copy+rename scaffold from base structure.
 
 tips: read-only except audit append on doctor/deploy/problems/advisory/decide/canonical (records only, no execution); deploy routes through driver; canonical flip only casu canonical flip_ready + dns + service channel + switch prod. registry path CASU_REGISTRY override for tests.
+- lanes.js: lane status briefs (spec lane-status-relay slice 1): schema/validation (pinned+peer excluded by construction), snapshots/lane-briefs.json storage, casu lane list|show|set one-call write, census seed stale-from-birth. kb lanes.
