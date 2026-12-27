@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-26T10:42:51Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-27T03:41:50Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -952,24 +952,13 @@ wiki.preview.casuconsulto.click {
 
 # living-wiki-explorer own label (dec 20 2026)
 explorer.preview.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	reverse_proxy 127.0.0.1:8013
 }
 
 
+
 # suno explorer ssr preview, property name not backend (dec 21 2026 backend-name-leak fix)
 suno-explorer.preview.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -983,6 +972,7 @@ suno-explorer.preview.casuconsulto.click {
 		header_up Host api.casuconsulto.click
 	}
 }
+
 
 343.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -2462,5 +2452,9 @@ redline.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
+	reverse_proxy 127.0.0.1:8013
+}
+
+gmp-spike.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8013
 }

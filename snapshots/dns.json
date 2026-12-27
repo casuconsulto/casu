@@ -2,18 +2,20 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-27T00:41:34Z",
+  "generated_at": "2026-12-27T03:41:48Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 56,
-    "wildcard_covered": 72,
-    "observed_mismatch": 2,
+    "records": 58,
+    "wildcard_covered": 74,
+    "observed_mismatch": 4,
     "unobserved": 0
   },
   "observed_mismatches": [
+    "gmp-spike.casuconsulto.click",
+    "gmp.casuconsulto.click",
     "pentest.casuconsulto.click",
     "wanderlust.casuconsulto.click"
   ],
@@ -377,6 +379,30 @@
         ]
       },
       "observed_matches_derived": true
+    },
+    {
+      "name": "gmp-spike.casuconsulto.click",
+      "type_derived": "A",
+      "target": "172.86.85.253",
+      "box": "cloudzy",
+      "provenance": "registry canonical_host of gmp-spike; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
+    },
+    {
+      "name": "gmp.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of gmp; manifest service ssh_host is ec2",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
     },
     {
       "name": "hardchats.casuconsulto.click",
@@ -999,6 +1025,16 @@
       "name": "glitch.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of gigglebitch"
+    },
+    {
+      "name": "gmp-spike.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of gmp-spike"
+    },
+    {
+      "name": "gmp.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of gmp"
     },
     {
       "name": "hardchats.preview.casuconsulto.click",
