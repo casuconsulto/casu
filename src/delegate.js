@@ -272,7 +272,28 @@ export function delegateDoctor({ desired, report, publicPem = null,
       if (!desired.entries.some((d) => d.name === a.name))
         divergence.push({ name: a.name, issue: "extra-in-report" });
   }
-  if (divergence.length)
+  // divergence baseline slice 2: with a baseline, ok means no new
+  // and no expired; acknowledged are a count, resolved named once
+  // (informational), new/expired named in full. baseline=null is the
+  // old full-list form (--full-divergence, one-week escape hatch).
+  const diff = baseline != null ? classifyDivergences({
+    host: desired?.host || report.host, observed: divergence, baseline, now }) : null;
+  if (diff) {
+    if (diff.errors.length)
+      add("delegate-baseline-invalid", diff.errors.join("; "), { errors: diff.errors });
+    if (diff.new.length)
+      add("delegate-divergence-new",
+        `${diff.new.length} new divergence(s): ${diff.new.map((d) => d.id).join(", ")}`,
+        { divergence: diff.new });
+    if (diff.expired.length)
+      add("delegate-divergence-expired",
+        `${diff.expired.length} expired baseline divergence(s): ${diff.expired.map((d) => d.id).join(", ")}`,
+        { divergence: diff.expired });
+    if (diff.resolved.length)
+      add("delegate-divergence-resolved",
+        `${diff.resolved.length} resolved: ${diff.resolved.map((d) => d.id).join(", ")}`,
+        { divergence: diff.resolved });
+  } else if (divergence.length)
     add("delegate-divergence",
       `${divergence.length} desired-vs-applied divergences`, { divergence });
   if (applied?.extra_units_count)
@@ -284,22 +305,22 @@ export function delegateDoctor({ desired, report, publicPem = null,
       { mismatches: spot.mismatches });
   const counts = {};
   for (const f of flags) counts[f.kind] = (counts[f.kind] || 0) + 1;
-  const hard = flags.filter((f) => f.kind !== "delegate-extra");
+  const hard = flags.filter((f) =>
+    !["delegate-extra", "delegate-divergence-resolved"].includes(f.kind));
   return { ok: hard.length === 0, delegate_id: report.delegate_id,
     generated_at: report.generated_at, age_seconds: ageS,
     disk_free_percent: disk?.free_percent ?? null,
     applied_entries: applied?.entries.length ?? null,
     divergence_count: divergence.length, flags, counts,
-    ...(baseline != null ? { divergence_diff: classifyDivergences({
-      host: desired?.host || report.host, observed: divergence, baseline, now }) } : {}) };
+    ...(diff ? { divergence_diff: diff } : {}) };
 }
 
 /* ---- divergence baseline (spec divergence-baseline, slice 1) ----
  * known divergences are acknowledged debt recorded once in
  * snapshots/delegate-divergence-baseline.json; ingest classifies
- * observed-vs-baseline so only change is signal. slice 1 is
- * additive: the full divergence list and top-level ok keep their
- * hourly contract; the diff rides along as divergence_diff. */
+ * observed-vs-baseline so only change is signal. slice 2: ok = no new and no expired;
+ * acknowledged counted, resolved named once, new/expired full
+ * volume. --full-divergence keeps the old full-list form. */
 export const BASELINE_MAX_DAYS = 45;
 export const baselineId = (host, entry, kind) => `${host}/${entry}/${kind}`;
 /** date-only expiry is valid through that day (utc); iso instants as-is. */
@@ -527,7 +548,8 @@ export async function delegateCli(args = [], opts = {}) {
     const d = delegateDoctor({ desired, report,
       publicPem: pinnedKey(host, opts.pinFile)?.public_pem || null,
       now: opts.now || new Date(), spot,
-      baseline: opts.baseline ?? loadBaseline(opts.baselineFile) });
+      baseline: args.includes("--full-divergence") ? null
+        : opts.baseline ?? loadBaseline(opts.baselineFile) });
     hosts.push({ host, ...d,
       disk_free_percent: wholePercent(d.disk_free_percent),
       desired_entries: desired.entries.length,
@@ -549,11 +571,15 @@ export function formatDelegate(out) {
       ` applied=${h.applied_entries ?? "?"}/${h.desired_entries}` +
       ` age=${h.age_seconds ?? "?"}s generated=${h.generated_at || "none"}` +
       ` flags=${Object.entries(h.counts || {}).map(([k, n]) => `${k} x${n}`).join(",") || "none"}` +
+      (h.divergence_diff ? ` diff=new:${h.divergence_diff.counts.new}` +
+        ` expired:${h.divergence_diff.counts.expired}` +
+        ` resolved:${h.divergence_diff.counts.resolved}` +
+        ` acknowledged:${h.divergence_diff.counts.acknowledged}` : "") +
       (h.fetch_error ? ` fetch_error=${h.fetch_error}` : "") +
       (h.refresh_error ? ` refresh_error=${h.refresh_error}` : ""));
     if (out.cmd !== "status")
       for (const f of h.flags || [])
-        lines.push(`    ${f.kind === "delegate-extra" ? "◆" : "▲"} ${f.kind}: ${f.detail}`);
+        lines.push(`    ${["delegate-extra", "delegate-divergence-resolved"].includes(f.kind) ? "◆" : "▲"} ${f.kind}: ${f.detail}`);
   }
   return lines.join("\n");
 }
@@ -615,7 +641,7 @@ async function main(argv) {
       const spot = rest.includes("--spot") && report ? await spotCheck(report, host) : null;
       out = delegateDoctor({ desired: loadDesired(), report,
         publicPem: pin?.public_pem || null, spot,
-        baseline: loadBaseline(arg("--baseline",
+        baseline: rest.includes("--full-divergence") ? null : loadBaseline(arg("--baseline",
           join(dirname(fileURLToPath(import.meta.url)),
             "..", "snapshots/delegate-divergence-baseline.json"))) });
       if (fetchError) out.fetch_error = fetchError;

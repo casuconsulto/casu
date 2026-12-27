@@ -139,7 +139,7 @@ describe("delegate doctor", () => {
     expect(d.ok).toBe(false);
   });
   test("divergence: dir missing + unit inactive + desired stale", () => {
-    const r = mkReport();
+    const r = mkReport({ now });
     r.sections[2].data.entries[0].dir_exists = false;
     r.sections[2].data.entries[0].unit_active = false;
     r.sections[2].evidence_hash = evidenceHash(r.sections[2].data);
@@ -290,21 +290,30 @@ describe("divergence baseline (spec slice 1, offline fixtures)", () => {
     expect(seed.every((e) => e.reason && e.owner && e.recorded === "2026-12-26")).toBe(true);
   });
 
-  test("doctor/ingest additive: diff rides along, full list + ok contract kept", async () => {
-    const r = mkReport();
+  test("doctor/ingest slice 2: ok=no new/expired, acknowledged counted, --full-divergence old form", async () => {
+    const r = mkReport({ now });
     r.sections[2].data.entries[0].dir_exists = false;
     r.sections[2].data.entries[0].unit_active = false;
     r.sections[2].evidence_hash = evidenceHash(r.sections[2].data);
     const d = delegateDoctor({ desired, report: r, now, baseline });
     expect(d.divergence_diff.ok).toBe(true);
     expect(d.divergence_diff.acknowledged_count).toBe(2);
-    expect(d.ok).toBe(false); // slice 1: hourly contract unchanged
-    expect(d.flags.find((f) => f.kind === "delegate-divergence").divergence.length).toBe(2);
+    expect(d.ok).toBe(true); // slice 2: acknowledged debt is not red
+    expect(d.flags.find((f) => f.kind === "delegate-divergence")).toBeUndefined();
+    const full = delegateDoctor({ desired, report: r, now, baseline: null });
+    expect(full.ok).toBe(false);
+    expect(full.flags.find((f) => f.kind === "delegate-divergence").divergence.length).toBe(2);
     const out = await delegateCli(["ingest", "cloudzy"],
       { registry, now, pinFile: "/nonexistent/delegate-keys.json", baseline,
         ingest: async () => ({ report: r, fetch_error: null, refresh_error: null }) });
     expect(out.hosts[0].divergence_diff.counts)
       .toEqual({ new: 0, resolved: 0, expired: 0, acknowledged: 2 });
     expect(out.hosts[0].divergence_count).toBe(2);
+    expect(out.ok).toBe(true);
+    const fullOut = await delegateCli(["ingest", "cloudzy", "--full-divergence"],
+      { registry, now, pinFile: "/nonexistent/delegate-keys.json", baseline,
+        ingest: async () => ({ report: r, fetch_error: null, refresh_error: null }) });
+    expect(fullOut.ok).toBe(false);
+    expect(fullOut.hosts[0].divergence_diff).toBeUndefined();
   });
 });
