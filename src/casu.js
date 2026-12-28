@@ -769,7 +769,21 @@ const archiveRun = async ({ arg, args }) => {
   return { error: "usage: casu archive scan [--root dir] [--limit n] [--all]" };
 };
 
+const historyRun = async ({ arg, args }) => {
+  const { historyGrep, formatHistory } = await import("./history.js");
+  if (arg !== "grep") return { error: "usage: casu history grep <term> [--limit n]" };
+  const li = args.indexOf("--limit");
+  const limit = li >= 0 ? Number(args[li + 1]) || 50 : 50;
+  const term = args.slice(2).filter((a, i, arr) => a !== "--limit" && arr[i - 1] !== "--limit").join(" ");
+  if (!term) return { error: "usage: casu history grep <term> [--limit n]" };
+  const out = historyGrep(term, { limit });
+  appendAudit({ verb: "history", cmd: "grep", term, deduped: out.deduped, total: out.total });
+  out.text = formatHistory(out);
+  return out;
+};
+
 export const VERBS = [
+  { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all]", run: archiveRun },
   { name: "queue", usage: "casu queue add|list|event|state", run: queueRun },
   { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list [--surface S] [--kind K]", run: errorsRun },
@@ -1280,6 +1294,7 @@ const FORMATTERS = {
   "migration": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
   "hosts": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
   "canonical": (out) => { console.log(`casu canonical ${out.host}: flip_ready=${out.flip_ready} blockers=${out.blockers.join(",") || "none"} warnings=${out.warnings.join(",") || "none"}`); for (const i of out.items) console.log(`  ${i.status === "pass" ? "●" : i.status === "warn" ? "◆" : "▲"} ${i.id}: ${i.detail}`); console.log(`  verdict: ${out.verdict}`); },
+  "history": (out) => { console.log(out.text); },
   "archive": (out) => { console.log(`casu archive scan: ${out.scanned} scanned, ${out.eligible} eligible (windows ${JSON.stringify(out.windows)}); proposals only, nothing shipped`); for (const p of out.proposals) console.log(`  [${p.score}] ${p.name} (${p.kind}) ${p.untouched_days}d untouched / ${p.window_days}d window, ${p.size_mb}mb${p.dirty ? ", dirty" : ""}`); },
   "status": (out) => { console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
 };
