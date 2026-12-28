@@ -1,9 +1,11 @@
 // doctor ast pilot (spec: doctor-ast-pilot.md). js adapter via typescript
-// compiler api; checks empty-catch + switch-over-kind; baseline block-new.
+// compiler api; python adapter via python3 ast subprocess (see below);
+// checks empty-catch/empty-except + switch/match-over-kind; baseline block-new.
 import ts from "typescript";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { spawnSync } from "node:child_process";
 
 export const BASELINE_PATH = join(import.meta.dir, "..", "snapshots", "doctor-ast-baseline.json");
 const hash = (s) => createHash("sha256").update(s.replace(/\s+/g, " ").replace(/\/\/[^\n]*/g, "")).digest("hex").slice(0, 16);
@@ -38,18 +40,72 @@ export function checkSource(file, text, repo = "casu") {
   return findings;
 }
 
+// python adapter: python3 `ast` via subprocess, parser only — no new
+// python code files (language rule); ecosystem forces it: no bun-native
+// python parser exists, and ast is the exact stdlib grammar. the embedded
+// script is data fed to the parser, all check logic shaping lives here.
+// batch: one subprocess per tree, sources in as json, raw nodes out.
+const PY_PARSER = `
+import ast, json, sys
+out = []
+for item in json.load(sys.stdin):
+    src = item["text"]; lines = src.splitlines()
+    try: tree = ast.parse(src)
+    except SyntaxError as e:
+        out.append({"file": item["file"], "kind": "python-unparsed", "line": e.lineno or 1, "segment": str(e.msg)})
+        continue
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ExceptHandler):
+            body = [b for b in node.body if not (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant) and b.value.value is Ellipsis)]
+            if len(body) == 1 and isinstance(body[0], ast.Pass):
+                out.append({"file": item["file"], "kind": "empty-except", "line": node.lineno,
+                            "segment": ast.get_source_segment(src, node) or "except: pass"})
+        if isinstance(node, ast.Match):
+            subj = node.subject
+            disc = subj.attr if isinstance(subj, ast.Attribute) else subj.id if isinstance(subj, ast.Name) else None
+            string_cases = [c.pattern.value.value for c in node.cases
+                            if isinstance(c.pattern, ast.MatchValue) and isinstance(c.pattern.value, ast.Constant)
+                            and isinstance(c.pattern.value.value, str)]
+            if disc in ("kind", "type") and string_cases:
+                before = chr(10).join(lines[max(0, node.lineno - 4):node.lineno - 1])
+                out.append({"file": item["file"], "kind": "match-over-kind", "line": node.lineno,
+                            "segment": disc + ":" + ",".join(string_cases),
+                            "annotated": "closed-set:" in before})
+json.dump(out, sys.stdout)
+`;
+
+export function checkPythonSources(sources, repo = "casu") {
+  if (!sources.length) return [];
+  const r = spawnSync("python3", ["-c", PY_PARSER], {
+    input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0)
+    return sources.map((s) => ({ repo, file: s.file, line: 1, kind: "python-unparsed",
+      hash: hash(s.file), flagClass: "warning",
+      detail: `python3 ast parser failed: ${(r.stderr || "").slice(0, 200)}` }));
+  return JSON.parse(r.stdout).map((f) => ({ repo, file: f.file, line: f.line, kind: f.kind,
+    hash: hash(f.segment || f.kind), annotated: !!f.annotated,
+    flagClass: f.annotated ? "informational" : "warning" }));
+}
+
+export function checkPythonSource(file, text, repo = "casu") {
+  return checkPythonSources([{ file, text }], repo);
+}
+
 export function checkTree(root, repo = "casu") {
-  const out = [];
+  const out = [], pySources = [];
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === "node_modules" || e.name.startsWith(".")) continue;
+      if (e.name === "node_modules" || e.name === "__pycache__" || e.name.startsWith(".")) continue;
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else if (/\.(js|ts|mjs)$/.test(e.name))
         out.push(...checkSource(relative(root, p), readFileSync(p, "utf8"), repo));
+      else if (e.name.endsWith(".py"))
+        pySources.push({ file: relative(root, p), text: readFileSync(p, "utf8") });
     }
   };
   walk(root);
+  out.push(...checkPythonSources(pySources, repo));
   return out;
 }
 
@@ -115,20 +171,22 @@ export function doctorAstDebt({ root = import.meta.dir, baselinePath = BASELINE_
 }
 
 export function classify(findings, baseline) {
-  const known = new Set(baseline.map((b) => `${b.file}:${b.kind}:${b.hash}`));
+  const known = new Set(baseline.map((b) => `${b.repo || "casu"}:${b.file}:${b.kind}:${b.hash}`));
   return findings.map((f) => ({ ...f,
-    state: known.has(`${f.file}:${f.kind}:${f.hash}`) ? "legacy" : "new",
-    flagClass: f.annotated && known.has(`${f.file}:${f.kind}:${f.hash}`)
+    state: known.has(`${f.repo || "casu"}:${f.file}:${f.kind}:${f.hash}`) ? "legacy" : "new",
+    flagClass: f.annotated && known.has(`${f.repo || "casu"}:${f.file}:${f.kind}:${f.hash}`)
       ? "informational" : f.flagClass }));
 }
 
-export function seedBaseline(root, path = BASELINE_PATH) {
-  const findings = checkTree(root);
-  const baseline = findings.map((f) => ({ repo: f.repo, file: f.file, kind: f.kind,
+export function seedBaseline(root, path = BASELINE_PATH, repo = "casu") {
+  const findings = checkTree(root, repo);
+  const fresh = findings.map((f) => ({ repo: f.repo, file: f.file, kind: f.kind,
     hash: f.hash, first_seen: new Date().toISOString().slice(0, 10) }));
-  const { meta } = loadBaselineFile(path);
+  const { meta, entries } = loadBaselineFile(path);
+  const kept = entries.filter((e) => (e.repo || "casu") !== repo);
+  const baseline = [...kept, ...fresh];
   writeFileSync(path, JSON.stringify({ meta, entries: baseline }, null, 2) + "\n");
-  return baseline;
+  return fresh;
 }
 
 if (import.meta.main) {
@@ -136,6 +194,11 @@ if (import.meta.main) {
   if (process.argv.includes("--seed")) {
     const b = seedBaseline(root);
     console.log(`seeded ${b.length} baseline entries`);
+  } else if (process.argv.includes("--seed-tree")) {
+    // --seed-tree <dir> <repo>: baseline a casu-adjacent tree (python sample)
+    const i = process.argv.indexOf("--seed-tree");
+    const b = seedBaseline(process.argv[i + 1], BASELINE_PATH, process.argv[i + 2]);
+    console.log(`seeded ${b.length} baseline entries for ${process.argv[i + 2]}`);
   } else {
     const findings = classify(checkTree(root), loadBaseline());
     const news = findings.filter((f) => f.state === "new");

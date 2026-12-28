@@ -255,6 +255,328 @@
       "kind": "empty-catch",
       "hash": "117b6e13b9c98b5d",
       "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "shell/canonical-shell.mjs",
+      "kind": "empty-catch",
+      "hash": "4123d997160f9b95",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "shell/canonical-shell.mjs",
+      "kind": "empty-catch",
+      "hash": "bbee66761c020886",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host-router.mjs",
+      "kind": "empty-catch",
+      "hash": "88f06af12ec9d3e9",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host-router.mjs",
+      "kind": "empty-catch",
+      "hash": "88f06af12ec9d3e9",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host-router-bun.mjs",
+      "kind": "empty-catch",
+      "hash": "8025535dc13d4fdc",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host-router-bun.mjs",
+      "kind": "empty-catch",
+      "hash": "05a0487cb1e61060",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host-router-bun.mjs",
+      "kind": "empty-catch",
+      "hash": "4917688e58fd5cec",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/modules.mjs",
+      "kind": "empty-catch",
+      "hash": "b0ed15a40d71fee7",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/modules.mjs",
+      "kind": "empty-catch",
+      "hash": "88f06af12ec9d3e9",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/node_host.mjs",
+      "kind": "empty-catch",
+      "hash": "88f06af12ec9d3e9",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/node_host.mjs",
+      "kind": "empty-catch",
+      "hash": "b0ed15a40d71fee7",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/node_host.mjs",
+      "kind": "empty-catch",
+      "hash": "88f06af12ec9d3e9",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/node_host.mjs",
+      "kind": "empty-catch",
+      "hash": "88f06af12ec9d3e9",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "service/ingest.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "service/backup.py",
+      "kind": "empty-except",
+      "hash": "529928581adea442",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "service/backup.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/ingest.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/api_transport.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/deploy.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/deploy.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/deploy.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/deploy.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/deploy.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "driver/deploy.py",
+      "kind": "empty-except",
+      "hash": "5743d66ab97708bd",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host_router.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host_router.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host_router.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "router/host_router.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "b652431837d016f5",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "a3f68250a18473f5",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "tenant-hosts/python_host.py",
+      "kind": "empty-except",
+      "hash": "a3f68250a18473f5",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "spike-pool/spike_pool.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "spike-pool/spike_pool.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "spike-pool/spike_pool.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "spike-pool/spike_pool.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "spike-pool/spike_pool.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "deploy-budget",
+      "file": "spike-pool/spike_pool.py",
+      "kind": "empty-except",
+      "hash": "27fd92a2acf18f6b",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "up-service",
+      "file": "main.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "up-service",
+      "file": "main.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "up-service",
+      "file": "main.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
+    },
+    {
+      "repo": "up-service",
+      "file": "main.py",
+      "kind": "empty-except",
+      "hash": "a2ad58d9f50d074d",
+      "first_seen": "2026-12-28"
     }
   ]
 }

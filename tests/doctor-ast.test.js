@@ -54,3 +54,28 @@ test("doctor nag: legacy counted, new named warning, nag_start recorded, no bloc
   const mixed = doctorAstDebt({ root, baselinePath: base, today: "2026-12-29" });
   expect(mixed.legacy + mixed.new).toBe(2);
 });
+
+import { checkPythonSource, checkPythonSources } from "../src/doctor-ast.js";
+
+test("python empty-except flagged, handled except not", () => {
+  expect(checkPythonSource("x.py", "try:\n a()\nexcept Exception:\n pass\n")[0].kind).toBe("empty-except");
+  expect(checkPythonSource("x.py", "try:\n a()\nexcept Exception:\n log(e)\n").length).toBe(0);
+  expect(checkPythonSource("x.py", "try:\n a()\nexcept Exception:\n ...\n").length).toBe(0);
+});
+
+test("python match over kind flagged, closed-set informational, numeric match not", () => {
+  const f = checkPythonSource("y.py", 'match a.kind:\n case "x": pass\n case _: pass\n');
+  expect(f.length).toBe(1);
+  expect(f[0].kind).toBe("match-over-kind");
+  expect(f[0].flagClass).toBe("warning");
+  expect(checkPythonSource("z.py", '# closed-set: lifecycle\nmatch a.type:\n case "x": pass\n')[0].flagClass).toBe("informational");
+  expect(checkPythonSource("n.py", "match n:\n case 1: pass\n").length).toBe(0);
+});
+
+test("python batch + unparsed named, never silent", () => {
+  const f = checkPythonSources([
+    { file: "a.py", text: "try:\n a()\nexcept:\n pass\n" },
+    { file: "b.py", text: "def broken(:\n" }], "sample-repo");
+  expect(f.map((x) => x.kind).sort()).toEqual(["empty-except", "python-unparsed"]);
+  expect(f.every((x) => x.repo === "sample-repo")).toBe(true);
+});
