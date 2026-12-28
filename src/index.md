@@ -4,6 +4,7 @@
 - deploy.js: stage1 deploy module, environment gates (incl. embed/og prod block), driver routing dev/preview, prod block-proof, rollback redeploy, token/health verify public or labeled box-local, audit.
 - embed.js: og/twitter/favicon/theme/manifest gate (oz 2026-12-19 18:37 cst), applicability by type/tier/declaration, metadata parse, local asset + dimension proof, doctor flags embed-missing/embed-invalid. kb embed.
 - panel.js: admin panel render + local read/audit http server, casu core data, auth section controls (hosted gate in scripts/preview-server.py). sections declared in PANEL_SECTIONS registry manifest (seed 1 slice 2); menu/routing/search derive.
+- archive.js: estate archiving slice 1 candidate scan (spec estate-archiving): casu archive scan, per-kind windows project 90d/service 60d/data 180d/queue 30d, score untouched-window x sqrt(size), proposals only, no shipping/deletion.
 - limits.js: limits registry (seed 3 browse): entries {id,owner,value,unit,rationale,source,configurable,changeRoute}, live/drift state, casu limits list verb, panel limits section, doctor limit-drift flag. spec infra-limits-interface.
 - panel-sections.js: panel section registry machinery: entry validation, duplicate/unknown fail loud, auth visibility (public/authed/admin), derived menu/search index/renderAll.
 - canonical.js: stage5 flip criterion pure evaluation + live gather (preview health/token, auth gate, dns-over-https, doctor flags, rollback audit, switch state); blockers stop flip, warnings named owed.
