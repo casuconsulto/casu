@@ -1,18 +1,20 @@
 /**
  * casu go (kb go). link minifier verbs over the api surface
- * (api.casuconsulto.click/go): create rides the create-only
- * agent token, list reads config presence only, doctor is the
- * live probe. management beyond create is oz-session only in
- * the service; the agent token cannot list/edit/disable/
- * delete, so no casu verb lists links and the token never
- * rides a read. disable is declared debt (oz session).
+ * (api.casuconsulto.click/go): create + list ride the agent
+ * token (scope: create + list-redacted), doctor is the live
+ * probe. list rows are redacted server-side — codes, both
+ * short urls, state, clicks, never a target — and this client
+ * drops any url/target field again before returning, so a
+ * service regression cannot print one here. inspect/edit/
+ * disable/delete stay oz-session only; disable is declared
+ * debt, not a verb.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
 export const GO_USAGE =
-  "casu go create <url> [--slug S] [--expires-at UNIX] | list|doctor [--json] (kb go; disable declared debt)";
+  "casu go create <url> [--slug S] [--expires-at UNIX] | list [q] | doctor [--json] (kb go; list redacted, disable oz-session)";
 /** api surface since oz's flip dec 28 2026; CASU_GO_URL overrides.
  * resolve/canonical host is GO_CANONICAL_URL, never the api host. */
 export const DEFAULT_GO_URL = "https://api.casuconsulto.click/go";
@@ -76,7 +78,7 @@ async function getJson(url, fetchImpl) {
 }
 
 /** live probe: healthz + auth status, both unauthenticated.
- * the create-only agent token is never sent on a read. */
+ * the agent token is not sent on the probe. */
 export async function goProbe(opts = {}) {
   const cfg = goConfig(opts);
   const out = { base: cfg.base, token_present: cfg.token_present,
@@ -123,8 +125,9 @@ export function goDoctorFrom(probe) {
     token_present: probe.token_present, flags };
 }
 
-/** create through the api surface with the create-only agent
- * token. returns the service link view (both urls, go host). */
+/** create through the api surface with the agent token.
+ * returns the redacted link view (both short urls, go host,
+ * no target read back). */
 export async function goCreate(url, opts = {}) {
   const token = goToken(opts);
   if (!token)
@@ -155,16 +158,46 @@ export async function goCreate(url, opts = {}) {
   return { cmd: "create", ok: true, base, link: data };
 }
 
+/** redacted list through the api surface with the agent token.
+ * q matches code/slug server-side, never targets. any url/
+ * target field is dropped client-side too (defense in depth). */
+export async function goList(opts = {}) {
+  const cfg = goConfig(opts);
+  const token = goToken(opts);
+  if (!token)
+    return { cmd: "list", ok: false, ...cfg, links: null,
+      flags: goDebt(opts).flags,
+      error: "go-token-missing: no CASU_GO_TOKEN / ~/.config/go/agent-token" };
+  const q = opts.q ? `?q=${encodeURIComponent(opts.q)}` : "";
+  const f = opts.fetch || fetch;
+  let r, data = null;
+  try {
+    r = await f(`${cfg.base}/links${q}`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(10000) });
+    try { data = await r.json(); } catch { /* named by status */ }
+  } catch {
+    return { cmd: "list", ok: false, ...cfg, links: null,
+      error: `go api unreachable at ${cfg.base}/links` };
+  }
+  if (r.status !== 200 || !Array.isArray(data?.links))
+    return { cmd: "list", ok: false, ...cfg, links: null,
+      status: r.status, error: data?.error || `list_http_${r.status}` };
+  const links = data.links.map(({ url, target, ...row }) => row);
+  return { cmd: "list", ok: true, ...cfg, links,
+    count: links.length, redacted: true,
+    debt: ["go-disable-unwired"], flags: [] };
+}
+
 export async function goCli(args, opts = {}) {
   const cmd = args[0] || "doctor";
   if (cmd === "list") {
-    // stub: config presence only. links are oz-session only in
-    // the service and the agent token is create-only, so there
-    // is no link list to read here; never invent one.
-    const cfg = goConfig(opts);
-    const flags = goDebt(opts).flags;
-    return { cmd, ok: flags.length === 0, ...cfg, links: null,
-      debt: ["go-disable-unwired", "go-list-session-only"], flags };
+    let q = opts.q || null;
+    for (let i = 1; i < args.length; i++) {
+      if (args[i] === "--q") q = args[++i];
+      else if (!q && !args[i].startsWith("--")) q = args[i];
+    }
+    return goList({ ...opts, q });
   }
   if (cmd === "doctor") {
     const probe = await goProbe(opts);
@@ -181,8 +214,9 @@ export async function goCli(args, opts = {}) {
   }
   if (cmd === "disable")
     return { cmd, ok: false,
-      error: "go disable is declared debt, not wired yet (kb go): " +
-        "disable is oz-session only in the service" };
+      error: "go disable is not a casu verb (kb go): disable is " +
+        "oz-session only in the service; agent scope is create + " +
+        "list-redacted" };
   return { cmd, ok: false, error: `usage: ${GO_USAGE}` };
 }
 
@@ -194,8 +228,11 @@ export function formatGo(out) {
     if (out.link.slug_url) lines.push(`  ◆ id form: ${out.link.id_url}`);
   } else if (out.cmd === "list") {
     lines.push(`  ${out.token_present ? "●" : "▲"} agent token ${out.token_present ? `present (${out.token_source})` : "missing"}`);
-    lines.push(`  ◆ links: not listable from casu (oz-session only; agent token create-only)`);
-    lines.push(`  ◆ declared debt: ${out.debt.join(", ")}`);
+    for (const l of out.links || []) {
+      const state = l.state || (l.disabled ? "disabled" : "active");
+      lines.push(`  ${state === "active" ? "●" : "◆"} ${l.slug_url || l.id_url} · ${state} · ${l.hits ?? 0} hits${l.slug ? ` · id ${l.id_url}` : ""}`);
+    }
+    lines.push(`  ◆ ${out.count ?? 0} links, targets redacted (agent scope)`);
   } else {
     if (out.health)
       lines.push(`  ● healthz ok · service ${out.health.service || "?"} · auth ${out.health.auth_configured ? "configured" : "▲ unconfigured"}`);

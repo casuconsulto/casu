@@ -505,7 +505,7 @@ export function vaultWiring(registry, opts = {}) {
 
 /** go tenant wiring debt: infra env_files must carry
  * CASU_GO_URL per channel and the local source file exist.
- * url only — the create-only agent token stays off the panel
+ * url only — the agent token stays off the panel
  * host; health/auth status needs no token. names only. */
 export function goWiring(registry, opts = {}) {
   const infra = registry?.projects?.infra;
@@ -1073,7 +1073,7 @@ export const VERBS = [
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatTrackist(out)); return out.ok === false ? 1 : 0; }
       return out; } },
-  { name: "go", usage: "casu go list|doctor (kb go; create/disable declared debt)",
+  { name: "go", usage: "casu go create <url> [--slug S] [--expires-at UNIX] | list [q] | doctor [--json] (kb go; list redacted, disable oz-session)",
     run: async ({ verb, arg, args, json }) => { let out;
         const { goCli, formatGo } = await import("./go.js");
         out = await goCli(args.slice(1));

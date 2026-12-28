@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { goProbe, goDoctorFrom, goDebt, goCli, goCreate, formatGo }
+import { goProbe, goDoctorFrom, goDebt, goCli, goCreate, goList, formatGo, GO_USAGE }
   from "../src/go.js";
 import { goWiring, deadlineFor } from "../src/casu.js";
 import { renderAuditSection } from "../src/audit-viewers.js";
 
-/** casu go stub: list = config presence only, doctor = live
- * healthz + /api/auth probe. fetch faked. agent token is
- * create-only: never sent on a read, links never invented,
- * create/disable refuse as declared debt. */
+/** casu go: create + list-redacted over the api surface,
+ * doctor = live healthz + /api/auth probe. fetch faked.
+ * agent token scope is create + list-redacted; targets never
+ * print here; disable is oz-session, not a verb. */
 const HEALTH = { ok: true, service: "go", auth_configured: true };
 const AUTH = { configured: true,
   enrolled_by_rp: { "go.preview.casuconsulto.click": 1 },
@@ -29,7 +29,7 @@ describe("casu go", () => {
     const probe = await goProbe({ token: "t",
       fetch: fakeFetch({ "/healthz": HEALTH, "/api/auth": AUTH }, calls) });
     expect(probe.errors).toEqual([]);
-    // create-only token never rides a read
+    // agent token never rides the doctor probe
     for (const c of calls)
       expect(c.headers.authorization).toBeUndefined();
     const d = goDoctorFrom(probe);
@@ -61,25 +61,44 @@ describe("casu go", () => {
     expect(goDoctorFrom(down).flags.map((f) => f.kind))
       .toContain("go-unreachable");
   });
-  test("list is config presence only; disable declared debt", async () => {
-    const list = await goCli(["list"], { token: "t" });
+  test("list reads redacted rows over the api; disable oz-session", async () => {
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push({ url, init });
+      return { status: 200, json: async () => ({ redacted: true, links: [
+        { code: "AbC12345", slug: "demo", state: "active", hits: 3,
+          id_url: "https://go.casuconsulto.click/AbC12345",
+          slug_url: "https://go.casuconsulto.click/demo",
+          url: "https://example.com/should-be-dropped" },
+        { code: "XyZ98765", slug: "gone", state: "deleted", hits: 0,
+          id_url: "https://go.casuconsulto.click/XyZ98765",
+          slug_url: "https://go.casuconsulto.click/gone" }] }) };
+    };
+    const list = await goCli(["list"], { token: "t", fetch: fetchImpl });
     expect(list.ok).toBe(true);
     expect(list.token_present).toBe(true);
     expect(list.base).toBe("https://api.casuconsulto.click/go");
     expect(list.canonical).toBe("https://go.casuconsulto.click");
-    expect(list.url_source).toBe("default (api surface)");
-    expect(list.links).toBeNull();
-    expect(list.debt).not.toContain("go-create-unwired");
+    expect(list.count).toBe(2);
+    expect(list.redacted).toBe(true);
+    expect(calls[0].url).toBe("https://api.casuconsulto.click/go/links");
+    expect(calls[0].init.headers.authorization).toBe("Bearer t");
+    // target dropped client-side even if the service regressed
+    expect(JSON.stringify(list)).not.toContain("example.com");
     expect(JSON.stringify(list)).not.toContain('"t"');
+    expect(formatGo(list)).toContain("targets redacted");
+    expect(formatGo(list)).toContain("deleted");
+    const q = await goList({ token: "t", q: "demo", fetch: fetchImpl });
+    expect(q.ok).toBe(true);
+    expect(calls[1].url).toContain("/links?q=demo");
     const noTok = await goCli(["list"], { token: null });
     expect(noTok.ok).toBe(false);
     expect(noTok.flags[0].kind).toBe("go-token-missing");
     const dis = await goCli(["disable"], { token: "t" });
     expect(dis.ok).toBe(false);
-    expect(dis.error).toContain("declared debt");
+    expect(dis.error).toContain("oz-session");
     const bogus = await goCli(["bogus"], { token: "t" });
-    expect(bogus.error).toContain("usage");
-    expect(formatGo(list)).toContain("not listable");
+    expect(bogus.error).toContain(GO_USAGE);
   });
   test("wiring debt: CASU_GO_URL only, named go-unconfigured", () => {
     const bare = goWiring({ projects: { infra: {

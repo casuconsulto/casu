@@ -24,3 +24,10 @@ evidence live here.
   it etc". landed same pass as the flip (clean routing over
   existing handlers); casu go create wired through it,
   CASU_GO_URL points at the api surface.
+
+- 2026-12-28 16:47 cst: oz surfaces ruling relayed from the
+  response-queue chat — artifact-producing services get a
+  casu verb + casu-mcp connector (delegate-fetch reference).
+  go list-redacted scope, full-grant-only mcp tier, and
+  disable staying oz-session are tacitus framing under the
+  hard limit that no agent/mcp surface returns a target.
