@@ -98,3 +98,10 @@ test("property-declared close module runs at close", () => {
   const closed = close(tx.id, { message: "tx property module" });
   expect(closed.closeResults.some((r) => r.module === "property:marker" && r.result === "ok")).toBe(true);
 });
+
+test("path capture infers types and auto-surfaces conventions", () => {
+  const tx = open({ title: "panel work", path: "/home/hatch/workspace/casu/src/panel.js" });
+  expect(tx.path).toContain("panel.js");
+  expect(tx.inferredTypes).toContain("ui");
+  expect(tx.conventions.surfaced).toBeGreaterThan(0);
+});

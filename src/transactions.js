@@ -26,10 +26,32 @@ export function list() {
     .sort((a, b) => a.opened.localeCompare(b.opened));
 }
 
-export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null } = {}) {
+// path/title signals -> task types, dispatch table (oz 2026-12-28: tx captures
+// path, work types inferred, conventions auto-surface at session/task start)
+export const TYPE_SIGNALS = [
+  [/panel|themes|hub|ui|frontend|\.css|\.html/i, ["ui"]],
+  [/deploy|driver|manifest|caddy/i, ["deploy"]],
+  [/specs?\//i, ["spec"]],
+  [/readme|docs?\//i, ["readme"]],
+  [/cron|schedule/i, ["cron"]],
+  [/audio|music|playa|suno/i, ["audio"]],
+  [/auth|passkey|vault|login/i, ["auth"]],
+  [/pet/i, ["pet"]],
+  [/ssh/i, ["ssh"]],
+];
+export function inferTypes(path = "", title = "") {
+  const hay = `${path} ${title}`;
+  const out = new Set();
+  for (const [re, types] of TYPE_SIGNALS) if (re.test(hay)) types.forEach((t) => out.add(t));
+  return [...out];
+}
+
+export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null } = {}) {
   if (!title) throw new Error("transaction requires title");
   if (!["session", "task", "feature", "prototype"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature|prototype)`);
   if (parent) load(parent);
+  const inferredTypes = inferTypes(path || "", title || "");
+  taskTypes = [...new Set([...taskTypes, ...inferredTypes])];
   let conventions = null;
   if (taskTypes.length) {
     const r = surface(taskTypes);
@@ -37,7 +59,7 @@ export function open({ kind = "task", title, parent = null, chat = null, taskTyp
     conventions = { task_types: r.task_types, matched: r.matched, surfaced: r.surfaced,
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
-  return save({ id: id(), kind, title, parent, chat, taskTypes, conventions, autonomous, origin, state: "open",
+  return save({ id: id(), kind, title, parent, chat, path, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
     opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [] });
 }
 

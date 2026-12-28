@@ -709,7 +709,7 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         const tx = await import("./transactions.js");
         const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
         if (verb === "shell") { await tx.shell(arg); return 0; }
-        else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat"), taskTypes: (flag("--types") || "").split(",").filter(Boolean), autonomous: args.includes("--autonomous"), origin: flag("--origin") });
+        else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat"), taskTypes: (flag("--types") || "").split(",").filter(Boolean), autonomous: args.includes("--autonomous"), origin: flag("--origin"), path: flag("--path") || process.cwd() });
         else if (arg === "do") out = tx.doAction(flag("--tx"), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
         else if (arg === "turn") out = tx.turn(flag("--tx"), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
         else if (arg === "close") out = tx.close(flag("--tx"), { message: flag("--message") });
