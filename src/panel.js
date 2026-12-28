@@ -31,6 +31,8 @@ import { dnsReport, dnsSummarySync, loadProvider } from "./dns.js";
 import { migrationPlan, WATCH_THRESHOLDS } from "./migration.js";
 import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./audit-viewers.js";
 export { renderAuditSection, sparkText };
+import { esc, searchAttrs, unitSection, unitTabs, catalogReader } from "./components.js";
+export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
 /** environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts. */
 export const ENVIRONMENTS = [
@@ -65,10 +67,6 @@ export const PANEL_TABS = [
 ];
 export const PANEL_TAB_IDS = PANEL_TABS.map((t) => t.id);
 
-/** escape text for html rendering. registry/kb/audit are data, never markup. */
-export function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
 
 /** generated time in oz local time (america/chicago), plain label
  * for header/footer chrome (oz 2026-12-22: no snapshot/registry/
@@ -93,25 +91,6 @@ export function humanBytes(n) {
 export function humanKb(v) {
   const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
   return isFinite(n) ? humanBytes(n * 1024) : "—";
-}
-
-/** searchable item attrs: global search matches on data-search text. */
-export const searchAttrs = (text) => `data-search-item data-search="${esc(String(text).toLowerCase())}"`;
-
-/** unit section (oz 2026-12-22): plain title, tab bar first inside,
- * no count pill, no filter, no narration above the bar. switching
- * is for units; scrolling is for reading. */
-export const unitSection = (id, title, body) => `<div class="tab-panel" id="tab-panel-${id}" role="tabpanel" aria-labelledby="tab-btn-${id}" data-tab-panel="${id}" hidden><section class="panel-section unit-section" data-panel-section="${id}"><h2 class="unit-title">${title}</h2>${body}<p class="no-results" data-no-results hidden>▲ no results for current search</p></section></div>`;
-
-/** unit tab bar + panes (oz 2026-12-23): expanding cards are not
- * the default container — units switch, dense lists scroll to
- * read, counts sit in the open. details only where expansion is
- * the job (settings, secondary history, raw viewer). searching
- * shows every pane so matched rows surface. */
-export function unitTabs(id, units) {
-  const bar = units.map((u, n) => `<button type="button" role="tab" data-unit-tab="${esc(u.id)}" aria-selected="${n === 0}">${esc(u.label)}</button>`).join("");
-  const panes = units.map((u, n) => `<div data-unit-pane="${esc(u.id)}"${n === 0 ? "" : " hidden"}>${u.body}</div>`).join("");
-  return `<div data-unit-tabs="${esc(id)}"><div class="unit-tabbar" role="tablist" aria-label="${esc(id)}">${bar}</div>${panes}</div>`;
 }
 
 /** kb entry: frontmatter title/summary when present, else first
@@ -197,17 +176,6 @@ export function renderMarkdown(md) {
   return out.join("\n");
 }
 
-/** catalog -> reader (oz 2026-12-23 kb library): compact rows,
- * one entry open at a time, back to catalog, #<kind>/<id> hash.
- * rows carry body search attrs so global search finds entries. */
-export function catalogReader(kind, entries) {
-  const rows = entries.map((e) => `<button type="button" class="catalog-row" data-catalog-open="${esc(kind)}:${esc(e.id)}" ${e.attrs || ""} ${searchAttrs(`${kind} ${e.id} ${e.title} ${e.summary} ${e.search || ""}`)}><span class="catalog-title">${esc(e.title)}</span>${e.summary ? `<span class="catalog-summary muted">${esc(e.summary)}</span>` : ""}</button>`).join("");
-  const readers = entries.map((e) => `<article class="reader" data-reader="${esc(kind)}:${esc(e.id)}" hidden>
-<button type="button" class="reader-back" data-catalog-back="${esc(kind)}">← ${esc(kind)}</button>
-<h3>${esc(e.title)}</h3>
-${e.body}</article>`).join("");
-  return `<div data-catalog="${esc(kind)}"><div class="catalog" data-catalog-list="${esc(kind)}">${rows}</div>${readers}</div>`;
-}
 
 /** read last audit records from append-only jsonl. malformed lines skipped, counted. */
 export function readAudit(log = AUDIT_LOG, limit = 50) {
