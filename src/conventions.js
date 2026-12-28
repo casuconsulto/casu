@@ -26,7 +26,7 @@
  * repeat. mechanism upgrade (text -> verb -> hook -> doctor) is
  * decided on this evidence, per spec evaluation.
  */
-import { existsSync, readFileSync, appendFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, appendFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -420,6 +420,92 @@ export function conventionsDoctor({ root = ROOT,
     misses: misses.misses.length, agents, flags };
 }
 
+
+/** sync report (seed 5): three surfaces, one canonical per layer —
+ * registry entries (src/conventions.js) vs kb full forms vs AGENTS.md
+ * core, plus playbook repo entries across the repo boundary. names
+ * drift, never fixes it. */
+export function syncReport({ root = ROOT,
+  agentsPath = join(homedir(), "AGENTS.md"),
+  playbookDir = join(homedir(), "workspace", "playbook") } = {}) {
+  const drift = [], notes = [];
+  const byStrength = {};
+  for (const e of ENTRIES) byStrength[e.strength] = (byStrength[e.strength] || 0) + 1;
+  const referencedKb = [...new Set(ENTRIES.map((e) => e.kb))].sort();
+  const kbOnDisk = existsSync(join(root, "kb"))
+    ? readdirSync(join(root, "kb")).filter((f) => f.startsWith("conventions-") && f.endsWith(".md"))
+        .map((f) => `kb/${f}`).sort() : [];
+  for (const f of kbOnDisk)
+    if (!referencedKb.includes(f))
+      drift.push({ kind: "kb-file-unreferenced", detail: `${f} on disk, no registry entry points at it` });
+  let anchorsOk = 0;
+  for (const e of ENTRIES) {
+    const p = join(root, e.kb);
+    if (!existsSync(p)) drift.push({ kind: "kb-missing", detail: `${e.id}: ${e.kb}` });
+    else if (!readFileSync(p, "utf8").includes(e.anchor))
+      drift.push({ kind: "kb-anchor-drift", detail: `${e.id}: anchor not in ${e.kb}` });
+    else anchorsOk++;
+    if (!e.minimal) drift.push({ kind: "minimal-missing", detail: e.id });
+    if (!/^(oz|inference)/.test(e.provenance))
+      drift.push({ kind: "provenance-missing", detail: e.id });
+  }
+  const mapped = new Set(Object.values(TASK_TYPES).flat());
+  for (const e of ENTRIES)
+    if (!mapped.has(e.id)) drift.push({ kind: "entry-unmapped", detail: e.id });
+  for (const [t, ids] of Object.entries(TASK_TYPES))
+    for (const id of ids)
+      if (!ENTRY_BY_ID[id]) drift.push({ kind: "map-unknown-entry", detail: `${t} -> ${id}` });
+
+  let agents = null;
+  if (!existsSync(agentsPath)) drift.push({ kind: "agents-missing", detail: agentsPath });
+  else {
+    const text = readFileSync(agentsPath, "utf8");
+    const bytes = Buffer.byteLength(text);
+    const bullets = text.split("\n").filter((l) => l.startsWith("- "));
+    const provenanceLines = bullets.filter((l) => /\(oz[,)]|20\d\d-\d\d-\d\d/.test(l));
+    agents = { path: agentsPath, bytes, bullets: bullets.length,
+      core_only: bytes <= 5 * 1024,
+      reveals_casu: /casu conventions/.test(text),
+      tx_open: /casu tx open/.test(text),
+      provenance_lines: provenanceLines.length };
+    if (!agents.core_only)
+      drift.push({ kind: "agents-not-core-only", detail: `${bytes}b > 5kb core target; situational rules belong in casu` });
+    if (!agents.reveals_casu)
+      drift.push({ kind: "agents-no-casu-pointer", detail: "core must tell agents to check casu conventions" });
+    if (provenanceLines.length)
+      drift.push({ kind: "agents-provenance-in-core", detail: `${provenanceLines.length} core line(s) carry provenance; core is terse, provenance lives in kb twins` });
+  }
+
+  let playbook = null;
+  const entriesDir = join(playbookDir, "entries");
+  if (!existsSync(entriesDir)) {
+    notes.push(`playbook entries dir not found at ${entriesDir}; sync mechanism still open (seed 5)`);
+  } else {
+    let headings = 0, ratified = 0, fitMissing = 0, divergenceMissing = 0;
+    const files = readdirSync(entriesDir).filter((f) => f.endsWith(".md"));
+    for (const f of files) {
+      const blocks = readFileSync(join(entriesDir, f), "utf8").split(/^### /m).slice(1);
+      for (const b of blocks) {
+        headings++;
+        if (/status: ratified/.test(b)) ratified++;
+        const fit = b.match(/fit:\s*(exact|partial|stretch|none)/);
+        if (!fit) fitMissing++;
+        else if ((fit[1] === "partial" || fit[1] === "stretch") && !/divergence:/.test(b)) divergenceMissing++;
+      }
+    }
+    playbook = { dir: playbookDir, files: files.length, entries: headings,
+      ratified, fit_missing: fitMissing, divergence_missing: divergenceMissing };
+    if (fitMissing) drift.push({ kind: "playbook-fit-missing", detail: `${fitMissing} playbook entr(ies) without fit grade` });
+    if (divergenceMissing) drift.push({ kind: "playbook-divergence-missing", detail: `${divergenceMissing} partial/stretch entr(ies) without divergence` });
+    notes.push("playbook->registry generation not wired; registry entries hand-authored, anchors doctor-checked (seed 5 open: sync mechanism)");
+  }
+  return { ok: drift.length === 0,
+    registry: { entries: ENTRIES.length, by_strength: byStrength,
+      task_types: Object.keys(TASK_TYPES).length, mapped: mapped.size },
+    kb: { referenced: referencedKb, on_disk: kbOnDisk, anchors_ok: anchorsOk },
+    agents, playbook, drift, notes };
+}
+
 const SUBCOMMANDS = {
   list: () => ({ ok: true, cmd: "list",
     task_types: Object.fromEntries(Object.entries(TASK_TYPES)
@@ -428,6 +514,7 @@ const SUBCOMMANDS = {
   "list-entries": () => ({ ok: true, cmd: "list-entries",
     entries: ENTRIES.map((e) => e.id) }),
   doctor: (_args, opts) => ({ cmd: "doctor", ...conventionsDoctor(opts) }),
+  "sync-report": (_args, opts) => ({ cmd: "sync-report", ...syncReport(opts) }),
   misses: (args, opts) => {
     const r = loadMisses(opts);
     const i = args.indexOf("--limit");
@@ -465,13 +552,21 @@ export function formatConventions(r) {
       ...Object.entries(r.task_types).map(([t, n]) => `  ${t} (${n})`),
       `  aliases: ${Object.entries(r.aliases).map(([a, t]) => `${a}->${t.join("+")}`).join(", ")}`,
       "  casu conventions miss <entry-id> --surfaced yes|no [--task-type T] [--note ...]",
-      "  casu conventions misses|doctor|list-entries"].join("\n");
+      "  casu conventions misses|doctor|list-entries|sync-report"].join("\n");
   if (r.cmd === "list-entries") return r.entries.join("\n");
   if (r.cmd === "doctor")
     return [`casu conventions doctor: ${r.entries} entries, ${r.task_types} task-types, ${r.misses} miss(es) logged`,
       r.agents ? `  AGENTS.md ${r.agents.bytes}b (${r.agents.state}; flag >${r.agents.flag_at}b, hard >${r.agents.hard_at}b)` : "  AGENTS.md not found",
       ...r.flags.map((f) => `  ▲ ${f.kind}: ${f.detail}`),
       r.flags.length ? "" : "  ● map, kb anchors, miss log clean"].filter(Boolean).join("\n");
+  if (r.cmd === "sync-report")
+    return [`casu conventions sync-report: registry ${r.registry.entries} entries (${Object.entries(r.registry.by_strength).map(([k, v]) => `${k} ${v}`).join(", ")}), ${r.registry.task_types} task-types, ${r.registry.mapped} mapped`,
+      `  kb: ${r.kb.referenced.length} referenced, ${r.kb.on_disk.length} conventions files on disk, anchors ${r.kb.anchors_ok}/${r.registry.entries} ok`,
+      r.agents ? `  AGENTS.md core: ${r.agents.bytes}b, ${r.agents.bullets} bullets, core-only=${r.agents.core_only}, reveals-casu=${r.agents.reveals_casu}, tx-open=${r.agents.tx_open}, provenance-lines=${r.agents.provenance_lines}` : "  AGENTS.md not found",
+      r.playbook ? `  playbook: ${r.playbook.entries} entries in ${r.playbook.files} files, ${r.playbook.ratified} ratified, fit-missing=${r.playbook.fit_missing}, divergence-missing=${r.playbook.divergence_missing}` : "  playbook: not found",
+      ...r.drift.map((d) => `  ▲ drift ${d.kind}: ${d.detail}`),
+      ...r.notes.map((n) => `  ▸ ${n}`),
+      r.drift.length ? `  ${r.drift.length} drift item(s)` : "  ● no drift across registry/kb/core/playbook"].join("\n");
   if (r.cmd === "miss")
     return r.ok ? `miss logged: ${r.record.entry_id} surfaced=${r.record.surfaced}` : `casu conventions miss: ${r.error}`;
   if (r.cmd === "misses")

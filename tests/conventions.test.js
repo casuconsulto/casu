@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { surface, resolveTaskTypes, conventionsCli, formatConventions,
-  conventionsDoctor, recordMiss, loadMisses, ENTRIES, TASK_TYPES,
+  conventionsDoctor, syncReport, recordMiss, loadMisses, ENTRIES, TASK_TYPES,
   OUTPUT_CAP_BYTES, SHORT_MAX,
   MINIMAL_MIN, MINIMAL_MAX, MINIMAL_CAP_BYTES } from "../src/conventions.js";
 
@@ -130,5 +130,30 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
     const out = formatConventions(conventionsCli([]));
     expect(out).toContain("deploy");
     expect(out).toContain("ship->deploy+git");
+  });
+});
+
+describe("seed 5 sync-report", () => {
+  test("real surfaces: no drift, core-only agents, playbook counted", () => {
+    const r = syncReport();
+    expect(r.registry.entries).toBe(ENTRIES.length);
+    expect(r.kb.anchors_ok).toBe(ENTRIES.length);
+    expect(r.agents.core_only).toBe(true);
+    expect(r.agents.reveals_casu).toBe(true);
+    expect(r.agents.provenance_lines).toBe(0);
+    expect(r.playbook.entries).toBeGreaterThan(0);
+    expect(r.drift).toEqual([]);
+    expect(formatConventions({ cmd: "sync-report", ...r })).toContain("no drift");
+    expect(conventionsCli(["sync-report"]).cmd).toBe("sync-report");
+  });
+  test("drift named: bloated agents core with provenance", () => {
+    const f = tmpFile("AGENTS.md");
+    writeFileSync(f, "# AGENTS.md\n\n- rule (oz, 2026-12-28): x\n" + "y".repeat(6000));
+    const r = syncReport({ agentsPath: f, playbookDir: "/nonexistent" });
+    const kinds = r.drift.map((d) => d.kind);
+    expect(kinds).toContain("agents-not-core-only");
+    expect(kinds).toContain("agents-provenance-in-core");
+    expect(kinds).toContain("agents-no-casu-pointer");
+    expect(r.ok).toBe(false);
   });
 });
