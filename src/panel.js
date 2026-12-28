@@ -34,6 +34,7 @@ export { renderAuditSection, sparkText };
 import { esc, searchAttrs, unitSection, unitTabs, catalogReader } from "./components.js";
 import { createPanelSectionRegistry } from "./panel-sections.js";
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
+import { renderErrorsSection } from "./errors.js";
 export { createPanelSectionRegistry };
 export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
@@ -670,6 +671,8 @@ ${renderAuthSection()}
     render: (c) => unitSection("rag", "rag", `<p>${c.data.rag?.casu_nodes != null ? `${c.data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${c.data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(c.data.rag.indexed_at))}` : ""} · embeddings ${esc(c.data.rag?.embeddings || "unknown")}${c.data.rag?.model ? ` (${esc(c.data.rag.model)})` : ""}</p>`) },
   { id: "audit", label: "■ audit log", order: 140, group: "operate", auth: "authed", actions: [], search: "audit log entries verb agent hash",
     render: (c) => unitSection("audit", "audit log", `<p>${c.data.audit.entries.length} entries${c.data.audit.malformed ? ` · ▲ ${c.data.audit.malformed} malformed` : ""}</p>` + c.auditCatalog) },
+  { id: "errors", label: "▲ errors", order: 146, group: "operate", auth: "authed", actions: [], search: "errors central intake fingerprint surface kind severity",
+    render: () => unitSection("errors", "errors", renderErrorsSection()) },
   // oz 2026-12-24: reference material lives in one reference
   // section; every other tab is live state or an action surface.
   { id: "reference", label: "▸ reference", order: 150, group: "reference", auth: "authed", actions: [], search: "reference environments workpaths kb rag gates promotion",

@@ -1,0 +1,75 @@
+// central error apparatus (infra seed 4 slice 1, spec
+// infra-central-errors). one store, fingerprint-deduped records
+// {fingerprint,surface,kind,message,severity,first,last,count};
+// local intake slice 1, http intake later. file store.
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+export const STORE = process.env.CASU_ERRORS_STORE || join(import.meta.dir, "..", "snapshots", "errors.json");
+export const KNOWN_KINDS = process.env.CASU_ERRORS_KNOWN || join(import.meta.dir, "..", "snapshots", "errors-known-kinds.json");
+export const SEVERITIES = ["error", "warning", "informational"];
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// producer redaction is the real boundary; intake strips obvious
+// secret-shaped tokens as a backstop, never stores them.
+export function redact(message) {
+  return String(message)
+    .replace(/\b(bearer|token|secret|password|api[_-]?key)\s*[:=]?\s*\S+/gi, "$1 [redacted]")
+    .slice(0, 500);
+}
+
+export function fingerprint(surface, kind, message) {
+  const norm = redact(message).toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+  return createHash("sha256").update(`${surface}|${kind}|${norm}`).digest("hex").slice(0, 16);
+}
+
+function load(store) {
+  if (!existsSync(store)) return {};
+  return JSON.parse(readFileSync(store, "utf8"));
+}
+function save(store, all) {
+  mkdirSync(dirname(store), { recursive: true });
+  writeFileSync(store, JSON.stringify(all, null, 2));
+}
+
+export function report({ surface, kind, message, severity = "error", store = STORE, now = new Date().toISOString() } = {}) {
+  if (!surface || !kind || !message) throw new Error("errors report requires surface, kind, message");
+  if (!SEVERITIES.includes(severity)) throw new Error(`unknown severity ${severity} (${SEVERITIES.join("|")})`);
+  const fp = fingerprint(surface, kind, message);
+  const all = load(store);
+  const prev = all[fp];
+  const rec = { fingerprint: fp, surface, kind, message: redact(message), severity,
+    first: prev?.first || now, last: now, count: (prev?.count || 0) + 1 };
+  all[fp] = rec;
+  save(store, all);
+  return rec;
+}
+
+export function list({ surface = null, kind = null, store = STORE } = {}) {
+  return Object.values(load(store))
+    .filter((r) => (!surface || r.surface === surface) && (!kind || r.kind === kind))
+    .sort((a, b) => b.last.localeCompare(a.last) || b.count - a.count);
+}
+
+/** doctor: new error kinds informational, never debt-blocking.
+ * kind is new when absent from known-kinds list; no list yet =
+ * every kind new until acknowledged. */
+export function errorsDebt({ store = STORE, knownPath = KNOWN_KINDS } = {}) {
+  const known = existsSync(knownPath) ? new Set(JSON.parse(readFileSync(knownPath, "utf8"))) : new Set();
+  const byKind = new Map();
+  for (const r of list({ store })) {
+    if (known.has(r.kind)) continue;
+    const e = byKind.get(r.kind) || { kind: `error-kind-new-${r.kind}`, flagClass: "informational", count: 0, surfaces: new Set() };
+    e.count += r.count; e.surfaces.add(r.surface); byKind.set(r.kind, e);
+  }
+  return { flags: [...byKind.values()].map((f) => ({ ...f, surfaces: [...f.surfaces].sort() })) };
+}
+
+const GLYPH = { error: "▲", warning: "◆", informational: "▸" };
+export function renderErrorsSection(rows = list()) {
+  if (!rows.length) return "<p>● no errors reported</p>";
+  return `<p>${rows.length} fingerprints · ${rows.reduce((n, r) => n + r.count, 0)} reports</p>` +
+    rows.map((r) => `<div><strong>${GLYPH[r.severity] || "▲"} ${esc(r.surface)}/${esc(r.kind)}</strong> ×${r.count} · first ${esc(r.first)} · last ${esc(r.last)}<br><span class="muted">${esc(r.message)} · fp ${esc(r.fingerprint)}</span></div>`).join("");
+}

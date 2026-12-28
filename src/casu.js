@@ -26,6 +26,7 @@ import { authDebt, authProbe } from "./auth.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
 import { listLimits, limitsDebt, formatLimits } from "./limits.js";
+import { errorsDebt } from "./errors.js";
 import { createRequire } from "node:module";
 // doctor-ast pulls typescript; load lazily so non-doctor verbs
 // don't pay for it (laziness default).
@@ -437,12 +438,14 @@ export function doctor(registry, opts = {}) {
   // infra-limits-interface.
   const limits = opts.limits === false ? null : limitsDebt({ liveValues: opts.limitsLiveValues || {} });
   if (limits) for (const f of limits.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+  // central errors (seed 4): new kinds informational, never debt.
+  const errors = opts.errors === false ? null : errorsDebt({ store: opts.errorsStore, knownPath: opts.errorsKnownPath });
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, auth, mcp_scan, conventions, doctor_ast, tx_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -732,6 +735,14 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         else out = { error: "usage: casu tx open|do|turn|close|abort|list|show; casu shell <tx-id>" };
       return out; };
 
+const errorsRun = async ({ arg, args }) => {
+  const errors = await import("./errors.js");
+  const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  if (arg === "report") return errors.report({ surface: flag("--surface"), kind: flag("--kind"), message: flag("--message"), severity: flag("--severity") || "error" });
+  if (arg === "list") return errors.list({ surface: flag("--surface"), kind: flag("--kind") });
+  return { error: "usage: casu errors report|list" };
+};
+
 const progressRun = async ({ arg, args }) => {
   const progress = await import("./progress.js");
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -740,7 +751,28 @@ const progressRun = async ({ arg, args }) => {
   return { error: "usage: casu progress report|list" };
 };
 
+const queueRun = async ({ arg, args }) => {
+  const q = await import("./queue.js");
+  const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  const pos = args.filter((a, i) => i > 0 && !a.startsWith("--") && !args[i-1].startsWith("--"));
+  if (arg === "add") return q.add({ title: flag("--title") || pos.join(" "), owner: flag("--owner"), state: flag("--state") || "open" });
+  if (arg === "list") return { counts: q.counts(), items: q.list({ state: flag("--state") }) };
+  if (arg === "event") return q.event(pos[0], { note: flag("--note") || pos.slice(1).join(" ") });
+  if (arg === "state") return q.setState(pos[0], pos[1], { note: flag("--note") || "" });
+  return { error: "usage: casu queue add|list|event|state" };
+};
+
+const archiveRun = async ({ arg, args }) => {
+  const archive = await import("./archive.js");
+  const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  if (arg === "scan") return archive.scan({ root: flag("--root") || undefined, limit: Number(flag("--limit")) || 20, all: args.includes("--all") });
+  return { error: "usage: casu archive scan [--root dir] [--limit n] [--all]" };
+};
+
 export const VERBS = [
+  { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all]", run: archiveRun },
+  { name: "queue", usage: "casu queue add|list|event|state", run: queueRun },
+  { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list [--surface S] [--kind K]", run: errorsRun },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
   { name: "tx", usage: "casu tx open|do|turn|close|abort|list|show", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
@@ -1146,6 +1178,17 @@ export const VERBS = [
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatGo(out)); return out.ok === false ? 1 : 0; }
       return out; } },
+  { name: "paste", usage: "casu paste create [file|-] [--title T] [--lexer L] [--slug S] [--expires E] [--burn] | list | disable <id> | delete <id> | doctor [--json] (content never echoed; list/manage need manage scope)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { pasteCli, formatPaste } = await import("./paste.js");
+        out = await pasteCli(args.slice(1));
+        appendAudit({ verb: "paste", cmd: out.cmd, ok: !!out.ok,
+          paste_id: out.paste?.id || out.id || null,
+          count: out.count ?? out.counts?.total ?? null,
+          token_present: out.token_present ?? null,
+          flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatPaste(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
   { name: "fetch", usage: FETCH_USAGE,
     run: async ({ verb, arg, args, json }) => { let out;
         const { fetchCli, formatFetch } = await import("./fetch.js");
@@ -1237,6 +1280,7 @@ const FORMATTERS = {
   "migration": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
   "hosts": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
   "canonical": (out) => { console.log(`casu canonical ${out.host}: flip_ready=${out.flip_ready} blockers=${out.blockers.join(",") || "none"} warnings=${out.warnings.join(",") || "none"}`); for (const i of out.items) console.log(`  ${i.status === "pass" ? "●" : i.status === "warn" ? "◆" : "▲"} ${i.id}: ${i.detail}`); console.log(`  verdict: ${out.verdict}`); },
+  "archive": (out) => { console.log(`casu archive scan: ${out.scanned} scanned, ${out.eligible} eligible (windows ${JSON.stringify(out.windows)}); proposals only, nothing shipped`); for (const p of out.proposals) console.log(`  [${p.score}] ${p.name} (${p.kind}) ${p.untouched_days}d untouched / ${p.window_days}d window, ${p.size_mb}mb${p.dirty ? ", dirty" : ""}`); },
   "status": (out) => { console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
 };
 
