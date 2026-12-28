@@ -60,3 +60,83 @@ describe("component registry harvest slice 1 (spec component-registry-harvest)",
     expect(panel.unitTabs).toBe(unitTabs);
   });
 });
+
+describe("builders per presentation layer (slice 2)", () => {
+  const { buildComponent, clientRuntimeSource, enhanceCatalog, enhanceUnitTabs } =
+    require("../src/components.js");
+
+  test("every component declares ssr/client/enhance builders", () => {
+    for (const [id, c] of Object.entries(COMPONENTS)) {
+      expect(Object.keys(c.builders), id).toEqual(["ssr", "client", "enhance"]);
+      for (const fn of Object.values(c.builders)) expect(typeof fn).toBe("function");
+    }
+    expect(componentDocs("unit-tabs")[0].layers).toEqual(["ssr", "client", "enhance"]);
+  });
+
+  test("buildComponent dispatch; unknown layer fails loud", () => {
+    expect(buildComponent("status-language", "ssr", { state: "warn", text: "stale" }))
+      .toBe("◆ stale");
+    expect(buildComponent("search-filter", "client", { text: "KB Alpha" }))
+      .toEqual({ "data-search-item": "", "data-search": "kb alpha" });
+    expect(() => buildComponent("catalog-reader", "wpf", {})).toThrow("unknown layer: wpf");
+    expect(() => buildComponent("nope", "ssr", {})).toThrow("unknown component: nope");
+  });
+
+  test("client builder: live element from same props, enhanced", () => {
+    const listeners = {};
+    const el = { addEventListener: (t, fn) => { listeners[t] = fn; },
+      removeEventListener: () => {} };
+    const doc = { createElement: (tag) => tag === "template"
+      ? { set innerHTML(v) { this._html = v; }, get innerHTML() { return this._html; },
+          content: { firstElementChild: el } }
+      : { tag, textContent: "" } };
+    const built = buildComponent("catalog-reader", "client",
+      { kind: "kb", entries: [{ id: "a", title: "t", summary: "", body: "b" }] }, doc);
+    expect(built).toBe(el);
+    expect(typeof listeners.click).toBe("function"); // enhance wired
+    const status = buildComponent("status-language", "client",
+      { state: "ok", text: "live" }, doc);
+    expect(status.textContent).toBe("● live");
+  });
+
+  test("enhance catalog: open shows reader hides list, back reverses, onOpen fires", () => {
+    const reader = { dataset: { reader: "kb:a" }, hidden: true };
+    const list = { hidden: false };
+    const wrap = { querySelectorAll: () => [reader], querySelector: () => list };
+    const openBtn = { dataset: { catalogOpen: "kb:a" },
+      closest: (sel) => sel === "[data-catalog-open]" ? openBtn
+        : sel === "[data-catalog]" ? wrap : null };
+    const backBtn = { dataset: { catalogBack: "kb" },
+      closest: (sel) => sel === "[data-catalog-back]" ? backBtn
+        : sel === "[data-catalog]" ? wrap : null };
+    let handler; const root = { addEventListener: (t, fn) => { handler = fn; } };
+    const seen = [];
+    enhanceCatalog(root, { onOpen: (k, id) => seen.push([k, id]) });
+    handler({ target: openBtn });
+    expect(reader.hidden).toBe(false); expect(list.hidden).toBe(true);
+    handler({ target: backBtn });
+    expect(reader.hidden).toBe(true); expect(list.hidden).toBe(false);
+    expect(seen).toEqual([["kb", "a"], ["kb", ""]]);
+  });
+
+  test("enhance unit-tabs: click switches pane + aria", () => {
+    const panes = [{ dataset: { unitPane: "a" }, hidden: false },
+                   { dataset: { unitPane: "b" }, hidden: true }];
+    const tabs = [{ dataset: { unitTab: "a" }, setAttribute(k, v) { this[k] = v; } },
+                  { dataset: { unitTab: "b" }, setAttribute(k, v) { this[k] = v; } }];
+    const wrap = { querySelectorAll: (sel) => sel.includes("pane") ? panes : tabs };
+    tabs[1].closest = (sel) => sel === "[data-unit-tab]" ? tabs[1] : wrap;
+    let handler; enhanceUnitTabs({ addEventListener: (t, fn) => { handler = fn; } });
+    handler({ target: tabs[1] });
+    expect(panes.map((p) => p.hidden)).toEqual([true, false]);
+    expect(tabs[1]["aria-selected"]).toBe("true");
+  });
+
+  test("client runtime source is includable js wiring both enhances", () => {
+    const src = clientRuntimeSource();
+    expect(src).toContain("window.CasuComponentsEnhance");
+    expect(src).toContain("data-catalog-open");
+    expect(src).toContain("data-unit-tab");
+    expect(() => new Function(src)).not.toThrow();
+  });
+});

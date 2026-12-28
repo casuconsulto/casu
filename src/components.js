@@ -6,10 +6,13 @@
  * structural components harvested from the infra panel register
  * here with caps-like documentation — purpose, when, how, shadow,
  * no-js form, data shape. dispatch-registered: render by id
- * through COMPONENTS, unknown id fails loud. SSR render functions;
- * client properties include the same markup contract with
- * progressive enhancement. progress/limits/rules are
- * build-not-harvest, later slices.
+ * through COMPONENTS, unknown id fails loud. builders per
+ * presentation layer (slice 2, oz 2026-12-28): ssr props->markup,
+ * client props->dom/attrs in a client property, enhance wires
+ * behavior onto markup already in the page (no-js base +
+ * progressive enrichment as a component property, not per-surface
+ * hand-wiring). same props contract across layers.
+ * progress/limits/rules are build-not-harvest, later slices.
  */
 
 /** escape text for html rendering. data is never markup. */
@@ -58,6 +61,60 @@ export function statusLabel(state, text) {
 }
 export const wholePercent = (n, d) => d > 0 ? Math.round((n / d) * 100) : 0;
 export const countLabel = (label, count) => `${label} (${count})`;
+
+
+/** enhance: catalog open/back delegation on a root. opts.onOpen
+ * (kind, id) lets a host add routing; generic behavior is here. */
+export function enhanceCatalog(root, opts = {}) {
+  const onClick = (e) => {
+    const open = e.target.closest?.("[data-catalog-open]");
+    const back = open ? null : e.target.closest?.("[data-catalog-back]");
+    if (!open && !back) return;
+    const key = open ? open.dataset.catalogOpen : back.dataset.catalogBack + ":";
+    const kind = key.slice(0, key.indexOf(":"));
+    const id = key.slice(key.indexOf(":") + 1);
+    const wrap = (open || back).closest("[data-catalog]");
+    if (!wrap) return;
+    for (const r of wrap.querySelectorAll("[data-reader]"))
+      r.hidden = r.dataset.reader !== key;
+    const list = wrap.querySelector("[data-catalog-list]");
+    if (list) list.hidden = !!id;
+    opts.onOpen?.(kind, id);
+  };
+  root.addEventListener("click", onClick);
+  return () => root.removeEventListener?.("click", onClick);
+}
+
+/** enhance: unit tab switching delegation on a root. */
+export function enhanceUnitTabs(root) {
+  const onClick = (e) => {
+    const t = e.target.closest?.("[data-unit-tab]");
+    if (!t) return;
+    const wrap = t.closest("[data-unit-tabs]");
+    if (!wrap) return;
+    for (const b of wrap.querySelectorAll("[data-unit-tab]"))
+      b.setAttribute("aria-selected", String(b === t));
+    for (const pane of wrap.querySelectorAll("[data-unit-pane]"))
+      pane.hidden = pane.dataset.unitPane !== t.dataset.unitTab;
+  };
+  root.addEventListener("click", onClick);
+  return () => root.removeEventListener?.("click", onClick);
+}
+
+/** enhance for components with no behavior: declared, not absent. */
+export const enhanceNone = () => () => {};
+
+/** client builder factory for element components: parse the ssr
+ * markup into a live element (same contract, equivalent markup),
+ * enhance it, return it for insertion. */
+const clientElement = (ssr, enhance) => (props, doc = globalThis.document) => {
+  if (!doc?.createElement) throw new Error("client builder needs a document");
+  const tpl = doc.createElement("template");
+  tpl.innerHTML = ssr(props).trim();
+  const el = tpl.content.firstElementChild;
+  enhance(el);
+  return el;
+};
 
 /** registry: dispatch table of harvested structural components.
  * docs fields are the caps-like documentation contract. */
@@ -114,6 +171,56 @@ export const COMPONENTS = {
   },
 };
 
+
+/** builders per presentation layer, attached dispatch-style:
+ * ssr = render; client = live element/attrs from same props;
+ * enhance = behavior wiring for markup already in the page. */
+const BUILDERS = {
+  "catalog-reader": { enhance: enhanceCatalog },
+  "unit-tabs": { enhance: enhanceUnitTabs },
+  "unit-section": { enhance: enhanceNone },
+  "status-language": {
+    enhance: enhanceNone,
+    client: ({ state, text }, doc = globalThis.document) => {
+      if (!doc?.createElement) throw new Error("client builder needs a document");
+      const el = doc.createElement("span");
+      el.textContent = statusLabel(state, text);
+      return el;
+    },
+  },
+  "search-filter": {
+    enhance: enhanceNone,
+    client: ({ text }) => ({ "data-search-item": "", "data-search": String(text).toLowerCase() }),
+  },
+};
+for (const [id, c] of Object.entries(COMPONENTS)) {
+  const b = BUILDERS[id];
+  c.builders = {
+    ssr: c.render,
+    client: b.client || clientElement(c.render, b.enhance),
+    enhance: b.enhance,
+  };
+}
+
+/** build a component in a presentation layer. unknown component
+ * or layer fails loud. layer ssr: props; client: props + document;
+ * enhance: root element (+ opts). */
+export function buildComponent(id, layer, arg, extra) {
+  const c = COMPONENTS[id];
+  if (!c) throw new Error(`unknown component: ${id} (registered: ${Object.keys(COMPONENTS).join(", ")})`);
+  const builder = c.builders[layer];
+  if (!builder) throw new Error(`unknown layer: ${layer} (layers: ${Object.keys(c.builders).join(", ")})`);
+  return builder(arg, extra);
+}
+
+/** includable client runtime source: properties without a module
+ * system inline this; it wires enhance behavior for catalog-reader
+ * and unit-tabs under a root (default document). */
+export function clientRuntimeSource() {
+  return `window.CasuComponentsEnhance=function(root){root=root||document;` +
+    `(${enhanceCatalog.toString()})(root);(${enhanceUnitTabs.toString()})(root);};`;
+}
+
 /** render a registered component by id. unknown id fails loud. */
 export function renderComponent(id, props = {}) {
   const c = COMPONENTS[id];
@@ -127,7 +234,7 @@ export function componentDocs(query = "") {
   const q = String(query).toLowerCase().trim();
   const docs = Object.entries(COMPONENTS).map(([id, c]) => ({
     id, purpose: c.purpose, when: c.when, how: c.how, shadow: c.shadow,
-    nojs: c.nojs, data: c.data, anti_patterns: c.anti_patterns }));
+    nojs: c.nojs, data: c.data, anti_patterns: c.anti_patterns, layers: Object.keys(c.builders) }));
   if (!q) return docs;
   if (COMPONENTS[q]) return docs.filter((d) => d.id === q);
   const words = q.split(/\s+/);
