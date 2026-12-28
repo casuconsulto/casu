@@ -162,3 +162,58 @@ follow-up if logs show bot traffic there. same policy
 recommendation for other training crawlers (GPTBot, ClaudeBot,
 CCBot etc): apply identical binary-only block when/if they show
 up in logs at volume; not preemptively executed, oz call.
+
+## 7-day re-measure (2026-12-27 21:42 cst, window since encode)
+
+window 2026-12-20 20:51 cst → 2026-12-27 ~21:45 cst (7.04d).
+cloudwatch NetworkOut, sar, and caddy access logs both boxes;
+cost explorer still denied, not retried.
+
+- ec2 NetworkOut: 17.34GB/7.04d = 2.46GB/d ≈ **74GB/mo**,
+  vs prior 7d 42.92GB = 6.13GB/d ≈ 184GB/mo. aligned days
+  (GB): 6.77, 1.64, 3.07, 0.86, 0.83, 2.83, 1.30 — first day
+  is pre-pubsub/etag tail; last 4 full days avg 1.45GB/d
+  ≈ 44GB/mo. december month-to-date 97.7GB, so december
+  likely ends just over the 100GB free tier (~$0.30 overage
+  if all NetworkOut billed; hairpin/internal pollers counted
+  in NetworkOut are not all billed internet egress).
+- cloudzy enp1s0 TX: 43.70GB since boot, delta vs dec-20
+  baseline (17.63GB) = 26.07GB/7.04d = 3.70GB/d ≈ 111GB/mo
+  naive — but sar daily shows two sync/migration-shaped
+  spikes (dec 21: 11.1GB, dec 26: 8.2GB) and steady days
+  0.75–1.74GB/d (ex-spike avg 1.36GB/d ≈ 41GB/mo). caddy
+  serving is only ~0.30GB/d of that (0.77GB/62.5h retained
+  log ≈ 9GB/mo); the rest is inter-box sync/proxy/delegate
+  traffic that mostly disappears or goes local on absorb.
+- caddy wire, retained logs (roll_keep 3 caps history: ec2
+  9.3h, cloudzy 62.5h — recent-window attribution only):
+  ec2 0.136GB/9.3h ≈ 0.35GB/d; audio 15.9% of wire
+  (22MB, ~1.7GB/mo at that rate, bursty), Reflectionbot
+  effectively gone post-block (22 log lines). library
+  paths 558 req / ~1MB — pubsub landed, polling dead.
+  posts.json etag landed: 278/301 answered 304, remaining
+  22MB/9.3h is full-archive refetches on change, hairpin.
+  cloudzy top wire: up images, deck shell zips
+  (casu-deck-updater 0.159GB/62.5h), glitch/wordspace
+  shells+fonts; audio ~0.
+- absorbed projection: serving-based ≈ ec2 steady 44–52
+  + cloudzy caddy ~9 + surviving non-caddy residual
+  (unknown, half of ~32GB/mo steady residual ≈ 16)
+  ≈ **70–80GB/mo, inside the 100GB free tier**.
+  conservative bound (ec2 full-window 74 + cloudzy steady
+  ex-spike 41, no absorb savings) = 115GB/mo, 15GB over
+  ≈ $1.35/mo overage. egress is no longer the blocker;
+  audio delegate/cloudfront not needed on these numbers.
+- credit consequence: egress gate passes, but the spec's
+  t3a.small+40GB fit no longer describes the box — disk
+  was expanded to 75GB (dec 23) and two snapshots are kept
+  (20GB dec 2, 30GB dec 23, ~$1.75–2.50/mo stored).
+  t3a.small+75GB+ipv4 = $23.37/mo vs ~$21.2/mo sustainable
+  (~$108 credits est. remaining over ~155d): credits last
+  ~140d, cash tail ~$12; with snapshots kept ~127d, tail
+  ~$24. fits only via snapshot prune + small accepted cash
+  tail, a 40GB rebuild (not a resize; ebs cannot shrink),
+  or t4g.small arm rebuild ($21.91/mo at 75GB). staying
+  t3.micro+75GB ($17.24/mo) fits credits but mem available
+  185MB / swap 1069MB used leaves no absorb headroom.
+  resize/migration/dns flips remain oz's call, not executed.
