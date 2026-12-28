@@ -20,7 +20,7 @@ import { lazinessDebt } from "./laziness.js";
 import { elicitDebt } from "./elicit.js";
 import { vaultDebt } from "./vault.js";
 import { goDebt } from "./go.js";
-import { fetchDebt } from "./fetch.js";
+import { fetchDebt, FETCH_USAGE } from "./fetch.js";
 import { authDebt, authProbe } from "./auth.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
@@ -373,9 +373,9 @@ export function doctor(registry, opts = {}) {
     go.flags = [...go.flags, ...go.wiring.flags];
     for (const f of go.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   }
-  // delegate-fetch stub debt (oz 2026-12-28): registry entry +
+  // delegate-fetch debt (oz 2026-12-28): registry entry +
   // always-on reason + installed instances, sync only, no
-  // network; verb casu fetch list|doctor. kb fetch.
+  // network; live presence is casu delegate list. kb fetch.
   const fetchStub = opts.fetch === false ? null : fetchDebt(registry);
   if (fetchStub)
     for (const f of fetchStub.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
@@ -989,8 +989,26 @@ export const VERBS = [
         out = await ragCli(args.slice(1), { workpaths: WORKPATHS, json });
         if (!json) { console.log(formatRag(arg, out)); return out.error ? 1 : 0; }
       return out; } },
-  { name: "delegate", aliases: ["delegates"], usage: "casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates)",
+  { name: "delegate", aliases: ["delegates"], usage: "casu delegate list [--no-probe] (enumerate delegates + capabilities, kb delegates) | [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh]",
     run: async ({ verb, arg, args, json }) => { let out;
+        if (arg === "list") {
+          // enumeration verb (oz 2026-12-28): knowledge surface,
+          // declared as delegate.list in src/fetch-operations.js.
+          const { delegateList, formatDelegateList } = await import("./delegate-list.js");
+          const { operationByCli, parseCliParams } = await import("./fetch-operations.js");
+          const { params, errors } = parseCliParams(
+            operationByCli(["delegate", "list"]), args.slice(2));
+          out = errors.length
+            ? { ok: false, verb: "delegate", cmd: "list", error: errors.join("; ") }
+            : await delegateList({ registry: loadRegistry(),
+                probe: params.probe !== false,
+                timeoutMs: params.timeout_ms || 1500 });
+          appendAudit({ verb: "delegate", cmd: "list", ok: !!out.ok,
+            delegates: out.delegates?.length ?? null,
+            reachable: out.reachable_count ?? null });
+          if (!json) { console.log(out.error ? `casu delegate list: ${out.error}` : formatDelegateList(out)); return out.ok ? 0 : 1; }
+          return out;
+        }
         const { delegateCli, formatDelegate } = await import("./delegate.js");
         out = await delegateCli(args.slice(1), { registry: loadRegistry() });
         appendAudit({ verb: "delegate", cmd: out.cmd || arg || "status", ok: !!out.ok,
@@ -1083,13 +1101,15 @@ export const VERBS = [
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatGo(out)); return out.ok === false ? 1 : 0; }
       return out; } },
-  { name: "fetch", usage: "casu fetch list|doctor (kb fetch; delegate-fetch stub, spec delegate-fetch.md)",
+  { name: "fetch", usage: FETCH_USAGE,
     run: async ({ verb, arg, args, json }) => { let out;
         const { fetchCli, formatFetch } = await import("./fetch.js");
         out = await fetchCli(args.slice(1), { registry: loadRegistry() });
         appendAudit({ verb: "fetch", cmd: out.cmd, ok: !!out.ok,
           registered: out.registered ?? null,
           instances: out.instances?.length ?? null,
+          job_id: out.job_id ?? null, kind: out.kind ?? null,
+          status: out.status ?? null,
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatFetch(out)); return out.ok === false ? 1 : 0; }
       return out; } },

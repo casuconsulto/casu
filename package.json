@@ -60,7 +60,8 @@
     "canonical": "bun run src/casu.js canonical",
     "audit": "bun run src/casu.js audit",
     "publish-doctor": "bun run src/casu.js publish-doctor",
-    "cloudzy-watch": "bun run src/casu.js cloudzy watch"
+    "cloudzy-watch": "bun run src/casu.js cloudzy watch",
+    "gen:fetch-manifest": "bun run scripts/gen-fetch-manifest.js"
   },
   "type": "module",
   "version": "0.6.0",

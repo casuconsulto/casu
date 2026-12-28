@@ -1,0 +1,566 @@
+{
+  "generated_from": "src/fetch-operations.js",
+  "regenerate": "bun run gen:fetch-manifest",
+  "service": "delegate-fetch",
+  "declaration_version": 1,
+  "operations": [
+    {
+      "name": "fetch.submit",
+      "description": "submit a fetch job (kind adapter is the scope; origin oz) and return its job_id; --wait subscribes to completion over sse, no polling",
+      "cli": {
+        "verb": [
+          "fetch",
+          "submit"
+        ]
+      },
+      "api": {
+        "method": "POST",
+        "path": "/jobs"
+      },
+      "surfaces": [
+        "cli",
+        "api",
+        "mcp"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "youtube-transcript",
+              "article-text",
+              "media"
+            ],
+            "description": "kind adapter: youtube-transcript | article-text | media",
+            "x-cli": {
+              "positional": 0
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "public url to fetch",
+            "x-cli": {
+              "positional": 1
+            }
+          },
+          "format": {
+            "type": "string",
+            "description": "kind format: transcript md|txt|srt|vtt|json, media auto|video|audio|image|text",
+            "x-cli": {
+              "flag": "--format"
+            }
+          },
+          "lang": {
+            "type": "string",
+            "description": "transcript language (default en)",
+            "x-cli": {
+              "flag": "--lang"
+            }
+          },
+          "wait": {
+            "type": "boolean",
+            "default": false,
+            "description": "subscribe until the job reaches a terminal status",
+            "x-cli": {
+              "flag": "--wait"
+            }
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)",
+            "x-cli": {
+              "flag": "--instance"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "url"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "fetched_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "service": "delegate-fetch"
+    },
+    {
+      "name": "fetch.status",
+      "description": "job view by job_id: status, attempts, visited chain, result or named failure",
+      "cli": {
+        "verb": [
+          "fetch",
+          "status"
+        ]
+      },
+      "api": {
+        "method": "GET",
+        "path": "/jobs/{job_id}"
+      },
+      "surfaces": [
+        "cli",
+        "api",
+        "mcp"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "job id from fetch.submit",
+            "x-cli": {
+              "positional": 0
+            }
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)",
+            "x-cli": {
+              "flag": "--instance"
+            }
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "visited": {
+            "type": "array"
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "service": "delegate-fetch"
+    },
+    {
+      "name": "fetch.result",
+      "description": "download a completed job's artifact, verify sha256 against the job record, write it to --out (default ./<artifact name>) and report path + hash",
+      "cli": {
+        "verb": [
+          "fetch",
+          "result"
+        ]
+      },
+      "api": {
+        "method": "GET",
+        "path": "/jobs/{job_id}/artifacts/{name}"
+      },
+      "surfaces": [
+        "cli",
+        "api",
+        "mcp"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "job id from fetch.submit",
+            "x-cli": {
+              "positional": 0
+            }
+          },
+          "out": {
+            "type": "string",
+            "description": "output path for the artifact bytes",
+            "x-cli": {
+              "flag": "--out"
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "artifact name (default primary)",
+            "x-cli": {
+              "flag": "--name"
+            }
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)",
+            "x-cli": {
+              "flag": "--instance"
+            }
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "service": "delegate-fetch"
+    },
+    {
+      "name": "fetch.list",
+      "description": "registry view of delegate-fetch plus a live capability probe of the local instance (unreachable named, never hidden)",
+      "cli": {
+        "verb": [
+          "fetch",
+          "list"
+        ]
+      },
+      "api": {
+        "method": "GET",
+        "path": "/capabilities"
+      },
+      "surfaces": [
+        "cli",
+        "api",
+        "mcp"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "probe": {
+            "type": "boolean",
+            "default": true,
+            "description": "probe the instance capabilities endpoint",
+            "x-cli": {
+              "flag": "--no-probe",
+              "negate": true
+            }
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)",
+            "x-cli": {
+              "flag": "--instance"
+            }
+          }
+        },
+        "required": []
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "registered": {
+            "type": "boolean"
+          },
+          "kinds": {
+            "type": "array"
+          },
+          "instances": {
+            "type": "array"
+          },
+          "live": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "flags": {
+            "type": "array"
+          }
+        }
+      },
+      "service": "delegate-fetch"
+    },
+    {
+      "name": "fetch.doctor",
+      "description": "registry debt by name: registration, always-on reason, installed instances",
+      "cli": {
+        "verb": [
+          "fetch",
+          "doctor"
+        ]
+      },
+      "api": null,
+      "surfaces": [
+        "cli",
+        "mcp"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "registered": {
+            "type": "boolean"
+          },
+          "instances": {
+            "type": "array"
+          },
+          "flags": {
+            "type": "array"
+          }
+        }
+      },
+      "service": "delegate-fetch"
+    },
+    {
+      "name": "delegate.list",
+      "description": "enumerate delegates and capabilities: fetch instances (planned, registry, live-probed: presence, version, kinds, breaker/wall state) and host-report delegates. knowledge surface, not a delegation trigger",
+      "cli": {
+        "verb": [
+          "delegate",
+          "list"
+        ]
+      },
+      "api": null,
+      "surfaces": [
+        "cli",
+        "mcp"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "probe": {
+            "type": "boolean",
+            "default": true,
+            "description": "probe reachable fetch instances (short timeout)",
+            "x-cli": {
+              "flag": "--no-probe",
+              "negate": true
+            }
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "default": 1500,
+            "description": "per-instance probe timeout",
+            "x-cli": {
+              "flag": "--timeout-ms"
+            }
+          }
+        },
+        "required": []
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "delegates": {
+            "type": "array"
+          },
+          "tailnet": {
+            "type": "object"
+          },
+          "reachable_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "service": "delegate-fetch"
+    }
+  ],
+  "cli_usage": [
+    "casu fetch submit <kind> <url> [--format <format>] [--lang <lang>] [--wait] [--instance <instance>]",
+    "casu fetch status <job_id> [--instance <instance>]",
+    "casu fetch result <job_id> [--out <out>] [--name <name>] [--instance <instance>]",
+    "casu fetch list [--no-probe] [--instance <instance>]",
+    "casu fetch doctor",
+    "casu delegate list [--no-probe] [--timeout-ms <timeout_ms>]"
+  ],
+  "mcp_tools": [
+    {
+      "name": "fetch_submit",
+      "description": "submit a fetch job (kind adapter is the scope; origin oz) and return its job_id; --wait subscribes to completion over sse, no polling",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "youtube-transcript",
+              "article-text",
+              "media"
+            ],
+            "description": "kind adapter: youtube-transcript | article-text | media"
+          },
+          "url": {
+            "type": "string",
+            "description": "public url to fetch"
+          },
+          "format": {
+            "type": "string",
+            "description": "kind format: transcript md|txt|srt|vtt|json, media auto|video|audio|image|text"
+          },
+          "lang": {
+            "type": "string",
+            "description": "transcript language (default en)"
+          },
+          "wait": {
+            "type": "boolean",
+            "default": false,
+            "description": "subscribe until the job reaches a terminal status"
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)"
+          }
+        },
+        "required": [
+          "kind",
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "fetch_status",
+      "description": "job view by job_id: status, attempts, visited chain, result or named failure",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "job id from fetch.submit"
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)"
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      }
+    },
+    {
+      "name": "fetch_result",
+      "description": "download a completed job's artifact, verify sha256 against the job record, write it to --out (default ./<artifact name>) and report path + hash",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "job id from fetch.submit"
+          },
+          "out": {
+            "type": "string",
+            "description": "output path for the artifact bytes"
+          },
+          "name": {
+            "type": "string",
+            "description": "artifact name (default primary)"
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)"
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      }
+    },
+    {
+      "name": "fetch_list",
+      "description": "registry view of delegate-fetch plus a live capability probe of the local instance (unreachable named, never hidden)",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "probe": {
+            "type": "boolean",
+            "default": true,
+            "description": "probe the instance capabilities endpoint"
+          },
+          "instance": {
+            "type": "string",
+            "description": "fetch instance base url (default http://127.0.0.1:47835, env CASU_FETCH_URL)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "fetch_doctor",
+      "description": "registry debt by name: registration, always-on reason, installed instances",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "delegate_list",
+      "description": "enumerate delegates and capabilities: fetch instances (planned, registry, live-probed: presence, version, kinds, breaker/wall state) and host-report delegates. knowledge surface, not a delegation trigger",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "probe": {
+            "type": "boolean",
+            "default": true,
+            "description": "probe reachable fetch instances (short timeout)"
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "default": 1500,
+            "description": "per-instance probe timeout"
+          }
+        },
+        "required": []
+      }
+    }
+  ]
+}

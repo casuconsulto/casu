@@ -197,7 +197,7 @@ describe("delegate verb cli", () => {
     expect(out.ok).toBe(true);
     const bad = await delegateCli(["frobnicate"], opts);
     expect(bad.ok).toBe(false);
-    expect(bad.error).toContain("casu delegate [status|doctor|ingest]");
+    expect(bad.error).toContain("casu delegate list");
   });
 });
 

@@ -467,7 +467,7 @@ async function spotCheck(report, host = "cloudzy") {
 }
 
 export const DELEGATE_USAGE =
-  "casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] [--registry f] [--json]";
+  "casu delegate list [--no-probe] [--timeout-ms n] | [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] [--registry f] [--json]";
 const wholePercent = (n) => n == null || Number.isNaN(n) ? null : Math.round(n);
 
 /** cached latest report for a host, or null. */
