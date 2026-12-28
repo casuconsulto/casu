@@ -41,20 +41,20 @@ const oz = (_twin) => "oz"; // twin at kb/provenance/<same basename>
 /** entry: [id, strength, short-form, kb file, kb anchor, provenance] */
 const RAW = [
   // deploy
-  ["preview-first-prod-batched", "gate", "all deploys preview first; prod is deliberate batches, hotfix excepted; no direct-to-prod features", D, "preview-first, prod batched", oz("conventions-deploy.md")],
+  ["prod-direct-default", "gate", "prod-direct default estate-wide: work on prod, deploys as feature sets settle, rollback=revert; preview opt-in per project", D, "prod-direct default", oz("conventions-deploy.md")],
   ["driver-token-observed-live", "gate", "deploys only through deploy-budget driver, manifests only; success = minted token observed live on the surface oz hits", D, "all deployments go through the deployment driver", oz("conventions-deploy.md")],
   ["vercel-out", "gate", "vercel is out; driver process is the route — brief ships from driver + registry manifests, never stale shape", D, "vercel is out; driver process is the route", oz("conventions-deploy.md")],
   ["og-every-subdomain", "gate", "every new subdomain gets unique 1200x630 og treatment from its own copy; verify tags + image live with curl", D, "opengraph treatment", oz("conventions-deploy.md")],
   ["embed-identity-gate", "gate", "web projects declare embed/og identity at scaffold; doctor/deploy validates declaration + output + asset; prod block public web", D, "embed/og identity is a deploy gate", oz("conventions-deploy.md")],
   ["deploys-are-tacitus-job", "rule", "deploys and porkbun dns are tacitus's job — never ask oz to deploy or offer it as his option", D, "deploys are tacitus's job", oz("conventions-deploy.md")],
-  ["new-projects-deploy-ready", "rule", "new projects born deploy-ready: preview vhost + registry entry + driver from day one; switch defaults preview", D, "new projects start deploy-ready", oz("conventions-deploy.md")],
-  ["preview-switch-every-prod", "rule", "every prod project switchable on demand to preview at canonical url, no shape exceptions", D, "preview switch for every prod project", oz("conventions-deploy.md")],
+  ["new-projects-dev-tier", "rule", "new projects dev tier until promotion; registry + driver manifest + subdomain at promotion, oz call", D, "new projects start in dev tier", oz("conventions-deploy.md")],
+  ["preview-switch-opted-in", "rule", "preview opt-in per project; opted-in projects switchable to preview at canonical url", D, "preview switch where preview opted in", oz("conventions-deploy.md")],
   ["static-fallback", "rule", "meaningful surfaces keep a standalone static fallback from same renderer/data, stamped, verified, not deployed", D, "static fallback variant for everything", oz("conventions-deploy.md")],
   ["verify-purpose-surface", "rule", "verify the exact route/content oz will eyeball, not just deploy health; reveal-gated content out of initial dom", D, "verify the purpose surface, not just the deploy", oz("conventions-deploy.md")],
   ["contract-tests-cross-seam", "rule", "two-component protocols get a test crossing the real seam with real field names; built is not deployed", D, "contract tests cross the seam; built is not deployed", oz("conventions-deploy.md")],
   ["cache-skew", "rule", "new js tolerates old html, asset urls versioned; works-after-reopen is a cache-skew bug in the ship", D, "cache skew is a deployment state", oz("conventions-deploy.md")],
   ["kv-to-sqlite", "rule", "kv rehomes to per-service typed sqlite (wal, fts5 where search matters), no shim as permanent architecture", D, "kv -> per-service sqlite, no shim", oz("conventions-deploy.md")],
-  ["promote-when-clean", "rule", "background dev/preview bug work promotes + flips without asking when no blockers (tests, regressions, owed eyeball, keep-in-dev)", D, "autonomous dev-branch bug work + promote-when-clean", oz("conventions-deploy.md")],
+  ["autonomous-prod-direct", "rule", "background bug work lands prod-direct when no blockers (tests, regressions, owed eyeball, keep-in-dev)", D, "autonomous bug work prod-direct", oz("conventions-deploy.md")],
   ["module-update-not-release", "rule", "module update is not a whole-product release: own channel + build history, merge over snapshot, stale never downgrades", D, "a module update is not a whole-product release", oz("conventions-deploy.md")],
   ["auto-deploy-morning-only", "rule", "auto-deploy crons morning only; daytime deploys need oz approval before they run", D, "auto-deploy crons: morning only", oz("conventions-deploy.md")],
   ["toys-tier", "preference", "prototypes live at <name>.toys.casuconsulto.click, project-shaped from birth; needing a backend is the promotion signal", D, "toys tier", oz("conventions-deploy.md")],
@@ -151,7 +151,7 @@ export const ENTRY_BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 
 /** deterministic task-type map. verbs, not projects (spec retrieval keying). */
 export const TASK_TYPES = {
-  deploy: ["preview-first-prod-batched", "driver-token-observed-live", "vercel-out", "og-every-subdomain", "embed-identity-gate", "deploys-are-tacitus-job", "new-projects-deploy-ready", "preview-switch-every-prod", "verify-purpose-surface", "static-fallback", "cache-skew", "promote-when-clean", "module-update-not-release", "auto-deploy-morning-only", "toys-tier"],
+  deploy: ["prod-direct-default", "driver-token-observed-live", "vercel-out", "og-every-subdomain", "embed-identity-gate", "deploys-are-tacitus-job", "new-projects-dev-tier", "preview-switch-opted-in", "verify-purpose-surface", "static-fallback", "cache-skew", "autonomous-prod-direct", "module-update-not-release", "auto-deploy-morning-only", "toys-tier"],
   git: ["git-from-start", "commit-cadence-feature-set", "every-project-github-repo", "discord-git-feed", "push-frequency", "repos-public-code-first", "tests-live-in-repos", "specs-repo-same-turn", "infra-units-in-repo"],
   ssh: ["no-bownser-restart", "casu-ssh-route", "ssh-cloudzy-route", "sshd-22-only"],
   ui: ["mobile-first", "autocomplete-never-off", "mockup-wording", "vertical-cards-not-default", "panel-layout", "expandable-settings", "drag-drop-uploads", "theme-selector-everywhere", "lowercase-typography", "static-first-surfaces", "subdirectory-absolute-assets", "contenteditable-caret", "google-fonts-spaces"],
