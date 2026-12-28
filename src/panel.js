@@ -33,6 +33,7 @@ import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./aud
 export { renderAuditSection, sparkText };
 import { esc, searchAttrs, unitSection, unitTabs, catalogReader } from "./components.js";
 import { createPanelSectionRegistry } from "./panel-sections.js";
+import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 export { createPanelSectionRegistry };
 export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
@@ -496,38 +497,19 @@ authStatus();
 </script></body></html>`;
 }
 
-/** actions catalog (oz 2026-12-21, wiring oz 2026-12-22): ids
- * mirror scripts/preview-server.py ACTION_CATALOG (tests pin both
- * lists). kind panel = immediate on the panel host, vm = signed
- * request queued for the vm runner, schedule = panel-side schedule
+/** actions catalog (oz 2026-12-21, wiring oz 2026-12-22): dispatch
+ * table in panel-actions.js (seed 1 slice 3); ids mirror
+ * scripts/preview-server.py ACTION_CATALOG (tests pin both lists).
+ * kind panel = immediate on the panel host, vm = signed request
+ * queued for the vm runner, schedule = panel-side schedule
  * management. login + confirm required, audit-logged server-side. */
-export const PANEL_ACTIONS = [
-  { id: "audit-run", kind: "panel", label: "◆ run host audit collectors",
-    detail: "collector subset on ec2/cloudzy; storage-audit ▲ heavy" },
-  { id: "registry-doctor-refresh", kind: "panel", label: "◆ refresh registry/doctor",
-    detail: "re-fetch registry/doctor from both hosts" },
-  { id: "cloudzy-watch", kind: "panel", label: "◆ cloudzy watch check",
-    detail: "migration tripwires: load, storage, memory, units, reachability" },
-  { id: "rag-reindex", kind: "vm", label: "◆ rag reindex",
-    detail: "rebuild rag index on vm" },
-  { id: "delegate-ingest", kind: "vm", label: "◆ delegate ingest",
-    detail: "ingest delegate reports" },
-  { id: "publish-doctor", kind: "vm", label: "◆ publish doctor",
-    detail: "recompute + republish registry/doctor" },
-  { id: "report-generate", kind: "vm", label: "◆ generate report",
-    detail: "generate infra report" },
-  { id: "schedule-create", kind: "schedule", label: "◆ schedule an action",
-    detail: "once, daily, weekly, or interval" },
-  { id: "schedule-cancel", kind: "schedule", label: "◆ cancel a schedule",
-    detail: "disable by id; stays listed, never fires" },
-];
-export const ACTION_TAB_LABELS = { "audit-run": "audit",
-  "registry-doctor-refresh": "refresh", "cloudzy-watch": "cloudzy",
-  "rag-reindex": "rag", "delegate-ingest": "delegate",
-  "publish-doctor": "publish", "report-generate": "report",
-  "schedule-create": "schedule", "schedule-cancel": "cancel" };
-export const PANEL_SCHEDULABLE = ["rag-reindex", "delegate-ingest", "publish-doctor", "report-generate", "audit-run", "cloudzy-watch", "registry-doctor-refresh"];
+export const PANEL_ACTIONS = PANEL_ACTION_REGISTRY.actions;
+export const ACTION_TAB_LABELS = Object.fromEntries(PANEL_ACTIONS.map((a) => [a.id, a.tabLabel || a.id]));
+export const PANEL_SCHEDULABLE = PANEL_ACTIONS.filter((a) => a.scheduleOrder)
+  .sort((a, b) => a.scheduleOrder - b.scheduleOrder).map((a) => a.id);
 export const PANEL_COLLECTORS = ["specs", "memory", "cpu", "load", "uptime", "storage", "storage-audit", "historical"];
+export const getPanelAction = (id) => PANEL_ACTION_REGISTRY.get(id);
+export const dispatchPanelAction = (id, ctx, role) => PANEL_ACTION_REGISTRY.dispatch(id, ctx, role);
 
 /** actions tab: cards inside tab, confirm step per action, result in
  * place (aria-live). buttons start disabled until auth status known
@@ -536,7 +518,6 @@ export const PANEL_COLLECTORS = ["specs", "memory", "cpu", "load", "uptime", "st
 export function renderActionsSection() {
   const collectorBoxes = PANEL_COLLECTORS.map((c) =>
     `<label class="action-check"><input type="checkbox" data-action-collector value="${c}"${c === "storage-audit" ? "" : " checked"}> ${c}${c === "storage-audit" ? " ▲ heavy" : ""}</label>`).join("");
-  const byId = Object.fromEntries(PANEL_ACTIONS.map((a) => [a.id, a]));
   const card = (a, extra = "") => `<div class="card wide action-card${a.id === "audit-run" ? " action-active" : ""}" data-action-card="${a.id}" ${searchAttrs(`action ${a.id} ${a.label} ${a.detail}`)}>
 <h3>${esc(a.label)}</h3><p>${esc(a.detail)}</p>${extra}
 <div class="action-actions">
@@ -554,32 +535,7 @@ export function renderActionsSection() {
   return `<div class="unit-tabbar action-tabbar" role="tablist" aria-label="actions">${PANEL_ACTIONS.map((a) => `<button type="button" role="tab" data-action-tab="${a.id}" title="${esc(a.id)}" aria-selected="${a.id === "audit-run"}">${esc(ACTION_TAB_LABELS[a.id] || a.id)}</button>`).join("")}</div>
 <p class="muted unit-auth-state" id="actions-auth-state" role="status">▲ checking login…</p>
 <div class="cards action-cards">
-${card(byId["audit-run"], `<label class="auth-label" for="action-audit-host">host</label>
-${hostSelect("action-audit-host", false)}
-<fieldset class="action-collectors"><legend>collectors (subset preferred; full battery advised against)</legend>${collectorBoxes}
-<label class="action-check"><input type="checkbox" id="action-audit-full"> full battery ▲ heavy, advised against</label></fieldset>`)}
-${card(byId["registry-doctor-refresh"])}
-${card(byId["cloudzy-watch"])}
-${card(byId["rag-reindex"], `<label class="action-check"><input type="checkbox" id="action-rag-embed"> embed — also refresh embeddings</label>`)}
-${card(byId["delegate-ingest"], `<label class="auth-label" for="action-delegate-host">host</label>
-${hostSelect("action-delegate-host", true)}`)}
-${card(byId["publish-doctor"])}
-${card(byId["report-generate"], `<label class="auth-label" for="action-report-kind">kind</label>
-<select id="action-report-kind"><option value="infra">infra</option></select>`)}
-${card(byId["schedule-create"], `<label class="auth-label" for="action-schedule-action">action</label>
-<select id="action-schedule-action">${PANEL_SCHEDULABLE.map((id) => `<option value="${id}">${id}</option>`).join("")}</select>
-<label class="auth-label" for="action-schedule-cadence">cadence</label>
-<select id="action-schedule-cadence"><option value="once">once</option><option value="daily">daily</option><option value="weekly">weekly</option><option value="interval">interval</option></select>
-<label class="auth-label" for="action-schedule-at">first run at</label>
-<input id="action-schedule-at" type="datetime-local">
-<div data-schedule-field="interval" hidden><label class="auth-label" for="action-schedule-interval">interval hours</label>
-<input id="action-schedule-interval" type="number" min="1" max="8784" step="1" placeholder="e.g. 6"></div>
-<div data-schedule-field="embed" hidden><label class="action-check"><input type="checkbox" id="action-schedule-embed"> embed — also refresh embeddings</label></div>
-<div data-schedule-field="host" hidden><label class="auth-label" for="action-schedule-host">host</label>
-${hostSelect("action-schedule-host", true)}</div>
-<p class="muted">your local time</p>`)}
-${card(byId["schedule-cancel"], `<label class="auth-label" for="action-schedule-cancel-id">schedule id</label>
-<input id="action-schedule-cancel-id" type="text" placeholder="schedule id from the schedules list">`)}
+${PANEL_ACTIONS.map((act) => card(act, dispatchPanelAction(act.id, { hostSelect, collectorBoxes, schedulable: PANEL_SCHEDULABLE }))).join("\n")}
 </div>
 <details ${searchAttrs("actions queue pending requests")}><summary>◆ queue</summary>
 <p class="action-result" id="actions-queue" role="status" aria-live="polite">▲ login required</p></details>
