@@ -1,0 +1,11 @@
+[Unit]
+Description=casu audit due pass every 15m (cheap collectors schedule_s=900, heavy daily checked inside)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+Persistent=true
+Unit=casu-audit.service
+
+[Install]
+WantedBy=timers.target

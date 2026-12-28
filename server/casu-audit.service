@@ -1,0 +1,14 @@
+[Unit]
+Description=casu audit collectors, due pass for prod+preview stores (timer-owned, replaces casu/casu-preview scheduler threads)
+After=network.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Environment=CASU_HOST_LABEL=ec2
+Environment=CASU_SCAN_ROOT=/home/ubuntu
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=/usr/bin/env CASU_AUDIT_STORE=/home/ubuntu/casu/audit-history.jsonl CASU_REGISTRY_DOCTOR_FILE=/home/ubuntu/casu/registry-doctor.json /usr/bin/python3 /home/ubuntu/casu/app.py --audit-run-due
+ExecStart=/usr/bin/env CASU_AUDIT_STORE=/home/ubuntu/casu-preview/audit-history.jsonl CASU_REGISTRY_DOCTOR_FILE=/home/ubuntu/casu-preview/registry-doctor.json /usr/bin/python3 /home/ubuntu/casu-preview/app.py --audit-run-due
+MemoryHigh=64M
+MemoryMax=96M

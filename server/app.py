@@ -593,19 +593,24 @@ def registry_doctor():
                  "served_by": _host_label(), "fetched_at": _ts()})
     return data
 
+def run_due_once():
+    """one scheduler pass: run collectors whose schedule_s elapsed.
+    timer-owned (casu-audit.timer) since 2026-12-28 consolidation;
+    the in-process thread below is rollback only."""
+    latest = _latest_by_collector(); due = []
+    for cid, meta in COLLECTORS.items():
+        prev = latest.get(cid)
+        age = time.time() - (_epoch(prev["ts"]) or 0) if prev else None
+        if age is None or age >= meta["schedule_s"]: due.append(cid)
+    due.sort(key=lambda c: COLLECTORS[c]["cost"] == "heavy")
+    if due: run_collectors(due, trigger="scheduled", force=True)
+    return due
+
 def _scheduler():
     """daily storage-audit + specs, 15m cheap samples. checks store
     last-run each minute: restart/missed day catches up once."""
     while True:
-        try:
-            latest = _latest_by_collector(); due = []
-            for cid, meta in COLLECTORS.items():
-                prev = latest.get(cid)
-                age = time.time() - (_epoch(prev["ts"]) or 0) if prev else None
-                if age is None or age >= meta["schedule_s"]: due.append(cid)
-            # cheap first, heavy last, one pass per minute max
-            due.sort(key=lambda c: COLLECTORS[c]["cost"] == "heavy")
-            if due: run_collectors(due, trigger="scheduled", force=True)
+        try: run_due_once()
         except Exception: pass
         time.sleep(60)
 
@@ -658,6 +663,9 @@ class H(BaseHTTPRequestHandler):
 Handler = H  # lazy tenant host entry (config handler default)
 
 if __name__=="__main__":
+    import sys
+    if "--audit-run-due" in sys.argv:
+        print(_dumps({"ok":True,"ran":run_due_once()}).decode()); raise SystemExit(0)
     if os.environ.get("CASU_AUDIT_SCHEDULER","1")!="0":
         threading.Thread(target=_scheduler,daemon=True,name="casu-audit-scheduler").start()
     ThreadingHTTPServer(("127.0.0.1",PORT),H).serve_forever()
