@@ -98,6 +98,7 @@ const RAW = [
   ["consent-yes-binds-shown", "gate", "a yes binds to what was shown; scope shown = scope consented; veto lapse audited, never fake yes", P, "consent machinery fails at seams", oz("conventions-process.md")],
   ["visibility-is-correctness", "gate", "unseen approval = denial; toast first; silence/expiry is not refusal until visibility is proven", P, "visibility is part of correctness", oz("conventions-process.md")],
   ["consult-casu", "rule", "consult casu in doubt: registry/kb/rag/doctor/reports before guessing/asking", P, "consult casu when in doubt", "oz 2026-12-21"],
+  ["eyeballs-never-block", "rule", "eyeballs never block progress: owed device/look-feel checks named+tracked, work continues past them", P, "eyeballs never block progress", oz("conventions-process.md")],
   ["approval-means-go", "rule", "approval means go, no prompting: poll approval status, start immediately on grant", P, "approval means go, no prompting", oz("conventions-process.md")],
   ["proposal-evaluation", "rule", "proposal: reconstruct, evaluate already/partial/missing/conflicts first", P, "proposal evaluation process", oz("conventions-process.md")],
   ["fact-check-oz", "rule", "fact-check oz's checkable claims as we go; label interpretation as interpretation", P, "fact-check oz's claims as we go", oz("conventions-process.md")],
@@ -165,7 +166,7 @@ export const TASK_TYPES = {
   send: ["pasted-lines-not-send", "ai-provenance-rider", "approval-means-go", "discussion-first"],
   // playbook delivery slots: ratified content only until adjudication.
   code: ["dispatch-tables-open-sets", "module-owns-domain", "core-adapter-boundary", "laziness-default-backend", "tdd-oz-test-is-spec", "contract-tests-cross-seam", "adapter-loss-never-silent", "retry-budgets-right-failure", "scale-cliffs-design-inputs", "quota-shape-first", "snapshots-lie-zombie-writers", "health-green-not-alive", "mislabeled-failure-is-bug", "special-cases-pick-sides", "keep-partial-progress", "cache-what-you-need", "browser-host-evaluation", "dom-reuse-at-scale", "egress-design-input", "programmatic-first", "capability-behind-adapters", "kv-to-sqlite"],
-  direction: ["one-business-week", "seq-sequenced", "consult-casu", "discussion-first", "spec-means-build", "approval-means-go", "proposal-evaluation", "fact-check-oz", "verify-before-problem", "fix-verified-unprompted", "invented-caps-labeled", "gibberish-translate-collect", "briefing-not-conclusion"],
+  direction: ["one-business-week", "seq-sequenced", "consult-casu", "discussion-first", "spec-means-build", "approval-means-go", "proposal-evaluation", "fact-check-oz", "verify-before-problem", "fix-verified-unprompted", "invented-caps-labeled", "gibberish-translate-collect", "briefing-not-conclusion", "eyeballs-never-block"],
 };
 
 export const ALIASES = {
