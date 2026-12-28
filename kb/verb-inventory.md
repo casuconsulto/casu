@@ -4,15 +4,15 @@ provenance twin: kb/provenance/verb-inventory.md.
 
 principle: every recurring action in the estate is a casu verb (namespace + subverb), or is named debt. casu is the front gate; a verb may delegate to a driver, mcp module, panel action, or service api, but the name, gates, audit record, and doctor visibility live in casu. an action done by hand more than twice without a verb is a gap ranked by frequency × pain.
 
-## current cli verbs (35)
+## current cli verbs (38)
 
-dispatch in src/casu.js: 40 names, 5 aliases (scaffold→new, migration/hosts→cloudzy, snapshots→snapshot, delegates→delegate), 35 canonical verbs. usage-string verbs array lists 33 — `intake` and `trackist` dispatch but are missing from it (fix owed).
+dispatch in src/casu.js: 46 names, 8 aliases (scaffold→new, advisory→problems, migration/hosts→cloudzy, snapshots→snapshot, import→export, delegates→delegate, lanes→lane), 38 canonical verbs. usage is generated from the verb table; tests pin no drift.
 
 | verb | subverbs / shape | module |
 |---|---|---|
 | explain | `explain <topic>` kb text | casu.js |
 | status | registry counts/types/tiers | casu.js |
-| doctor | `[project] [--no-dns]` debt ledger + dns/spec/elicit/vault/mcp flags | casu.js |
+| doctor | `[project] [--no-dns]` debt ledger + dns/spec/elicit/vault/go/mcp flags | casu.js |
 | workpath | `workpath <name>` route/prereqs/proof | casu.js |
 | where | `where <project>` registry lookup | casu.js |
 | index | `index [dir]` index.md check | casu.js |
@@ -43,6 +43,7 @@ dispatch in src/casu.js: 40 names, 5 aliases (scaffold→new, migration/hosts→
 | vault | `request\|list\|status\|wait\|cancel\|doctor\|pull-to-env\|widget\|fill-paste` (kb vault); no fill | vault.js |
 | mcp | `list\|doctor\|scan\|dismiss <project> --reason` (kb mcp) | mcp.js + mcp-scan.js |
 | trackist | `projects\|doctor` (kb trackist) | trackist.js |
+| go | `list\|doctor` (kb go); create/disable declared debt, no link list (oz-session only) | go.js |
 | triage | `box\|services\|logs <unit>\|doctor [--host]` (kb triage) | triage.js |
 
 panel actions (infra actions tab, gated + confirm + audit): audit-run, registry-doctor-refresh, cloudzy-watch, rag-reindex, delegate-ingest, publish-doctor, report-generate, schedule-create, schedule-cancel. panel surfaces over verbs above plus vm-queue actions with no cli verb (rag-reindex, report-generate, schedule-*).
@@ -104,4 +105,4 @@ namespaces for things with a lifecycle; flat verbs stay flat. every namespace ge
 6. **schedule/report promotion** — panel-only actions are invisible to agents; verb makes them composable.
 7. **auth/ledger read verbs** — visibility gaps; panel tenants exist, agents cannot query them.
 
-small fixes noted while inventorying: `intake` and `trackist` missing from usage-string verbs array; panel vm actions (rag-reindex, report-generate) have no cli equivalent.
+small fixes noted while inventorying: panel vm actions (rag-reindex, report-generate) have no cli equivalent.

@@ -383,7 +383,7 @@ export const COLLECTOR_VIEWERS = {
 export const COLLECTOR_TAB_LABELS = {
   specs: "specs", memory: "memory", cpu: "cpu", load: "load",
   uptime: "uptime", storage: "storage", "storage-audit": "storage audit",
-  historical: "history", dns: "dns", "harness-ledger": "harness ledger", elicit: "elicit", vault: "vault",
+  historical: "history", dns: "dns", "harness-ledger": "harness ledger", elicit: "elicit", vault: "vault", go: "go",
 };
 
 /** dns audit tenant (oz 2026-12-22): zone vs registry expected,
@@ -452,6 +452,19 @@ export function renderVaultAudit() {
 <div id="va-requests"></div>`;
 }
 
+/** go tenant: health/auth shell only — status loads client-side
+ * from session-gated /api/go.json; panel client (goMount) binds
+ * + loads on mount. read-only, no token held panel-side, no
+ * link rows (listing is oz-session only in the service). */
+export function renderGoAudit() {
+  return `<p class="action-result" id="go-status" role="status" aria-live="polite">◆ loading…</p>
+<div class="action-actions">
+<button type="button" id="go-refresh">◆ refresh</button>
+<a href="https://go.preview.casuconsulto.click/" target="_blank" rel="noopener">◆ open go (preview)</a>
+</div>
+<div id="go-detail"></div>`;
+}
+
 export const COLLECTOR_TITLES = {
   specs: "specs", memory: "memory", cpu: "cpu", load: "load",
   uptime: "uptime", storage: "storage",
@@ -515,14 +528,14 @@ export function renderAuditSection(audit, choices, selectedHost, dns) {
   const host = selectedHost === "cloudzy" ? "cloudzy" : "ec2";
   const a = audit ? audit[host] : null;
   const collectors = a && a.live !== false ? Object.values(a.collectors || {}) : [];
-  const units = [...collectors.map((c) => c.collector), "dns", "harness-ledger", "elicit", "vault"];
+  const units = [...collectors.map((c) => c.collector), "dns", "harness-ledger", "elicit", "vault", "go"];
   const active = units.includes((choices || {}).__unit) ? choices.__unit
     : collectors.length ? collectors[0].collector : "__host";
   const selector = `<div class="audit-host-row"><label class="audit-fact-label" for="audit-host-select">host</label><select id="audit-host-select" data-audit-host-select>${["ec2", "cloudzy"].map((h) =>
     `<option value="${h}"${h === host ? " selected" : ""}>${h}</option>`).join("")}</select></div>`;
   const tabbar = `<div class="unit-tabbar audit-tabbar" role="tablist" aria-label="audits">${units.map((u) => {
     const c = collectors.find((x) => x.collector === u);
-    const mark = u === "harness-ledger" || u === "elicit" || u === "vault" ? "◆ "
+    const mark = u === "harness-ledger" || u === "elicit" || u === "vault" || u === "go" ? "◆ "
       : u === "dns" ? (dns && dns.provisioned && !dns.counts?.missing && !dns.counts?.conflict ? "● " : "▲ ")
       : c && c.ok === false ? "▲ " : "";
     return `<button type="button" role="tab" data-audit-unit="${escA(u)}" aria-selected="${u === active}">${mark}${escA(COLLECTOR_TAB_LABELS[u] || u)}</button>`;
@@ -532,6 +545,7 @@ export function renderAuditSection(audit, choices, selectedHost, dns) {
   else if (active === "harness-ledger") pane = renderLedgerAudit();
   else if (active === "elicit") pane = renderElicitAudit();
   else if (active === "vault") pane = renderVaultAudit();
+  else if (active === "go") pane = renderGoAudit();
   else if (!audit || !a || a.live === false)
     pane = `<div class="card audit-card wide"><strong>▲ ${escA(host)} host audit unavailable (${escA(a?.error || "no data")})</strong>
 <div class="search-actions"><button type="button" data-audit-run="load,memory,storage" data-audit-host="${escA(host)}">◆ run partial (load, memory, storage) on ${escA(host)}</button></div></div>`;

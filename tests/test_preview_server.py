@@ -1179,6 +1179,50 @@ class VaultTenantTest(unittest.TestCase):
         self.assertIn("vault_requests_unreachable", out["detail"])
         self.assertIsNone(out["requests"])
 
+class GoTenantTest(unittest.TestCase):
+    """session-gated /api/go.json, server-side fetch of healthz
+    + auth status, field allowlist, named errors. no token is
+    held or sent panel-side: the agent token is create-only."""
+    ENV = {"CASU_GO_URL": "https://go.example/"}
+
+    def test_unconfigured_named_no_fabricated_status(self):
+        for env in ({}, {"CASU_GO_URL": "ftp://go.example"}):
+            out = mod.go_payload(env=env,
+                                 fetch=lambda *a: self.fail("fetched"))
+            self.assertFalse(out["ok"], env)
+            self.assertEqual(out["error"], "go_unconfigured", env)
+            self.assertIsNone(out["health"])
+            self.assertIsNone(out["auth"])
+
+    def test_status_allowlisted_no_token_sent(self):
+        calls = []
+        def fake_fetch(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            calls.append((url, token))
+            if url.endswith("/healthz"):
+                return {"ok": True, "service": "go",
+                        "auth_configured": True,
+                        "secret_hint": "STAYS-OUT"}
+            return {"configured": True,
+                    "enrolled_by_rp": {"go.example": 1, "bad": "x"},
+                    "rp_id": "per-host", "logged_in": True}
+        out = mod.go_payload(env=self.ENV, fetch=fake_fetch)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["health"]["service"], "go")
+        self.assertEqual(out["auth"]["enrolled_by_rp"],
+                         {"go.example": 1})
+        dumped = _json.dumps(out)
+        for banned in ("STAYS-OUT", "logged_in"):
+            self.assertNotIn(banned, dumped)
+        self.assertTrue(all(t is None for _, t in calls))
+
+    def test_unreachable_named(self):
+        def down(url, token, timeout=mod.HARNESS_TIMEOUT_S):
+            raise OSError("nope")
+        out = mod.go_payload(env=self.ENV, fetch=down)
+        self.assertFalse(out["ok"])
+        self.assertIn("go_health_unreachable", out["detail"])
+        self.assertIsNone(out["health"])
+
 class DnsApiTest(unittest.TestCase):
     """oz 2026-12-23: session-gated /api/dns.json + POST /api/dns,
     porkbun v3 pk/sk server-side only, confirm on edit/delete,

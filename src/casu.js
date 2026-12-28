@@ -19,6 +19,7 @@ import { kbDebt } from "./kb-provenance.js";
 import { lazinessDebt } from "./laziness.js";
 import { elicitDebt } from "./elicit.js";
 import { vaultDebt } from "./vault.js";
+import { goDebt } from "./go.js";
 import { authDebt, authProbe } from "./auth.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
@@ -361,6 +362,16 @@ export function doctor(registry, opts = {}) {
     vault.flags = [...vault.flags, ...vault.wiring.flags];
     for (const f of vault.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   }
+  // go stub debt: agent-token presence + infra tenant env
+  // wiring, sync only, no network; live probe casu go doctor
+  // (auth-unenrolled is live state, named there). kb go.
+  const go = opts.go === false ? null
+    : { ...goDebt({ token: opts.goToken }),
+        wiring: goWiring(registry, opts) };
+  if (go) {
+    go.flags = [...go.flags, ...go.wiring.flags];
+    for (const f of go.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+  }
   // mcp-candidate advisory (oz 2026-12-23): projects that might
   // benefit from an mcp connector, evidence attached, cached
   // scan. advisory only — never blocks deploy or doctor.
@@ -389,7 +400,7 @@ export function doctor(registry, opts = {}) {
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, auth, mcp_scan, conventions, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, auth, mcp_scan, conventions, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -485,6 +496,36 @@ export function vaultWiring(registry, opts = {}) {
       detail: `vault infra tenant unconfigured: missing ${missing.join(", ")}` }] };
 }
 
+/** go tenant wiring debt: infra env_files must carry
+ * CASU_GO_URL per channel and the local source file exist.
+ * url only — the create-only agent token stays off the panel
+ * host; health/auth status needs no token. names only. */
+export function goWiring(registry, opts = {}) {
+  const infra = registry?.projects?.infra;
+  const missing = [];
+  if (!infra) missing.push("registry infra entry");
+  for (const ch of ["service", "preview_service", "dev_service"]) {
+    const spec = infra?.[ch];
+    if (!spec) continue;
+    const vars = new Set((spec.env_files || []).map((e) => e.env_var));
+    if (!vars.has("CASU_GO_URL"))
+      missing.push(`${ch} env_files CASU_GO_URL`);
+    for (const e of spec.env_files || []) {
+      if (e.env_var !== "CASU_GO_URL") continue;
+      const local = opts.goEnvDir ? join(opts.goEnvDir, e.local.split("/").pop())
+        : expandHome(e.local);
+      let ok = false;
+      try { ok = existsSync(local) && readFileSync(local, "utf8").trim().length > 0; } catch {}
+      if (!ok && !missing.includes("local file for CASU_GO_URL"))
+        missing.push("local file for CASU_GO_URL");
+    }
+  }
+  const configured = missing.length === 0;
+  return { configured, missing,
+    flags: configured ? [] : [{ kind: "go-unconfigured",
+      detail: `go infra tenant unconfigured: missing ${missing.join(", ")}` }] };
+}
+
 const ledgerFor = (debt, projectCount) => Object.entries(debt)
   .sort((a, b) => b[1] - a[1])
   .map(([kind, count]) => ({ kind, count,
@@ -547,6 +588,7 @@ export function deadlineFor(kind) {
   if (kind.startsWith("mcp-")) return "mcp debt: casu mcp doctor names it (kb mcp); nag, no prod block";
   if (kind.startsWith("elicit-")) return "elicit debt: casu elicit doctor names it (kb elicit); nag, no prod block";
   if (kind.startsWith("vault-")) return "vault debt: casu vault doctor names it (kb vault); nag, no prod block";
+  if (kind.startsWith("go-")) return "go debt: casu go doctor names it (kb go); nag, no prod block";
   if (kind === "auth-rp-mismatch") return "auth debt: live rpId != host, per-host rp ruling violated (kb auth); fix before next enrollment";
   if (kind.startsWith("auth-")) return "auth debt: kb auth names surface/rp/store; unenrolled is oz device act, nag, no prod block";
   if (kind.startsWith("spec-")) return "spec debt: casu spec doctor names slug/kind (kb spec); nag, no prod block";
@@ -1024,6 +1066,16 @@ export const VERBS = [
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatTrackist(out)); return out.ok === false ? 1 : 0; }
       return out; } },
+  { name: "go", usage: "casu go list|doctor (kb go; create/disable declared debt)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { goCli, formatGo } = await import("./go.js");
+        out = await goCli(args.slice(1));
+        appendAudit({ verb: "go", cmd: out.cmd, ok: !!out.ok,
+          token_present: out.token_present ?? null,
+          enrolled_total: out.enrolled_total ?? null,
+          flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatGo(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
   { name: "triage", usage: "casu triage box|services|logs <unit>|doctor [--host ec2|cloudzy|both] (kb triage)",
     run: async ({ verb, arg, args, json }) => { let out;
         const { triageCli, formatTriage } = await import("./triage.js");
@@ -1074,7 +1126,7 @@ export function verbUsage() {
 
 /** human-format printers by verb; default json dump. */
 const FORMATTERS = {
-  "doctor": (out) => { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.vault?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); for (const f of out.conventions?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); if (out.conventions?.agents) console.log(`  AGENTS.md ${out.conventions.agents.bytes}b (${out.conventions.agents.state})`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } },
+  "doctor": (out) => { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.vault?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.go?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); for (const f of out.conventions?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); if (out.conventions?.agents) console.log(`  AGENTS.md ${out.conventions.agents.bytes}b (${out.conventions.agents.state})`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } },
   "problems": (out) => { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); },
   "advisory": (out) => { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); },
   "decide": (out) => { console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`); },

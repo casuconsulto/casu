@@ -1422,6 +1422,46 @@ function vaMount(){
   loadVault();
 }
 
+// go tenant client: read-only health/auth status from
+// session-gated /api/go.json on pane mount + refresh. named
+// error states render as-is, no links invented (oz-session
+// only in the service, no token held panel-side).
+let goLoading=false,goStarted=0;
+async function loadGo(){
+  if(goLoading&&Date.now()-goStarted<25000)return;goLoading=true;goStarted=Date.now();
+  const status=hlEl('#go-status');if(!status){goLoading=false;return;}
+  status.textContent='◆ loading go status…';
+  try{
+    const {r,d}=await fetchJson('/api/go.json',{},20000);
+    if(r.status===401){status.textContent='▲ login required';return;}
+    if(!r.ok)throw new Error('http '+r.status);
+    const enrolled=d.auth&&d.auth.enrolled_by_rp?Object.values(d.auth.enrolled_by_rp).reduce((n,v)=>n+(Number(v)||0),0):null;
+    status.textContent=d.error?('▲ '+String(d.error).replaceAll('_',' ')+(d.detail?' — '+d.detail:''))
+      :('● go · auth '+(d.health&&d.health.auth_configured?'configured':'▲ unconfigured')+' · passkeys enrolled '+(enrolled==null?'?':enrolled));
+    const el=hlEl('#go-detail');if(!el)return;
+    if(d.error){el.innerHTML='';return;}
+    const rps=d.auth&&d.auth.enrolled_by_rp?Object.entries(d.auth.enrolled_by_rp):[];
+    el.innerHTML='<div class="compact-rows">'+rps.map(([rp,n])=>{
+      const search=('go passkey enrolled '+rp).toLowerCase();
+      return '<div class="compact-row" data-search-item data-search="'+escHtml(search)+'">'
+        +'<span>'+(n>0?'● ':'▲ ')+'enrolled</span>'
+        +'<strong class="grow">'+escHtml(rp)+'</strong>'
+        +'<span class="num">'+escHtml(n)+'</span></div>';
+    }).join('')+'</div>'+(enrolled===0?'<p class="muted">▲ no passkey enrolled on any rp — oz enrolls from an authenticated session</p>':'');
+    refreshSearchItems();
+    if(globalSearch.value.trim())applySearch();
+  }catch(e){
+    status.textContent='▲ go unavailable: '+(e.name==='AbortError'?'request timed out':e.message)+' — tap refresh to retry';
+  }finally{goLoading=false;}
+}
+function goMount(){
+  const pane=hlEl('#go-status');if(!pane)return;
+  if(pane.dataset.bound)return;
+  pane.dataset.bound='1';
+  hlEl('#go-refresh').addEventListener('click',()=>loadGo());
+  loadGo();
+}
+
 
 // dns editor client (oz 2026-12-23): live zone records from
 // session-gated /api/dns.json; create/edit/delete via POST
@@ -1615,7 +1655,7 @@ function settingsMount(){
   if(hlEl('#settings-node').value.trim())loadSettings();
 }
 
-auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();dnsMount();settingsMount();});
+auditInit(()=>{refreshSearchItems();applySearch();hlMount();elMount();vaMount();goMount();dnsMount();settingsMount();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
   if(hlEl('#hl-status')&&!hlLoaded)loadHarnessLedger(false);
   if(hlEl('#el-status')&&!elLoaded)loadElicit();

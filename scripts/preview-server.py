@@ -373,6 +373,70 @@ def vault_payload(env=None, fetch=None):
     return out
 
 
+# go tenant: panel server holds CASU_GO_URL only — no token.
+# the agent token is create-only and stays off the panel host;
+# healthz + auth status are unauthenticated in the service.
+# fetches both server-side, serves session-gated, field
+# allowlist, unconfigured/unreachable -> named error, never
+# fabricated status. read-only; no link rows (oz-session only).
+def _fetch_public_json(url, token=None, timeout=HARNESS_TIMEOUT_S):
+    req = urllib.request.Request(url, headers={
+        "cache-control": "no-cache", "user-agent": "casu-panel-preview"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+def go_payload(env=None, fetch=None):
+    e = os.environ if env is None else env
+    fetch = fetch or _fetch_public_json
+    base = (e.get("CASU_GO_URL") or "").strip().rstrip("/")
+    out = {"ok": False, "v": 1, "generated_at": now_iso(),
+           "health": None, "auth": None}
+    if not base:
+        out.update({"error": "go_unconfigured",
+                    "detail": "not set on panel host: CASU_GO_URL"})
+        return out
+    if urlsplit(base).scheme not in ("http", "https") or not urlsplit(base).netloc:
+        out.update({"error": "go_unconfigured",
+                    "detail": "CASU_GO_URL is not an http(s) url"})
+        return out
+    errors = {}
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        futs = {"health": ex.submit(fetch, f"{base}/healthz", None),
+                "auth": ex.submit(fetch, f"{base}/api/auth", None)}
+        got = {}
+        for part, fut in futs.items():
+            try:
+                got[part] = fut.result(timeout=HARNESS_TIMEOUT_S + 1)
+            except Exception as exc:
+                errors[part] = _harness_error_name(exc, f"go_{part}")
+    health = got.get("health")
+    if isinstance(health, dict) and health.get("ok"):
+        out["health"] = {k: health.get(k) for k in
+                         ("ok", "service", "auth_configured")}
+    elif "health" not in errors:
+        errors["health"] = "go_health_bad_shape"
+    auth = got.get("auth")
+    if isinstance(auth, dict) and isinstance(
+            auth.get("configured"), bool):
+        enrolled = auth.get("enrolled_by_rp")
+        out["auth"] = {
+            "configured": auth["configured"],
+            "enrolled_by_rp": {
+                str(k): int(v) for k, v in enrolled.items()
+                if isinstance(v, (int, float))}
+            if isinstance(enrolled, dict) else {},
+            "rp_id": auth.get("rp_id")}
+    elif "auth" not in errors:
+        errors["auth"] = "go_auth_bad_shape"
+    if errors:
+        out["error"] = errors.get("health") or errors.get("auth")
+        out["detail"] = "; ".join(errors[k] for k in
+                                   ("health", "auth") if k in errors)
+        return out
+    out["ok"] = True
+    return out
+
+
 # agent settings (oz 2026-12-24): session-gated GET/PUT
 # /page/settings/<node> on this host, proxied server-side to the
 # casu-mcp relay settings endpoint (same path under
@@ -2794,6 +2858,11 @@ def make_handler(root, token, auth=None, dns_transport=None,
                     return self.send_json(401, {"ok": False, "error": "unauthorized",
                         "detail": "login required"}, head)
                 return self.send_json(200, vault_payload(), head)
+            if path == "/api/go.json" and method in ("GET", "HEAD"):
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required"}, head)
+                return self.send_json(200, go_payload(), head)
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",

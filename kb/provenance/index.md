@@ -23,6 +23,7 @@ node, separate from node rationale (oz 2026-12-20 node shape).
 - visual-standards.md: provenance twin for kb/visual-standards (tier-2 merge claims only; pre-existing body unclaimed pending retrofit).
 - embed.md: provenance twin for kb/embed (tier-2 merge claims only; pre-existing body unclaimed pending retrofit).
 - git-enrollment.md: provenance twin for kb/git-enrollment (tier-2 merge claims only; pre-existing body unclaimed pending retrofit).
+- go.md: provenance twin for kb/go.
 - deploy.md: provenance twin for kb/deploy (tier-2 merge claims only; pre-existing body unclaimed pending retrofit).
 - docs-tests.md: provenance twin for kb/docs-tests (tier-2 merge claims only; pre-existing body unclaimed pending retrofit).
 - naming.md: provenance twin for kb/naming.
