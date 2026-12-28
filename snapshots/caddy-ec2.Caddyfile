@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-27T03:41:52Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-28T14:41:40Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -502,7 +502,7 @@ http://hardchats.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://roland-rack.preview.casuconsulto.click {
@@ -520,7 +520,7 @@ http://roland-rack.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://dashboard.preview.casuconsulto.click {
@@ -538,7 +538,7 @@ http://dashboard.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://wordspace.preview.casuconsulto.click {
@@ -556,7 +556,7 @@ http://wordspace.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://hub.preview.casuconsulto.click {
@@ -574,7 +574,7 @@ http://hub.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://glitch.preview.casuconsulto.click {
@@ -592,7 +592,7 @@ http://glitch.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://rng.preview.casuconsulto.click {
@@ -610,7 +610,7 @@ http://rng.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://barback.preview.casuconsulto.click {
@@ -628,7 +628,7 @@ http://barback.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://themes.preview.casuconsulto.click {
@@ -646,7 +646,7 @@ http://themes.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://music.preview.casuconsulto.click {
@@ -664,7 +664,7 @@ http://music.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://markus.preview.casuconsulto.click {
@@ -682,7 +682,7 @@ http://markus.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://daily.preview.casuconsulto.click {
@@ -700,7 +700,7 @@ http://daily.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://wiki.preview.casuconsulto.click {
@@ -718,7 +718,7 @@ http://wiki.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://explorer.preview.casuconsulto.click {
@@ -736,7 +736,7 @@ http://explorer.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://343.preview.casuconsulto.click {
@@ -754,7 +754,7 @@ http://343.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://suno.preview.casuconsulto.click {
@@ -772,7 +772,7 @@ http://suno.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://kinesys.preview.casuconsulto.click {
@@ -790,7 +790,7 @@ http://kinesys.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://plates.preview.casuconsulto.click {
@@ -808,7 +808,7 @@ http://plates.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://lyrics.preview.casuconsulto.click {
@@ -826,7 +826,7 @@ http://lyrics.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://journal.preview.casuconsulto.click {
@@ -844,7 +844,7 @@ http://journal.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://recomp.preview.casuconsulto.click {
@@ -862,7 +862,7 @@ http://recomp.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://essays.preview.casuconsulto.click {
@@ -880,7 +880,7 @@ http://essays.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://ipa.preview.casuconsulto.click {
@@ -898,7 +898,7 @@ http://ipa.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://orchestration.preview.casuconsulto.click {
@@ -916,7 +916,7 @@ http://orchestration.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://cybergnosis.preview.casuconsulto.click {
@@ -934,7 +934,7 @@ http://cybergnosis.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://game.preview.casuconsulto.click {
@@ -952,7 +952,7 @@ http://game.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://agent.preview.casuconsulto.click {
@@ -970,7 +970,7 @@ http://agent.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://tacitus.preview.casuconsulto.click {
@@ -988,7 +988,7 @@ http://tacitus.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://ai-or-nah.preview.casuconsulto.click {
@@ -1006,7 +1006,7 @@ http://ai-or-nah.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://euthymia.preview.casuconsulto.click {
@@ -1024,7 +1024,7 @@ http://euthymia.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://poop-structures.preview.casuconsulto.click {
@@ -1042,7 +1042,7 @@ http://poop-structures.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://sigsegv.preview.casuconsulto.click {
@@ -1060,7 +1060,7 @@ http://sigsegv.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://rd2000.preview.casuconsulto.click {
@@ -1078,7 +1078,7 @@ http://rd2000.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://retention-pond-page.preview.casuconsulto.click {
@@ -1096,7 +1096,7 @@ http://retention-pond-page.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://baph.preview.casuconsulto.click {
@@ -1114,7 +1114,7 @@ http://baph.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://preview.casuconsulto.click {
@@ -1132,7 +1132,7 @@ http://preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 http://343.casuconsulto.click {
