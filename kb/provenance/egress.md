@@ -130,3 +130,7 @@ mp3 on audio host 403 0B, normal UA range 206, bot robots.txt
 200, bot blog posts.json 200, bot blog/sigsegv html 200, bot
 png/ico on cloudzy hosts 403.
 
+
+- `snapshot prune 2026-12-28:` both ebs snapshots deleted on
+  oz approval (see provenance/ec2-upsize); credit math in
+  kb/egress now the prune case (~140d credits, ~$12 tail).

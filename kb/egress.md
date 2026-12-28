@@ -206,12 +206,14 @@ cost explorer still denied, not retried.
   audio delegate/cloudfront not needed on these numbers.
 - credit consequence: egress gate passes, but the spec's
   t3a.small+40GB fit no longer describes the box — disk
-  was expanded to 75GB (dec 23) and two snapshots are kept
-  (20GB dec 2, 30GB dec 23, ~$1.75–2.50/mo stored).
-  t3a.small+75GB+ipv4 = $23.37/mo vs ~$21.2/mo sustainable
-  (~$108 credits est. remaining over ~155d): credits last
-  ~140d, cash tail ~$12; with snapshots kept ~127d, tail
-  ~$24. fits only via snapshot prune + small accepted cash
+  was expanded to 75GB (dec 23). both ebs snapshots
+  (dec 2 aws-triggered, dec 23 pre-expansion,
+  ~$1.95/mo stored) were deleted 2026-12-28 on oz's
+  approval; zero self-owned snapshots remain, verified
+  not-found. t3a.small+75GB+ipv4 = $23.37/mo vs
+  ~$21.2/mo sustainable (~$108 credits est. remaining
+  over ~155d): credits last ~140d, cash tail ~$12.
+  fits only via that small accepted cash
   tail, a 40GB rebuild (not a resize; ebs cannot shrink),
   or t4g.small arm rebuild ($21.91/mo at 75GB). staying
   t3.micro+75GB ($17.24/mo) fits credits but mem available

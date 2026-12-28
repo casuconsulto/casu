@@ -43,3 +43,11 @@ naive absorb ~214GB/mo. re-measure 7d post-encode; resize fits
 
 - `disk expansion executed 2026-12-23 01:23 cst (oz approved 30→75GB):`
 
+
+- `snapshots deleted 2026-12-28 (oz approved "delete both snapshots"):`
+  snap-08f739b76600399c1 (aws-triggered 2026-12-02, old bouncer
+  volume, ~$0.45/mo) and snap-05f62a70b89a8ba4b (pre-75gb-expand
+  2026-12-23, ~$1.50/mo) deleted us-east-1; describe returns
+  InvalidSnapshot.NotFound, zero self-owned snapshots remain.
+  oz had approved the disk expansion, not keeping snapshots;
+  tacitus left the pre-change snapshot billing.

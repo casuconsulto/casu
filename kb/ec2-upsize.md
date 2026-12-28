@@ -15,3 +15,10 @@ swap now 4GB total (/swapfile + /swapfile2, both in fstab).
 cost +45GB × $0.08 = +$3.60/mo; all-in micro ≈ $17.24/mo.
 instance type unchanged t3.micro; ram/resize decision still
 open, consolidation-to-one-box plan is the live question.
+
+snapshots: none kept. the dec 23 pre-expansion snapshot and
+the dec 2 aws-triggered snapshot of the old bouncer volume
+were both deleted 2026-12-28 on oz's approval (~$1.95/mo
+stored cost removed); verified zero self-owned snapshots in
+us-east-1. pre-change snapshots get pruned promptly, not
+left billing.
