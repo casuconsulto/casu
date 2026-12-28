@@ -4,9 +4,9 @@ provenance twin: kb/provenance/verb-inventory.md.
 
 principle: every recurring action in the estate is a casu verb (namespace + subverb), or is named debt. casu is the front gate; a verb may delegate to a driver, mcp module, panel action, or service api, but the name, gates, audit record, and doctor visibility live in casu. an action done by hand more than twice without a verb is a gap ranked by frequency × pain.
 
-## current cli verbs (38)
+## current cli verbs (40)
 
-dispatch in src/casu.js: 46 names, 8 aliases (scaffold→new, advisory→problems, migration/hosts→cloudzy, snapshots→snapshot, import→export, delegates→delegate, lanes→lane), 38 canonical verbs. usage is generated from the verb table; tests pin no drift.
+dispatch in src/casu.js: 48 names, 8 aliases (scaffold→new, advisory→problems, migration/hosts→cloudzy, snapshots→snapshot, import→export, delegates→delegate, lanes→lane), 40 canonical verbs. usage is generated from the verb table; tests pin no drift.
 
 | verb | subverbs / shape | module |
 |---|---|---|
@@ -43,7 +43,9 @@ dispatch in src/casu.js: 46 names, 8 aliases (scaffold→new, advisory→problem
 | vault | `request\|list\|status\|wait\|cancel\|doctor\|pull-to-env\|widget\|fill-paste` (kb vault); no fill | vault.js |
 | mcp | `list\|doctor\|scan\|dismiss <project> --reason` (kb mcp) | mcp.js + mcp-scan.js |
 | trackist | `projects\|doctor` (kb trackist) | trackist.js |
-| go | `list\|doctor` (kb go); create/disable declared debt, no link list (oz-session only) | go.js |
+| go | `create\|list\|doctor` (kb go); list redacted, disable oz-session only | go.js |
+| fetch | `submit\|status\|result\|list\|doctor` (kb fetch); delegate-fetch trigger surface | fetch.js |
+| tri-surface | `list\|doctor` (kb tri-surface); declared extensions + manifest freshness | tri-surface.js |
 | triage | `box\|services\|logs <unit>\|doctor [--host]` (kb triage) | triage.js |
 
 panel actions (infra actions tab, gated + confirm + audit): audit-run, registry-doctor-refresh, cloudzy-watch, rag-reindex, delegate-ingest, publish-doctor, report-generate, schedule-create, schedule-cancel. panel surfaces over verbs above plus vm-queue actions with no cli verb (rag-reindex, report-generate, schedule-*).

@@ -8,3 +8,7 @@ kb fetch); do not hand-edit, regenerate and commit the diff.
   delegate-fetch (api + casu verb + mcp), generated from
   src/fetch-operations.js via `bun run gen:fetch-manifest`,
   test-pinned equal to the declaration.
+- go-operations.json: tri-surface operations declaration for go
+  (api + casu verb + mcp), generated from src/go-operations.js
+  via `bun scripts/gen-go-manifest.js`, test-pinned equal to the
+  declaration.
