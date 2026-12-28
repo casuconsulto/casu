@@ -26,9 +26,9 @@ export function list() {
     .sort((a, b) => a.opened.localeCompare(b.opened));
 }
 
-export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [] } = {}) {
+export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null } = {}) {
   if (!title) throw new Error("transaction requires title");
-  if (!["session", "task", "feature"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature)`);
+  if (!["session", "task", "feature", "prototype"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature|prototype)`);
   if (parent) load(parent);
   let conventions = null;
   if (taskTypes.length) {
@@ -37,7 +37,7 @@ export function open({ kind = "task", title, parent = null, chat = null, taskTyp
     conventions = { task_types: r.task_types, matched: r.matched, surfaced: r.surfaced,
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
-  return save({ id: id(), kind, title, parent, chat, taskTypes, conventions, state: "open",
+  return save({ id: id(), kind, title, parent, chat, taskTypes, conventions, autonomous, origin, state: "open",
     opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [] });
 }
 
@@ -87,7 +87,7 @@ export const CLOSE_MODULES = {
   "git-commit": {
     scope: "repo", flagClass: "error",
     prerequisites: (tx) => Object.keys(tx.footprint).length > 0,
-    condition: (tx) => tx.kind === "task",
+    condition: (tx) => tx.kind === "task" || tx.kind === "prototype",
     run(tx, { message }) {
       const results = [];
       for (const root of Object.keys(tx.footprint)) {

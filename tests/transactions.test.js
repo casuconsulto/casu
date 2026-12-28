@@ -83,3 +83,9 @@ test("tx open surfaces conventions for task types, recorded", () => {
 test("tx open unknown task type fails loud", () => {
   expect(() => open({ title: "t", taskTypes: ["nope"] })).toThrow("unknown task-type");
 });
+
+test("autonomous prototype tx recorded, origin kept", () => {
+  const tx = open({ kind: "prototype", title: "p", autonomous: true, origin: "concept: test" });
+  expect(tx.autonomous).toBe(true);
+  expect(load(tx.id).origin).toBe("concept: test");
+});
