@@ -72,3 +72,14 @@ test("close modules dispatch table declares scope/conditions/prerequisites", () 
     expect(typeof mod.prerequisites).toBe("function");
   }
 });
+
+test("tx open surfaces conventions for task types, recorded", () => {
+  const tx = open({ title: "t", taskTypes: ["deploy"] });
+  expect(tx.conventions.surfaced).toBeGreaterThan(0);
+  expect(tx.conventions.entry_ids).toContain("prod-direct-default");
+  expect(load(tx.id).conventions.matched).toBe(tx.conventions.matched);
+});
+
+test("tx open unknown task type fails loud", () => {
+  expect(() => open({ title: "t", taskTypes: ["nope"] })).toThrow("unknown task-type");
+});

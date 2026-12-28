@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { surface } from "./conventions.js";
 
 export const STORE = process.env.CASU_TX_STORE || join(import.meta.dir, "..", "snapshots", "transactions");
 const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
@@ -29,7 +30,14 @@ export function open({ kind = "task", title, parent = null, chat = null, taskTyp
   if (!title) throw new Error("transaction requires title");
   if (!["session", "task", "feature"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature)`);
   if (parent) load(parent);
-  return save({ id: id(), kind, title, parent, chat, taskTypes, state: "open",
+  let conventions = null;
+  if (taskTypes.length) {
+    const r = surface(taskTypes);
+    if (!r.ok) throw new Error(r.error);
+    conventions = { task_types: r.task_types, matched: r.matched, surfaced: r.surfaced,
+      omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
+  }
+  return save({ id: id(), kind, title, parent, chat, taskTypes, conventions, state: "open",
     opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [] });
 }
 
