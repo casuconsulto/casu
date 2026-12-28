@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { surface, resolveTaskTypes, conventionsCli, formatConventions,
   conventionsDoctor, recordMiss, loadMisses, ENTRIES, TASK_TYPES,
-  OUTPUT_CAP_BYTES, SHORT_MAX } from "../src/conventions.js";
+  OUTPUT_CAP_BYTES, SHORT_MAX,
+  MINIMAL_MIN, MINIMAL_MAX, MINIMAL_CAP_BYTES } from "../src/conventions.js";
 
 const tmpFile = (name) => join(mkdtempSync(join(tmpdir(), "conventions-")), name);
 
@@ -93,6 +94,36 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
       "--task-type", "deploy"], { file, now });
     expect(cli.ok).toBe(true);
     expect(conventionsCli(["misses"], { file }).count).toBe(3);
+  });
+
+  test("every entry has a minimal form within length bounds", () => {
+    expect(ENTRIES.length).toBe(98);
+    for (const e of ENTRIES) {
+      expect(e.minimal).toBeTruthy();
+      expect(e.minimal.length).toBeGreaterThanOrEqual(MINIMAL_MIN);
+      expect(e.minimal.length).toBeLessThanOrEqual(MINIMAL_MAX);
+    }
+  });
+
+  test("--minimal surfaces minimal forms under the larger cap, omission named", () => {
+    for (const t of Object.keys(TASK_TYPES)) {
+      const r = surface([t], { minimal: true });
+      expect(r.ok).toBe(true);
+      expect(r.mode).toBe("minimal");
+      expect(r.cap).toBe(MINIMAL_CAP_BYTES);
+      expect(r.bytes).toBeLessThanOrEqual(MINIMAL_CAP_BYTES);
+      const out = formatConventions({ cmd: "surface", ...r });
+      expect(Buffer.byteLength(out)).toBeLessThanOrEqual(MINIMAL_CAP_BYTES);
+      expect(out).toContain("--minimal");
+      if (r.omitted) expect(out).toContain(`+${r.omitted} omitted by cap`);
+      for (const e of r.entries) expect(out).toContain(e.minimal);
+    }
+    const cli = conventionsCli(["direction", "--minimal"]);
+    expect(cli.ok).toBe(true);
+    expect(cli.mode).toBe("minimal");
+    const short = surface(["direction"]);
+    expect(short.mode).toBe("short");
+    expect(short.cap).toBe(OUTPUT_CAP_BYTES);
   });
 
   test("cli list names task-types and aliases", () => {
