@@ -21,6 +21,6 @@ casu so main chat reads state instead of being state. spec:
   pending census + side-chat routing table. re-seeding replaces
   seed briefs only; lane-touched briefs survive.
 - excluded by construction: pinned chats (cad/pems, lifelog,
-  dashboard) and the peer chat have no briefs and cannot be written.
+  dashboard, daily standup + weekly meeting) and the peer chat have no briefs and cannot be written.
 - briefs carry work state only, no narrative. census query and the
   relay queue are later slices of the same spec.
