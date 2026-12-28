@@ -53,8 +53,65 @@ export function checkTree(root, repo = "casu") {
   return out;
 }
 
+/** baseline file: {meta:{nag_start,...}, entries:[...]}; legacy bare
+ * array still loads (meta empty) so slice-1 files migrate in place. */
+export function loadBaselineFile(path = BASELINE_PATH) {
+  if (!existsSync(path)) return { meta: {}, entries: [] };
+  const raw = JSON.parse(readFileSync(path, "utf8"));
+  return Array.isArray(raw) ? { meta: {}, entries: raw }
+    : { meta: raw.meta || {}, entries: raw.entries || [] };
+}
+
 export function loadBaseline(path = BASELINE_PATH) {
-  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : [];
+  return loadBaselineFile(path).entries;
+}
+
+/** record nag-start in baseline metadata if absent (slice 2: the
+ * one-business-week nag clock starts when doctor first nags). */
+export function ensureNagStart(path = BASELINE_PATH, today = new Date().toISOString().slice(0, 10)) {
+  const file = loadBaselineFile(path);
+  if (!file.meta.nag_start) {
+    file.meta = { ...file.meta, nag_start: today, block_new_after_business_days: 5 };
+    writeFileSync(path, JSON.stringify(file, null, 2) + "\n");
+  }
+  return file;
+}
+
+/** business days from start (exclusive) to end (inclusive), mon-fri. */
+export function businessDaysBetween(start, end) {
+  let n = 0; const d = new Date(start + "T00:00:00Z");
+  const stop = new Date(end + "T00:00:00Z");
+  while (d < stop) { d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() >= 1 && d.getUTCDay() <= 5) n++; }
+  return n;
+}
+
+/** doctor surface (slice 2): warning-class nag. legacy baseline
+ * findings aggregate as one counted flag; new findings named per
+ * file:line. new findings turn error-class only once the nag has
+ * run one business week (5 business days from nag_start); until
+ * then nothing blocks. informational (closed-set adjudicated)
+ * findings stay visible, never counted as debt. */
+export function doctorAstDebt({ root = import.meta.dir, baselinePath = BASELINE_PATH,
+    today = new Date().toISOString().slice(0, 10), writeMeta = true } = {}) {
+  const file = writeMeta ? ensureNagStart(baselinePath, today) : loadBaselineFile(baselinePath);
+  const nagStart = file.meta.nag_start || today;
+  const nagBusinessDays = businessDaysBetween(nagStart, today);
+  const blocking = nagBusinessDays >= (file.meta.block_new_after_business_days ?? 5);
+  const findings = classify(checkTree(root), file.entries);
+  const legacy = findings.filter((f) => f.state === "legacy");
+  const news = findings.filter((f) => f.state === "new");
+  const flags = [];
+  if (legacy.length) flags.push({ kind: "doctor-ast-legacy", flagClass: "warning",
+    count: legacy.length,
+    detail: `${legacy.length} legacy ast findings in baseline (convert-on-touch); nag since ${nagStart}, block-new after one business week` });
+  for (const f of news) flags.push({ kind: `doctor-ast-new-${f.kind}`,
+    flagClass: f.flagClass === "informational" ? "informational" : blocking ? "error" : "warning",
+    count: 1, file: f.file, line: f.line,
+    detail: `${f.file}:${f.line} ${f.kind} new since baseline${blocking ? " (block-new: nag week elapsed)" : ` (nag, block-new after one business week from ${nagStart})`}` });
+  return { flags, legacy: legacy.length, new: news.length,
+    informational: findings.filter((f) => f.flagClass === "informational").length,
+    nag_start: nagStart, nag_business_days: nagBusinessDays, blocking };
 }
 
 export function classify(findings, baseline) {
@@ -69,7 +126,8 @@ export function seedBaseline(root, path = BASELINE_PATH) {
   const findings = checkTree(root);
   const baseline = findings.map((f) => ({ repo: f.repo, file: f.file, kind: f.kind,
     hash: f.hash, first_seen: new Date().toISOString().slice(0, 10) }));
-  writeFileSync(path, JSON.stringify(baseline, null, 2) + "\n");
+  const { meta } = loadBaselineFile(path);
+  writeFileSync(path, JSON.stringify({ meta, entries: baseline }, null, 2) + "\n");
   return baseline;
 }
 
