@@ -1,9 +1,9 @@
 import { test, expect } from "bun:test";
 import { PANEL_SECTIONS, PANEL_TABS, PANEL_TAB_IDS, getPanelSection, panelSearchIndex, createPanelSectionRegistry } from "../src/panel.js";
 
-test("16 sections: ids, order, labels", () => {
-  expect(PANEL_TAB_IDS).toEqual(["overview", "doctor", "git-discord", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "errors", "reference"]);
-  expect(PANEL_TABS.map((t) => t.label)).toEqual(["■ overview", "▲ doctor", "◆ git / discord", "■ projects", "▲ problems", "▲ dns", "◆ server ec2", "◆ server cloudzy", "◆ migration", "◆ host audit", "◆ actions", "◆ settings", "◆ rag", "■ audit log", "▲ errors", "▸ reference"]);
+test("17 sections: ids, order, labels", () => {
+  expect(PANEL_TAB_IDS).toEqual(["overview", "doctor", "git-discord", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "limits", "errors", "reference"]);
+  expect(PANEL_TABS.map((t) => t.label)).toEqual(["■ overview", "▲ doctor", "◆ git / discord", "■ projects", "▲ problems", "▲ dns", "◆ server ec2", "◆ server cloudzy", "◆ migration", "◆ host audit", "◆ actions", "◆ settings", "◆ rag", "■ audit log", "◆ limits", "▲ errors", "▸ reference"]);
   for (const s of PANEL_SECTIONS.sections) {
     expect(typeof s.order).toBe("number");
     expect(s.group).toBeTruthy();
@@ -39,6 +39,6 @@ test("auth visibility: authed role excludes admin sections everywhere", () => {
   expect(PANEL_SECTIONS.visible("authed").map((s) => s.id)).not.toContain("settings");
   expect(PANEL_SECTIONS.menu("authed")).not.toContain('data-tab="actions"');
   expect(panelSearchIndex("authed").map((s) => s.id)).not.toContain("settings");
-  expect(panelSearchIndex()).toHaveLength(16);
+  expect(panelSearchIndex()).toHaveLength(17);
   expect(() => PANEL_SECTIONS.visible("root")).toThrow(/unknown panel role/);
 });

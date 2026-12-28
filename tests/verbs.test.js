@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { VERBS, VERB_TABLE, verbUsage, main } from "../src/casu.js";
 
 test("verb table: every entry declares name, usage, run; aliases resolve", () => {
-  expect(VERBS.length).toBe(41);
+  expect(VERBS.length).toBe(46);
   for (const v of VERBS) {
     expect(v.name).toBeTruthy();
     expect(v.usage).toContain("casu");
@@ -14,6 +14,7 @@ test("verb table: every entry declares name, usage, run; aliases resolve", () =>
   expect(VERB_TABLE.get("hosts").name).toBe("cloudzy");
   expect(VERB_TABLE.get("tx")).toBeTruthy();
   expect(VERB_TABLE.get("shell")).toBeTruthy();
+  expect(VERB_TABLE.get("limits")).toBeTruthy();
 });
 
 test("generated usage covers every verb and alias, no drift", () => {

@@ -33,6 +33,7 @@ import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./aud
 export { renderAuditSection, sparkText };
 import { esc, searchAttrs, unitSection, unitTabs, catalogReader } from "./components.js";
 import { createPanelSectionRegistry } from "./panel-sections.js";
+import { listLimits } from "./limits.js";
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection } from "./errors.js";
 export { createPanelSectionRegistry };
@@ -627,6 +628,27 @@ ${groups}
 }
 
 
+/** limits section (seed 3 browse): registry entries grouped by
+ * owner, live/drift state, rationale + change route. no edit
+ * controls — browse slice; configurable entries name their
+ * owner's write path. */
+export function renderLimitsSection() {
+  const f = Object.fromEntries(AGENT_SETTINGS_FIELDS.map((x) => [x.id, x]));
+  const rows = listLimits({ liveValues: {
+    "panel-max-live-ssh-default": f.max_live_ssh.default,
+    "panel-queue-max-queued-default": f.queue_max_queued.default,
+    "panel-ssh-ttl-max-bound": f.ssh_ttl_max_seconds.max,
+    "panel-proposal-expiry-bound": f.proposal_expiry_seconds.max,
+  } });
+  const owners = [...new Set(rows.map((r) => r.owner))];
+  const glyph = { ok: "●", drift: "▲ drift", unreadable: "▸ unreadable" };
+  return `<p>${rows.length} limits · ${rows.filter((r) => r.drift === "drift").length} drift · browse only, edits through owning system</p>` +
+    owners.map((o) => `<details ${searchAttrs(`limits ${o}`)} open><summary>◆ ${esc(o)}</summary>` +
+      rows.filter((r) => r.owner === o).map((r) =>
+        `<div ${searchAttrs(`limit ${r.id} ${r.owner} ${r.unit}`)}><strong>${esc(r.id)}</strong> ${r.value} ${esc(r.unit)}${r.configurable ? " · configurable" : ""} · live ${r.live ?? "unreadable"} ${glyph[r.drift]}<br><span class="muted">${esc(r.rationale)}<br>source: ${esc(r.source)} · change: ${esc(r.changeRoute)}</span></div>`).join("") +
+      `</details>`).join("");
+}
+
 /** section registry manifest (infra seed 1 slice 2): one entry
  * per section {id,label,order,group,auth,render,actions,search};
  * menu, routing ids, and search index derive from PANEL_SECTIONS.
@@ -671,6 +693,8 @@ ${renderAuthSection()}
     render: (c) => unitSection("rag", "rag", `<p>${c.data.rag?.casu_nodes != null ? `${c.data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${c.data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(c.data.rag.indexed_at))}` : ""} · embeddings ${esc(c.data.rag?.embeddings || "unknown")}${c.data.rag?.model ? ` (${esc(c.data.rag.model)})` : ""}</p>`) },
   { id: "audit", label: "■ audit log", order: 140, group: "operate", auth: "authed", actions: [], search: "audit log entries verb agent hash",
     render: (c) => unitSection("audit", "audit log", `<p>${c.data.audit.entries.length} entries${c.data.audit.malformed ? ` · ▲ ${c.data.audit.malformed} malformed` : ""}</p>` + c.auditCatalog) },
+  { id: "limits", label: "◆ limits", order: 145, group: "operate", auth: "authed", actions: [], search: "limits bounds caps thresholds rationale drift configurable",
+    render: () => unitSection("limits", "limits", renderLimitsSection()) },
   { id: "errors", label: "▲ errors", order: 146, group: "operate", auth: "authed", actions: [], search: "errors central intake fingerprint surface kind severity",
     render: () => unitSection("errors", "errors", renderErrorsSection()) },
   // oz 2026-12-24: reference material lives in one reference
