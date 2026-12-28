@@ -1,0 +1,254 @@
+[
+  {
+    "repo": "casu",
+    "file": "deploy.js",
+    "kind": "empty-catch",
+    "hash": "0bd461cc4d11ba59",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "deploy.js",
+    "kind": "empty-catch",
+    "hash": "0214499eb77641cb",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "deploy.js",
+    "kind": "empty-catch",
+    "hash": "c619ea0b5ac6167d",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "scaffold.js",
+    "kind": "empty-catch",
+    "hash": "7259bf084aad6176",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "canonical.js",
+    "kind": "empty-catch",
+    "hash": "2e3ef0eedf7ea58d",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "canonical.js",
+    "kind": "empty-catch",
+    "hash": "8f5658ac9984186a",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "embed.js",
+    "kind": "empty-catch",
+    "hash": "00ad6fe0e5a75831",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "embed.js",
+    "kind": "empty-catch",
+    "hash": "57579f5d1c3cb2eb",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "ssh.js",
+    "kind": "empty-catch",
+    "hash": "4334f74f4e563145",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "ssh.js",
+    "kind": "empty-catch",
+    "hash": "a772efbdb1d8ef6d",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "ssh.js",
+    "kind": "empty-catch",
+    "hash": "4334f74f4e563145",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "ssh.js",
+    "kind": "empty-catch",
+    "hash": "4334f74f4e563145",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "ssh.js",
+    "kind": "empty-catch",
+    "hash": "a772efbdb1d8ef6d",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "rag.js",
+    "kind": "empty-catch",
+    "hash": "b52f10fff541510c",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "rag.js",
+    "kind": "empty-catch",
+    "hash": "6e43eabfd366ab89",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "rag.js",
+    "kind": "empty-catch",
+    "hash": "d1b308fb4dea7758",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "rag.js",
+    "kind": "empty-catch",
+    "hash": "95833e7d8fcdb933",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "rag.js",
+    "kind": "empty-catch",
+    "hash": "d86a30b41a382fd0",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "live.js",
+    "kind": "empty-catch",
+    "hash": "223c02d9bf85de77",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "export.js",
+    "kind": "empty-catch",
+    "hash": "d56d880e2655ee6f",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "export.js",
+    "kind": "empty-catch",
+    "hash": "fd25ee5e062b58a7",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "export.js",
+    "kind": "empty-catch",
+    "hash": "e3448a239e869bf8",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "dns-porkbun.js",
+    "kind": "empty-catch",
+    "hash": "9f3de0a3d97c97d4",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "affect-producers.js",
+    "kind": "empty-catch",
+    "hash": "a207b83eaf7809ff",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "affect-producers.js",
+    "kind": "empty-catch",
+    "hash": "92642334f79f3bc3",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "elicit.js",
+    "kind": "empty-catch",
+    "hash": "117b6e13b9c98b5d",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "elicit.js",
+    "kind": "empty-catch",
+    "hash": "117b6e13b9c98b5d",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "mcp-scan.js",
+    "kind": "empty-catch",
+    "hash": "a5aad8869d40f1a2",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "mcp-scan.js",
+    "kind": "empty-catch",
+    "hash": "9440a6c8aa0ab738",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "triage.js",
+    "kind": "empty-catch",
+    "hash": "117b6e13b9c98b5d",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "casu.js",
+    "kind": "empty-catch",
+    "hash": "e78e12f4145a76c0",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "casu.js",
+    "kind": "empty-catch",
+    "hash": "c4007c993942654f",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "casu.js",
+    "kind": "empty-catch",
+    "hash": "88f06af12ec9d3e9",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "casu.js",
+    "kind": "empty-catch",
+    "hash": "88f06af12ec9d3e9",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "casu.js",
+    "kind": "empty-catch",
+    "hash": "88f06af12ec9d3e9",
+    "first_seen": "2026-12-28"
+  },
+  {
+    "repo": "casu",
+    "file": "vault.js",
+    "kind": "empty-catch",
+    "hash": "117b6e13b9c98b5d",
+    "first_seen": "2026-12-28"
+  }
+]
