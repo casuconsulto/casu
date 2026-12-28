@@ -1,13 +1,13 @@
 {
   "kind": "casu-snapshot-switches",
   "gap": "g6",
-  "generated_at": "2026-12-26T10:42:53Z",
+  "generated_at": "2026-12-28T15:41:57Z",
   "live": true,
   "source": "deploy-budget driver/switch.py status -> GET api.casuconsulto.click/budget/switch (bearer inside switch.py, never read by casu); positions only, flip reasons/by omitted",
   "counts": {
-    "switches": 43,
+    "switches": 44,
     "prod": 35,
-    "preview": 8
+    "preview": 9
   },
   "switches": [
     {
@@ -124,6 +124,11 @@
       "slug": "music",
       "mode": "prod",
       "updated_at": "2026-12-13T10:18:16Z"
+    },
+    {
+      "slug": "noctis-remix",
+      "mode": "preview",
+      "updated_at": "2026-12-28T14:50:17Z"
     },
     {
       "slug": "orchestration",
