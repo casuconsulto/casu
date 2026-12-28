@@ -632,7 +632,20 @@ export async function main(argv = process.argv.slice(2)) {
   const [verb, arg] = args;
   let out;
   try {
-    if (verb === "explain") out = explain(arg);
+    if (verb === "tx" || verb === "shell") {
+      const tx = await import("./transactions.js");
+      const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+      if (verb === "shell") { await tx.shell(arg); return 0; }
+      else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat") });
+      else if (arg === "do") out = tx.doAction(flag("--tx"), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
+      else if (arg === "turn") out = tx.turn(flag("--tx"), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
+      else if (arg === "close") out = tx.close(flag("--tx"), { message: flag("--message") });
+      else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
+      else if (arg === "list") out = tx.list().map((t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, actions: t.actions.length }));
+      else if (arg === "show") out = tx.load(flag("--tx"));
+      else out = { error: "usage: casu tx open|do|turn|close|abort|list|show; casu shell <tx-id>" };
+    }
+    else if (verb === "explain") out = explain(arg);
     else if (verb === "workpath") out = workpath(arg);
     else if (verb === "index") out = indexCheck(arg ? resolve(arg) : ROOT);
   else if (verb === "status") out = status(loadRegistry());

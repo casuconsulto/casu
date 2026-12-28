@@ -1,0 +1,74 @@
+import { test, expect, beforeAll } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-"));
+const { open, turn, doAction, close, abort, load, CLOSE_MODULES } = await import("../src/transactions.js");
+
+function repo() {
+  const d = mkdtempSync(join(tmpdir(), "casu-tx-repo-"));
+  spawnSync("git", ["init", "-q"], { cwd: d });
+  spawnSync("git", ["config", "user.email", "t@t"], { cwd: d });
+  spawnSync("git", ["config", "user.name", "t"], { cwd: d });
+  writeFileSync(join(d, "a.txt"), "one\n");
+  spawnSync("git", ["add", "-A"], { cwd: d });
+  spawnSync("git", ["commit", "-qm", "init"], { cwd: d });
+  return d;
+}
+
+test("action without provenance refused", () => {
+  const tx = open({ title: "t" });
+  expect(() => doAction(tx.id, { command: "true" })).toThrow("provenance");
+});
+
+test("action recorded with return, hash, tail", () => {
+  const tx = open({ title: "t" });
+  const r = doAction(tx.id, { command: "echo hello", provenance: "test" });
+  expect(r.exit).toBe(0);
+  expect(r.outputSummary).toBe("hello");
+  expect(r.outputHash.length).toBe(64);
+  expect(load(tx.id).actions.length).toBe(1);
+});
+
+test("dangling provenance pointer warns, runs", () => {
+  const tx = open({ title: "t" });
+  const r = doAction(tx.id, { command: "true", provenance: "specs/nope-missing.md" });
+  expect(r.exit).toBe(0);
+  expect(r.flags[0].kind).toBe("dangling-provenance");
+});
+
+test("turn structured fields", () => {
+  const tx = open({ title: "t" });
+  turn(tx.id, { ask: "a", decision: "d", action: "x" });
+  expect(load(tx.id).turns[0].decision).toBe("d");
+});
+
+test("task close commits dirty repo with message", () => {
+  const d = repo();
+  const tx = open({ title: "t" });
+  doAction(tx.id, { command: "echo two >> a.txt", provenance: "test", cwd: d });
+  const closed = close(tx.id, { message: "tx commit" });
+  expect(closed.state).toBe("closed");
+  const log = spawnSync("git", ["log", "--oneline", "-1"], { cwd: d, encoding: "utf8" }).stdout;
+  expect(log).toContain("tx commit");
+});
+
+test("error-class close failure refuses seal", () => {
+  const d = repo();
+  const tx = open({ title: "t" });
+  doAction(tx.id, { command: "echo two >> a.txt", provenance: "test", cwd: d });
+  expect(() => close(tx.id, {})).toThrow("close refused");
+  expect(load(tx.id).state).toBe("open");
+  abort(tx.id, "test cleanup");
+  expect(load(tx.id).state).toBe("aborted");
+});
+
+test("close modules dispatch table declares scope/conditions/prerequisites", () => {
+  for (const mod of Object.values(CLOSE_MODULES)) {
+    expect(mod.scope).toBeTruthy();
+    expect(typeof mod.condition).toBe("function");
+    expect(typeof mod.prerequisites).toBe("function");
+  }
+});

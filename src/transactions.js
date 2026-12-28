@@ -1,0 +1,168 @@
+// work transactions + casu-shell (spec: casu-work-transactions.md).
+// nested transactions, actions with declared provenance, close modules
+// dispatched by scope+conditions over a lazy footprint.
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+export const STORE = process.env.CASU_TX_STORE || join(import.meta.dir, "..", "snapshots", "transactions");
+const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
+const now = () => new Date().toISOString();
+const hash = (s) => createHash("sha256").update(s).digest("hex");
+
+function ensure() { mkdirSync(join(STORE, "outputs"), { recursive: true }); }
+function save(tx) { ensure(); writeFileSync(join(STORE, tx.id + ".json"), JSON.stringify(tx, null, 2)); return tx; }
+export function load(txId) {
+  const p = join(STORE, txId + ".json");
+  if (!existsSync(p)) throw new Error(`unknown transaction ${txId}`);
+  return JSON.parse(readFileSync(p, "utf8"));
+}
+export function list() {
+  ensure();
+  return readdirSync(STORE).filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(join(STORE, f), "utf8")))
+    .sort((a, b) => a.opened.localeCompare(b.opened));
+}
+
+export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [] } = {}) {
+  if (!title) throw new Error("transaction requires title");
+  if (!["session", "task", "feature"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature)`);
+  if (parent) load(parent);
+  return save({ id: id(), kind, title, parent, chat, taskTypes, state: "open",
+    opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [] });
+}
+
+export function turn(txId, { ask = "", decision = "", action = "" } = {}) {
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  tx.turns.push({ at: now(), ask, decision, action });
+  return save(tx);
+}
+
+function snapshotRepo(tx, cwd) {
+  const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
+  if (top.status !== 0) return null;
+  const root = top.stdout.trim();
+  if (!tx.footprint[root]) {
+    const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim();
+    const status = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).stdout;
+    tx.footprint[root] = { kind: "repo", head, dirtyAtOpen: status.split("\n").filter(Boolean) };
+  }
+  return root;
+}
+
+export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}) {
+  if (!provenance) throw new Error("refused: action requires provenance");
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  if (!command) throw new Error("refused: action requires command");
+  const flags = [];
+  const pointer = provenance.match(/[\w./-]+\.md/);
+  if (pointer && !existsSync(join(cwd, pointer[0])) && !existsSync(pointer[0]))
+    flags.push({ class: "warning", kind: "dangling-provenance", detail: pointer[0] });
+  const repo = snapshotRepo(tx, cwd);
+  const r = spawnSync("bash", ["-c", command], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const out = (r.stdout || "") + (r.stderr || "");
+  const h = hash(out);
+  ensure(); writeFileSync(join(STORE, "outputs", h), out);
+  const rec = { at: now(), command, provenance, cwd, repo, exit: r.status,
+    outputHash: h, outputSummary: out.split("\n").filter(Boolean)[0]?.slice(0, 200) || "",
+    outputTail: out.slice(-500), flags };
+  tx.actions.push(rec); tx.flags.push(...flags);
+  save(tx);
+  return rec;
+}
+
+// close modules: dispatch table, scope+conditions+prerequisites declared.
+export const CLOSE_MODULES = {
+  "git-commit": {
+    scope: "repo", flagClass: "error",
+    prerequisites: (tx) => Object.keys(tx.footprint).length > 0,
+    condition: (tx) => tx.kind === "task",
+    run(tx, { message }) {
+      const results = [];
+      for (const root of Object.keys(tx.footprint)) {
+        const dirty = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).stdout.trim();
+        if (!dirty) { results.push({ repo: root, result: "clean" }); continue; }
+        if (!message) throw new Error(`close requires --message to commit ${root}`);
+        spawnSync("git", ["add", "-A"], { cwd: root, encoding: "utf8" });
+        const c = spawnSync("git", ["commit", "-m", message], { cwd: root, encoding: "utf8" });
+        if (c.status !== 0) throw new Error(`commit failed in ${root}: ${(c.stderr || c.stdout).slice(0, 300)}`);
+        results.push({ repo: root, result: "committed",
+          head: spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim() });
+      }
+      return results;
+    },
+  },
+  "git-push": {
+    scope: "repo", flagClass: "error",
+    prerequisites: (tx) => Object.keys(tx.footprint).length > 0,
+    condition: (tx) => tx.kind === "feature",
+    run(tx) {
+      const results = [];
+      for (const root of Object.keys(tx.footprint)) {
+        const p = spawnSync("git", ["push", "origin", "HEAD"], { cwd: root, encoding: "utf8" });
+        if (p.status !== 0) throw new Error(`push failed in ${root}: ${(p.stderr || "").slice(0, 300)}`);
+        results.push({ repo: root, result: "pushed" });
+      }
+      return results;
+    },
+  },
+  "session-summary": {
+    scope: "chat", flagClass: "warning",
+    prerequisites: () => true,
+    condition: (tx) => tx.kind === "session",
+    run(tx) {
+      return { turns: tx.turns.length, decisions: tx.turns.map((t) => t.decision).filter(Boolean),
+        actions: tx.actions.length };
+    },
+  },
+};
+
+export function close(txId, opts = {}) {
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  for (const [name, mod] of Object.entries(CLOSE_MODULES)) {
+    if (!mod.condition(tx)) continue;
+    if (!mod.prerequisites(tx)) { tx.closeResults.push({ module: name, result: "inapplicable" }); continue; }
+    try {
+      tx.closeResults.push({ module: name, result: mod.run(tx, opts) });
+    } catch (e) {
+      tx.closeResults.push({ module: name, result: "failed", detail: String(e.message || e) });
+      if (mod.flagClass === "error") { save(tx); throw new Error(`close refused: ${name}: ${e.message}`); }
+      tx.flags.push({ class: mod.flagClass, kind: "close-module", detail: `${name}: ${e.message}` });
+    }
+  }
+  tx.state = "closed"; tx.closed = now();
+  return save(tx);
+}
+
+export function abort(txId, reason = "") {
+  const tx = load(txId);
+  tx.state = "aborted"; tx.closed = now(); tx.abortReason = reason;
+  return save(tx);
+}
+
+// casu-shell: agent-native repl. stdin lines are JSON action records
+// {command, provenance, cwd?} or {turn:{ask,decision,action}}; each line
+// returns one JSON record. capture is physical: inside = recorded.
+export async function shell(txId, input = process.stdin, output = process.stdout) {
+  load(txId);
+  let buf = "";
+  for await (const chunk of input) {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      try {
+        const rec = JSON.parse(line);
+        const result = rec.turn ? { turn: turn(txId, rec.turn).turns.length } : doAction(txId, rec);
+        output.write(JSON.stringify({ ok: true, result }) + "\n");
+      } catch (e) {
+        output.write(JSON.stringify({ ok: false, error: String(e.message || e) }) + "\n");
+      }
+    }
+  }
+}
