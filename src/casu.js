@@ -626,389 +626,481 @@ export function appendAudit(record, log = AUDIT_LOG) {
 }
 
 /** cli entry. human summary default, --json structured. panel verb starts read/audit admin panel. */
+/**
+ * verb dispatch table (infra-dispatch-registry slice 1): open set,
+ * declaration-populated. each entry {name, aliases?, usage, run}.
+ * run(ctx) with ctx {verb, arg, args, json}; returns out object, or
+ * a number for early exit (already printed / panel / ssh passthrough).
+ * unknown verb fails loud listing known; usage generated from table.
+ */
+const txRun = async ({ verb, arg, args, json }) => { let out;
+        const tx = await import("./transactions.js");
+        const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+        if (verb === "shell") { await tx.shell(arg); return 0; }
+        else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat"), taskTypes: (flag("--types") || "").split(",").filter(Boolean), autonomous: args.includes("--autonomous"), origin: flag("--origin") });
+        else if (arg === "do") out = tx.doAction(flag("--tx"), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
+        else if (arg === "turn") out = tx.turn(flag("--tx"), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
+        else if (arg === "close") out = tx.close(flag("--tx"), { message: flag("--message") });
+        else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
+        else if (arg === "list") out = tx.list().filter((t) => !args.includes("--autonomous") || t.autonomous).map((t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length }));
+        else if (arg === "show") out = tx.load(flag("--tx"));
+        else out = { error: "usage: casu tx open|do|turn|close|abort|list|show; casu shell <tx-id>" };
+      return out; };
+
+export const VERBS = [
+  { name: "tx", usage: "casu tx open|do|turn|close|abort|list|show", run: txRun },
+  { name: "shell", usage: "casu shell <tx-id>", run: txRun },
+  { name: "explain", usage: "casu explain [topic]",
+    run: async ({ verb, arg, args, json }) => { let out;
+  out = explain(arg);
+      return out; } },
+  { name: "workpath", usage: "casu workpath [name]",
+    run: async ({ verb, arg, args, json }) => { let out;
+  out = workpath(arg);
+      return out; } },
+  { name: "index", usage: "casu index [dir]",
+    run: async ({ verb, arg, args, json }) => { let out;
+  out = indexCheck(arg ? resolve(arg) : ROOT);
+      return out; } },
+  { name: "status", usage: "casu status",
+    run: async ({ verb, arg, args, json }) => { let out;
+  out = status(loadRegistry());
+      return out; } },
+  { name: "doctor", usage: "casu doctor [project] [--no-dns]",
+    run: async ({ verb, arg, args, json }) => { let out;
+  { const r = await doctorWithDns(loadRegistry(), { audit: true, dns: !args.includes("--no-dns") }); const proj = arg && !arg.startsWith("--") ? arg : null; out = proj ? { ...r, items: r.items.filter((i) => i.name === proj) } : r; }
+      return out; } },
+  { name: "where", usage: "casu where <project|topic>",
+    run: async ({ verb, arg, args, json }) => { let out;
+  out = where(loadRegistry(), arg);
+      return out; } },
+  { name: "panel", usage: "casu panel [port]",
+    run: async ({ verb, arg, args, json }) => { let out;
+  { const { startPanel } = await import("./panel.js"); startPanel(arg ? { port: Number(arg) } : {}); return 0; }
+      return out; } },
+  { name: "examples", usage: "casu examples [verify] [--no-tests]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { listExamples, verifyExamples } = await import("./scaffold.js");
+        out = arg === "verify"
+          ? await verifyExamples({ runTests: !args.includes("--no-tests") })
+          : { examples: listExamples().map(({ dir, ...e }) => e), verify: "casu examples verify" };
+      return out; } },
+  { name: "intake", usage: "casu intake <type> <name>",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { intakeCli, formatIntake } = await import("./intake.js");
+        out = await intakeCli(args.slice(1));
+        appendAudit({ verb: "intake", cmd: out.cmd, ok: !!out.ok,
+          placement: out.placement || null,
+          unknowns: out.unknowns?.length ?? null });
+        if (!json) { console.log(formatIntake(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "new", aliases: ["scaffold"], usage: "casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { scaffold } = await import("./scaffold.js");
+        const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+        // intake first (oz 2026-12-23): placement decides scaffold
+        // shape. real scaffold without intake answers is refused;
+        // dry-run warns. feature/tenant placement refuses the
+        // new-property scaffold and names where it belongs.
+        const intakeFile = flag("--intake");
+        let intake = null;
+        if (intakeFile) {
+          const { intakeCli } = await import("./intake.js");
+          intake = await intakeCli(["recommend", "--file", intakeFile,
+            ...(args.includes("--elicit") ? ["--elicit"] : [])]);
+          if (!intake.ok && !intake.placement) out = intake;
+          else if (intake.placement === "feature" || intake.placement === "tenant-module")
+            out = { ok: false, intake,
+              error: `intake placement ${intake.placement} of ${intake.parent || "parent"}: no new-property scaffold; build inside ${intake.parent || "the parent property"} (kb intake)` };
+          else if (intake.provisional && !args.includes("--dry-run"))
+            out = { ok: false, intake,
+              error: `intake provisional (${intake.flipping_unknowns.join(", ")} unknown): answer via elicit (--elicit) or dry-run first` };
+        } else if (!args.includes("--dry-run")) {
+          out = { ok: false,
+            error: "casu new runs intake first: casu intake questions, answer best-of-knowledge, then casu new <type> <name> --intake <answers.json> [--elicit] (kb intake)" };
+        }
+        if (!out) {
+          out = scaffold({ type: arg, name: args[2], dir: flag("--dir") || undefined,
+            dryRun: args.includes("--dry-run"),
+            tier: flag("--tier") || (intake?.placement === "toy" ? "toys" : undefined) });
+          if (intake) out.intake = intake;
+          else out.intake_warning = "dry-run without intake; real scaffold requires --intake";
+          if (out.ok && !out.dry_run) appendAudit({ verb: "scaffold", type: out.type, name: out.name, dir: out.dir, files: out.written, placement: intake?.placement || null });
+        }
+      return out; } },
+  { name: "deploy", usage: "casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { deployProject, rollbackProject } = await import("./deploy.js");
+        const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+        const opts = { approved: flag("--approved"), what: flag("--what"),
+          source: flag("--source") || undefined,
+          dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests"),
+          skipDns: args.includes("--skip-dns"),
+          forceTarget: args.includes("--force-target") };
+        if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
+        else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
+      return out; } },
+  { name: "problems", aliases: ["advisory"], usage: "casu problems|advisory [--no-live] [--limit N] [--project X]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { collectProblems, advisoryAssignments } = await import("./problems.js");
+        const { fetchHostBundle } = await import("./migration.js");
+        const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+        const live = !args.includes("--no-live");
+        const serverBundles = live ? await Promise.all([fetchHostBundle("ec2"), fetchHostBundle("cloudzy")]) : [];
+        const registry = loadRegistry();
+        let result = collectProblems({ doctorResult: await doctorWithDns(registry, { dns: !args.includes("--no-dns") }), registry, serverBundles, live });
+        if (flag("--project")) result = { ...result, problems: result.problems.filter((p) => p.project === flag("--project")) };
+        const limit = Number(flag("--limit") || (verb === "advisory" ? 25 : 50));
+        if (verb === "advisory") {
+          out = advisoryAssignments(result, { limit });
+          appendAudit({ verb: "advisory", assigned: out.counts.assigned, total_problems: out.counts.total_problems, assignment_ids: out.assignments.map((a) => a.assignment_id), rules_version: out.rules_version, live_checked: live });
+        } else {
+          out = { ...result, problems: result.problems.slice(0, limit), shown: Math.min(limit, result.problems.length) };
+          appendAudit({ verb: "problems", counts: result.counts, top: result.problems.slice(0, 5).map((p) => p.id), rules_version: result.rules_version, live_checked: live });
+        }
+      return out; } },
+  { name: "readme", usage: "casu readme|overrides|override <project> --reason <text> (kb readme-lint)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const registry = loadRegistry();
+        const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+        if (arg === "override") {
+          const project = args[2];
+          const entry = registry.projects[project];
+          if (!entry) out = { error: `unknown project ${project}; casu readme lists registry projects` };
+          else {
+            out = { ok: true, override: recordReadmeOverride({ project,
+              sourceDir: entry.source_dir || null, reason: flag("--reason"),
+              recordedAt: flag("--date") || undefined,
+              recordedBy: flag("--by") || "tacitus",
+              path: flag("--overrides") || undefined }) };
+            appendAudit({ verb: "readme-override", project,
+              reason: out.override.reason, recorded_at: out.override.recorded_at,
+              reflag_at: out.override.reflag_at, recorded_by: out.override.recorded_by });
+          }
+        } else if (arg === "overrides") {
+          out = loadReadmeOverrides(flag("--overrides") || undefined);
+        } else {
+          const doc = doctor(registry, { audit: false });
+          const evals = doc.items.map((i) => ({ project: i.name,
+            flag: i.flags.find((f) => f.kind === "readme-stale") || null }));
+          const lintFlagged = doc.items
+            .map((i) => ({ project: i.name,
+              flags: i.flags.filter((f) => README_LINT_KINDS.includes(f.kind))
+                .map((f) => ({ kind: f.kind, detail: f.detail })) }))
+            .filter((e) => e.flags.length);
+          out = { interval_days: doc.readme_freshness.interval_days,
+            summary: doc.readme_freshness,
+            stale: evals.filter((e) => e.flag).map((e) => ({ project: e.project, detail: e.flag.detail, readme: e.flag.readme })),
+            lint: { summary: doc.readme_lint, flagged: lintFlagged },
+            usage: 'casu readme | casu readme overrides | casu readme override <project> --reason "..." [--date ISO] [--by name]' };
+          if (arg) { out.stale = out.stale.filter((e) => e.project === arg);
+            out.lint.flagged = out.lint.flagged.filter((e) => e.project === arg); }
+        }
+        if (!json && !out.error) {
+          if (out.override) console.log(`casu readme override: ${out.override.project} recorded ${out.override.recorded_at.slice(0, 10)} reflags ${out.override.reflag_at.slice(0, 10)} reason: ${out.override.reason}`);
+          else if (out.summary) { const s = out.summary; console.log(`casu readme: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), ${s.missing} missing, interval ${s.interval_days}d`); for (const e of out.stale) console.log(`  ▲ ${e.project}: ${e.detail}`); if (out.lint) { const l = out.lint.summary; console.log(`casu readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); for (const e of out.lint.flagged) for (const f of e.flags) console.log(`  ▲ ${e.project} ${f.kind}: ${f.detail}`); } }
+          else console.log(JSON.stringify(out, null, 2));
+          return 0;
+        }
+      return out; } },
+  { name: "audit", usage: "casu audit [host] [collectors]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { auditReport, formatAudit, COLLECTOR_IDS } = await import("./audit.js");
+        const hostArg = ["ec2", "cloudzy", "both"].includes(arg) ? arg : "both";
+        const collArg = ["ec2", "cloudzy", "both"].includes(arg) ? args[2] : arg;
+        const collectors = !collArg ? null : collArg === "full" ? "full"
+          : collArg.split(",").map((c) => c.trim()).filter(Boolean);
+        if (collectors && collectors !== "full" && collectors.some((c) => !COLLECTOR_IDS.includes(c)))
+          out = { error: `unknown collector; ids: ${COLLECTOR_IDS.join(",")} or full (advised against)` };
+        else {
+          if (collectors === "full") console.error("▲ full battery advised against: heavy storage-audit + full sample set, incident/migration use; partial preferred ad hoc");
+          out = await auditReport({ hosts: hostArg === "both" ? ["ec2", "cloudzy"] : [hostArg], collectors });
+          appendAudit({ verb: "host-audit", mode: out.mode, hosts: Object.fromEntries(
+            Object.entries(out.hosts).map(([k, v]) => [k, v.live])) });
+          if (!json) { console.log(formatAudit(out)); return 0; }
+        }
+      return out; } },
+  { name: "automation", usage: "casu automation",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { automationReport, formatAutomation } = await import("./automation.js");
+        out = automationReport();
+        if (!json) { console.log(formatAutomation(out)); return out.schema_errors.length ? 1 : 0; }
+      return out; } },
+  { name: "publish-doctor", usage: "casu publish-doctor",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { publishDoctor } = await import("./live.js");
+        out = await publishDoctor();
+        appendAudit({ verb: "publish-doctor", ok: out.ok, generated_at: out.generated_at,
+          projects: out.projects, debt: out.debt });
+      return out; } },
+  { name: "cloudzy", aliases: ["migration", "hosts"], usage: "casu cloudzy|migration|hosts [watch] [--no-live]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        if (arg === "watch") {
+        const { cloudzyWatch } = await import("./migration.js");
+        out = await cloudzyWatch();
+        appendAudit({ verb: "cloudzy-watch", overall: out.overall, tripwire: out.tripwire,
+          signals: out.signals.map((x) => `${x.id}:${x.level}`) });
+        if (!json) {
+          console.log(`casu cloudzy watch: overall=${out.overall} tripwire=${out.tripwire}`);
+          for (const x of out.signals) console.log(`  ${x.level === "ok" ? "●" : x.level === "watch" ? "◆" : "▲"} ${x.id} [${x.level}] value=${JSON.stringify(x.value)} threshold=${x.threshold} distance=${x.distance ?? "-"} — ${x.detail}`);
+          console.log(`  ${out.verdict}`);
+          return out.overall === "fired" ? 1 : 0;
+        }
+        } else {
+        const { fetchHostBundle, migrationPlan } = await import("./migration.js");
+        const live = !args.includes("--no-live");
+        const bundles = live
+          ? Object.fromEntries(await Promise.all(["ec2", "cloudzy"].map(async (l) => [l, await fetchHostBundle(l)])))
+          : {};
+        out = migrationPlan(loadRegistry(), bundles);
+        appendAudit({ verb: "cloudzy-plan", counts: out.inventory.counts, waves: Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])),
+          immediate_risk: out.trigger_evaluation.immediate_risk, fired: out.trigger_evaluation.fired.map((f) => f.id),
+          watch: out.trigger_evaluation.watch.map((f) => f.id), live_checked: live, inputs_hash: out.inputs_hash });
+        }
+      return out; } },
+  { name: "canonical", usage: "casu canonical",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { canonicalCheck } = await import("./canonical.js");
+        const { runTests } = await import("./deploy.js");
+        const tests = args.includes("--skip-tests") ? { ran: false, pass: 0, fail: 0 }
+          : runTests(loadRegistry().projects.infra?.source_dir);
+        out = await canonicalCheck({ tests });
+        appendAudit({ verb: "canonical-check", flip_ready: out.flip_ready,
+          blockers: out.blockers, warnings: out.warnings,
+          items: out.items.map((i) => `${i.id}:${i.status}`) });
+      return out; } },
+  { name: "decide", usage: "casu decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { decide } = await import("./problems.js");
+        const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+        let input = {};
+        if (arg && arg.startsWith("{")) input = JSON.parse(arg);
+        else input = { project: flag("--project") || undefined, kind: flag("--kind") || arg || undefined,
+          type: flag("--type") || undefined, tier: flag("--tier") || undefined, env: flag("--env") || undefined,
+          live: { failing: args.includes("--live-failing"), flipped: args.includes("--flipped") },
+          debt: { blockers: Number(flag("--blockers") || 0), deadline_days: flag("--deadline-days") ? Number(flag("--deadline-days")) : null },
+          delegate: { available: args.includes("--no-delegate") ? false : null },
+          resource: { class: flag("--resource") || "light" },
+          authority: { oz_approved: args.includes("--approved"), promotion: flag("--promotion"), boundary: flag("--boundary") },
+          rollback: { declared: args.includes("--rollback-declared"), autonomous: args.includes("--rollback-declared") },
+          history: { attempts: Number(flag("--attempts") || 0), last_outcome: flag("--last-outcome"), recurring: args.includes("--recurring") } };
+        out = decide(input, { sources: ["cli-decide-input"] });
+        appendAudit(out.audit);
+      return out; } },
+  { name: "ssh", usage: "casu ssh <host> [-- cmd]|ensure|doctor|git-env",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { listHosts, ensureSsh, sshDoctor, runSsh, gitSshCommand } = await import("./ssh.js");
+        const dashdash = args.indexOf("--");
+        const remote = dashdash >= 0 ? args.slice(dashdash + 1) : [];
+        if (!arg || arg === "list") out = { hosts: listHosts(), usage: "casu ssh <host> [-- cmd] | casu ssh ensure | casu ssh doctor [--no-live] | casu ssh git-env" };
+        else if (arg === "ensure") { out = ensureSsh(); appendAudit({ verb: "ssh-ensure", file: out.file, changed: out.changed, known_hosts_seeded: out.knownHosts.seeded }); }
+        else if (arg === "doctor") out = sshDoctor({ live: !args.includes("--no-live") });
+        else if (arg === "git-env") out = { GIT_SSH_COMMAND: gitSshCommand(), note: "prefix git push/fetch; never core.sshCommand (hatch-git strips it)" };
+        else { const r = runSsh(arg, remote); if (r.error) out = r; else return r.exit; }
+      return out; } },
+  { name: "dns", usage: "casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { dnsCli, formatDns } = await import("./dns.js");
+        const { dohObserve } = await import("./snapshots.js");
+        out = await dnsCli(args.slice(1), { projects: loadRegistry().projects,
+          observe: (name) => dohObserve(name) });
+        appendAudit({ verb: "dns", cmd: arg || "doctor", ok: !!out.ok,
+          action: out.action || null, applied: !!out.applied,
+          dry_run: !!out.dry_run, provider: out.provider || null,
+          zone: out.zone || null, count: out.count ?? null });
+        if (!json) { console.log(formatDns(out)); return out.ok ? 0 : 1; }
+      return out; } },
+  { name: "snapshot", aliases: ["snapshots"], usage: "casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { snapshotAll, formatSnapshot } = await import("./snapshots.js");
+        const which = ["dns", "caddy", "switches", "all"].includes(arg) ? arg : "all";
+        if (arg && which === "all" && arg !== "all") out = { error: `usage: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]` };
+        else {
+          const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+          out = await snapshotAll({ which, registry: loadRegistry(),
+            outDir: flag("--out") ? resolve(flag("--out")) : undefined,
+            resolve: !args.includes("--no-resolve") });
+          appendAudit({ verb: "snapshot", which, ok: out.ok,
+            parts: Object.fromEntries(Object.entries(out.parts).map(([k, v]) =>
+              [k, v.ok ? { changed: v.changed ?? v.hosts?.map((h) => h.changed), counts: v.counts || null, live: v.live ?? null } : { error: v.error }])) });
+          if (!json) { console.log(formatSnapshot(out)); return out.ok ? 0 : 1; }
+        }
+      return out; } },
+  { name: "export", aliases: ["import"], usage: "casu export [--scope private|public] [--out <path>] [--retain N]; casu import <manifest> [--apply] [--force-diverged] [--no-embed]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { exportCli, formatExport } = await import("./export.js");
+        out = await exportCli(args, { workpaths: WORKPATHS });
+        appendAudit({ verb, ok: !!out.ok, classification: out.classification || null,
+          counts: out.counts || null, mode: out.mode || null, clean: out.clean ?? null });
+        if (!json) { console.log(formatExport(verb, out)); return out.ok ? 0 : 1; }
+      return out; } },
+  { name: "rag", usage: "casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { ragCli, formatRag } = await import("./rag.js");
+        out = await ragCli(args.slice(1), { workpaths: WORKPATHS, json });
+        if (!json) { console.log(formatRag(arg, out)); return out.error ? 1 : 0; }
+      return out; } },
+  { name: "delegate", aliases: ["delegates"], usage: "casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { delegateCli, formatDelegate } = await import("./delegate.js");
+        out = await delegateCli(args.slice(1), { registry: loadRegistry() });
+        appendAudit({ verb: "delegate", cmd: out.cmd || arg || "status", ok: !!out.ok,
+          hosts: Object.fromEntries((out.hosts || []).map((h) => [h.host,
+            { ok: h.ok, divergence: h.divergence_count ?? null,
+              divergence_percent: h.divergence_percent ?? null,
+              disk_free_percent: h.disk_free_percent ?? null,
+              age_seconds: h.age_seconds ?? null, counts: h.counts || {} }])) });
+        if (!json) { console.log(formatDelegate(out)); return out.ok ? 0 : 1; }
+      return out; } },
+  { name: "lane", aliases: ["lanes"], usage: "casu lane list|show <lane_id>|set <lane_id> --work <one line> [--blocked who:what] [--pending <decision>] [--properties a,b] (kb lanes)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { laneCli, formatLane } = await import("./lanes.js");
+        out = laneCli(args.slice(1));
+        appendAudit({ verb: "lane", cmd: out.cmd, ok: !!out.ok,
+          count: out.count ?? null, stale_count: out.stale_count ?? null,
+          lane_id: out.brief?.lane_id || null });
+        if (!json) { console.log(formatLane(out)); return out.ok ? 0 : 1; }
+      return out; } },
+  { name: "affect", usage: "casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { affectCli, formatAffect } = await import("./affect.js");
+        out = await affectCli(args.slice(1)); // produce|publish are async (producers module)
+        appendAudit({ verb: "affect", cmd: out.cmd || arg || "show", ok: !!out.ok,
+          mode: out.mode || out.config?.affect || null, shadow: out.shadow ?? null,
+          percentages: out.percentages || null, events: out.events_considered ?? out.count ?? null });
+        if (!json) { console.log(formatAffect(out)); return out.ok ? 0 : 1; }
+      return out; } },
+  { name: "spec", usage: "casu spec new <slug> [--title T] [--status proposed|ratified] [--dry-run] [--commit]|show <slug> [--provenance|--path]|list [--status S]|search <query>|doctor (kb spec)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { specCli, formatSpec } = await import("./spec.js");
+        out = specCli(args.slice(1));
+        if (out.cmd === "new" && out.ok && !out.dry_run)
+          appendAudit({ verb: "spec-new", slug: out.slug,
+            committed: out.committed, pushed: out.pushed });
+        if (out.cmd === "doctor")
+          appendAudit({ verb: "spec-doctor", ok: out.ok,
+            specs: out.specs, twins: out.twins, by_kind: out.by_kind });
+        if (!json) { console.log(formatSpec(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "elicit", usage: "casu elicit list|doctor|create [--file F|-]|results <id>|close <id>|reopen <id> (kb elicit)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { elicitCli, formatElicit } = await import("./elicit.js");
+        out = await elicitCli(args.slice(1));
+        appendAudit({ verb: "elicit", cmd: out.cmd, ok: !!out.ok,
+          session_id: out.id || out.session?.id || null,
+          sessions_open: out.sessions_open ?? null,
+          sessions_total: out.sessions_total ?? out.sessions?.length ?? null });
+        if (!json) { console.log(formatElicit(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "vault", usage: "casu vault request|list|status <id>|wait <id>|doctor|pull-to-env <id>|widget <id> (kb vault)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { vaultCli, formatVault } = await import("./vault.js");
+        out = await vaultCli(args.slice(1));
+        appendAudit({ verb: "vault", cmd: out.cmd, ok: !!out.ok,
+          request_id: out.id || out.request?.id || null,
+          requests_total: out.requests_total ?? out.requests?.length ?? null,
+          flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatVault(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "mcp", usage: "casu mcp list|doctor|scan|dismiss <project> --reason <text> (kb mcp)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { mcpCli, formatMcp } = await import("./mcp.js");
+        out = await mcpCli(args.slice(1),
+          { registry: ["scan", "dismiss"].includes(arg)
+              ? loadRegistry() : null });
+        appendAudit({ verb: "mcp", cmd: out.cmd, ok: !!out.ok,
+          sources: out.sources?.length ?? null,
+          flags: out.flags?.length ?? null,
+          candidates: out.counts?.candidates ?? null,
+          dismissed_project: out.cmd === "dismiss" ? out.project : null });
+        if (!json) { console.log(formatMcp(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "trackist", usage: "casu trackist",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { trackistCli, formatTrackist } = await import("./trackist.js");
+        out = await trackistCli(args.slice(1));
+        appendAudit({ verb: "trackist", cmd: out.cmd, ok: !!out.ok,
+          projects: out.projects?.length ?? null,
+          flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatTrackist(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "triage", usage: "casu triage box|services|logs <unit>|doctor [--host ec2|cloudzy|both] (kb triage)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { triageCli, formatTriage } = await import("./triage.js");
+        out = await triageCli(args.slice(1));
+        appendAudit({ verb: "triage", cmd: out.cmd, ok: !!out.ok,
+          flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatTriage(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "conventions", usage: "casu conventions <task-type>...|list|list-entries|doctor|miss <entry-id> --surfaced yes|no [--task-type T] [--note ...]|misses (kb convention-surfacing)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { conventionsCli, formatConventions } = await import("./conventions.js");
+        out = conventionsCli(args.slice(1));
+        appendAudit({ verb: "conventions", cmd: out.cmd, ok: !!out.ok,
+          task_types: out.task_types || null,
+          surfaced: out.surfaced ?? null, omitted: out.omitted ?? null,
+          entry_id: out.record?.entry_id || null,
+          flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatConventions(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "stores", usage: "casu stores [--no-live] [--write] [--project X]",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { buildInventory, fetchLiveStores, formatStores, writeSnapshot, SNAPSHOT_REL } = await import("./stores.js");
+        const live = args.includes("--no-live") ? { liveByHost: {}, liveErrors: {}, liveChecked: false }
+          : await fetchLiveStores();
+        out = buildInventory(loadRegistry(), live);
+        if (args.includes("--write")) out.snapshot = writeSnapshot(out, join(ROOT, SNAPSHOT_REL));
+        const proj = (args.indexOf("--project") >= 0) ? args[args.indexOf("--project") + 1] : null;
+        if (proj) out = { ...out, entries: out.entries.filter((e) => e.property === proj) };
+        if (!json) { console.log(formatStores(out)); if (out.snapshot) console.log(`  snapshot: ${out.snapshot}`); return 0; }
+      return out; } },
+];
+
+/** verb lookup by name or alias; duplicate registration fails loud. */
+export const VERB_TABLE = (() => {
+  const t = new Map();
+  for (const v of VERBS) for (const n of [v.name, ...(v.aliases || [])]) {
+    if (t.has(n)) throw new Error(`duplicate verb registration: ${n}`);
+    t.set(n, v);
+  }
+  return t;
+})();
+
+/** generated top-level usage, never hand-maintained. */
+export function verbUsage() {
+  const names = VERBS.map((v) => [v.name, ...(v.aliases || [])].join("|")).join("|");
+  return `usage: casu ${names} [arg] [--json]; ` + VERBS.map((v) => v.usage).join("; ");
+}
+
+/** human-format printers by verb; default json dump. */
+const FORMATTERS = {
+  "doctor": (out) => { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.vault?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); for (const f of out.conventions?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); if (out.conventions?.agents) console.log(`  AGENTS.md ${out.conventions.agents.bytes}b (${out.conventions.agents.state})`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } },
+  "problems": (out) => { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); },
+  "advisory": (out) => { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); },
+  "decide": (out) => { console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`); },
+  "cloudzy": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
+  "migration": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
+  "hosts": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
+  "canonical": (out) => { console.log(`casu canonical ${out.host}: flip_ready=${out.flip_ready} blockers=${out.blockers.join(",") || "none"} warnings=${out.warnings.join(",") || "none"}`); for (const i of out.items) console.log(`  ${i.status === "pass" ? "●" : i.status === "warn" ? "◆" : "▲"} ${i.id}: ${i.detail}`); console.log(`  verdict: ${out.verdict}`); },
+  "status": (out) => { console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
+};
+
 export async function main(argv = process.argv.slice(2)) {
   const json = argv.includes("--json");
   const args = argv.filter((a) => a !== "--json");
   const [verb, arg] = args;
   let out;
   try {
-    if (verb === "tx" || verb === "shell") {
-      const tx = await import("./transactions.js");
-      const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
-      if (verb === "shell") { await tx.shell(arg); return 0; }
-      else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat"), taskTypes: (flag("--types") || "").split(",").filter(Boolean), autonomous: args.includes("--autonomous"), origin: flag("--origin") });
-      else if (arg === "do") out = tx.doAction(flag("--tx"), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
-      else if (arg === "turn") out = tx.turn(flag("--tx"), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
-      else if (arg === "close") out = tx.close(flag("--tx"), { message: flag("--message") });
-      else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
-      else if (arg === "list") out = tx.list().filter((t) => !args.includes("--autonomous") || t.autonomous).map((t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length }));
-      else if (arg === "show") out = tx.load(flag("--tx"));
-      else out = { error: "usage: casu tx open|do|turn|close|abort|list|show; casu shell <tx-id>" };
+    const entry = VERB_TABLE.get(verb);
+    if (!entry) out = { error: `unknown verb: ${verb ?? "(none)"}\n${verbUsage()}`, verbs: [...VERB_TABLE.keys()] };
+    else {
+      const r = await entry.run({ verb, arg, args, json });
+      if (typeof r === "number") return r;
+      out = r;
     }
-    else if (verb === "explain") out = explain(arg);
-    else if (verb === "workpath") out = workpath(arg);
-    else if (verb === "index") out = indexCheck(arg ? resolve(arg) : ROOT);
-  else if (verb === "status") out = status(loadRegistry());
-    else if (verb === "doctor") { const r = await doctorWithDns(loadRegistry(), { audit: true, dns: !args.includes("--no-dns") }); const proj = arg && !arg.startsWith("--") ? arg : null; out = proj ? { ...r, items: r.items.filter((i) => i.name === proj) } : r; }
-    else if (verb === "where") out = where(loadRegistry(), arg);
-    else if (verb === "panel") { const { startPanel } = await import("./panel.js"); startPanel(arg ? { port: Number(arg) } : {}); return 0; }
-    else if (verb === "examples") {
-      const { listExamples, verifyExamples } = await import("./scaffold.js");
-      out = arg === "verify"
-        ? await verifyExamples({ runTests: !args.includes("--no-tests") })
-        : { examples: listExamples().map(({ dir, ...e }) => e), verify: "casu examples verify" };
-    }
-    else if (verb === "intake") {
-      const { intakeCli, formatIntake } = await import("./intake.js");
-      out = await intakeCli(args.slice(1));
-      appendAudit({ verb: "intake", cmd: out.cmd, ok: !!out.ok,
-        placement: out.placement || null,
-        unknowns: out.unknowns?.length ?? null });
-      if (!json) { console.log(formatIntake(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "new" || verb === "scaffold") {
-      const { scaffold } = await import("./scaffold.js");
-      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-      // intake first (oz 2026-12-23): placement decides scaffold
-      // shape. real scaffold without intake answers is refused;
-      // dry-run warns. feature/tenant placement refuses the
-      // new-property scaffold and names where it belongs.
-      const intakeFile = flag("--intake");
-      let intake = null;
-      if (intakeFile) {
-        const { intakeCli } = await import("./intake.js");
-        intake = await intakeCli(["recommend", "--file", intakeFile,
-          ...(args.includes("--elicit") ? ["--elicit"] : [])]);
-        if (!intake.ok && !intake.placement) out = intake;
-        else if (intake.placement === "feature" || intake.placement === "tenant-module")
-          out = { ok: false, intake,
-            error: `intake placement ${intake.placement} of ${intake.parent || "parent"}: no new-property scaffold; build inside ${intake.parent || "the parent property"} (kb intake)` };
-        else if (intake.provisional && !args.includes("--dry-run"))
-          out = { ok: false, intake,
-            error: `intake provisional (${intake.flipping_unknowns.join(", ")} unknown): answer via elicit (--elicit) or dry-run first` };
-      } else if (!args.includes("--dry-run")) {
-        out = { ok: false,
-          error: "casu new runs intake first: casu intake questions, answer best-of-knowledge, then casu new <type> <name> --intake <answers.json> [--elicit] (kb intake)" };
-      }
-      if (!out) {
-        out = scaffold({ type: arg, name: args[2], dir: flag("--dir") || undefined,
-          dryRun: args.includes("--dry-run"),
-          tier: flag("--tier") || (intake?.placement === "toy" ? "toys" : undefined) });
-        if (intake) out.intake = intake;
-        else out.intake_warning = "dry-run without intake; real scaffold requires --intake";
-        if (out.ok && !out.dry_run) appendAudit({ verb: "scaffold", type: out.type, name: out.name, dir: out.dir, files: out.written, placement: intake?.placement || null });
-      }
-    }
-    else if (verb === "deploy") {
-      const { deployProject, rollbackProject } = await import("./deploy.js");
-      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-      const opts = { approved: flag("--approved"), what: flag("--what"),
-        source: flag("--source") || undefined,
-        dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests"),
-        skipDns: args.includes("--skip-dns"),
-        forceTarget: args.includes("--force-target") };
-      if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
-      else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
-    }
-    else if (verb === "problems" || verb === "advisory") {
-      const { collectProblems, advisoryAssignments } = await import("./problems.js");
-      const { fetchHostBundle } = await import("./migration.js");
-      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-      const live = !args.includes("--no-live");
-      const serverBundles = live ? await Promise.all([fetchHostBundle("ec2"), fetchHostBundle("cloudzy")]) : [];
-      const registry = loadRegistry();
-      let result = collectProblems({ doctorResult: await doctorWithDns(registry, { dns: !args.includes("--no-dns") }), registry, serverBundles, live });
-      if (flag("--project")) result = { ...result, problems: result.problems.filter((p) => p.project === flag("--project")) };
-      const limit = Number(flag("--limit") || (verb === "advisory" ? 25 : 50));
-      if (verb === "advisory") {
-        out = advisoryAssignments(result, { limit });
-        appendAudit({ verb: "advisory", assigned: out.counts.assigned, total_problems: out.counts.total_problems, assignment_ids: out.assignments.map((a) => a.assignment_id), rules_version: out.rules_version, live_checked: live });
-      } else {
-        out = { ...result, problems: result.problems.slice(0, limit), shown: Math.min(limit, result.problems.length) };
-        appendAudit({ verb: "problems", counts: result.counts, top: result.problems.slice(0, 5).map((p) => p.id), rules_version: result.rules_version, live_checked: live });
-      }
-    }
-    else if (verb === "readme") {
-      const registry = loadRegistry();
-      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-      if (arg === "override") {
-        const project = args[2];
-        const entry = registry.projects[project];
-        if (!entry) out = { error: `unknown project ${project}; casu readme lists registry projects` };
-        else {
-          out = { ok: true, override: recordReadmeOverride({ project,
-            sourceDir: entry.source_dir || null, reason: flag("--reason"),
-            recordedAt: flag("--date") || undefined,
-            recordedBy: flag("--by") || "tacitus",
-            path: flag("--overrides") || undefined }) };
-          appendAudit({ verb: "readme-override", project,
-            reason: out.override.reason, recorded_at: out.override.recorded_at,
-            reflag_at: out.override.reflag_at, recorded_by: out.override.recorded_by });
-        }
-      } else if (arg === "overrides") {
-        out = loadReadmeOverrides(flag("--overrides") || undefined);
-      } else {
-        const doc = doctor(registry, { audit: false });
-        const evals = doc.items.map((i) => ({ project: i.name,
-          flag: i.flags.find((f) => f.kind === "readme-stale") || null }));
-        const lintFlagged = doc.items
-          .map((i) => ({ project: i.name,
-            flags: i.flags.filter((f) => README_LINT_KINDS.includes(f.kind))
-              .map((f) => ({ kind: f.kind, detail: f.detail })) }))
-          .filter((e) => e.flags.length);
-        out = { interval_days: doc.readme_freshness.interval_days,
-          summary: doc.readme_freshness,
-          stale: evals.filter((e) => e.flag).map((e) => ({ project: e.project, detail: e.flag.detail, readme: e.flag.readme })),
-          lint: { summary: doc.readme_lint, flagged: lintFlagged },
-          usage: 'casu readme | casu readme overrides | casu readme override <project> --reason "..." [--date ISO] [--by name]' };
-        if (arg) { out.stale = out.stale.filter((e) => e.project === arg);
-          out.lint.flagged = out.lint.flagged.filter((e) => e.project === arg); }
-      }
-      if (!json && !out.error) {
-        if (out.override) console.log(`casu readme override: ${out.override.project} recorded ${out.override.recorded_at.slice(0, 10)} reflags ${out.override.reflag_at.slice(0, 10)} reason: ${out.override.reason}`);
-        else if (out.summary) { const s = out.summary; console.log(`casu readme: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), ${s.missing} missing, interval ${s.interval_days}d`); for (const e of out.stale) console.log(`  ▲ ${e.project}: ${e.detail}`); if (out.lint) { const l = out.lint.summary; console.log(`casu readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); for (const e of out.lint.flagged) for (const f of e.flags) console.log(`  ▲ ${e.project} ${f.kind}: ${f.detail}`); } }
-        else console.log(JSON.stringify(out, null, 2));
-        return 0;
-      }
-    }
-    else if (verb === "audit") {
-      const { auditReport, formatAudit, COLLECTOR_IDS } = await import("./audit.js");
-      const hostArg = ["ec2", "cloudzy", "both"].includes(arg) ? arg : "both";
-      const collArg = ["ec2", "cloudzy", "both"].includes(arg) ? args[2] : arg;
-      const collectors = !collArg ? null : collArg === "full" ? "full"
-        : collArg.split(",").map((c) => c.trim()).filter(Boolean);
-      if (collectors && collectors !== "full" && collectors.some((c) => !COLLECTOR_IDS.includes(c)))
-        out = { error: `unknown collector; ids: ${COLLECTOR_IDS.join(",")} or full (advised against)` };
-      else {
-        if (collectors === "full") console.error("▲ full battery advised against: heavy storage-audit + full sample set, incident/migration use; partial preferred ad hoc");
-        out = await auditReport({ hosts: hostArg === "both" ? ["ec2", "cloudzy"] : [hostArg], collectors });
-        appendAudit({ verb: "host-audit", mode: out.mode, hosts: Object.fromEntries(
-          Object.entries(out.hosts).map(([k, v]) => [k, v.live])) });
-        if (!json) { console.log(formatAudit(out)); return 0; }
-      }
-    }
-    else if (verb === "automation") {
-      const { automationReport, formatAutomation } = await import("./automation.js");
-      out = automationReport();
-      if (!json) { console.log(formatAutomation(out)); return out.schema_errors.length ? 1 : 0; }
-    }
-    else if (verb === "publish-doctor") {
-      const { publishDoctor } = await import("./live.js");
-      out = await publishDoctor();
-      appendAudit({ verb: "publish-doctor", ok: out.ok, generated_at: out.generated_at,
-        projects: out.projects, debt: out.debt });
-    }
-    else if ((verb === "cloudzy" || verb === "migration" || verb === "hosts") && arg === "watch") {
-      const { cloudzyWatch } = await import("./migration.js");
-      out = await cloudzyWatch();
-      appendAudit({ verb: "cloudzy-watch", overall: out.overall, tripwire: out.tripwire,
-        signals: out.signals.map((x) => `${x.id}:${x.level}`) });
-      if (!json) {
-        console.log(`casu cloudzy watch: overall=${out.overall} tripwire=${out.tripwire}`);
-        for (const x of out.signals) console.log(`  ${x.level === "ok" ? "●" : x.level === "watch" ? "◆" : "▲"} ${x.id} [${x.level}] value=${JSON.stringify(x.value)} threshold=${x.threshold} distance=${x.distance ?? "-"} — ${x.detail}`);
-        console.log(`  ${out.verdict}`);
-        return out.overall === "fired" ? 1 : 0;
-      }
-    }
-    else if (verb === "cloudzy" || verb === "migration" || verb === "hosts") {
-      const { fetchHostBundle, migrationPlan } = await import("./migration.js");
-      const live = !args.includes("--no-live");
-      const bundles = live
-        ? Object.fromEntries(await Promise.all(["ec2", "cloudzy"].map(async (l) => [l, await fetchHostBundle(l)])))
-        : {};
-      out = migrationPlan(loadRegistry(), bundles);
-      appendAudit({ verb: "cloudzy-plan", counts: out.inventory.counts, waves: Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])),
-        immediate_risk: out.trigger_evaluation.immediate_risk, fired: out.trigger_evaluation.fired.map((f) => f.id),
-        watch: out.trigger_evaluation.watch.map((f) => f.id), live_checked: live, inputs_hash: out.inputs_hash });
-    }
-    else if (verb === "canonical") {
-      const { canonicalCheck } = await import("./canonical.js");
-      const { runTests } = await import("./deploy.js");
-      const tests = args.includes("--skip-tests") ? { ran: false, pass: 0, fail: 0 }
-        : runTests(loadRegistry().projects.infra?.source_dir);
-      out = await canonicalCheck({ tests });
-      appendAudit({ verb: "canonical-check", flip_ready: out.flip_ready,
-        blockers: out.blockers, warnings: out.warnings,
-        items: out.items.map((i) => `${i.id}:${i.status}`) });
-    }
-    else if (verb === "decide") {
-      const { decide } = await import("./problems.js");
-      const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-      let input = {};
-      if (arg && arg.startsWith("{")) input = JSON.parse(arg);
-      else input = { project: flag("--project") || undefined, kind: flag("--kind") || arg || undefined,
-        type: flag("--type") || undefined, tier: flag("--tier") || undefined, env: flag("--env") || undefined,
-        live: { failing: args.includes("--live-failing"), flipped: args.includes("--flipped") },
-        debt: { blockers: Number(flag("--blockers") || 0), deadline_days: flag("--deadline-days") ? Number(flag("--deadline-days")) : null },
-        delegate: { available: args.includes("--no-delegate") ? false : null },
-        resource: { class: flag("--resource") || "light" },
-        authority: { oz_approved: args.includes("--approved"), promotion: flag("--promotion"), boundary: flag("--boundary") },
-        rollback: { declared: args.includes("--rollback-declared"), autonomous: args.includes("--rollback-declared") },
-        history: { attempts: Number(flag("--attempts") || 0), last_outcome: flag("--last-outcome"), recurring: args.includes("--recurring") } };
-      out = decide(input, { sources: ["cli-decide-input"] });
-      appendAudit(out.audit);
-    }
-    else if (verb === "ssh") {
-      const { listHosts, ensureSsh, sshDoctor, runSsh, gitSshCommand } = await import("./ssh.js");
-      const dashdash = args.indexOf("--");
-      const remote = dashdash >= 0 ? args.slice(dashdash + 1) : [];
-      if (!arg || arg === "list") out = { hosts: listHosts(), usage: "casu ssh <host> [-- cmd] | casu ssh ensure | casu ssh doctor [--no-live] | casu ssh git-env" };
-      else if (arg === "ensure") { out = ensureSsh(); appendAudit({ verb: "ssh-ensure", file: out.file, changed: out.changed, known_hosts_seeded: out.knownHosts.seeded }); }
-      else if (arg === "doctor") out = sshDoctor({ live: !args.includes("--no-live") });
-      else if (arg === "git-env") out = { GIT_SSH_COMMAND: gitSshCommand(), note: "prefix git push/fetch; never core.sshCommand (hatch-git strips it)" };
-      else { const r = runSsh(arg, remote); if (r.error) out = r; else return r.exit; }
-    }
-    else if (verb === "dns") {
-      const { dnsCli, formatDns } = await import("./dns.js");
-      const { dohObserve } = await import("./snapshots.js");
-      out = await dnsCli(args.slice(1), { projects: loadRegistry().projects,
-        observe: (name) => dohObserve(name) });
-      appendAudit({ verb: "dns", cmd: arg || "doctor", ok: !!out.ok,
-        action: out.action || null, applied: !!out.applied,
-        dry_run: !!out.dry_run, provider: out.provider || null,
-        zone: out.zone || null, count: out.count ?? null });
-      if (!json) { console.log(formatDns(out)); return out.ok ? 0 : 1; }
-    }
-    else if (verb === "snapshot" || verb === "snapshots") {
-      const { snapshotAll, formatSnapshot } = await import("./snapshots.js");
-      const which = ["dns", "caddy", "switches", "all"].includes(arg) ? arg : "all";
-      if (arg && which === "all" && arg !== "all") out = { error: `usage: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]` };
-      else {
-        const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-        out = await snapshotAll({ which, registry: loadRegistry(),
-          outDir: flag("--out") ? resolve(flag("--out")) : undefined,
-          resolve: !args.includes("--no-resolve") });
-        appendAudit({ verb: "snapshot", which, ok: out.ok,
-          parts: Object.fromEntries(Object.entries(out.parts).map(([k, v]) =>
-            [k, v.ok ? { changed: v.changed ?? v.hosts?.map((h) => h.changed), counts: v.counts || null, live: v.live ?? null } : { error: v.error }])) });
-        if (!json) { console.log(formatSnapshot(out)); return out.ok ? 0 : 1; }
-      }
-    }
-    else if (verb === "export" || verb === "import") {
-      const { exportCli, formatExport } = await import("./export.js");
-      out = await exportCli(args, { workpaths: WORKPATHS });
-      appendAudit({ verb, ok: !!out.ok, classification: out.classification || null,
-        counts: out.counts || null, mode: out.mode || null, clean: out.clean ?? null });
-      if (!json) { console.log(formatExport(verb, out)); return out.ok ? 0 : 1; }
-    }
-    else if (verb === "rag") {
-      const { ragCli, formatRag } = await import("./rag.js");
-      out = await ragCli(args.slice(1), { workpaths: WORKPATHS, json });
-      if (!json) { console.log(formatRag(arg, out)); return out.error ? 1 : 0; }
-    }
-    else if (verb === "delegate" || verb === "delegates") {
-      const { delegateCli, formatDelegate } = await import("./delegate.js");
-      out = await delegateCli(args.slice(1), { registry: loadRegistry() });
-      appendAudit({ verb: "delegate", cmd: out.cmd || arg || "status", ok: !!out.ok,
-        hosts: Object.fromEntries((out.hosts || []).map((h) => [h.host,
-          { ok: h.ok, divergence: h.divergence_count ?? null,
-            divergence_percent: h.divergence_percent ?? null,
-            disk_free_percent: h.disk_free_percent ?? null,
-            age_seconds: h.age_seconds ?? null, counts: h.counts || {} }])) });
-      if (!json) { console.log(formatDelegate(out)); return out.ok ? 0 : 1; }
-    }
-    else if (verb === "lane" || verb === "lanes") {
-      const { laneCli, formatLane } = await import("./lanes.js");
-      out = laneCli(args.slice(1));
-      appendAudit({ verb: "lane", cmd: out.cmd, ok: !!out.ok,
-        count: out.count ?? null, stale_count: out.stale_count ?? null,
-        lane_id: out.brief?.lane_id || null });
-      if (!json) { console.log(formatLane(out)); return out.ok ? 0 : 1; }
-    }
-    else if (verb === "affect") {
-      const { affectCli, formatAffect } = await import("./affect.js");
-      out = await affectCli(args.slice(1)); // produce|publish are async (producers module)
-      appendAudit({ verb: "affect", cmd: out.cmd || arg || "show", ok: !!out.ok,
-        mode: out.mode || out.config?.affect || null, shadow: out.shadow ?? null,
-        percentages: out.percentages || null, events: out.events_considered ?? out.count ?? null });
-      if (!json) { console.log(formatAffect(out)); return out.ok ? 0 : 1; }
-    }
-    else if (verb === "spec") {
-      const { specCli, formatSpec } = await import("./spec.js");
-      out = specCli(args.slice(1));
-      if (out.cmd === "new" && out.ok && !out.dry_run)
-        appendAudit({ verb: "spec-new", slug: out.slug,
-          committed: out.committed, pushed: out.pushed });
-      if (out.cmd === "doctor")
-        appendAudit({ verb: "spec-doctor", ok: out.ok,
-          specs: out.specs, twins: out.twins, by_kind: out.by_kind });
-      if (!json) { console.log(formatSpec(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "elicit") {
-      const { elicitCli, formatElicit } = await import("./elicit.js");
-      out = await elicitCli(args.slice(1));
-      appendAudit({ verb: "elicit", cmd: out.cmd, ok: !!out.ok,
-        session_id: out.id || out.session?.id || null,
-        sessions_open: out.sessions_open ?? null,
-        sessions_total: out.sessions_total ?? out.sessions?.length ?? null });
-      if (!json) { console.log(formatElicit(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "vault") {
-      const { vaultCli, formatVault } = await import("./vault.js");
-      out = await vaultCli(args.slice(1));
-      appendAudit({ verb: "vault", cmd: out.cmd, ok: !!out.ok,
-        request_id: out.id || out.request?.id || null,
-        requests_total: out.requests_total ?? out.requests?.length ?? null,
-        flags: out.flags?.length ?? null });
-      if (!json) { console.log(formatVault(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "mcp") {
-      const { mcpCli, formatMcp } = await import("./mcp.js");
-      out = await mcpCli(args.slice(1),
-        { registry: ["scan", "dismiss"].includes(arg)
-            ? loadRegistry() : null });
-      appendAudit({ verb: "mcp", cmd: out.cmd, ok: !!out.ok,
-        sources: out.sources?.length ?? null,
-        flags: out.flags?.length ?? null,
-        candidates: out.counts?.candidates ?? null,
-        dismissed_project: out.cmd === "dismiss" ? out.project : null });
-      if (!json) { console.log(formatMcp(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "trackist") {
-      const { trackistCli, formatTrackist } = await import("./trackist.js");
-      out = await trackistCli(args.slice(1));
-      appendAudit({ verb: "trackist", cmd: out.cmd, ok: !!out.ok,
-        projects: out.projects?.length ?? null,
-        flags: out.flags?.length ?? null });
-      if (!json) { console.log(formatTrackist(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "triage") {
-      const { triageCli, formatTriage } = await import("./triage.js");
-      out = await triageCli(args.slice(1));
-      appendAudit({ verb: "triage", cmd: out.cmd, ok: !!out.ok,
-        flags: out.flags?.length ?? null });
-      if (!json) { console.log(formatTriage(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "conventions") {
-      const { conventionsCli, formatConventions } = await import("./conventions.js");
-      out = conventionsCli(args.slice(1));
-      appendAudit({ verb: "conventions", cmd: out.cmd, ok: !!out.ok,
-        task_types: out.task_types || null,
-        surfaced: out.surfaced ?? null, omitted: out.omitted ?? null,
-        entry_id: out.record?.entry_id || null,
-        flags: out.flags?.length ?? null });
-      if (!json) { console.log(formatConventions(out)); return out.ok === false ? 1 : 0; }
-    }
-    else if (verb === "stores") {
-      const { buildInventory, fetchLiveStores, formatStores, writeSnapshot, SNAPSHOT_REL } = await import("./stores.js");
-      const live = args.includes("--no-live") ? { liveByHost: {}, liveErrors: {}, liveChecked: false }
-        : await fetchLiveStores();
-      out = buildInventory(loadRegistry(), live);
-      if (args.includes("--write")) out.snapshot = writeSnapshot(out, join(ROOT, SNAPSHOT_REL));
-      const proj = (args.indexOf("--project") >= 0) ? args[args.indexOf("--project") + 1] : null;
-      if (proj) out = { ...out, entries: out.entries.filter((e) => e.property === proj) };
-      if (!json) { console.log(formatStores(out)); if (out.snapshot) console.log(`  snapshot: ${out.snapshot}`); return 0; }
-    }
-    else out = { error: "usage: casu explain|status|doctor|workpath|where|index|panel|deploy|examples|new|problems|advisory|decide|cloudzy|canonical|ssh|rag|export|import|automation|snapshot|dns|readme|delegate|affect|stores|spec|elicit [arg] [--json]; delegate: casu delegate [status|doctor|ingest] [cloudzy|ec2|both] [--spot] [--no-refresh] (kb delegates); readme: casu readme|overrides|override <project> --reason <text> (freshness + lint sweep, kb readme-lint); problems/advisory [--no-live] [--limit N] [--project X]; decide <json>|--kind K --env dev|preview|prod [--tier T] [--live-failing] [--flipped] [--promotion dev->preview|preview->prod] [--approved] [--blockers N] [--resource heavy] [--rollback-declared]; examples: casu examples [verify]; new: casu new <type> <name> [--dir <path>] [--tier <tier>] [--dry-run]; ssh: casu ssh <host> [-- cmd]|ensure|doctor|git-env; snapshot: casu snapshot [dns|caddy|switches|all] [--out <dir>] [--no-resolve]; dns: casu dns list|ensure|ensure-host|create|edit|delete|doctor [--zone Z] [--name N --type T --value V] [--id ID] [--force] [--apply] (dry-run default, kb dns); export: casu export [--scope private|public] [--out <path>] [--retain N]; import: casu import <manifest> [--apply] [--force-diverged] [--no-embed]; rag: casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor; affect: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state, shadow through baseline 2027-01-05); spec: casu spec new <slug> [--title T] [--status proposed|ratified] [--dry-run] [--commit]|show <slug> [--provenance|--path]|list [--status S]|search <query>|doctor (kb spec); stores: casu stores [--no-live] [--write] [--project X]; mcp: casu mcp list|doctor|scan|dismiss <project> --reason <text> (kb mcp); elicit: casu elicit list|doctor|create [--file F|-]|results <id>|close <id>|reopen <id> (kb elicit); vault: casu vault request|list|status <id>|wait <id>|doctor|pull-to-env <id>|widget <id> (kb vault); triage: casu triage box|services|logs <unit>|doctor [--host ec2|cloudzy|both] (kb triage); lane: casu lane list|show <lane_id>|set <lane_id> --work <one line> [--blocked who:what] [--pending <decision>] [--properties a,b] (kb lanes); conventions: casu conventions <task-type>...|list|list-entries|doctor|miss <entry-id> --surfaced yes|no [--task-type T] [--note ...]|misses (kb convention-surfacing); deploy: casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]", verbs: ["explain", "status", "doctor", "workpath", "where", "index", "panel", "deploy", "examples", "new", "problems", "advisory", "decide", "cloudzy", "canonical", "ssh", "rag", "export", "import", "audit", "publish-doctor", "snapshot", "automation", "dns", "readme", "delegate", "affect", "stores", "spec", "elicit", "vault", "mcp", "triage", "lane", "conventions"] };
   } catch (e) { out = { error: String(e.message || e) }; }
   if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
-  else if (verb === "doctor") { console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.vault?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); for (const f of out.conventions?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); if (out.conventions?.agents) console.log(`  AGENTS.md ${out.conventions.agents.bytes}b (${out.conventions.agents.state})`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } }
-  else if (verb === "problems") { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); }
-  else if (verb === "advisory") { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); }
-  else if (verb === "decide") console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`);
-  else if (verb === "cloudzy" || verb === "migration" || verb === "hosts") { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); }
-  else if (verb === "canonical") { console.log(`casu canonical ${out.host}: flip_ready=${out.flip_ready} blockers=${out.blockers.join(",") || "none"} warnings=${out.warnings.join(",") || "none"}`); for (const i of out.items) console.log(`  ${i.status === "pass" ? "●" : i.status === "warn" ? "◆" : "▲"} ${i.id}: ${i.detail}`); console.log(`  verdict: ${out.verdict}`); }
-  else if (verb === "status") console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`);
+  else if (FORMATTERS[verb] && !out.error) FORMATTERS[verb](out);
   else console.log(JSON.stringify(out, null, 2));
   return out.error || out.flip_ready === false || (Array.isArray(out.blocked) ? out.blocked.length > 0 : out.blocked) || out.ok === false ? 1 : 0;
 }
