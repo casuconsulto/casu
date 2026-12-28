@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-"));
-const { open, turn, doAction, close, abort, load, CLOSE_MODULES } = await import("../src/transactions.js");
+const { open, turn, doAction, close, abort, load, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory } = await import("../src/transactions.js");
 
 function repo() {
   const d = mkdtempSync(join(tmpdir(), "casu-tx-repo-"));
@@ -104,4 +104,37 @@ test("path capture infers types and auto-surfaces conventions", () => {
   expect(tx.path).toContain("panel.js");
   expect(tx.inferredTypes).toContain("ui");
   expect(tx.conventions.surfaced).toBeGreaterThan(0);
+});
+
+test("directory scope snapshot and diff at close", () => {
+  const d = mkdtempSync(join(tmpdir(), "casu-tx-dir-"));
+  writeFileSync(join(d, "a.txt"), "one\n");
+  const tx = open({ kind: "session", title: "dir" });
+  doAction(tx.id, { command: "echo two > b.txt && echo changed > a.txt", provenance: "test", cwd: d });
+  const closed = close(tx.id, { summaryPath: join(d, "summaries.md") });
+  const diff = closed.scopeDiffs[d];
+  expect(diff.added).toContain("b.txt");
+  expect(diff.changed).toContain("a.txt");
+  expect(closed.footprint[d].kind).toBe("directory");
+});
+
+test("session close appends wiki summary", () => {
+  const d = mkdtempSync(join(tmpdir(), "casu-tx-sum-"));
+  const tx = open({ kind: "session", title: "sumtest" });
+  turn(tx.id, { ask: "a", decision: "ship it", action: "x" });
+  const closed = close(tx.id, { summaryPath: join(d, "kb", "session-summaries.md") });
+  const text = require("node:fs").readFileSync(join(d, "kb", "session-summaries.md"), "utf8");
+  expect(text).toContain("sumtest");
+  expect(text).toContain("decision: ship it");
+});
+
+test("bypass debt flags dirty repo without tx, informational", () => {
+  const d = repo();
+  writeFileSync(join(d, "dirty.txt"), "x\n");
+  const store = mkdtempSync(join(tmpdir(), "casu-tx-empty-"));
+  const r = bypassDebt({ roots: [d], store });
+  expect(r.flags[0].kind).toBe("tx-bypass-dirty-repo");
+  expect(r.flags[0].flagClass).toBe("informational");
+  const covered = bypassDebt({ roots: [d], store: process.env.CASU_TX_STORE });
+  expect(Array.isArray(covered.bypassed)).toBe(true);
 });

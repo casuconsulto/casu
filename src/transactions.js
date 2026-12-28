@@ -2,8 +2,8 @@
 // nested transactions, actions with declared provenance, close modules
 // dispatched by scope+conditions over a lazy footprint.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
 
@@ -82,6 +82,46 @@ function snapshotRepo(tx, cwd) {
   return root;
 }
 
+// scope adapters: dispatch table by scope kind. repo = git footprint;
+// directory = recursive file snapshot (hash+size), diff at close.
+const SKIP_DIRS = new Set([".git", "node_modules", ".next", "dist"]);
+export function snapshotDirectory(dir) {
+  const files = {};
+  const walk = (d) => {
+    let entries = [];
+    try { entries = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(join(d, e.name)); continue; }
+      if (!e.isFile()) continue;
+      const full = join(d, e.name);
+      try {
+        const st = statSync(full);
+        files[relative(dir, full)] = { size: st.size,
+          hash: st.size <= 5 * 1024 * 1024 ? hash(readFileSync(full)) : null };
+      } catch {}
+    }
+  };
+  walk(dir);
+  return files;
+}
+export function diffDirectory(before, after) {
+  const added = [], removed = [], changed = [];
+  for (const f of Object.keys(after)) {
+    if (!(f in before)) added.push(f);
+    else if (before[f].hash !== after[f].hash || before[f].size !== after[f].size) changed.push(f);
+  }
+  for (const f of Object.keys(before)) if (!(f in after)) removed.push(f);
+  return { added: added.sort(), removed: removed.sort(), changed: changed.sort() };
+}
+export const SCOPE_ADAPTERS = {
+  repo: { snapshot: (tx, cwd) => snapshotRepo(tx, cwd) },
+  directory: { snapshot: (tx, cwd) => {
+    const dir = resolve(cwd);
+    if (!tx.footprint[dir]) tx.footprint[dir] = { kind: "directory", files: snapshotDirectory(dir) };
+    return dir;
+  } },
+};
+
 export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}) {
   if (!provenance) throw new Error("refused: action requires provenance");
   const tx = load(txId);
@@ -92,11 +132,13 @@ export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}
   if (pointer && !existsSync(join(cwd, pointer[0])) && !existsSync(pointer[0]))
     flags.push({ class: "warning", kind: "dangling-provenance", detail: pointer[0] });
   const repo = snapshotRepo(tx, cwd);
+  const scope = repo ? { kind: "repo", root: repo }
+    : { kind: "directory", root: SCOPE_ADAPTERS.directory.snapshot(tx, cwd) };
   const r = spawnSync("bash", ["-c", command], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const out = (r.stdout || "") + (r.stderr || "");
   const h = hash(out);
   ensure(); writeFileSync(join(STORE, "outputs", h), out);
-  const rec = { at: now(), command, provenance, cwd, repo, exit: r.status,
+  const rec = { at: now(), command, provenance, cwd, repo, scope, exit: r.status,
     outputHash: h, outputSummary: out.split("\n").filter(Boolean)[0]?.slice(0, 200) || "",
     outputTail: out.slice(-500), flags };
   tx.actions.push(rec); tx.flags.push(...flags);
@@ -104,15 +146,17 @@ export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}
   return rec;
 }
 
+export const repoRoots = (tx) => Object.entries(tx.footprint).filter(([, v]) => v.kind === "repo").map(([k]) => k);
+
 // close modules: dispatch table, scope+conditions+prerequisites declared.
 export const CLOSE_MODULES = {
   "git-commit": {
     scope: "repo", flagClass: "error",
-    prerequisites: (tx) => Object.keys(tx.footprint).length > 0,
+    prerequisites: (tx) => repoRoots(tx).length > 0,
     condition: (tx) => tx.kind === "task" || tx.kind === "prototype",
     run(tx, { message }) {
       const results = [];
-      for (const root of Object.keys(tx.footprint)) {
+      for (const root of repoRoots(tx)) {
         const dirty = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).stdout.trim();
         if (!dirty) { results.push({ repo: root, result: "clean" }); continue; }
         if (!message) throw new Error(`close requires --message to commit ${root}`);
@@ -127,11 +171,11 @@ export const CLOSE_MODULES = {
   },
   "git-push": {
     scope: "repo", flagClass: "error",
-    prerequisites: (tx) => Object.keys(tx.footprint).length > 0,
+    prerequisites: (tx) => repoRoots(tx).length > 0,
     condition: (tx) => tx.kind === "feature",
     run(tx) {
       const results = [];
-      for (const root of Object.keys(tx.footprint)) {
+      for (const root of repoRoots(tx)) {
         const p = spawnSync("git", ["push", "origin", "HEAD"], { cwd: root, encoding: "utf8" });
         if (p.status !== 0) throw new Error(`push failed in ${root}: ${(p.stderr || "").slice(0, 300)}`);
         results.push({ repo: root, result: "pushed" });
@@ -143,15 +187,28 @@ export const CLOSE_MODULES = {
     scope: "chat", flagClass: "warning",
     prerequisites: () => true,
     condition: (tx) => tx.kind === "session",
-    run(tx) {
-      return { turns: tx.turns.length, decisions: tx.turns.map((t) => t.decision).filter(Boolean),
-        actions: tx.actions.length };
+    run(tx, opts = {}) {
+      const decisions = tx.turns.map((t) => t.decision).filter(Boolean);
+      const summaryPath = opts.summaryPath || process.env.CASU_SESSION_SUMMARIES
+        || join(import.meta.dir, "..", "kb", "session-summaries.md");
+      mkdirSync(join(summaryPath, ".."), { recursive: true });
+      if (!existsSync(summaryPath))
+        writeFileSync(summaryPath, "# session summaries\n\nappended by casu tx session close.\n");
+      const lines = [`\n## ${now().slice(0, 10)} ${tx.title} (${tx.id})`, "",
+        `- turns: ${tx.turns.length}, actions: ${tx.actions.length}, flags: ${tx.flags.length}`,
+        ...decisions.map((d) => `- decision: ${d}`),
+        ...tx.actions.map((a) => `- action: ${a.command} (exit ${a.exit})`), ""];
+      appendFileSync(summaryPath, lines.join("\n"));
+      return { turns: tx.turns.length, decisions, actions: tx.actions.length, summaryPath };
     },
   },
 };
 
 export function close(txId, opts = {}) {
   const tx = load(txId);
+  tx.scopeDiffs = {};
+  for (const [root, fp] of Object.entries(tx.footprint))
+    if (fp.kind === "directory") tx.scopeDiffs[root] = diffDirectory(fp.files, snapshotDirectory(root));
   if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
   for (const [name, mod] of Object.entries(CLOSE_MODULES)) {
     if (!mod.condition(tx)) continue;
@@ -166,7 +223,7 @@ export function close(txId, opts = {}) {
   }
   // property-declared close modules: tx-modules.json in touched repo root
   // [{name, kinds:[task|feature|session|prototype], command, flagClass}]
-  for (const root of Object.keys(tx.footprint)) {
+  for (const root of repoRoots(tx)) {
     const declPath = join(root, "tx-modules.json");
     if (!existsSync(declPath)) continue;
     let decls;
@@ -213,4 +270,28 @@ export async function shell(txId, input = process.stdin, output = process.stdout
       }
     }
   }
+}
+
+// bypass doctor: estate changes without a tx record, informational only.
+// dirty git repos (given roots) whose root appears in no tx footprint.
+export function bypassDebt({ roots = [], store = STORE } = {}) {
+  const covered = new Set();
+  try {
+    for (const f of readdirSync(store).filter((x) => x.endsWith(".json"))) {
+      try {
+        const tx = JSON.parse(readFileSync(join(store, f), "utf8"));
+        for (const root of Object.keys(tx.footprint || {})) covered.add(resolve(root));
+        for (const a of tx.actions || []) if (a.repo) covered.add(resolve(a.repo));
+      } catch {}
+    }
+  } catch {}
+  const bypassed = [];
+  for (const root of [...new Set(roots.filter(Boolean).map((r) => resolve(r)))]) {
+    if (covered.has(root) || !existsSync(join(root, ".git"))) continue;
+    const dirty = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).stdout.trim();
+    if (dirty) bypassed.push({ root, dirty: dirty.split("\n").length });
+  }
+  return { bypassed, flags: bypassed.length ? [{ kind: "tx-bypass-dirty-repo",
+    flagClass: "informational", count: bypassed.length,
+    detail: `dirty repos with no tx record: ${bypassed.map((b) => b.root).join(", ")}` }] : [] };
 }

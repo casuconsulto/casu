@@ -25,6 +25,7 @@ import { triSurfaceDebt, TRI_SURFACE_USAGE } from "./tri-surface.js";
 import { authDebt, authProbe } from "./auth.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
+import { listLimits, limitsDebt, formatLimits } from "./limits.js";
 import { createRequire } from "node:module";
 // doctor-ast pulls typescript; load lazily so non-doctor verbs
 // don't pay for it (laziness default).
@@ -424,12 +425,24 @@ export function doctor(registry, opts = {}) {
         today: opts.doctorAstToday, writeMeta: opts.doctorAstWriteMeta });
   if (doctor_ast) for (const f of doctor_ast.flags)
     if (f.flagClass !== "informational") debt[f.kind] = (debt[f.kind] || 0) + (f.count || 1);
+  // tx bypass: dirty estate repos with no transaction record,
+  // informational only, never debt-blocking. spec casu-work-transactions.
+  const tx_bypass = opts.txBypass === false ? null
+    : createRequire(import.meta.url)("./transactions.js").bypassDebt({
+        roots: opts.txBypassRoots || Object.values(registry.projects)
+          .map((p) => expandHome(p.source_dir || "")).filter(Boolean),
+        store: opts.txStore });
+  // limits registry drift (seed 3 browse): registry mirrors owner
+  // values; flag where readable live value differs. spec
+  // infra-limits-interface.
+  const limits = opts.limits === false ? null : limitsDebt({ liveValues: opts.limitsLiveValues || {} });
+  if (limits) for (const f of limits.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, auth, mcp_scan, conventions, doctor_ast, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, auth, mcp_scan, conventions, doctor_ast, tx_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -719,7 +732,16 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         else out = { error: "usage: casu tx open|do|turn|close|abort|list|show; casu shell <tx-id>" };
       return out; };
 
+const progressRun = async ({ arg, args }) => {
+  const progress = await import("./progress.js");
+  const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  if (arg === "report") return progress.report({ id: flag("--id"), owner: flag("--owner"), label: flag("--label"), done: flag("--done"), total: flag("--total"), terminal: flag("--terminal") });
+  if (arg === "list") return progress.list();
+  return { error: "usage: casu progress report|list" };
+};
+
 export const VERBS = [
+  { name: "progress", usage: "casu progress report|list", run: progressRun },
   { name: "tx", usage: "casu tx open|do|turn|close|abort|list|show", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
   { name: "explain", usage: "casu explain [topic]",
@@ -1164,6 +1186,17 @@ export const VERBS = [
           entry_id: out.record?.entry_id || null,
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatConventions(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "limits", usage: "casu limits list [--owner X] (browse only, spec infra-limits-interface)",
+    run: async ({ args, json }) => {
+        const ownerIdx = args.indexOf("--owner");
+        const owner = ownerIdx >= 0 ? args[ownerIdx + 1] : null;
+        if (args[1] && args[1] !== "list") return { error: "usage: casu limits list [--owner X]" };
+        const rows = listLimits({ owner });
+        if (owner && !rows.length) return { error: `unknown limits owner: ${owner}` };
+        const out = { ok: true, cmd: "list", entries: rows.length, limits: rows };
+        appendAudit({ verb: "limits", cmd: "list", entries: rows.length });
+        if (!json) { console.log(formatLimits(rows)); return 0; }
       return out; } },
   { name: "stores", usage: "casu stores [--no-live] [--write] [--project X]",
     run: async ({ verb, arg, args, json }) => { let out;
