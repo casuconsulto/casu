@@ -88,6 +88,7 @@ const RAW = [
   ["google-fonts-spaces", "preference", "space hangs loading fonts.googleapis: strip external fonts, system/self-hosted woff2, check first", U, "Google Fonts breaks spaces", "inference, untested"],
   // process / direction
   ["verify-first", "gate", "verify first, always: registry/source/live endpoint/git log before asserting; memory is a pointer, never the check", P, "verify first, always", oz("conventions-process.md")],
+  ["one-business-week", "rule", "deadline unit system-wide: one business week = 5 business days mon-fri, weekends do not increment, 5-7 calendar days; nag windows default to it", P, "one business week", "oz 2026-12-28"],
   ["seq-sequenced", "gate", "oz sending just \"seq\" to open issues means sequenced: one at a time, first item only with hypothesis, wait before next, never dump the list", P, "seq means sequenced", "oz 2026-12-28"],
   ["discussion-first", "gate", "oz uncertain or asking if it makes sense: restate, do not implement; riffing is discussion, not a build order", P, "discussion first", oz("conventions-process.md")],
   ["spec-means-build", "gate", "formalized spec = build, no second go; underspecified edges amended as the build teaches", P, "spec means build", oz("conventions-process.md")],
@@ -164,7 +165,7 @@ export const TASK_TYPES = {
   send: ["pasted-lines-not-send", "ai-provenance-rider", "approval-means-go", "discussion-first"],
   // playbook delivery slots: ratified content only until adjudication.
   code: ["dispatch-tables-open-sets", "module-owns-domain", "core-adapter-boundary", "laziness-default-backend", "tdd-oz-test-is-spec", "contract-tests-cross-seam", "adapter-loss-never-silent", "retry-budgets-right-failure", "scale-cliffs-design-inputs", "quota-shape-first", "snapshots-lie-zombie-writers", "health-green-not-alive", "mislabeled-failure-is-bug", "special-cases-pick-sides", "keep-partial-progress", "cache-what-you-need", "browser-host-evaluation", "dom-reuse-at-scale", "egress-design-input", "programmatic-first", "capability-behind-adapters", "kv-to-sqlite"],
-  direction: ["seq-sequenced", "consult-casu", "discussion-first", "spec-means-build", "approval-means-go", "proposal-evaluation", "fact-check-oz", "verify-before-problem", "fix-verified-unprompted", "invented-caps-labeled", "gibberish-translate-collect", "briefing-not-conclusion"],
+  direction: ["one-business-week", "seq-sequenced", "consult-casu", "discussion-first", "spec-means-build", "approval-means-go", "proposal-evaluation", "fact-check-oz", "verify-before-problem", "fix-verified-unprompted", "invented-caps-labeled", "gibberish-translate-collect", "briefing-not-conclusion"],
 };
 
 export const ALIASES = {
