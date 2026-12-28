@@ -142,6 +142,24 @@ export function close(txId, opts = {}) {
       tx.flags.push({ class: mod.flagClass, kind: "close-module", detail: `${name}: ${e.message}` });
     }
   }
+  // property-declared close modules: tx-modules.json in touched repo root
+  // [{name, kinds:[task|feature|session|prototype], command, flagClass}]
+  for (const root of Object.keys(tx.footprint)) {
+    const declPath = join(root, "tx-modules.json");
+    if (!existsSync(declPath)) continue;
+    let decls;
+    try { decls = JSON.parse(readFileSync(declPath, "utf8")); }
+    catch (e) { tx.flags.push({ class: "warning", kind: "tx-modules-parse", detail: `${root}: ${e.message}` }); continue; }
+    for (const d of decls) {
+      if (!d.name || !d.command) { tx.flags.push({ class: "warning", kind: "tx-modules-invalid", detail: `${root}: ${JSON.stringify(d).slice(0,120)}` }); continue; }
+      if (d.kinds && !d.kinds.includes(tx.kind)) continue;
+      const r = spawnSync("bash", ["-c", d.command], { cwd: root, encoding: "utf8" });
+      const ok = r.status === 0;
+      tx.closeResults.push({ module: `property:${d.name}`, repo: root, result: ok ? "ok" : "failed", exit: r.status, tail: ((r.stdout||"")+(r.stderr||"")).slice(-300) });
+      if (!ok && (d.flagClass || "warning") === "error") { save(tx); throw new Error(`close refused: property:${d.name} exit ${r.status}`); }
+      if (!ok) tx.flags.push({ class: d.flagClass || "warning", kind: "property-close-module", detail: d.name });
+    }
+  }
   tx.state = "closed"; tx.closed = now();
   return save(tx);
 }

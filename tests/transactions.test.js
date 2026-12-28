@@ -89,3 +89,12 @@ test("autonomous prototype tx recorded, origin kept", () => {
   expect(tx.autonomous).toBe(true);
   expect(load(tx.id).origin).toBe("concept: test");
 });
+
+test("property-declared close module runs at close", () => {
+  const d = repo();
+  writeFileSync(join(d, "tx-modules.json"), JSON.stringify([{ name: "marker", kinds: ["task"], command: "echo ran > marker.txt" }]));
+  const tx = open({ title: "t" });
+  doAction(tx.id, { command: "true", provenance: "test", cwd: d });
+  const closed = close(tx.id, { message: "tx property module" });
+  expect(closed.closeResults.some((r) => r.module === "property:marker" && r.result === "ok")).toBe(true);
+});
