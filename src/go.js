@@ -1,20 +1,21 @@
 /**
- * casu go (kb go). born-visible stub for the link minifier:
- * list reads config presence only, doctor is the live probe.
- * creation/management is oz-only in the service; the agent
- * token is create-only (no list/edit/disable/delete), so no
- * casu verb lists links and the token never rides a read.
- * create/disable are declared debt until wired through the
- * create-only token / oz session respectively.
+ * casu go (kb go). link minifier verbs over the api surface
+ * (api.casuconsulto.click/go): create rides the create-only
+ * agent token, list reads config presence only, doctor is the
+ * live probe. management beyond create is oz-session only in
+ * the service; the agent token cannot list/edit/disable/
+ * delete, so no casu verb lists links and the token never
+ * rides a read. disable is declared debt (oz session).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
 export const GO_USAGE =
-  "casu go list|doctor [--json] (kb go; create/disable declared debt)";
-/** preview until oz flips canonical; CASU_GO_URL overrides. */
-export const DEFAULT_GO_URL = "https://go.preview.casuconsulto.click";
+  "casu go create <url> [--slug S] [--expires-at UNIX] | list|doctor [--json] (kb go; disable declared debt)";
+/** api surface since oz's flip dec 28 2026; CASU_GO_URL overrides.
+ * resolve/canonical host is GO_CANONICAL_URL, never the api host. */
+export const DEFAULT_GO_URL = "https://api.casuconsulto.click/go";
 export const GO_CANONICAL_URL = "https://go.casuconsulto.click";
 
 export function goBase(opts = {}) {
@@ -51,7 +52,7 @@ export function goConfig(opts = {}) {
       : token ? "~/.config/go/agent-token" : null,
     url_source: opts.base ? "opts"
       : process.env.CASU_GO_URL ? "CASU_GO_URL"
-      : process.env.GO_URL ? "GO_URL" : "default (preview)",
+      : process.env.GO_URL ? "GO_URL" : "default (api surface)",
   };
 }
 
@@ -122,6 +123,38 @@ export function goDoctorFrom(probe) {
     token_present: probe.token_present, flags };
 }
 
+/** create through the api surface with the create-only agent
+ * token. returns the service link view (both urls, go host). */
+export async function goCreate(url, opts = {}) {
+  const token = goToken(opts);
+  if (!token)
+    return { cmd: "create", ok: false,
+      error: "go-token-missing: no CASU_GO_TOKEN / ~/.config/go/agent-token" };
+  if (!url)
+    return { cmd: "create", ok: false, error: `usage: ${GO_USAGE}` };
+  const base = goBase(opts);
+  const body = { url };
+  if (opts.slug) body.slug = opts.slug;
+  if (opts.expiresAt) body.expires_at = opts.expiresAt;
+  const f = opts.fetch || fetch;
+  let r, data = null;
+  try {
+    r = await f(`${base}/links`, { method: "POST",
+      headers: { "content-type": "application/json",
+        authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10000) });
+    try { data = await r.json(); } catch { /* named by status */ }
+  } catch {
+    return { cmd: "create", ok: false, base,
+      error: `go api unreachable at ${base}/links` };
+  }
+  if (r.status !== 201)
+    return { cmd: "create", ok: false, base, status: r.status,
+      error: data?.error || `create_http_${r.status}` };
+  return { cmd: "create", ok: true, base, link: data };
+}
+
 export async function goCli(args, opts = {}) {
   const cmd = args[0] || "doctor";
   if (cmd === "list") {
@@ -131,26 +164,35 @@ export async function goCli(args, opts = {}) {
     const cfg = goConfig(opts);
     const flags = goDebt(opts).flags;
     return { cmd, ok: flags.length === 0, ...cfg, links: null,
-      debt: ["go-create-unwired", "go-disable-unwired",
-        "go-list-session-only"], flags };
+      debt: ["go-disable-unwired", "go-list-session-only"], flags };
   }
   if (cmd === "doctor") {
     const probe = await goProbe(opts);
     return { cmd, ...goDoctorFrom(probe) };
   }
-  if (cmd === "create" || cmd === "disable")
+  if (cmd === "create") {
+    let url = null, slug = null, expiresAt = null;
+    for (let i = 1; i < args.length; i++) {
+      if (args[i] === "--slug") slug = args[++i];
+      else if (args[i] === "--expires-at") expiresAt = Number(args[++i]);
+      else if (!url) url = args[i];
+    }
+    return goCreate(url, { ...opts, slug, expiresAt });
+  }
+  if (cmd === "disable")
     return { cmd, ok: false,
-      error: `go ${cmd} is declared debt, not wired yet (kb go): ` +
-        (cmd === "create"
-          ? "create lands through the create-only agent token"
-          : "disable is oz-session only in the service") };
+      error: "go disable is declared debt, not wired yet (kb go): " +
+        "disable is oz-session only in the service" };
   return { cmd, ok: false, error: `usage: ${GO_USAGE}` };
 }
 
 export function formatGo(out) {
   if (out.error) return out.error;
   const lines = [`casu go ${out.cmd}: ${out.base}`];
-  if (out.cmd === "list") {
+  if (out.cmd === "create" && out.link) {
+    lines.push(`  ● ${out.link.slug_url || out.link.id_url}`);
+    if (out.link.slug_url) lines.push(`  ◆ id form: ${out.link.id_url}`);
+  } else if (out.cmd === "list") {
     lines.push(`  ${out.token_present ? "●" : "▲"} agent token ${out.token_present ? `present (${out.token_source})` : "missing"}`);
     lines.push(`  ◆ links: not listable from casu (oz-session only; agent token create-only)`);
     lines.push(`  ◆ declared debt: ${out.debt.join(", ")}`);

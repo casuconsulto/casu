@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { goProbe, goDoctorFrom, goDebt, goCli, formatGo }
+import { goProbe, goDoctorFrom, goDebt, goCli, goCreate, formatGo }
   from "../src/go.js";
 import { goWiring, deadlineFor } from "../src/casu.js";
 import { renderAuditSection } from "../src/audit-viewers.js";
@@ -61,21 +61,22 @@ describe("casu go", () => {
     expect(goDoctorFrom(down).flags.map((f) => f.kind))
       .toContain("go-unreachable");
   });
-  test("list is config presence only; create/disable declared debt", async () => {
+  test("list is config presence only; disable declared debt", async () => {
     const list = await goCli(["list"], { token: "t" });
     expect(list.ok).toBe(true);
     expect(list.token_present).toBe(true);
+    expect(list.base).toBe("https://api.casuconsulto.click/go");
+    expect(list.canonical).toBe("https://go.casuconsulto.click");
+    expect(list.url_source).toBe("default (api surface)");
     expect(list.links).toBeNull();
-    expect(list.debt).toContain("go-create-unwired");
+    expect(list.debt).not.toContain("go-create-unwired");
     expect(JSON.stringify(list)).not.toContain('"t"');
     const noTok = await goCli(["list"], { token: null });
     expect(noTok.ok).toBe(false);
     expect(noTok.flags[0].kind).toBe("go-token-missing");
-    for (const cmd of ["create", "disable"]) {
-      const out = await goCli([cmd], { token: "t" });
-      expect(out.ok).toBe(false);
-      expect(out.error).toContain("declared debt");
-    }
+    const dis = await goCli(["disable"], { token: "t" });
+    expect(dis.ok).toBe(false);
+    expect(dis.error).toContain("declared debt");
     const bogus = await goCli(["bogus"], { token: "t" });
     expect(bogus.error).toContain("usage");
     expect(formatGo(list)).toContain("not listable");
@@ -96,5 +97,35 @@ describe("casu go", () => {
     expect(html).toContain('data-audit-unit="go"');
     expect(html).toContain('id="go-status"');
     expect(html).toContain('id="go-detail"');
+  });
+});
+
+describe("casu go create via api surface", () => {
+  test("posts to /links with bearer, returns both urls", async () => {
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push({ url, init });
+      return { status: 201, json: async () => ({
+        code: "AbC12345", slug: "demo",
+        id_url: "https://go.casuconsulto.click/AbC12345",
+        slug_url: "https://go.casuconsulto.click/demo" }) };
+    };
+    const out = await goCreate("https://example.com/x#frag",
+      { token: "t", slug: "demo", fetch: fetchImpl });
+    expect(out.ok).toBe(true);
+    expect(calls[0].url).toBe("https://api.casuconsulto.click/go/links");
+    expect(calls[0].init.headers.authorization).toBe("Bearer t");
+    expect(JSON.parse(calls[0].init.body))
+      .toEqual({ url: "https://example.com/x#frag", slug: "demo" });
+    expect(formatGo(out)).toContain("https://go.casuconsulto.click/demo");
+  });
+  test("no token / service refusal named", async () => {
+    expect((await goCreate("https://example.com/", { token: null })).ok)
+      .toBe(false);
+    const refused = await goCreate("https://example.com/", { token: "t",
+      fetch: async () => ({ status: 409,
+        json: async () => ({ error: "that slug is taken" }) }) });
+    expect(refused.ok).toBe(false);
+    expect(refused.error).toContain("taken");
   });
 });
