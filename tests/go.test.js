@@ -148,3 +148,22 @@ describe("casu go create via api surface", () => {
     expect(refused.error).toContain("taken");
   });
 });
+
+import { readFileSync } from "node:fs";
+import { generateManifest, mcpTools, goOperations }
+  from "../src/go-operations.js";
+
+describe("go operations declaration (tri-surface)", () => {
+  test("manifest pins declaration; no manage operation exists", () => {
+    const manifest = JSON.parse(readFileSync(
+      new URL("../manifests/go-operations.json", import.meta.url),
+      "utf8"));
+    expect(manifest).toEqual(generateManifest());
+    expect(goOperations().map((op) => op.name))
+      .toEqual(["go.create", "go.list", "go.doctor"]);
+    expect(mcpTools().map((t) => t.name))
+      .toEqual(["go_create", "go_list", "go_doctor"]);
+    for (const op of goOperations())
+      expect(op.surfaces).toEqual(["cli", "api", "mcp"]);
+  });
+});
