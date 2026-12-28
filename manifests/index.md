@@ -12,3 +12,7 @@ kb fetch); do not hand-edit, regenerate and commit the diff.
   (api + casu verb + mcp), generated from src/go-operations.js
   via `bun scripts/gen-go-manifest.js`, test-pinned equal to the
   declaration.
+- paste-operations.json: tri-surface operations declaration for
+  paste (api + casu verb + mcp), generated from
+  src/paste-operations.js via `bun scripts/gen-paste-manifest.js`,
+  test-pinned equal to the declaration.
