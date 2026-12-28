@@ -26,3 +26,4 @@
 
 tips: read-only except audit append on doctor/deploy/problems/advisory/decide/canonical (records only, no execution); deploy routes through driver; canonical flip only casu canonical flip_ready + dns + service channel + switch prod. registry path CASU_REGISTRY override for tests.
 - lanes.js: lane status briefs (spec lane-status-relay slice 1): schema/validation (pinned+peer excluded by construction), snapshots/lane-briefs.json storage, casu lane list|show|set one-call write, census seed stale-from-birth. kb lanes.
+- conventions.js: convention-surfacing slice 2 (oz approved spec 2026-12-22, built 2026-12-28): deterministic task-type map over ratified kb conventions, ~2kb capped gate>rule>preference surfacing with provenance + kb pointer, doctor kb-anchor drift + AGENTS.md size flag, append-only miss log snapshots/convention-misses.jsonl, casu conventions verb. kb convention-surfacing.

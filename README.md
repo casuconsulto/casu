@@ -52,6 +52,14 @@ door, not a root shell.
   the projects run on, cloudzy and ec2 (both are rented virtual
   servers), their DNS records, SSH access, data stores, and
   periodic snapshots of that configuration in `snapshots/`.
+- **convention surfacing.** `casu conventions <task-type>` prints
+  the standing conventions that bind a kind of task (deploy, git,
+  ui, code, and others) as short rules with provenance and a
+  pointer into `kb/`, capped small enough to read at task start.
+  `casu conventions doctor` checks the map against the knowledge
+  base and flags the agent instruction file when it grows past
+  its size budget; `casu conventions miss` records when a
+  convention was violated and whether it had been surfaced.
 - **search over its own notes.** `casu rag search <query>`
   searches the knowledge base and docs (retrieval-augmented
   generation plumbing: keyword search always, embeddings when

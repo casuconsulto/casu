@@ -1,0 +1,103 @@
+import { describe, test, expect } from "bun:test";
+import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { surface, resolveTaskTypes, conventionsCli, formatConventions,
+  conventionsDoctor, recordMiss, loadMisses, ENTRIES, TASK_TYPES,
+  OUTPUT_CAP_BYTES, SHORT_MAX } from "../src/conventions.js";
+
+const tmpFile = (name) => join(mkdtempSync(join(tmpdir(), "conventions-")), name);
+
+describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => {
+  test("every task-type surfaces within the ~2kb cap, gates first", () => {
+    for (const t of Object.keys(TASK_TYPES)) {
+      const r = surface([t]);
+      expect(r.ok).toBe(true);
+      expect(r.bytes).toBeLessThanOrEqual(OUTPUT_CAP_BYTES);
+      expect(Buffer.byteLength(formatConventions({ cmd: "surface", ...r })))
+        .toBeLessThanOrEqual(OUTPUT_CAP_BYTES);
+      const ranks = r.entries.map((e) => ({ gate: 0, rule: 1, preference: 2 }[e.strength]));
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+      for (const e of r.entries) {
+        expect(e.provenance).toMatch(/^(oz|inference)/);
+        expect(e.kb).toMatch(/^kb\//);
+        expect(e.short.length).toBeLessThanOrEqual(SHORT_MAX);
+      }
+    }
+  });
+
+  test("union dedupes across task-types and aliases expand", () => {
+    const r = surface(["deploy", "git", "deploy"]);
+    const ids = r.entries.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(resolveTaskTypes(["ship", "code"]).task_types)
+      .toEqual(["deploy", "git", "code"]);
+    expect(surface(["deploy,git"]).ok).toBe(false); // cli splits commas, surface does not
+    expect(conventionsCli(["deploy,git"]).ok).toBe(true);
+  });
+
+  test("unknown task-type fails loud with the known list", () => {
+    const r = surface(["bogus"]);
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain("unknown task-type: bogus");
+    expect(r.error).toContain("deploy");
+    expect(conventionsCli(["bogus"]).ok).toBe(false);
+  });
+
+  test("code/direction slots surface ratified entries only, dispatch first", () => {
+    const code = surface(["code"]);
+    expect(code.entries[0].id).toBe("dispatch-tables-open-sets");
+    expect(code.entries.map((e) => e.id)).toContain("module-owns-domain");
+    const dir = surface(["direction"]);
+    expect(dir.surfaced).toBe(dir.matched);
+    expect(dir.entries.map((e) => e.id)).toContain("discussion-first");
+  });
+
+  test("doctor: map + kb anchors clean against the real kb", () => {
+    const r = conventionsDoctor({ missFile: tmpFile("misses.jsonl") });
+    expect(r.flags).toEqual([]);
+    expect(r.entries).toBe(ENTRIES.length);
+    expect(r.agents.state).toBeDefined();
+  });
+
+  test("doctor: AGENTS.md size flag >30kb, hard >40kb", () => {
+    const agents = tmpFile("AGENTS.md");
+    writeFileSync(agents, "x".repeat(31 * 1024));
+    let r = conventionsDoctor({ agentsPath: agents, missFile: tmpFile("m.jsonl") });
+    expect(r.agents.state).toBe("flag");
+    expect(r.flags.map((f) => f.kind)).toContain("agents-md-size");
+    writeFileSync(agents, "x".repeat(41 * 1024));
+    r = conventionsDoctor({ agentsPath: agents, missFile: tmpFile("m.jsonl") });
+    expect(r.agents.state).toBe("hard");
+    writeFileSync(agents, "x".repeat(1024));
+    r = conventionsDoctor({ agentsPath: agents, missFile: tmpFile("m.jsonl") });
+    expect(r.agents.state).toBe("ok");
+    expect(r.flags).toEqual([]);
+  });
+
+  test("miss log: append-only, validates entry + surfaced", () => {
+    const file = tmpFile("convention-misses.jsonl");
+    const now = new Date("2026-12-28T14:00:00Z");
+    expect(recordMiss({ entry_id: "nope", surfaced: true }, { file }).ok).toBe(false);
+    expect(recordMiss({ entry_id: "verify-first", surfaced: null }, { file }).ok).toBe(false);
+    const a = recordMiss({ entry_id: "verify-first", surfaced: false,
+      task_type: "code", note: "asserted from memory" }, { file, now });
+    expect(a.ok).toBe(true);
+    recordMiss({ entry_id: "dispatch-tables-open-sets", surfaced: true }, { file, now });
+    const lines = readFileSync(file, "utf8").trim().split("\n");
+    expect(lines.length).toBe(2);
+    const loaded = loadMisses({ file });
+    expect(loaded.misses[0]).toMatchObject({ entry_id: "verify-first",
+      surfaced: false, task_type: "code" });
+    const cli = conventionsCli(["miss", "verify-first", "--surfaced", "yes",
+      "--task-type", "deploy"], { file, now });
+    expect(cli.ok).toBe(true);
+    expect(conventionsCli(["misses"], { file }).count).toBe(3);
+  });
+
+  test("cli list names task-types and aliases", () => {
+    const out = formatConventions(conventionsCli([]));
+    expect(out).toContain("deploy");
+    expect(out).toContain("ship->deploy+git");
+  });
+});

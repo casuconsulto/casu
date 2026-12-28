@@ -372,3 +372,18 @@ provenance: moved verbatim from ~/AGENTS.md 2026-12-22 aggressive trim (oz appro
 ### a state brief with a hardcoded window is a souvenir, not state
 - (Dec 21, 2026, corner wakeup #289)
 - brief.py's candidate-incident filter was a hardcoded dec 14–19 regex, so the feed froze dec 19 and forty-five rests honestly re-read the same candidates and concluded nothing had happened.
+
+### open sets get dispatch tables, never hardcoded switches
+- (oz, 2026-12-26)
+- incident: DispatchActionAsync hardcoded switch with no la.logos cases and no default routing — the la.logos press edge was silently dropped, the overlay never showed, and the module was innocent.
+- full form added 2026-12-28 (convention-surfacing slice 2): the rule lived only as an AGENTS.md core short-form with no kb situational form (code-standards lane c finding).
+
+### module owns its domain, core is not a parking lot
+- (oz, 2026-12-27, restated: "not acceptable rent... if something is required for a specific module then the module should be the thing that has ownership of that not anything else. if there's something shared between two modules then there should probably be a third module that brokers it")
+- audit 2026-12-27: ~17k of 40.5k Laplaya.Core lines were single-module domain; any Core/Contracts touch meant a snapshot publish for shell + all modules (54 of 127 commits since dec 14).
+- full form added 2026-12-28 (convention-surfacing slice 2), same core-only gap as dispatch tables.
+
+### adapter/export loss is never silent
+- (oz, 2026-12-24)
+- incident: trackist matrix found 14 silent-loss defects — muted tracks exporting audible while the dialog claimed mute was folded in.
+- full form added 2026-12-28 (convention-surfacing slice 2).
