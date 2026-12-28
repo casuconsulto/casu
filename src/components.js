@@ -66,6 +66,19 @@ export const countLabel = (label, count) => `${label} (${count})`;
 /** enhance: catalog open/back delegation on a root. opts.onOpen
  * (kind, id) lets a host add routing; generic behavior is here. */
 export function enhanceCatalog(root, opts = {}) {
+  const apply = (wrap, kind, id) => {
+    const key = kind + ":" + id;
+    let found = !id;
+    for (const r of wrap.querySelectorAll("[data-reader]")) {
+      const on = r.dataset.reader === key;
+      r.hidden = !on;
+      if (on) found = true;
+    }
+    const list = wrap.querySelector("[data-catalog-list]");
+    if (list) list.hidden = found && !!id;
+    opts.onOpen?.(kind, id, wrap, found);
+    return found;
+  };
   const onClick = (e) => {
     const open = e.target.closest?.("[data-catalog-open]");
     const back = open ? null : e.target.closest?.("[data-catalog-back]");
@@ -74,15 +87,16 @@ export function enhanceCatalog(root, opts = {}) {
     const kind = key.slice(0, key.indexOf(":"));
     const id = key.slice(key.indexOf(":") + 1);
     const wrap = (open || back).closest("[data-catalog]");
-    if (!wrap) return;
-    for (const r of wrap.querySelectorAll("[data-reader]"))
-      r.hidden = r.dataset.reader !== key;
-    const list = wrap.querySelector("[data-catalog-list]");
-    if (list) list.hidden = !!id;
-    opts.onOpen?.(kind, id);
+    if (wrap) apply(wrap, kind, id);
   };
   root.addEventListener("click", onClick);
-  return () => root.removeEventListener?.("click", onClick);
+  const destroy = () => root.removeEventListener?.("click", onClick);
+  // programmatic open for host routing (hash init): same apply path
+  destroy.open = (kind, id) => {
+    const wrap = root.querySelector?.(`[data-catalog="${kind}"]`);
+    return wrap ? apply(wrap, kind, id) : false;
+  };
+  return destroy;
 }
 
 /** enhance: unit tab switching delegation on a root. */
@@ -159,6 +173,21 @@ export const COMPONENTS = {
     data: "state enum, text; n/d numbers",
     anti_patterns: ["affordance-invisibility", "delivered-below-promised"],
   },
+  "progress-viewer": {
+    render: ({ report: r }) => {
+      const pct = r.total > 0 ? Math.round((r.done / r.total) * 100) : 0;
+      const state = r.terminal ? "ok" : r.stale ? "warn" : "info";
+      const tail = r.terminal ? `terminal: ${esc(r.terminal)}` : r.stale ? "◆ stale" : "active";
+      return `<div class="progress-report" data-progress="${esc(r.id)}" ${searchAttrs(`progress ${r.owner} ${r.label}`)}><strong>${esc(statusLabel(state, r.label))}</strong> <span class="muted">${esc(r.owner)}</span> ${r.done}/${r.total} (${pct}%) <progress value="${r.done}" max="${r.total || 1}" aria-label="${esc(r.label)} ${pct}%"></progress> ${tail} <span class="muted">updated ${esc(r.updated)}</span></div>`;
+    },
+    purpose: "one progress report: glyph+text state, done/total, whole percent, stale/terminal labeled",
+    when: "queue/loop/schedule progress in infra sections or any surface enumerating reports",
+    how: "renderComponent('progress-viewer',{report}); builders ssr/client/enhance same props",
+    shadow: "color-alone bars; silent stale state; percent without counts",
+    nojs: "server-rendered text + native progress element, fully readable",
+    data: "report {id,owner,label,done,total,updated,terminal,stale?}",
+    anti_patterns: ["affordance-invisibility", "delivered-below-promised"],
+  },
   "search-filter": {
     render: ({ text }) => searchAttrs(text),
     purpose: "searchable attrs contract: global search matches data-search text on items",
@@ -188,6 +217,7 @@ const BUILDERS = {
       return el;
     },
   },
+  "progress-viewer": { enhance: enhanceNone },
   "search-filter": {
     enhance: enhanceNone,
     client: ({ text }) => ({ "data-search-item": "", "data-search": String(text).toLowerCase() }),

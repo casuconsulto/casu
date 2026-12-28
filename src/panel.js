@@ -31,9 +31,11 @@ import { dnsReport, dnsSummarySync, loadProvider } from "./dns.js";
 import { migrationPlan, WATCH_THRESHOLDS } from "./migration.js";
 import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./audit-viewers.js";
 export { renderAuditSection, sparkText };
-import { esc, searchAttrs, unitSection, unitTabs, catalogReader } from "./components.js";
+import { esc, searchAttrs, unitSection, unitTabs, catalogReader, renderComponent, enhanceCatalog } from "./components.js";
 import { createPanelSectionRegistry } from "./panel-sections.js";
+import { list as queueList, counts as queueCounts } from "./queue.js";
 import { listLimits } from "./limits.js";
+import { list as progressList } from "./progress.js";
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection } from "./errors.js";
 export { createPanelSectionRegistry };
@@ -195,6 +197,7 @@ export function collectPanelData(opts = {}) {
     workpaths: Object.entries(WORKPATHS).map(([name, w]) => ({ name, ...w })),
     kb: kbTopics().map((topic) => ({ topic, text: explain(topic).text || "" })),
     audit: readAudit(opts.auditLog || AUDIT_LOG, opts.auditLimit || 50),
+    progress: opts.progress ?? (() => { try { return progressList(); } catch { return []; } })(),
     environments: ENVIRONMENTS,
     rag: (() => { // public-safe: casu corpus counts only, never wiki titles/counts
       try {
@@ -699,6 +702,11 @@ ${renderAuthSection()}
     render: () => unitSection("errors", "errors", renderErrorsSection()) },
   // oz 2026-12-24: reference material lives in one reference
   // section; every other tab is live state or an action surface.
+  { id: "progress", label: "■ progress", order: 144, group: "operate", auth: "authed", actions: [], search: "progress reports active stale terminal loops queues",
+    render: (c) => unitSection("progress", "progress", (c.data.progress?.length ? c.data.progress.map((r) => renderComponent("progress-viewer", { report: r })).join("") : "<p>■ no progress reports</p>")) },
+  { id: "queue", label: "◆ queue", order: 148, group: "operate", auth: "authed", actions: [], search: "queue tracker open parked held done items waiting blocked",
+    render: () => { const c = queueCounts(); const items = queueList(); const glyph = { open: "■ open", parked: "▸ parked (explicit not now)", held: "◆ held (blocked uncontrollable)", done: "● done" };
+      return unitSection("queue", "queue", `<p>${Object.entries(c).map(([k,v]) => `${glyph[k]} ${v}`).join(" · ")}</p>` + ["open","held","parked","done"].map((st) => items.filter((i) => i.state === st).map((i) => `<div ${searchAttrs(`queue ${i.state} ${i.title}`)}><strong>${esc(i.id)}</strong> ${glyph[i.state]} ${esc(i.title)}${i.owner ? ` · ${esc(i.owner)}` : ""} · ${i.events.length} events</div>`).join("")).join("")); } },
   { id: "reference", label: "▸ reference", order: 150, group: "reference", auth: "authed", actions: [], search: "reference environments workpaths kb rag gates promotion",
     render: (c) => c.referenceSection },
 ]);
@@ -1097,26 +1105,25 @@ document.addEventListener('click',e=>{
     for(const b of wrap.querySelectorAll('[data-unit-tab]'))b.setAttribute('aria-selected',String(b===t));
     for(const pane of wrap.querySelectorAll('[data-unit-pane]'))pane.hidden=pane.dataset.unitPane!==t.dataset.unitTab;
     return;}
-  const open=e.target.closest('[data-catalog-open]');
-  if(open){catalogOpen(open.dataset.catalogOpen,true);return;}
-  const back=e.target.closest('[data-catalog-back]');
-  if(back)catalogOpen(back.dataset.catalogBack+':',true);
 });
-function catalogOpen(key,push){
-  const [kind,id]=[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)];
-  const wrap=document.querySelector('[data-catalog="'+kind+'"]');if(!wrap)return false;
-  let found=!id;
-  for(const r of wrap.querySelectorAll('[data-reader]')){
-    const on=r.dataset.reader===key;r.hidden=!on;if(on)found=true;}
-  const list=wrap.querySelector('[data-catalog-list]');
-  if(list)list.hidden=found&&!!id;
+// catalog wiring via component enhanceCatalog+onOpen (seed 10);
+// panel keeps routing: unit pane, tab path, hash, scroll.
+${enhanceCatalog.toString()}
+let catalogPush=true;
+const catalogCtl=enhanceCatalog(document,{onOpen:(kind,id,wrap)=>{
   const pane=wrap.closest('[data-unit-pane]');
   if(pane){const outer=pane.closest('[data-unit-tabs]');
     if(outer){for(const b of outer.querySelectorAll(':scope > .unit-tabbar [data-unit-tab]'))b.setAttribute('aria-selected',String(b.dataset.unitTab===pane.dataset.unitPane));
     for(const p2 of outer.querySelectorAll(':scope > [data-unit-pane]'))p2.hidden=p2!==pane;}}
   const tab=(wrap.closest('[data-tab-panel]')||{}).dataset?.tabPanel||'overview';
-  if(push)history.replaceState(null,'','/'+tab+(id&&['kb','workpaths','projects'].includes(kind)?'#'+kind+'/'+id:''));
+  if(catalogPush)history.replaceState(null,'','/'+tab+(id&&['kb','workpaths','projects'].includes(kind)?'#'+kind+'/'+id:''));
   const content=document.querySelector('#content');if(content)content.scrollTop=0;
+}});
+function catalogOpen(key,push){
+  const [kind,id]=[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)];
+  catalogPush=push;
+  const found=catalogCtl.open(kind,id);
+  catalogPush=true;
   return found;
 }
 activateTab(location.pathname.replace(/^\\//,'')||'overview',false);
