@@ -32,6 +32,8 @@ import { migrationPlan, WATCH_THRESHOLDS } from "./migration.js";
 import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./audit-viewers.js";
 export { renderAuditSection, sparkText };
 import { esc, searchAttrs, unitSection, unitTabs, catalogReader } from "./components.js";
+import { createPanelSectionRegistry } from "./panel-sections.js";
+export { createPanelSectionRegistry };
 export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
 /** environment/gate policy summary, spec section 8. casu enforces, projects do not move goalposts. */
@@ -45,27 +47,9 @@ export const ENVIRONMENTS = [
  * cards inside tabs; slug per tab, spa pushState routing, mobile
  * slide-in hamburger nav. search spans all tabs. full app shell
  * (oz 2026-12-21 00:38 cst): 100vw x 100vh, left tab bar anchored
- * full height with search at its top, content fills the rest. */
-export const PANEL_TABS = [
-  { id: "overview", label: "■ overview" },
-  { id: "doctor", label: "▲ doctor" },
-  { id: "git-discord", label: "◆ git / discord" },
-  { id: "projects", label: "■ projects" },
-  { id: "problems", label: "▲ problems" },
-  { id: "dns", label: "▲ dns" },
-  { id: "server-ec2", label: "◆ server ec2" },
-  { id: "server-cloudzy", label: "◆ server cloudzy" },
-  { id: "migration", label: "◆ migration" },
-  { id: "host-audit", label: "◆ host audit" },
-  { id: "actions", label: "◆ actions" },
-  { id: "settings", label: "◆ settings" },
-  { id: "rag", label: "◆ rag" },
-  { id: "audit", label: "■ audit log" },
-  // oz 2026-12-24: reference material lives in one reference
-  // section; every other tab is live state or an action surface.
-  { id: "reference", label: "▸ reference" },
-];
-export const PANEL_TAB_IDS = PANEL_TABS.map((t) => t.id);
+ * full height with search at its top, content fills the rest.
+ * sections are registry declarations (PANEL_SECTIONS manifest
+ * below, infra seed 1 slice 2); menu/routing/search derive. */
 
 
 /** generated time in oz local time (america/chicago), plain label
@@ -685,6 +669,62 @@ ${groups}
 <p class="action-result" id="settings-result" role="status" aria-live="polite"></p>`;
 }
 
+
+/** section registry manifest (infra seed 1 slice 2): one entry
+ * per section {id,label,order,group,auth,render,actions,search};
+ * menu, routing ids, and search index derive from PANEL_SECTIONS.
+ * new section = one entry here, no menu/routing/search edits.
+ * render(ctx) returns the full pane markup; ctx carries the
+ * precomputed catalogs/summaries from renderPanelHtml. auth:
+ * panel is login-gated, actions/settings admin. */
+export const PANEL_SECTIONS = createPanelSectionRegistry([
+  { id: "overview", label: "■ overview", order: 10, group: "state", auth: "authed", actions: [], search: "status auth projects types tiers github",
+    render: ({ data }) => `<div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
+<section aria-label="status"><h2>■ status</h2><p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor stale · generated ${esc(localTimeLabel(data.snapshot_generated_at || data.generated_at))}<!--casu-registry-doctor-source:end--></p><!--casu-status:start--><div class="cards">
+<div class="card"><div class="big">${data.status.projects}</div>projects</div>
+<div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
+<div class="card"><strong>tiers</strong><br>${esc(counts(data.status.byTier))}</div>
+<div class="card"><strong>github</strong><br>${data.status.gh.authed ? "● logged in" : data.status.gh.available ? "▲ not logged in" : "▲ unavailable"}</div>
+</div><!--casu-status:end--></section>
+${renderAuthSection()}
+</div>` },
+  { id: "doctor", label: "▲ doctor", order: 20, group: "state", auth: "authed", actions: [], search: "flags debt readme freshness lint ledger",
+    render: (c) => unitSection("doctor", "doctor", `<!--casu-doctor:start--><p>${c.data.doctor.ledger.length} flags</p>` + c.readmeSummary + c.lintSummary + c.debtCatalog + `<!--casu-doctor:end-->`) },
+  { id: "git-discord", label: "◆ git / discord", order: 30, group: "state", auth: "authed", actions: [], search: "git discord remote unpushed logging",
+    render: (c) => unitSection("git-discord", "git / discord", `<!--casu-git-discord:start--><p>${c.data.gitDiscord.length} flags</p>` + c.gitCatalog + `<!--casu-git-discord:end-->`) },
+  { id: "projects", label: "■ projects", order: 40, group: "state", auth: "authed", actions: [], search: "projects registry hosting tier canonical preview",
+    render: (c) => unitSection("projects", "projects", `<!--casu-projects:start--><p>${c.data.doctor.items.length} projects</p><div class="project-filter"><input id="project-filter" type="search" aria-label="filter projects" placeholder="filter projects"><select id="project-host-filter" aria-label="hosting"><option value="">all hosts</option>${c.projectHosts.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("")}</select><select id="project-flag-filter" aria-label="flags"><option value="">all</option><option value="1">▲ flagged</option><option value="0">● clear</option></select></div>` + c.projectCatalog + `<!--casu-projects:end-->`) },
+  { id: "problems", label: "▲ problems", order: 50, group: "state", auth: "authed", actions: [], search: "problems advisory assignments routes",
+    render: (c) => unitSection("problems", "problems", `<!--casu-problems:start-->${renderProblems(c.data.problems)}<!--casu-problems:end-->`) },
+  { id: "dns", label: "▲ dns", order: 60, group: "infra", auth: "authed", actions: [], search: "dns porkbun records zone provisioned",
+    render: (c) => unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(c.data.dns)}<!--casu-dns:end-->`) },
+  { id: "server-ec2", label: "◆ server ec2", order: 70, group: "infra", auth: "authed", actions: [], search: "server ec2 host units process storage",
+    render: (c) => unitSection("server-ec2", "server ec2", `<!--casu-live-server:start-->${renderLiveServer(c.data.server, "ec2")}<!--casu-live-server:end-->`) },
+  { id: "server-cloudzy", label: "◆ server cloudzy", order: 80, group: "infra", auth: "authed", actions: [], search: "server cloudzy host units process storage",
+    render: (c) => unitSection("server-cloudzy", "server cloudzy", `<!--casu-live-cloudzy:start-->${renderLiveServer(c.data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`) },
+  { id: "migration", label: "◆ migration", order: 90, group: "infra", auth: "authed", actions: [], search: "migration waves guardrails tripwires",
+    render: (c) => unitSection("migration", "migration", renderMigration(c.data.migration)) },
+  { id: "host-audit", label: "◆ host audit", order: 100, group: "infra", auth: "authed", actions: [], search: "host audit collectors harness ledger",
+    render: (c) => unitSection("host-audit", "host audit", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(c.data.hostAudit, null, null, c.data.dns)}</div><!--casu-audit:end-->`) },
+  { id: "actions", label: "◆ actions", order: 110, group: "operate", auth: "admin", actions: PANEL_ACTIONS.map((a) => a.id), search: "actions queue schedules reports run audit",
+    render: () => unitSection("actions", "actions", renderActionsSection()) },
+  { id: "settings", label: "◆ settings", order: 120, group: "operate", auth: "admin", actions: [], search: "settings agent node ssh ttl queue expiry",
+    render: () => unitSection("settings", "settings", renderSettingsSection()) },
+  { id: "rag", label: "◆ rag", order: 130, group: "operate", auth: "authed", actions: [], search: "rag index embeddings nodes retrieval",
+    render: (c) => unitSection("rag", "rag", `<p>${c.data.rag?.casu_nodes != null ? `${c.data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${c.data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(c.data.rag.indexed_at))}` : ""} · embeddings ${esc(c.data.rag?.embeddings || "unknown")}${c.data.rag?.model ? ` (${esc(c.data.rag.model)})` : ""}</p>`) },
+  { id: "audit", label: "■ audit log", order: 140, group: "operate", auth: "authed", actions: [], search: "audit log entries verb agent hash",
+    render: (c) => unitSection("audit", "audit log", `<p>${c.data.audit.entries.length} entries${c.data.audit.malformed ? ` · ▲ ${c.data.audit.malformed} malformed` : ""}</p>` + c.auditCatalog) },
+  // oz 2026-12-24: reference material lives in one reference
+  // section; every other tab is live state or an action surface.
+  { id: "reference", label: "▸ reference", order: 150, group: "reference", auth: "authed", actions: [], search: "reference environments workpaths kb rag gates promotion",
+    render: (c) => c.referenceSection },
+]);
+/** derived views, kept for existing consumers (tests, slug sync). */
+export const PANEL_TABS = PANEL_SECTIONS.sections.map((t) => ({ id: t.id, label: t.label }));
+export const PANEL_TAB_IDS = PANEL_SECTIONS.ids;
+export const getPanelSection = (id) => PANEL_SECTIONS.get(id);
+export const panelSearchIndex = (role) => PANEL_SECTIONS.searchIndex(role);
+
 /** render panel html. expandable sections, text/shape labels not color alone. */
 export function renderPanelHtml(data, opts = {}) {
   const flagCatalog = (kind, ledger) => catalogReader(kind, ledger.map((l) => ({
@@ -755,6 +795,7 @@ export function renderPanelHtml(data, opts = {}) {
 <li ${searchAttrs("rag retrieval bm25 graph semantic")}>● retrieval: BM25 + graph, embeddings additive</li>
 </ul>` },
   ]));
+  const ctx = { data, opts, debtCatalog, readmeSummary, lintSummary, projectCatalog, projectHosts, gitCatalog, auditCatalog, referenceSection };
   const table = (head, rows) => `<div class="table-scroll" role="region" aria-label="table, scrolls in place if needed" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -981,37 +1022,14 @@ ${opts.preview ? `<div class="under-dev" aria-label="preview">◆ preview</div>`
 <p id="search-status" role="status" aria-live="polite" hidden></p>
 <p class="no-results" id="global-no-results" hidden>▲ no results anywhere for current search</p></section>
 <nav class="tab-nav" id="tab-nav" role="tablist" aria-label="panel sections">
-${PANEL_TABS.map((t) => `<button type="button" role="tab" id="tab-btn-${t.id}" data-tab="${t.id}" aria-selected="${t.id === "overview"}" aria-controls="tab-panel-${t.id}"><span>${t.label}</span><span class="tab-badge" data-tab-badge="${t.id}" hidden></span></button>`).join("")}
+${PANEL_SECTIONS.menu(opts.role || "admin")}
 </nav>
 </aside>
 <div class="drawer-scrim" id="drawer-scrim" hidden></div>
 <div class="content" id="content">
 <header><div class="topbar"><button id="nav-toggle" class="hamburger" type="button" aria-label="open navigation" aria-expanded="false" aria-controls="tab-rail">☰</button><h1>casu admin panel</h1><span class="muted">${opts.preview ? "preview" : "canonical"}</span></div></header>
 <div class="tab-panels">
-<div class="tab-panel" id="tab-panel-overview" role="tabpanel" aria-labelledby="tab-btn-overview" data-tab-panel="overview">
-<section aria-label="status"><h2>■ status</h2><p class="muted"><!--casu-registry-doctor-source:start-->▲ registry/doctor stale · generated ${esc(localTimeLabel(data.snapshot_generated_at || data.generated_at))}<!--casu-registry-doctor-source:end--></p><!--casu-status:start--><div class="cards">
-<div class="card"><div class="big">${data.status.projects}</div>projects</div>
-<div class="card"><strong>types</strong><br>${esc(counts(data.status.byType))}</div>
-<div class="card"><strong>tiers</strong><br>${esc(counts(data.status.byTier))}</div>
-<div class="card"><strong>github</strong><br>${data.status.gh.authed ? "● logged in" : data.status.gh.available ? "▲ not logged in" : "▲ unavailable"}</div>
-</div><!--casu-status:end--></section>
-${renderAuthSection()}
-</div>
-
-${unitSection("doctor", "doctor", `<!--casu-doctor:start--><p>${data.doctor.ledger.length} flags</p>` + readmeSummary + lintSummary + debtCatalog + `<!--casu-doctor:end-->`)}
-${unitSection("git-discord", "git / discord", `<!--casu-git-discord:start--><p>${data.gitDiscord.length} flags</p>` + gitCatalog + `<!--casu-git-discord:end-->`)}
-${unitSection("projects", "projects", `<!--casu-projects:start--><p>${data.doctor.items.length} projects</p><div class="project-filter"><input id="project-filter" type="search" aria-label="filter projects" placeholder="filter projects"><select id="project-host-filter" aria-label="hosting"><option value="">all hosts</option>${projectHosts.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("")}</select><select id="project-flag-filter" aria-label="flags"><option value="">all</option><option value="1">▲ flagged</option><option value="0">● clear</option></select></div>` + projectCatalog + `<!--casu-projects:end-->`)}
-${unitSection("problems", "problems", `<!--casu-problems:start-->${renderProblems(data.problems)}<!--casu-problems:end-->`)}
-${unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(data.dns)}<!--casu-dns:end-->`)}
-${unitSection("server-ec2", "server ec2", `<!--casu-live-server:start-->${renderLiveServer(data.server, "ec2")}<!--casu-live-server:end-->`)}
-${unitSection("server-cloudzy", "server cloudzy", `<!--casu-live-cloudzy:start-->${renderLiveServer(data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`)}
-${unitSection("migration", "migration", renderMigration(data.migration))}
-${unitSection("host-audit", "host audit", `<!--casu-audit:start--><div id="audit-live">${renderAuditSection(data.hostAudit, null, null, data.dns)}</div><!--casu-audit:end-->`)}
-${unitSection("actions", "actions", renderActionsSection())}
-${unitSection("settings", "settings", renderSettingsSection())}
-${unitSection("rag", "rag", `<p>${data.rag?.casu_nodes != null ? `${data.rag.casu_nodes} casu nodes` : "▲ index unavailable"}${data.rag?.indexed_at ? ` · indexed ${esc(localTimeLabel(data.rag.indexed_at))}` : ""} · embeddings ${esc(data.rag?.embeddings || "unknown")}${data.rag?.model ? ` (${esc(data.rag.model)})` : ""}</p>`)}
-${unitSection("audit", "audit log", `<p>${data.audit.entries.length} entries${data.audit.malformed ? ` · ▲ ${data.audit.malformed} malformed` : ""}</p>` + auditCatalog)}
-${referenceSection}
+${PANEL_SECTIONS.renderAll(ctx, opts.role || "admin")}
 </div>
 <footer class="muted">${opts.preview ? "preview" : "canonical"} · generated ${esc(localTimeLabel(data.generated_at))}</footer>
 </div></main><script>
