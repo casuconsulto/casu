@@ -961,7 +961,7 @@ export const VERBS = [
           lane_id: out.brief?.lane_id || null });
         if (!json) { console.log(formatLane(out)); return out.ok ? 0 : 1; }
       return out; } },
-  { name: "affect", usage: "casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode] (kb affect-state)",
+  { name: "affect", usage: "casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode|produce|publish|capture] (kb affect-state)",
     run: async ({ verb, arg, args, json }) => { let out;
         const { affectCli, formatAffect } = await import("./affect.js");
         out = await affectCli(args.slice(1)); // produce|publish are async (producers module)

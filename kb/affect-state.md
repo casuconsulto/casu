@@ -3,7 +3,27 @@
 provenance twin: kb/provenance/affect-state.md.
 
 pointer node. spec: casuconsulto/specs `affect-state-chassis.md`
-(v0.5). readout publish automation:
+(v0.6). background capture (oz 2026-12-28): producers existed
+but nothing ran them — events stopped 2026-12-22, staleness 94%.
+`casu affect capture` (script same) is the hourly mechanism feed,
+casu maintenance step 6 before publish: audit deploy outcomes ->
+verified-live/clean-ship/deploy-failed, latest ok publish-doctor
+-> verification, publish-doctor/snapshot/delegate failures ->
+tool-failed, baseline daily rows -> correction/unexamined/
+pushback aggregates (weight = counted instances; oz friction,
+echo, servant never feed state), dash tasks-data counts ->
+load-snapshot (working+waiting / needs_you, counts only, stale
+>48h skipped+named). dedupe (kind,ref), watermarks
+`affect/capture-state.json`; first run backfilled mechanism truth
+from 2026-12-22 marked imported+provenance, gap named — 147
+events, log 4 -> 151, staleness 94% -> 0%. saturation finding:
+census volume vs scale (uncertainty/momentum/agreement pinned
+100%) is shadow data for post-baseline weight review, not tuned
+mid-window. self hooks agents log in-moment:
+`casu affect produce correction|unexamined-agreement|pushback|
+weak-spot|checked-agreement|self-caught-error|verify-failed|
+tool-failed|decision-closed|stall --ref <message-id>`.
+readout publish automation:
 publish on every affect event (30s debounce, pending in
 `affect/publish-state.json`, failure never fails append),
 hourly casu maintenance step 6 batch fallback. track-1 chassis

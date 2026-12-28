@@ -8,7 +8,7 @@
 // partial progress: one bad input costs that input, never the batch.
 // privacy hard rule: oz battery/cads data never enters here; load
 // snapshots carry counts only, never titles or content.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -305,7 +305,147 @@ export async function produceAndPublish(eventGroups, opts = {}) {
   return { ...result, publish };
 }
 
-// --- CLI: casu affect produce|publish --------------------------------------
+// --- background capture (oz 2026-12-28 15:09 cst) ------------------------
+// producers existed but nothing ran them: events stopped 2026-12-22,
+// staleness 94%. capture is the hourly mechanism feed, run by casu
+// maintenance before publish. sources, all counts/slugs only:
+//  audit log deploy outcomes -> verified-live/clean-ship/deploy-failed
+//    (+verification on token-verified); gate evaluations (deployed
+//    null) are not attempts and are skipped. latest ok publish-doctor
+//    -> verification (hourly live-state check resets staleness).
+//    publish-doctor/snapshot/delegate ok=false -> tool-failed.
+//  baseline daily rows -> claim-corrected / proposal-validated-
+//    unexamined / pushback aggregates, weight = counted instances.
+//    oz_friction_signals, echo, servant never feed state (guardrail /
+//    baseline counts by design; sycophant census overlaps unexamined
+//    and would double-count).
+//  dash tasks-data newest file -> load-snapshot counts only
+//    (working+waiting = owed_by_tacitus, needs_you = owed_by_oz;
+//    titles/areas never enter; stale >48h skipped and named).
+// dedupe by (kind, ref) makes re-runs no-ops; capture-state.json
+// watermarks only bound the scan. first run backfills mechanism
+// truth from baseline start 2026-12-22, marked imported+provenance,
+// gap named; shadow only, state never injected.
+export const CAPTURE_FROM = "2026-12-22T00:00:00Z";
+const captureStatePath = (opts = {}) => join(affectDir(opts), "capture-state.json");
+export function loadCaptureState(opts = {}) {
+  const p = captureStatePath(opts);
+  if (!existsSync(p)) return { audit_last_ts: null, baseline_dates: [], last_capture_at: null };
+  try { return { audit_last_ts: null, baseline_dates: [], last_capture_at: null,
+    ...JSON.parse(readFileSync(p, "utf8")) }; }
+  catch { return { audit_last_ts: null, baseline_dates: [], last_capture_at: null }; }
+}
+const readJsonl = (p) => existsSync(p)
+  ? readFileSync(p, "utf8").split("\n").filter((l) => l.trim())
+      .flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } })
+  : null;
+
+export function captureEvents(opts = {}) {
+  const now = publishClock(opts);
+  const state = loadCaptureState(opts);
+  const groups = [], sources = {}, blockers = [];
+  const backfill = (ev) => new Date(ev.ts) < new Date(now - 3600000)
+    ? { ...ev, imported: true,
+        provenance: "background capture backfill 2026-12-28; gap 2026-12-22..28 producers never ran" }
+    : ev;
+  // audit log
+  const auditFile = opts.auditFile || join(dirname(affectDir(opts)), "audit", "audit.jsonl");
+  const audit = readJsonl(auditFile);
+  let auditLast = state.audit_last_ts;
+  if (!audit) { sources.audit = "missing"; blockers.push(`audit log missing: ${auditFile}`); }
+  else {
+    const from = state.audit_last_ts || CAPTURE_FROM;
+    const rows = audit.filter((r) => r.ts && r.ts > from && new Date(r.ts) <= now);
+    let deploys = 0, tools = 0, latestDoctor = null;
+    for (const r of rows) {
+      if (!auditLast || r.ts > auditLast) auditLast = r.ts;
+      const ref = `audit:${r.hash || r.ts}`;
+      if (r.verb === "deploy" && r.deployed === true) {
+        deploys++;
+        groups.push(deployVerification({ project: r.project, ok: true,
+          verified: !!r.public_token_verified, ref, ts: r.ts,
+          note: `deploy ${r.project || "?"} ${r.env || ""}`.trim() }).map(backfill));
+      } else if (r.verb === "deploy" && r.deployed === false) {
+        deploys++;
+        groups.push(deployVerification({ project: r.project, ok: false, ref, ts: r.ts,
+          note: `deploy ${r.project || "?"} ${r.env || ""} failed`.trim() }).map(backfill));
+      } else if (["publish-doctor", "snapshot", "delegate"].includes(r.verb) && r.ok === false) {
+        tools++;
+        groups.push([backfill({ kind: "tool-failed", source: "mechanism:audit", ref, ts: r.ts,
+          note: `${r.verb} failed` })]);
+      }
+      if (r.verb === "publish-doctor" && r.ok === true) latestDoctor = r;
+    }
+    if (latestDoctor) groups.push([backfill({ kind: "verification",
+      source: "mechanism:publish-doctor", ref: `audit:${latestDoctor.hash || latestDoctor.ts}`,
+      ts: latestDoctor.ts, note: "hourly publish-doctor live-state check ok" })]);
+    sources.audit = { rows_scanned: rows.length, deploy_events: deploys,
+      tool_failed: tools, verification: !!latestDoctor };
+  }
+  // baseline daily aggregates
+  const baselineFile = opts.baselineFile || join(affectDir(opts), "baseline.jsonl");
+  const baseline = readJsonl(baselineFile);
+  const baselineDates = new Set(state.baseline_dates);
+  if (!baseline) { sources.baseline = "missing"; blockers.push(`baseline log missing: ${baselineFile}`); }
+  else {
+    let days = 0;
+    for (const row of baseline) {
+      if (!row.date || row.gap || baselineDates.has(row.date)) continue;
+      baselineDates.add(row.date); days++;
+      const ts = `${row.date}T23:59:00-06:00`; // america/chicago winter
+      const agg = (kind, n) => { if (Number.isInteger(n) && n > 0) groups.push([backfill({
+        kind, source: "mechanism:baseline-count", ref: `baseline:${row.date}:${kind}`,
+        ts, weight: n, note: `baseline ${row.date} aggregate count ${n}` })]); };
+      agg("claim-corrected", row.corrections);
+      agg("proposal-validated-unexamined", row.unexamined_agreements);
+      agg("pushback", row.pushbacks);
+    }
+    sources.baseline = { new_days: days };
+  }
+  // load snapshot from dash task counts
+  const dashDir = opts.dashTasksDir || process.env.CASU_AFFECT_DASH_DIR ||
+    join(homedir(), "workspace", "goals", "muse-dash-public-dashboard", "hidden_files");
+  try {
+    const files = existsSync(dashDir)
+      ? readdirSync(dashDir).filter((f) => /^tasks-data-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort()
+      : [];
+    const latest = files[files.length - 1];
+    if (!latest) { sources.load = "missing"; blockers.push(`dash tasks-data missing in ${dashDir}`); }
+    else {
+      const date = latest.slice(11, 21);
+      const ageH = (now - new Date(`${date}T12:00:00-06:00`)) / 3600000;
+      if (ageH > 48) { sources.load = { stale_file: latest };
+        blockers.push(`dash tasks-data stale (${latest}); load snapshot skipped`); }
+      else {
+        const data = JSON.parse(readFileSync(join(dashDir, latest), "utf8"));
+        let tacitus = 0, oz = 0;
+        for (const g of data.groups || []) for (const i of g.items || []) {
+          if (i.status === "working" || i.status === "waiting") tacitus++;
+          else if (i.status === "needs_you") oz++;
+        }
+        const hour = now.toISOString().slice(0, 13);
+        groups.push(loadSnapshot({ owed_by_tacitus: tacitus, owed_by_oz: oz,
+          ref: `load:${hour}`, ts: now.toISOString(),
+          note: `dash task counts ${date}` }));
+        sources.load = { file: latest, owed_by_tacitus: tacitus, owed_by_oz: oz };
+      }
+    }
+  } catch (e) { sources.load = "error"; blockers.push(`load capture failed: ${String(e.message || e)}`); }
+  return { groups, sources, blockers,
+    nextState: { audit_last_ts: auditLast, baseline_dates: [...baselineDates].sort(),
+      last_capture_at: now.toISOString() } };
+}
+
+export async function captureAndPublish(opts = {}) {
+  const { groups, sources, blockers, nextState } = captureEvents(opts);
+  const result = await produceAndPublish(groups, opts);
+  const dir = affectDir(opts); mkdirSync(dir, { recursive: true });
+  writeFileSync(captureStatePath(opts), JSON.stringify(nextState, null, 2) + "\n");
+  return { ok: blockers.length === 0 && result.counts.rejected === 0,
+    cmd: "capture", shadow: true, sources, blockers, ...result };
+}
+
+// --- CLI: casu affect produce|publish|capture ------------------------------
 
 const flag = (args, name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const num = (args, name) => { const v = flag(args, name); return v === null ? null : Number(v); };
@@ -314,6 +454,17 @@ export async function produceCli(args, opts = {}) {
   const cmd = args[0];
   const dirOpts = { ...opts, dir: flag(args, "--dir") || opts.dir };
   try {
+    if (cmd === "capture") {
+      return await captureAndPublish({ ...dirOpts,
+        auditFile: flag(args, "--audit-file") || opts.auditFile,
+        baselineFile: flag(args, "--baseline-file") || opts.baselineFile,
+        dashTasksDir: flag(args, "--dash-dir") || opts.dashTasksDir,
+        noPublish: args.includes("--no-publish") || opts.noPublish,
+        publishUrl: flag(args, "--url") || opts.publishUrl,
+        token: opts.token, tokenFile: opts.tokenFile, fetchFn: opts.fetchFn,
+        now: opts.now, at: flag(args, "--at") || opts.at,
+        debounceMs: opts.debounceMs, forcePublish: args.includes("--force-publish") });
+    }
     if (cmd === "publish") {
       return await publishReadout({ ...dirOpts, at: flag(args, "--at") || undefined, dryRun: args.includes("--dry-run"),
         publishUrl: flag(args, "--url") || undefined });
@@ -340,6 +491,6 @@ export async function produceCli(args, opts = {}) {
         now: opts.now, debounceMs: opts.debounceMs, forcePublish: args.includes("--force-publish") });
       return { ok: result.counts.rejected === 0, cmd, producer: name, ...result };
     }
-    return { ok: false, cmd, error: "usage: casu affect produce|publish (kb affect-state)" };
+    return { ok: false, cmd, error: "usage: casu affect produce|publish|capture (kb affect-state)" };
   } catch (e) { return { ok: false, cmd, error: String(e.message || e) }; }
 }

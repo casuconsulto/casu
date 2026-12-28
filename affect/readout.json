@@ -3,63 +3,91 @@
   "persona": "tacitus-main",
   "mode": "shadow",
   "shadow": true,
-  "generated_at": "2026-12-22T07:18:19.275Z",
+  "generated_at": "2026-12-28T21:11:27.464Z",
   "stale_after_seconds": 3600,
   "percentages": {
-    "uncertainty": 0,
+    "uncertainty": 100,
     "friction": 0,
     "staleness": 0,
-    "load": 0,
-    "momentum": 23,
-    "unexamined_agreement": 0
+    "load": 90,
+    "momentum": 100,
+    "unexamined_agreement": 100
   },
   "dimensions": {
     "uncertainty": {
-      "value": 0,
-      "percent": 0,
-      "updated_at": null,
-      "evidence": 0,
-      "confidence": "unknown"
+      "value": 1,
+      "percent": 100,
+      "updated_at": "2026-12-27T23:59:00-06:00",
+      "evidence": 6,
+      "confidence": "ok"
     },
     "friction": {
       "value": 0,
       "percent": 0,
-      "updated_at": "2026-12-22T03:08:18.910Z",
-      "evidence": 1,
-      "confidence": "low"
+      "updated_at": "2026-12-27T19:56:29.134Z",
+      "evidence": 77,
+      "confidence": "ok"
     },
     "staleness": {
-      "value": 0,
+      "value": 0.0029,
       "percent": 0,
-      "updated_at": "2026-12-22T07:18:19.269Z",
-      "evidence": 2,
-      "confidence": "low"
+      "updated_at": "2026-12-28T20:42:19.020Z",
+      "evidence": 54,
+      "confidence": "ok"
     },
     "load": {
-      "value": 0,
-      "percent": 0,
-      "updated_at": null,
-      "evidence": 0,
-      "confidence": "unknown"
-    },
-    "momentum": {
-      "value": 0.2292,
-      "percent": 23,
-      "updated_at": "2026-12-22T03:08:18.910Z",
+      "value": 0.9,
+      "percent": 90,
+      "updated_at": "2026-12-28T21:11:27.326Z",
       "evidence": 1,
       "confidence": "low"
     },
+    "momentum": {
+      "value": 1,
+      "percent": 100,
+      "updated_at": "2026-12-27T19:56:29.134Z",
+      "evidence": 55,
+      "confidence": "ok"
+    },
     "unexamined_agreement": {
-      "value": 0,
-      "percent": 0,
-      "updated_at": null,
-      "evidence": 0,
-      "confidence": "unknown"
+      "value": 1,
+      "percent": 100,
+      "updated_at": "2026-12-27T23:59:00-06:00",
+      "evidence": 12,
+      "confidence": "ok"
     }
   },
-  "rules_in_force": [],
-  "threshold_crossings": [],
-  "load_detail": null,
-  "events_considered": 4,
+  "rules_in_force": [
+    "uncertainty>=60%: visible verify-before-asserting, proof levels named",
+    "momentum>=60%: larger slices allowed, pace not care",
+    "agreement>=60%: weak spot or check before any validation"
+  ],
+  "threshold_crossings": [
+    {
+      "dimension": "uncertainty",
+      "percent": 100,
+      "threshold": 60
+    },
+    {
+      "dimension": "load",
+      "percent": 90,
+      "threshold": 60
+    },
+    {
+      "dimension": "momentum",
+      "percent": 100,
+      "threshold": 60
+    },
+    {
+      "dimension": "unexamined_agreement",
+      "percent": 100,
+      "threshold": 60
+    }
+  ],
+  "load_detail": {
+    "owed_by_tacitus": 13,
+    "owed_by_oz": 5
+  },
+  "events_considered": 151,
   "note": "shadow: computed/logged, not injected, no behavior modulation"
 }

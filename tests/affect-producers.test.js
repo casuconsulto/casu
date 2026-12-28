@@ -1,10 +1,10 @@
 import { test, expect } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { computeState, doctor, loadEvents } from "../src/affect.js";
 import {
-  buildReadout, correction, deployVerification, loadCountsFromState,
+  buildReadout, captureAndPublish, correction, deployVerification, loadCountsFromState,
   loadPublishState, loadSnapshot, produce, produceAndPublish, produceCli,
   publishAfterEvent, publishReadout, tallyImport,
   unexaminedAgreement, verification,
@@ -234,4 +234,57 @@ test("event + adjust cli publish on append; privacy rejection publishes nothing"
   const bad = await affectCli(["event", "--kind", "pushback", "--note", "battery trend"], opts);
   expect(bad.ok).toBe(false);
   expect(box.calls).toBe(2); // rejected append never publishes
+});
+
+test("capture: audit deploys + baseline aggregates + dash load counts, dedupe rerun", async () => {
+  const d = dir(); const dash = join(d, "dash"); mkdirSync(dash);
+  const auditFile = join(d, "audit.jsonl"), baselineFile = join(d, "baseline.jsonl");
+  writeFileSync(auditFile, [
+    { ts: "2026-12-27T10:00:00Z", verb: "deploy", project: "x", env: "prod", deployed: true, public_token_verified: true, hash: "h1" },
+    { ts: "2026-12-27T11:00:00Z", verb: "deploy", project: "y", env: "prod", deployed: false, hash: "h2" },
+    { ts: "2026-12-27T11:30:00Z", verb: "deploy", project: "z", deployed: null, blocked: true, hash: "h3" },
+    { ts: "2026-12-28T14:00:00Z", verb: "publish-doctor", ok: true, hash: "h4" },
+    { ts: "2026-12-28T14:05:00Z", verb: "snapshot", ok: false, hash: "h5" },
+  ].map((r) => JSON.stringify(r)).join("\n") + "\n");
+  writeFileSync(baselineFile, JSON.stringify({ date: "2026-12-27", corrections: 15,
+    unexamined_agreements: 20, pushbacks: 11, echo: 1, servant: 0, oz_friction_signals: 8 }) + "\n");
+  writeFileSync(join(dash, "tasks-data-2026-12-28.json"), JSON.stringify({ groups: [
+    { area: "Systems", items: [{ status: "working", headline: "secret title" },
+      { status: "waiting" }, { status: "needs_you" }, { status: "watching" }] }] }));
+  const opts = { dir: d, auditFile, baselineFile, dashTasksDir: dash,
+    now: "2026-12-28T15:00:00Z", at: "2026-12-28T15:00:00Z", noPublish: true };
+  const r = await captureAndPublish(opts);
+  expect(r.ok).toBe(true);
+  expect(r.sources.load).toEqual({ file: "tasks-data-2026-12-28.json", owed_by_tacitus: 2, owed_by_oz: 1 });
+  const events = loadEvents({ dir: d }).events;
+  const kinds = events.map((e) => e.kind).sort();
+  expect(kinds).toEqual(["claim-corrected", "deploy-failed", "load-snapshot",
+    "proposal-validated-unexamined", "pushback", "tool-failed",
+    "verification", "verification", "verified-live"]);
+  // gate evaluation skipped; echo/servant/oz-friction never fed
+  expect(events.some((e) => e.ref === "audit:h3")).toBe(false);
+  expect(events.find((e) => e.kind === "claim-corrected").weight).toBe(15);
+  expect(events.find((e) => e.kind === "claim-corrected").imported).toBe(true);
+  const raw = readFileSync(join(d, "events.jsonl"), "utf8");
+  expect(raw).not.toContain("secret title");
+  expect(doctor({ dir: d, at: opts.now }).ok).toBe(true);
+  const s = computeState(events, { at: opts.now });
+  expect(s.dimensions.staleness.percent).toBeLessThanOrEqual(1); // publish-doctor verification 1h ago
+  expect(s.load_detail).toEqual({ owed_by_tacitus: 2, owed_by_oz: 1 });
+  // rerun same hour: watermark + dedupe, nothing appended
+  const again = await captureAndPublish(opts);
+  expect(again.counts.appended).toBe(0);
+  expect(loadEvents({ dir: d }).events.length).toBe(events.length);
+});
+
+test("capture: missing/stale sources named as blockers, partial progress", async () => {
+  const d = dir(); const dash = join(d, "dash"); mkdirSync(dash);
+  writeFileSync(join(dash, "tasks-data-2026-12-20.json"),
+    JSON.stringify({ groups: [{ items: [{ status: "working" }] }] }));
+  const r = await captureAndPublish({ dir: d, auditFile: join(d, "nope.jsonl"),
+    baselineFile: join(d, "nope2.jsonl"), dashTasksDir: dash,
+    now: "2026-12-28T15:00:00Z", noPublish: true });
+  expect(r.ok).toBe(false);
+  expect(r.blockers.length).toBe(3);
+  expect(r.counts.appended).toBe(0);
 });

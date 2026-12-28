@@ -36,6 +36,10 @@ export const EVENT_EFFECTS = {
   "pushback": { unexamined_agreement: -1 },
   "weak-spot-named": { unexamined_agreement: -0.5 },
   "verification-before-agreeing": { unexamined_agreement: -0.5 },
+  "echo-slip": { friction: 0.25 }, // tally-derived, backfill lane
+  "servant-slip": { friction: 0.5 },
+  "sycophancy-slip": { unexamined_agreement: 0.5 },
+  "oz-friction-signal": { friction: 0.5 }, // guardrail count, derived
   "verification": {}, // feeds staleness derivation
   "load-snapshot": {}, // feeds load derivation
   "manual-adjust": {}, // dimension+delta on the event
@@ -287,8 +291,10 @@ export function affectCli(args, opts = {}) {
   const cmd = args[0] || "show";
   // producers + publishing live in affect-producers.js (slice A);
   // dynamic import avoids a cycle, so these two cmds return a promise.
-  if (cmd === "produce" || cmd === "publish")
+  if (cmd === "produce" || cmd === "publish" || cmd === "capture")
     return import("./affect-producers.js").then((m) => m.produceCli(args, opts));
+  if (cmd === "backfill") // simulated parallel lane, never live log
+    return import("./affect-backfill.js").then((m) => m.backfillCli(args.slice(1), opts));
   const dirOpts = { ...opts, dir: flag(args, "--dir") || opts.dir };
   try {
     if (cmd === "show" || cmd === "readout") {
@@ -346,7 +352,7 @@ export function affectCli(args, opts = {}) {
     if (cmd === "shadow") return { ok: true, cmd, ...shadowLog(dirOpts) };
     if (cmd === "config") return { ok: true, cmd, config: loadConfig(dirOpts) };
     if (cmd === "set-mode") return { ok: true, cmd, config: setMode(args[1], { ...dirOpts, force: args.includes("--force") }) };
-    return { ok: false, cmd, error: "usage: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode|produce|publish] (kb affect-state)" };
+    return { ok: false, cmd, error: "usage: casu affect [show|log|event|adjust|replay|import|baseline|doctor|shadow|config|set-mode|produce|publish|capture] (kb affect-state)" };
   } catch (e) { return { ok: false, cmd, error: String(e.message || e) }; }
 }
 export function formatAffect(out) {
