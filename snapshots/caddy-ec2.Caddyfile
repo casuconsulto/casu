@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-28T15:41:56Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-28T22:42:47Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -78,7 +78,28 @@ noctis-remix.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8152
 }
 
+# go minifier preview (dec 28 2026; separate instance, disposable links)
+go.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8153
+}
+
+
+# go minifier canonical (oz flip dec 28 2026)
+go.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8154
+}
+
 api.casuconsulto.click {
+	# go minifier api preview (dec 28 2026) - separate instance :8153. no prefix strip.
+	handle /go-preview* {
+		reverse_proxy 127.0.0.1:8153
+	}
+
+	# go minifier api (oz dec 28 2026) - backend on :8154. no prefix strip. resolve stays on go.casuconsulto.click.
+	handle /go* {
+		reverse_proxy 127.0.0.1:8154
+	}
+
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot

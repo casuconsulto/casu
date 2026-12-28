@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-28T15:41:52Z",
+  "generated_at": "2026-12-28T22:42:45Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 59,
-    "wildcard_covered": 75,
+    "records": 60,
+    "wildcard_covered": 76,
     "observed_mismatch": 5,
     "unobserved": 0
   },
@@ -404,6 +404,20 @@
         "cname": []
       },
       "observed_matches_derived": false
+    },
+    {
+      "name": "go.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of go; manifest service ssh_host is ec2",
+      "observed": {
+        "a": [
+          "54.204.96.124"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
     },
     {
       "name": "hardchats.casuconsulto.click",
@@ -1048,6 +1062,11 @@
       "name": "gmp.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of gmp"
+    },
+    {
+      "name": "go.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry preview_host of go"
     },
     {
       "name": "hardchats.preview.casuconsulto.click",
