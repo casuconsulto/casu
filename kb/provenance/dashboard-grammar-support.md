@@ -1,0 +1,8 @@
+# provenance: dashboard-grammar-support
+
+twin of kb/dashboard-grammar-support.md. node body states the canon clean; this file carries origin and evidence.
+
+- origin: oz ratified dashboard grammar design 2026-12-28 (chat 8fa90d85-ceb2-4f4a-ab25-b370fc9ca4fa), including shared support store exposed to Patch/et al. via mcp docs search/read + tenant-scoped diagnostics, knowledge equal authority not, write-back loop with curation by tacitus/oz.
+- support latitude grant same date: tacitus may act as support for external dashboard tenants when oz is not around, bounded by no interference with oz's properties, no security risk, uncertain defers to oz, report after.
+- spec: ~/workspace/specs/dashboard-grammar.md; provenance twin there carries the eight rulings.
+- battery partial-merge ruling: oz 2026-12-29 13:37–13:38 cst, dashboard chat; delayed-sync practice + backend 10-min join, full+full changed exception.

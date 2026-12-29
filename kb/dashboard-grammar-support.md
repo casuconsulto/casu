@@ -281,3 +281,13 @@ exact commands in the repo README.
 - style-only rollback: set theme `default` (editor/api/cli,
   unit stopped for cli). content, providers, and auth untouched.
   full rollback (old stack) is the caddy backup route in README.
+- battery partial check-ins (oz 2026-12-29): partial + immediate
+  follow-up is one entry. logging practice: do not immediately
+  sync partials — wait 5–10 min; if only the first four given,
+  wait at least 10 min for the rest/process, then log joined.
+  backend safety net (cads-api `record_entry`): adjacent entries
+  within 10 min join when either is partial, or full+full
+  identical; full+full with changed values stays a separate
+  measurement. historical backfill tombstones sources with
+  `entry_merges` audit; dashboard display merge mirrors semantics.
+  empty PEMS fields never render label-only rows.
