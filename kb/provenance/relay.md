@@ -10,3 +10,7 @@
   never body, heartbeat/status file.
 - dec-28 wake-only watcher units absent at 2026-12-29 install
   (vm replacement); connector doc had claimed running.
+- oz 2026-12-29 15:07 cst: delete-after-ack fine, wants running
+  total + endpoint listing routed times/dates + total, who/from/to
+  not important, basic gist lookback. envelope log side chat
+  created same day for out/in entries.
