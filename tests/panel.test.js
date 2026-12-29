@@ -252,7 +252,7 @@ test("unit sections, env/gates split, global search only", () => {
   // per-section filter (oz 2026-12-22 units/chrome, finished
   // 2026-12-23); global sidebar search is the one search
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
-  expect(sections).toEqual(["doctor", "git-discord", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "queue", "reference"]);
+  expect(sections).toEqual(["dashboard", "doctor", "git-discord", "projects", "problems", "estate", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "queue", "reference"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
   expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");
