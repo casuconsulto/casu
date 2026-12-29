@@ -866,6 +866,7 @@ export const VERBS = [
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all] | ship <path> --name <slug> [--apply] | restore <slug> [--out path]", run: archiveRun },
   { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|mcp-tools", run: queueRun },
+  { name: "shell-state", usage: "casu shell-state [--receipt] (casu-shell doctor/tx state, fast)", run: async ({args}) => { const m = await import("./shell-state.js"); const st = m.shellState(); return args.includes("--receipt") ? m.writeReceipt(st) : st; } },
   { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list|acknowledge --kind K|prune [--days n] [--apply]", run: errorsRun },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
   { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
