@@ -21,6 +21,7 @@ import { elicitDebt } from "./elicit.js";
 import { vaultDebt } from "./vault.js";
 import { goDebt } from "./go.js";
 import { fetchDebt, FETCH_USAGE } from "./fetch.js";
+import { RELAY_USAGE } from "./relay.js";
 import { triSurfaceDebt, TRI_SURFACE_USAGE } from "./tri-surface.js";
 import { estateDebt, ESTATE_USAGE } from "./estate.js";
 import { authDebt, authProbe } from "./auth.js";
@@ -1289,6 +1290,15 @@ export const VERBS = [
         appendAudit({ verb: "dashboard-grammar", cmd: out.cmd, ok: !!out.ok,
           count: out.count ?? null, flags: out.flags?.length ?? null });
         if (!json) { console.log(formatDashboardGrammar(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "relay", usage: RELAY_USAGE,
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { relayCli, formatRelay } = await import("./relay.js");
+        out = await relayCli(args.slice(1));
+        appendAudit({ verb: "relay", cmd: out.cmd, ok: !!out.ok,
+          state: out.state, quarantine: out.quarantine_count,
+          flags: out.checks?.filter(c => !c.ok).length ?? null });
+        if (!json) { console.log(formatRelay(out)); return out.ok === false ? 1 : 0; }
       return out; } },
   { name: "fetch", usage: FETCH_USAGE,
     run: async ({ verb, arg, args, json }) => { let out;
