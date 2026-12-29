@@ -14,12 +14,12 @@ method 2026-12-28: deploy registry (100 projects, canonical hosts, verify urls),
 6. ~~discourse api** (`/discourse/index.json`, manifest v1.1) — living summaries attachable to properties; no cli read/write. `casu discourse list|show`. — done 2026-12-28: casu discourse list|show.
 7. ~~bidipoqo wake** (spool publisher, custom connector) — job submit/result only via connector; `casu bidipoqo submit|result` mirrors delegate verb shape. — read done 2026-12-28: casu bidipoqo status|jobs|result; submit stays connector.
 8. ~~delegate-fetch** (bun service, mcp connector) — fetch jobs; delegate verb covers delegate model, not fetch service results. — already wired: casu fetch submit|status|result|list|doctor; audit stale; vm instance unreachable smoke 2026-12-28.
-9. **hardchats/bownser** (irc bouncer + chat) — channel state, fanout proof checks hand-dug. read-only `casu irc status` first.
-10. **la.playa player** (casu-mcp local endpoint) — play/queue state; desktop lane owns, cli read would help standup.
-11. **hub iop state** (`casuconsulto.click/api/iop/state`) + **daily lifelog** (`daily.casuconsulto.click/lifelog.json`) + **retention-pond status** (`add.casuconsulto.click/api/status`) — small read endpoints, cheap verbs, standup/dashboard sourcing.
-12. **property healthz/manifests** (euthymia, metapoiesis, reaction-prosthesis, markus-judge, rd2000 healthz.json) — doctor covers deploy verify; a uniform `casu health <property>` reading manifest+healthz beats per-property curls.
-13. **suno explorer / lyrics database / wordspace** (music.casuconsulto.click, lyrics.casuconsulto.click, wordspace.casuconsulto.click) — search apis behind uis; useful for music work, lower frequency.
-14. **sigsegv / games** (sigsegv, cybergnosis, game hosts) — state/save endpoints if any; playtest tooling, lowest.
+9. ~~**hardchats/bownser** (irc bouncer + chat) — channel state, fanout proof checks hand-dug. read-only `casu irc status` first. — done 2026-12-28: `casu irc status` bownser health bearer + hardchats host.
+10. ~~**la.playa player** (casu-mcp local endpoint) — play/queue state; desktop lane owns, cli read would help standup. — read done 2026-12-28: `casu playa now|search|stats` via casu-mcp player helper; control stays connector oz-ask.
+11. ~~**hub iop state** (`casuconsulto.click/api/iop/state`) + **daily lifelog** (`daily.casuconsulto.click/lifelog.json`) + **retention-pond status** (`add.casuconsulto.click/api/status`) — small read endpoints, cheap verbs, standup/dashboard sourcing. — done 2026-12-28: `casu hub iop|daily|retention`; iop live 503 kv not configured named; daily summaries only default.
+12. ~~**property healthz/manifests** (euthymia, metapoiesis, reaction-prosthesis, markus-judge, rd2000 healthz.json) — doctor covers deploy verify; a uniform `casu health <property>` reading manifest+healthz beats per-property curls. — done 2026-12-28: `casu health [property]` registry host root + healthz.json; default audit healthz set.
+13. ~~**suno explorer / lyrics database / wordspace** (music.casuconsulto.click, lyrics.casuconsulto.click, wordspace.casuconsulto.click) — search apis behind uis; useful for music work, lower frequency. — done 2026-12-28: `casu search suno|lyrics <q>` data.json metadata search; wordspace named exception, no data endpoint (embedded bundle).
+14. ~~**sigsegv / games** (sigsegv, cybergnosis, game hosts) — state/save endpoints if any; playtest tooling, lowest. — read done 2026-12-28: `casu games list|status` host reachability; no state/save api found live, named.
 
 ## rule
 

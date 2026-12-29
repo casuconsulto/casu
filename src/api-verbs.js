@@ -247,3 +247,158 @@ export const formatBidipoqo = (o) => o.jobs
   ? o.jobs.map((j) => `${j.finished_at || ""} ${j.id} ${j.status}`).join("\n")
   : o.spool ? `bidipoqo health=${JSON.stringify(o.health)} spool in=${o.spool.in} processing=${o.spool.processing} out=${o.spool.out} rejected=${o.spool.rejected}`
   : JSON.stringify(o.result || o, null, 2);
+
+// audit #9-14 (2026-12-28): irc/playa/hub/health/search/games reads.
+// writes: none here; playback stays oz-ask via connector, named.
+import { execFile } from "node:child_process";
+
+async function probe(opts, url, init = {}) {
+  const f = opts.fetch || fetch;
+  try {
+    const r = await f(url, init);
+    const text = await r.text();
+    let data = null; try { data = JSON.parse(text); } catch { /* html */ }
+    return { url, status: r.status, ok: r.ok, data, bytes: text.length };
+  } catch (e) { return { url, status: 0, ok: false, error: e.message }; }
+}
+
+// irc: bownser health (bearer) + hardchats host reachability.
+export async function ircCmd(cmd = "status", opts = {}) {
+  if (cmd !== "status") throw new Error(`unknown irc command ${cmd} (status)`);
+  const token = tokenFrom("CASU_BOWNSER_TOKEN", "bownser-watcher/tacitus-token", opts);
+  const bownser = token
+    ? await probe(opts, `${opts.base || API_BASE}/bownser/health`, { headers: bearer(token) })
+    : { ok: false, error: "bownser token missing: CASU_BOWNSER_TOKEN or ~/.config/bownser-watcher/tacitus-token" };
+  const hardchats = await probe(opts, opts.hardchatsUrl || "https://hardchats.casuconsulto.click/");
+  return { ok: bownser.ok && hardchats.ok,
+    bownser: { ok: bownser.ok, status: bownser.status || null, health: bownser.data || null, error: bownser.error || null },
+    hardchats: { ok: hardchats.ok, status: hardchats.status || null, error: hardchats.error || null } };
+}
+
+// playa: la.playa read via casu-mcp player helper (player_now /
+// player_search only; control/play/queue stay oz-ask, not wired).
+export async function playaCmd(cmd = "now", query = null, opts = {}) {
+  const tool = { now: "player_now", search: "player_search", stats: "player_stats" }[cmd];
+  if (!tool) throw new Error(`unknown playa command ${cmd} (now|search <q>|stats); playback control via connector on oz ask`);
+  if (cmd === "search" && !query) throw new Error("usage: casu playa search <query>");
+  const args = cmd === "search" ? { query, limit: opts.limit || 10 } : {};
+  const run = opts.runner || ((toolName, a) => new Promise((resolve, reject) => {
+    const helper = opts.helper || join(homedir(), "workspace/custom-connectors/custom.casu-mcp/bin/player.py");
+    const tmp = join(process.env.TMPDIR || "/tmp", `casu-playa-${process.pid}.json`);
+    import("node:fs").then(({ writeFileSync, unlinkSync }) => {
+      writeFileSync(tmp, JSON.stringify(a));
+      execFile("python3", [helper, "call-tool", "--name", toolName, "--arguments-file", tmp],
+        { timeout: opts.timeoutMs || 30000 }, (err, stdout, stderr) => {
+          try { unlinkSync(tmp); } catch { /* gone */ }
+          if (err) reject(new Error(`player helper failed: ${(stderr || err.message).trim().slice(0, 300)}`));
+          else { try { resolve(JSON.parse(stdout)); } catch { resolve({ raw: stdout.trim() }); } }
+        });
+    });
+  }));
+  const result = await run(tool, args);
+  return { ok: true, cmd, tool, result };
+}
+
+// hub small reads (#11): iop state, daily lifelog summaries,
+// retention-pond status. lifelog bodies omitted unless --full.
+export async function hubCmd(cmd, opts = {}) {
+  if (cmd === "iop") {
+    const r = await probe(opts, opts.iopUrl || "https://casuconsulto.click/api/iop/state");
+    return { ok: r.ok, status: r.status, state: r.data, error: r.ok ? null : (r.data?.error || r.error || `http ${r.status}`) };
+  }
+  if (cmd === "daily") {
+    const body = await call(opts, opts.dailyUrl || "https://daily.casuconsulto.click/lifelog.json");
+    const entries = (body.entries || []).slice(0, opts.limit || 10)
+      .map((e) => opts.full ? e : { date: e.date, time: e.time, summary: e.summary || null });
+    return { ok: true, count: entries.length, total: (body.entries || []).length, entries };
+  }
+  if (cmd === "retention") {
+    const s = await call(opts, opts.retentionUrl || "https://add.casuconsulto.click/api/status");
+    return { ok: true, version: s.version, queue: s.queue,
+      disk_free_bytes: s.disk?.free_bytes ?? null, youtube_wall_open: s.youtube_wall?.open ?? null,
+      delegates: (s.delegates || []).length };
+  }
+  throw new Error(`unknown hub command ${cmd} (iop|daily|retention)`);
+}
+
+// health (#12): uniform property health from deploy registry:
+// canonical host root + /healthz.json where present. no property =
+// named healthz set from audit. registry path injectable for tests.
+export const HEALTHZ_SET = ["euthymia", "metapoiesis", "reaction-prosthesis", "markus-judge", "rd2000-image-player"];
+export function loadRegistryProjects(opts = {}) {
+  if (opts.projects) return opts.projects;
+  const p = opts.registryPath || join(homedir(), "workspace/deploy-budget/registry.json");
+  return JSON.parse(readFileSync(p, "utf8")).projects;
+}
+export async function healthCmd(property = null, opts = {}) {
+  const projects = loadRegistryProjects(opts);
+  const names = property ? [property] : HEALTHZ_SET;
+  const results = [];
+  for (const name of names) {
+    const p = projects[name];
+    if (!p) { results.push({ property: name, ok: false, error: "not in deploy registry" }); continue; }
+    const host = p.canonical_host;
+    if (!host) { results.push({ property: name, ok: false, error: "no canonical host in registry" }); continue; }
+    const root = await probe(opts, `https://${host}/`);
+    const hz = await probe(opts, `https://${host}/healthz.json`);
+    results.push({ property: name, host, ok: root.ok,
+      root_status: root.status || null,
+      healthz: hz.ok && hz.data ? hz.data : null,
+      healthz_status: hz.status || null,
+      error: root.error || null });
+  }
+  return { ok: results.every((r) => r.ok), count: results.length, results };
+}
+
+// search (#13): suno/lyrics publish data.json behind their uis;
+// client-side substring search, metadata only. wordspace data is
+// embedded in its page bundle, no data endpoint: named, not faked.
+const SEARCH_SOURCES = {
+  suno: { url: "https://suno.casuconsulto.click/assets/data.json", key: "songs",
+    pick: (s) => ({ id: s.id, title: s.title, created_at: s.created_at, model: s.model, status: s.status }) },
+  lyrics: { url: "https://lyrics.casuconsulto.click/data.json", key: "lyrics",
+    pick: (s) => ({ id: s.id, title: s.title, collection: s.collection, kind: s.kind }) },
+};
+export async function searchCmd(source, query, opts = {}) {
+  if (source === "wordspace")
+    return { ok: false, source, error: "wordspace has no data endpoint (embedded in page bundle); named exception, use wordspace ui" };
+  const src = SEARCH_SOURCES[source];
+  if (!src) throw new Error(`unknown search source ${source} (suno|lyrics|wordspace)`);
+  if (!query) throw new Error(`usage: casu search ${source} <query>`);
+  const body = await call(opts, opts.url || src.url);
+  const all = body[src.key] || [];
+  const q = query.toLowerCase();
+  const hits = all.filter((s) => JSON.stringify(s).toLowerCase().includes(q))
+    .slice(0, opts.limit || 10).map(src.pick);
+  return { ok: true, source, query, count: hits.length, total: all.length, hits };
+}
+
+// games (#14): registry game properties + host reachability read.
+// no state/save endpoints found live; named in result.
+export const GAME_SET = ["sigsegv", "cybergnosis", "game"];
+export async function gamesCmd(cmd = "list", opts = {}) {
+  if (!["list", "status"].includes(cmd)) throw new Error(`unknown games command ${cmd} (list|status)`);
+  const projects = loadRegistryProjects(opts);
+  const games = [];
+  for (const name of GAME_SET) {
+    const p = projects[name];
+    if (!p?.canonical_host) { games.push({ property: name, ok: false, error: "no canonical host in registry" }); continue; }
+    const root = await probe(opts, `https://${p.canonical_host}/`);
+    games.push({ property: name, host: p.canonical_host, ok: root.ok, status: root.status || null, error: root.error || null });
+  }
+  return { ok: games.every((g) => g.ok), games, note: "no state/save api found live; host reachability only" };
+}
+
+export const formatIrc = (o) =>
+  `bownser ${o.bownser.ok ? "● ok" : "▲ " + (o.bownser.error || o.bownser.status)} ${JSON.stringify(o.bownser.health || "")}\nhardchats ${o.hardchats.ok ? "● ok" : "▲ " + (o.hardchats.error || o.hardchats.status)}`;
+export const formatPlaya = (o) => JSON.stringify(o.result, null, 2);
+export const formatHub = (o) => o.entries
+  ? o.entries.map((e) => `${e.date} ${e.time || ""} ${e.summary || ""}`).join("\n")
+  : JSON.stringify(o, null, 2);
+export const formatHealth = (o) => o.results.map((r) =>
+  `${r.ok ? "●" : "▲"} ${r.property} ${r.host || ""} root=${r.root_status ?? "-"} healthz=${r.healthz ? JSON.stringify(r.healthz) : r.healthz_status ?? "-"}${r.error ? " " + r.error : ""}`).join("\n");
+export const formatSearch = (o) => o.hits
+  ? o.hits.map((h) => `${h.title} (${h.id})`).join("\n") || "no hits"
+  : `▲ ${o.error}`;
+export const formatGames = (o) => [...o.games.map((g) =>
+  `${g.ok ? "●" : "▲"} ${g.property} ${g.host || ""} ${g.status ?? g.error ?? ""}`), o.note].join("\n");

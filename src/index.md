@@ -35,5 +35,5 @@ tips: read-only except audit append on doctor/deploy/problems/advisory/decide/ca
 - tri-surface.js: born-visible stub for the tri-surface library (kb tri-surface): known declared extensions (fetch, go) enumeration, manifest-freshness + registry doctor debt by name, casu tri-surface list|doctor.
 - estate.js: one-process bun estate enumeration surface (slice 6): reads deploy-budget modules-enumeration.json (manifests are source), casu estate modules|doctor, doctor estate-* debt, infra panel estate section render.
 
-- `api-verbs.js — today/travel/registry/blog verbs (api-surface gaps 2-4)
+- `api-verbs.js — api-surface verbs gaps 2-14: today/travel/registry/blog/switch/discourse/bidipoqo/irc/playa/hub/health/search/games
 - transit.js` — capmetro gtfs+gtfs-rt departures/stops (dashboard travel backend approach), live-vs-scheduled labeled, feed timestamp.

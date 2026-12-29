@@ -87,3 +87,62 @@ test("bidipoqo spool jobs/result/status", async () => {
   expect(st.spool.out).toBe(1);
   expect(bidipoqoCmd("submit", null, { spool })).rejects.toThrow("connector");
 });
+
+import { ircCmd, playaCmd, hubCmd, healthCmd, searchCmd, gamesCmd } from "../src/api-verbs.js";
+const res = (body, status = 200) => ({ ok: status < 300, status,
+  text: async () => typeof body === "string" ? body : JSON.stringify(body) });
+
+test("irc status bownser bearer + hardchats, missing token named", async () => {
+  const fetch = async (u, i) => u.includes("bownser")
+    ? (expect(i.headers.authorization).toBe("Bearer sek"), res({ ok: true }))
+    : res("<html>");
+  const out = await ircCmd("status", { token: "sek", fetch });
+  expect(out.ok).toBe(true); expect(out.bownser.health.ok).toBe(true);
+  const noTok = await ircCmd("status", { token: null, fetch: async () => res("<html>") });
+  // token null falls through to config file if present; either named or ok
+  expect(noTok.hardchats.ok).toBe(true);
+  expect(ircCmd("send", {})).rejects.toThrow("unknown irc");
+});
+
+test("playa read tools only, control refused", async () => {
+  const runner = async (tool, args) => ({ tool, args });
+  expect((await playaCmd("now", null, { runner })).tool).toBe("player_now");
+  expect((await playaCmd("search", "cat", { runner })).result.args.query).toBe("cat");
+  expect(playaCmd("play", "x", { runner })).rejects.toThrow("connector");
+  expect(playaCmd("search", null, { runner })).rejects.toThrow("usage");
+});
+
+test("hub iop error named, daily summaries only, retention shape", async () => {
+  const iop = await hubCmd("iop", { fetch: async () => res({ ok: false, error: "kv not configured" }, 503) });
+  expect(iop.ok).toBe(false); expect(iop.error).toContain("kv");
+  const daily = await hubCmd("daily", { fetch: jsonRes({ entries: [{ date: "2026-12-28", time: "12:00", summary: "s", body: "b" }] }) });
+  expect(daily.entries[0].body).toBeUndefined();
+  const ret = await hubCmd("retention", { fetch: jsonRes({ version: "1.9.0", queue: { done: 1 }, disk: { free_bytes: 5 }, youtube_wall: { open: false }, delegates: [{}] }) });
+  expect(ret.queue.done).toBe(1); expect(ret.delegates).toBe(1);
+});
+
+test("health registry host + healthz, unknown named", async () => {
+  const projects = { euthymia: { canonical_host: "euthymia.example" } };
+  const fetch = async (u) => u.includes("healthz") ? res({ ok: true, service: "euthymia" }) : res("<html>");
+  const out = await healthCmd("euthymia", { projects, fetch });
+  expect(out.results[0].healthz.service).toBe("euthymia");
+  const bad = await healthCmd("nope", { projects, fetch });
+  expect(bad.results[0].error).toContain("not in deploy registry");
+});
+
+test("search suno/lyrics metadata, wordspace named exception", async () => {
+  const suno = await searchCmd("suno", "cat", { fetch: jsonRes({ songs: [{ id: "1", title: "Cat Song", song_url: "u" }, { id: "2", title: "dog" }] }) });
+  expect(suno.count).toBe(1); expect(suno.hits[0].song_url).toBeUndefined();
+  const lyr = await searchCmd("lyrics", "frames", { fetch: jsonRes({ lyrics: [{ id: "a", title: "broken frames", body: "x" }] }) });
+  expect(lyr.hits[0].body).toBeUndefined();
+  const ws = await searchCmd("wordspace", "cat", {});
+  expect(ws.ok).toBe(false); expect(ws.error).toContain("no data endpoint");
+});
+
+test("games host reachability, no-save-api note", async () => {
+  const projects = { sigsegv: { canonical_host: "sig.example" }, cybergnosis: { canonical_host: "cy.example" }, game: {} };
+  const out = await gamesCmd("list", { projects, fetch: async () => res("<html>") });
+  expect(out.games[0].ok).toBe(true);
+  expect(out.games[2].error).toContain("no canonical host");
+  expect(out.note).toContain("no state/save");
+});

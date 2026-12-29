@@ -820,7 +820,13 @@ const apiVerbRun = (verb) => async ({ arg, args }) => {
   } else if (verb === "bidipoqo") {
     out = await m.bidipoqoCmd(arg || "status", args[2], { limit: Number(flag("--limit")) || 20 });
     out.text = m.formatBidipoqo(out);
-  } else if (verb === "registry") {
+  } else if (verb === "irc") { out = await m.ircCmd(arg || "status"); out.text = m.formatIrc(out); }
+  else if (verb === "playa") { out = await m.playaCmd(arg || "now", args.slice(2).join(" ") || null, { limit: Number(flag("--limit")) || 10 }); out.text = m.formatPlaya(out); }
+  else if (verb === "hub") { out = await m.hubCmd(arg, { limit: Number(flag("--limit")) || 10, full: args.includes("--full") }); out.text = m.formatHub(out); }
+  else if (verb === "health") { out = await m.healthCmd(arg && !arg.startsWith("--") ? arg : null); out.text = m.formatHealth(out); }
+  else if (verb === "search") { out = await m.searchCmd(arg, args.slice(2).filter((a) => a !== "--limit" && a !== flag("--limit")).join(" "), { limit: Number(flag("--limit")) || 10 }); out.text = m.formatSearch(out); }
+  else if (verb === "games") { out = await m.gamesCmd(arg || "list"); out.text = m.formatGames(out); }
+  else if (verb === "registry") {
     let record = null;
     if (arg === "put" && args[3]) record = JSON.parse(readFileSync(args[3], "utf8"));
     out = await m.registryCmd(arg || "list", args[2], { record, apply: args.includes("--apply") });
@@ -837,6 +843,12 @@ export const VERBS = [
   { name: "discourse", usage: "casu discourse list [--property P]|show <slug>", run: apiVerbRun("discourse") },
   { name: "bidipoqo", usage: "casu bidipoqo status|jobs|result <bp-id> (submit via connector)", run: apiVerbRun("bidipoqo") },
   { name: "blog", usage: "casu blog list [--kind K] [--limit n]|read <slug>", run: apiVerbRun("blog") },
+  { name: "irc", usage: "casu irc status (bownser health + hardchats host)", run: apiVerbRun("irc") },
+  { name: "playa", usage: "casu playa now|search <q>|stats (la.playa read; control via connector)", run: apiVerbRun("playa") },
+  { name: "hub", usage: "casu hub iop|daily [--limit n] [--full]|retention", run: apiVerbRun("hub") },
+  { name: "health", usage: "casu health [property] (registry host + healthz.json)", run: apiVerbRun("health") },
+  { name: "search", usage: "casu search suno|lyrics|wordspace <query> [--limit n]", run: apiVerbRun("search") },
+  { name: "games", usage: "casu games list|status (host reachability)", run: apiVerbRun("games") },
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all]", run: archiveRun },
