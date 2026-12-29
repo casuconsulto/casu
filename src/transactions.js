@@ -6,7 +6,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statS
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
-import { fire } from "./tx-lifecycle.js";
+import { fire, staleProposals } from "./tx-lifecycle.js";
 
 export const STORE = process.env.CASU_TX_STORE || join(import.meta.dirname, "..", "snapshots", "transactions");
 const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
@@ -558,9 +558,16 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null } = {}
   }
   return { discharged, root };
 }
-export function staleCheck({ maxAgeMs = 7 * 24 * 3600e3 } = {}) {
-  const stale = list().filter((t) => t.state === "open" &&
-    Date.now() - Date.parse(t.opened) > maxAgeMs);
-  for (const tx of stale) { (tx.firings ||= []).push(...fire("tx.stale", { tx }).firings); save(tx); }
-  return stale.map((t) => t.id);
+export function staleCheck({ now = Date.now(), applyAbortEmpty = false } = {}) {
+  const proposals = staleProposals(list(), now);
+  const aborted = [];
+  for (const p of proposals) {
+    const tx = load(p.tx);
+    (tx.firings ||= []).push(...fire("tx.stale", { tx, now }).firings);
+    tx.staleProposal = p; save(tx);
+    if (applyAbortEmpty && p.proposal === "abort") {
+      abort(p.tx, `stale: ${p.reason}`); aborted.push(p.tx);
+    }
+  }
+  return { proposals, aborted };
 }

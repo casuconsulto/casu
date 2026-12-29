@@ -43,3 +43,30 @@ test("git push discharges feature tx",()=>{
   assert.equal(sealed.state,"closed"); assert.equal(sealed.dischargedBy,"git push");
   assert.ok(sealed.firings.some(f=>f.action==="seal-summary"&&f.outcome==="ran"));
 });
+
+test("slice2 conditions real: endpoint.token, oz.eyeball, tests.green command",()=>{
+  assert.equal(lc.CONDITIONS["oz.eyeball"].test({tx:{eyeball:{at:"x"}}}),true);
+  assert.equal(lc.CONDITIONS["oz.eyeball"].test({tx:{turns:[{decision:"ship it"}]}}),true);
+  assert.equal(lc.CONDITIONS["tests.green"].test({testCommand:"true"}),true);
+  assert.equal(lc.CONDITIONS["tests.green"].test({testCommand:"false"}),false);
+  assert.equal(lc.CONDITIONS["endpoint.token"].test({endpoint:{url:"file:///etc/hostname",token:"nope-token"}}),false);
+});
+test("slice2 stale proposals + latency + post-seal jobs",async()=>{
+  process.env.CASU_LIFECYCLE_JOBS=join(process.env.CASU_TX_STORE,"jobs.jsonl");
+  const old=Date.now()-10*86400e3;
+  const p=lc.staleProposals([{id:"tx-x",title:"t",kind:"task",state:"open",
+    opened:new Date(old).toISOString(),turns:[],actions:[]}],Date.now());
+  assert.equal(p[0].proposal,"abort"); assert.equal(p[0].empty,true);
+  const r=lc.fire("tx.sealed",{tx:{id:"tx-x",turns:[],actions:[]}});
+  assert.equal(r.firings.filter(f=>f.outcome==="ran").length,3);
+  assert.ok(r.firings.every(f=>typeof f.ms==="number"));
+  const jobs=lc.listJobs().filter(j=>j.state==="queued");
+  assert.equal(jobs.length,3);
+  const done=await lc.runJobs({txs:[{id:"tx-x",turns:[],actions:[]}],
+    runners:{"rag-reindex":()=>({ok:true}),"kb-gap":()=>({ok:true,gap:true}),
+      "friction-review":()=>({ok:true,open:0})}});
+  assert.equal(done.length,3);
+  const lat=lc.latencyStats([{firings:r.firings}]);
+  assert.equal(lat["tx.sealed"].n,3);
+  assert.match(lc.renderLifecycleSection((s)=>s,{txs:[],jobs:[]}),/open tx/);
+});

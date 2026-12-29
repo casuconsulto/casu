@@ -42,6 +42,8 @@ import { renderErrorsSection, report as reportError } from "./errors.js";
 // server side also lands in central errors store as warning.
 setUnknownCollectorSink((message) =>
   reportError({ surface: "panel-audit", kind: "unknown-collector", message, severity: "warning" }));
+import { renderLifecycleSection } from "./tx-lifecycle.js";
+import { list as txList } from "./transactions.js";
 import { dashboardSummary, renderDashboardSection } from "./dashboard.js";
 import { renderEstateSection, renderAdminMountSection } from "./estate.js";
 export { createPanelSectionRegistry };
@@ -721,6 +723,8 @@ ${renderAuthSection()}
   { id: "queue", label: "◆ queue", order: 148, group: "operate", auth: "authed", actions: [], search: "queue tracker open parked held done items waiting blocked",
     render: () => { const c = queueCounts(); const items = queueList(); const glyph = { open: "■ open", parked: "▸ parked (explicit not now)", held: "◆ held (blocked uncontrollable)", done: "● done" };
       return unitSection("queue", "queue", `<p>${Object.entries(c).map(([k,v]) => `${glyph[k]} ${v}`).join(" · ")}</p>` + ["open","held","parked","done"].map((st) => items.filter((i) => i.state === st).map((i) => `<div ${searchAttrs(`queue ${i.state} ${i.title}`)}><strong>${esc(i.id)}</strong> ${glyph[i.state]} ${esc(i.title)}${i.owner ? ` · ${esc(i.owner)}` : ""} · ${i.events.length} events</div>`).join("")).join("")); } },
+  { id: "lifecycle", label: "◆ lifecycle", order: 149, group: "operate", auth: "authed", actions: [], search: "lifecycle tx stale hooks conditions actions latency jobs",
+    render: () => unitSection("lifecycle", "lifecycle", renderLifecycleSection(esc, { txs: txList() })) },
   { id: "reference", label: "▸ reference", order: 150, group: "reference", auth: "authed", actions: [], search: "reference environments workpaths kb rag gates promotion",
     render: (c) => c.referenceSection },
 ]);
