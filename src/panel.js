@@ -29,7 +29,7 @@ import { AUDIT_LOG, ROOT, WORKPATHS, doctor, explain, kbTopics, loadRegistry, st
 import { advisoryAssignments, collectProblems } from "./problems.js";
 import { dnsReport, dnsSummarySync, loadProvider } from "./dns.js";
 import { migrationPlan, WATCH_THRESHOLDS } from "./migration.js";
-import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, sparkText } from "./audit-viewers.js";
+import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, setUnknownCollectorSink, sparkText } from "./audit-viewers.js";
 export { renderAuditSection, sparkText };
 import { esc, searchAttrs, unitSection, unitTabs, catalogReader, renderComponent, enhanceCatalog } from "./components.js";
 import { createPanelSectionRegistry } from "./panel-sections.js";
@@ -37,7 +37,11 @@ import { list as queueList, counts as queueCounts } from "./queue.js";
 import { listLimits } from "./limits.js";
 import { list as progressList } from "./progress.js";
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
-import { renderErrorsSection } from "./errors.js";
+import { renderErrorsSection, report as reportError } from "./errors.js";
+// unknown collector: loud notice + failover (oz 2026-12-28);
+// server side also lands in central errors store as warning.
+setUnknownCollectorSink((message) =>
+  reportError({ surface: "panel-audit", kind: "unknown-collector", message, severity: "warning" }));
 import { dashboardSummary, renderDashboardSection } from "./dashboard.js";
 import { renderEstateSection } from "./estate.js";
 export { createPanelSectionRegistry };

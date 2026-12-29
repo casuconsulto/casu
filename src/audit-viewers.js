@@ -381,6 +381,27 @@ export const COLLECTOR_VIEWERS = {
   historical: ["series", "facts", "raw"],
 };
 
+/** unknown collector (oz 2026-12-28): fail loud, degrade
+ * gracefully — loud notice explaining issue + failover, then
+ * fallback ["facts","raw"]. notice once per collector per
+ * process/page; panel-visible in card, console.warn always,
+ * server sink (panel.js) reports to central errors store. */
+let unknownCollectorSink = null;
+const unknownCollectorNoticed = new Set();
+export function setUnknownCollectorSink(fn) { unknownCollectorSink = fn; }
+export function collectorViewers(collector) {
+  const known = COLLECTOR_VIEWERS[collector];
+  if (known) return { viewers: known, notice: null };
+  const notice = `▲ unknown collector "${collector}": no COLLECTOR_VIEWERS mapping (typo or new collector?) — failing over to facts + raw viewers. add a mapping in src/audit-viewers.js.`;
+  if (!unknownCollectorNoticed.has(collector)) {
+    unknownCollectorNoticed.add(collector);
+    console.warn(notice);
+    try { if (unknownCollectorSink) unknownCollectorSink(notice, collector); }
+    catch (e) { console.warn(`▲ unknown-collector notice sink failed: ${e && e.message}`); }
+  }
+  return { viewers: ["facts", "raw"], notice };
+}
+
 export const COLLECTOR_TAB_LABELS = {
   specs: "specs", memory: "memory", cpu: "cpu", load: "load",
   uptime: "uptime", storage: "storage", "storage-audit": "storage audit",
@@ -476,7 +497,7 @@ export const COLLECTOR_TITLES = {
 /** render one collector card: header, meta, viewer switcher,
  * viewer body, run button. choice = selected viewer id. */
 export function renderCollectorCard(host, c, choice) {
-  const viewers = COLLECTOR_VIEWERS[c.collector] || ["facts", "raw"];
+  const { viewers, notice } = collectorViewers(c.collector);
   const active = viewers.includes(choice) ? choice : viewers[0];
   const heavy = c.cost === "heavy";
   const wide = c.collector === "storage-audit" || c.collector === "historical";
@@ -485,6 +506,7 @@ export function renderCollectorCard(host, c, choice) {
   return `<div class="card audit-card${wide ? " wide" : ""}" id="audit-${escA(host)}-${escA(c.collector)}" data-audit-card="${escA(host)}:${escA(c.collector)}" data-search-item data-search="${escA(`audit ${host} ${c.collector} ${c.cost} ${c.description || ""}`.toLowerCase())}">
 <div class="audit-card-head"><strong>${c.ok === false ? "▲" : "●"} ${escA(COLLECTOR_TITLES[c.collector] || c.collector)}</strong>${heavy ? `<span class="section-count">▲ heavy</span>` : ""}</div>
 <div class="audit-meta muted">last run ${escA(fmtWhen(c.last_run))} · ${escA(fmtDuration(c.age_seconds))} ago · trigger ${escA(c.trigger || "-")} · took ${escA(fmtDuration((c.duration_ms || 0) / 1000))}</div>
+${notice ? `<p class="action-result" role="alert">${escA(notice)}</p>` : ""}
 <div class="audit-viewer-switch" role="group" aria-label="viewer for ${escA(c.collector)} on ${escA(host)}">${switcher}</div>
 <div class="audit-viewer-body" data-audit-viewer-body>${AUDIT_VIEWERS[active].render(c)}</div>
 <div class="search-actions"><button type="button" data-audit-run="${escA(c.collector)}" data-audit-host="${escA(host)}">◆ run ${escA(c.collector)} on ${escA(host)}${heavy ? " ▲ heavy" : ""}</button></div></div>`;
@@ -650,7 +672,7 @@ const CLIENT_FNS = [
   trendHtml, genericFacts, specsFacts, memoryGauge, cpuGauge, loadGauge,
   uptimeFacts, storageBar, storageAuditBars, buildDirTree,
   storageAuditTree, treemapCells, storageAuditTreemap, historicalSeries,
-  rawHtml, renderCollectorCard, hostSummaryHtml, runControlsHtml,
+  rawHtml, collectorViewers, renderCollectorCard, hostSummaryHtml, runControlsHtml,
   renderDnsAudit, renderLedgerAudit, renderElicitAudit, renderAuditSection,
 ];
 
@@ -672,6 +694,8 @@ const AUDIT_VIEWERS = {
   raw: { label: "raw data", render: rawHtml },
 };
 const COLLECTOR_VIEWERS = ${JSON.stringify(COLLECTOR_VIEWERS)};
+let unknownCollectorSink = null;
+const unknownCollectorNoticed = new Set();
 const COLLECTOR_TITLES = ${JSON.stringify(COLLECTOR_TITLES)};
 const COLLECTOR_TAB_LABELS = ${JSON.stringify(COLLECTOR_TAB_LABELS)};
 let auditData = null;

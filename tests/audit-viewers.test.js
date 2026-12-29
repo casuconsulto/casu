@@ -1,8 +1,8 @@
 import { test, expect } from "bun:test";
 import {
   AUDIT_VIEWER_JS, AUDIT_VIEWERS, COLLECTOR_VIEWERS, buildDirTree,
-  fmtBytes, fmtDuration, fmtKey, renderAuditSection, renderCollectorCard,
-  treemapCells,
+  collectorViewers, fmtBytes, fmtDuration, fmtKey, renderAuditSection,
+  renderCollectorCard, setUnknownCollectorSink, treemapCells,
 } from "../src/audit-viewers.js";
 
 const storageAudit = {
@@ -144,4 +144,43 @@ test("client js: same renderers serialized, no script breakout", () => {
   const fn = new Function(`${AUDIT_VIEWER_JS}; return renderCollectorCard;`);
   const clientRender = fn();
   expect(clientRender("ec2", storageAudit)).toBe(renderCollectorCard("ec2", storageAudit));
+});
+
+test("unknown collector: loud notice + failover to facts/raw (oz 2026-12-28)", () => {
+  const warns = [], sunk = [];
+  const origWarn = console.warn;
+  console.warn = (m) => warns.push(String(m));
+  setUnknownCollectorSink((message, collector) => sunk.push({ message, collector }));
+  try {
+    const c = { collector: "nope-collector", cost: "cheap", ok: true,
+      last_run: "2026-12-28T00:00:00Z", age_seconds: 60, trigger: "scheduled",
+      duration_ms: 5, values: { x: 1 } };
+    const html = renderCollectorCard("ec2", c);
+    // panel-visible loud notice explaining issue + failover
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("unknown collector &quot;nope-collector&quot;");
+    expect(html).toContain("failing over to facts + raw");
+    // fallback viewers rendered
+    expect(html).toContain('data-audit-viewer="facts"');
+    expect(html).toContain('data-audit-viewer="raw"');
+    // console warn + errors-store sink, once per collector
+    expect(warns.length).toBe(1);
+    expect(sunk.length).toBe(1);
+    expect(sunk[0].collector).toBe("nope-collector");
+    renderCollectorCard("ec2", c);
+    expect(warns.length).toBe(1);
+    expect(sunk.length).toBe(1);
+    // known collector: no notice
+    expect(collectorViewers("memory").notice).toBeNull();
+    expect(renderCollectorCard("ec2", storageAudit)).not.toContain('role="alert"');
+    // client bundle carries same notice path
+    expect(AUDIT_VIEWER_JS).toContain("unknownCollectorNoticed");
+    const clientRender = new Function(`${AUDIT_VIEWER_JS}; return renderCollectorCard;`)();
+    const clientHtml = clientRender("ec2", { ...c, collector: "client-nope" });
+    expect(clientHtml).toContain("unknown collector &quot;client-nope&quot;");
+    expect(clientHtml).toContain('data-audit-viewer="raw"');
+  } finally {
+    console.warn = origWarn;
+    setUnknownCollectorSink(null);
+  }
 });
