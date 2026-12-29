@@ -30,6 +30,7 @@ import { conventionsDoctor } from "./conventions.js";
 import { listLimits, limitsDebt, formatLimits } from "./limits.js";
 import { errorsDebt } from "./errors.js";
 import { frictionDebt } from "./friction.js";
+import { shellBypassDebt } from "./shell-bypass.js";
 import { createRequire } from "node:module";
 // doctor-ast pulls typescript; load lazily so non-doctor verbs
 // don't pay for it (laziness default).
@@ -454,12 +455,16 @@ export function doctor(registry, opts = {}) {
   // informational only, never debt. kb/casu-shell-dogfood.
   const friction = opts.friction === false ? null
     : frictionDebt({ path: opts.frictionPath, now: opts.frictionNow });
+  // casu-shell shim bypass: absolute-path state-changing recordings,
+  // informational only. kb/casu-shell-dogfood.
+  const shell_bypass = opts.shellBypass === false ? null
+    : shellBypassDebt({ path: opts.shellBypassPath });
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, friction, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, friction, shell_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
