@@ -175,10 +175,12 @@ export function parseFrontmatter(text) {
  * body, source_path, source_commit, legacy_id}
  */
 export function normalizeNode(raw) {
-  const corpus = raw.corpus === "wiki" || raw.corpus === "living-wiki" ? "living-wiki" : "casu";
+  const corpus = raw.corpus === "wiki" || raw.corpus === "living-wiki" ? "living-wiki"
+    : raw.corpus === "docs" ? "docs" : "casu";
   const legacyId = raw.legacy_id || (raw.id && /^[a-z][\w-]*:/.test(raw.id) && !raw.id.startsWith("wiki:") && !raw.id.startsWith("casu:") ? raw.id : null);
   let id = String(raw.id || "");
   if (corpus === "living-wiki") id = normalizeWikiId(id);
+  else if (corpus === "docs") { if (!id.startsWith("docs:")) id = `docs:${id.replace(/^\/+/, "")}`; }
   else if (!id.startsWith("casu:")) id = `casu:${id.replace(/^\/+/, "")}`;
   const prov = raw.provenance && typeof raw.provenance === "object" ? raw.provenance : {};
   const aliases = [...new Set([...(raw.aliases || []).map(String), ...(legacyId ? [legacyId] : [])])];
@@ -638,6 +640,51 @@ export function collectWiki(opts = {}) {
   return { nodes, wikiDir, head, present: existsSync(nodesDir) };
 }
 
+
+/**
+ * collect site-docs corpus (oz 2026-12-28): docs-site/content/prose
+ * chapters recursively. public by default (published site copy);
+ * scope split: frontmatter visibility: internal|private, or an
+ * internal/ path segment, marks internal. generated/*.json and
+ * wiki.json excluded (generated dupes / living-wiki corpus owns it).
+ * docsDir override: opts.docsDir / CASU_DOCS_DIR.
+ */
+export function collectDocs(opts = {}) {
+  const docsDir = resolve(expandHome(opts.docsDir || process.env.CASU_DOCS_DIR ||
+    join(homedir(), "workspace/docs-site/content")));
+  const proseDir = join(docsDir, "prose");
+  const { head, dirty } = gitHead(docsDir);
+  const nodes = [];
+  const walk = (dir, rel) => {
+    let entries = [];
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(join(dir, e.name), r);
+      else if (e.name.endsWith(".md")) {
+        const text = readMd(dir, e.name); if (text === null) continue;
+        const { data, body } = parseFrontmatter(text);
+        const visibility = ["public", "internal", "private"].includes(data.visibility || data.scope)
+          ? (data.visibility || data.scope)
+          : r.split("/").includes("internal") ? "internal" : "public";
+        const idPath = r.replace(/\.md$/, "").split("/").map(slug).join("/");
+        nodes.push(normalizeNode({
+          id: `docs:${idPath}`, corpus: "docs", kind: "doc",
+          title: data.title || titleOf(body, r), summary: data.summary || firstPara(body),
+          visibility, status: data.status || "current",
+          provenance: { origin: "joint", source: `docs-site/content/prose/${r}`, genesis: "site-docs" },
+          topics: data.topics || [], aliases: data.aliases || [],
+          created: data.created, updated: data.updated,
+          body, source_path: `prose/${r}`, source_commit: head,
+          fields: { uncommitted: dirty.has(`content/prose/${r}`) },
+        }));
+      }
+    }
+  };
+  walk(proseDir, "");
+  return { nodes, docsDir, head, present: existsSync(proseDir) };
+}
+
 /** default index path: CASU_RAG_INDEX or ~/.cache/casu/rag-index.json. */
 export function indexPath(opts = {}) {
   return resolve(expandHome(opts.indexPath || process.env.CASU_RAG_INDEX ||
@@ -907,8 +954,8 @@ async function directEmbedder(texts, opts = {}) {
  * embed:false, embedder: async texts->{vectors,model}, write:true}
  */
 export async function buildIndex(opts = {}) {
-  const casu = collectCasu(opts), wiki = collectWiki(opts);
-  const twins = attachProvenanceTwins([...casu.nodes, ...wiki.nodes]);
+  const casu = collectCasu(opts), wiki = collectWiki(opts), docs = collectDocs(opts);
+  const twins = attachProvenanceTwins([...casu.nodes, ...wiki.nodes, ...docs.nodes]);
   const nodes = twins.nodes;
   const twinIds = new Set(nodes.filter(isProvenanceTwin).map((n) => n.id));
   // twin chunks are keyword/id searchable on explicit request, never
@@ -958,8 +1005,8 @@ export async function buildIndex(opts = {}) {
   }
   const index = {
     meta: { version: 1, indexed_at: new Date().toISOString(), embeddings,
-      source_commits: { casu: casu.head, "living-wiki": wiki.head },
-      casu_root: casu.root, wiki_dir: wiki.wikiDir, wiki_present: wiki.present,
+      source_commits: { casu: casu.head, "living-wiki": wiki.head, docs: docs.head },
+      casu_root: casu.root, wiki_dir: wiki.wikiDir, wiki_present: wiki.present, docs_dir: docs.docsDir, docs_present: docs.present,
       counts: { nodes: nodes.length,
         primary: nodes.filter((n) => !isProvenanceTwin(n)).length,
         twins: twinIds.size, explicit_twins: twins.explicit,
@@ -967,6 +1014,10 @@ export async function buildIndex(opts = {}) {
         chunks: chunks.length, primary_chunks: embeddable.length,
         casu: nodes.filter((n) => n.corpus === "casu").length,
         wiki: nodes.filter((n) => n.corpus === "living-wiki").length,
+        docs: nodes.filter((n) => n.corpus === "docs").length,
+        docs_primary: docs.nodes.length,
+        docs_public: docs.nodes.filter((n) => n.visibility === "public").length,
+        docs_internal: docs.nodes.filter((n) => n.visibility === "internal").length,
         casu_primary: casu.nodes.filter((n) => !isProvenanceTwin(n)).length,
         wiki_primary: wiki.nodes.filter((n) => !isProvenanceTwin(n)).length,
         registry_projects: casu.registryProjects } },
@@ -1614,7 +1665,7 @@ export async function ragCli(args, opts = {}) {
   const ephemeral = !loadIndex(opts);
   const note = ephemeral ? { index_note: "no index file; built in-memory BM25-only, run casu rag index" } : {};
   if (sub === "search") {
-    if (!positional.length) return { error: "usage: casu rag search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--provenance oz|tacitus|joint|external|legacy|synthesis|unratified-inferred|inferred|explicit-twin|derived-twin] [--include-twins|--twins-only] [--limit N]" };
+    if (!positional.length) return { error: "usage: casu rag search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance oz|tacitus|joint|external|legacy|synthesis|unratified-inferred|inferred|explicit-twin|derived-twin] [--include-twins|--twins-only] [--limit N]" };
     return { ...await search(index, positional.join(" "), common), ...note };
   }
   if (sub === "related") {
@@ -1628,5 +1679,5 @@ export async function ragCli(args, opts = {}) {
   if (sub === "bootstrap")
     return { ...await bootstrap(index, { ...common, topic: flag("--topic") || undefined, task: positional }), ...note };
   if (sub === "doctor") return { ...await ragDoctor(index, common), ...note };
-  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | propose --cadence daily|weekly|monthly | doctor [--json]" };
+  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | propose --cadence daily|weekly|monthly | doctor [--json]" };
 }

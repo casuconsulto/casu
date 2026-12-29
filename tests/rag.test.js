@@ -5,16 +5,20 @@ import { join } from "node:path";
 process.env.CASU_RAG_CONFIG = "/nonexistent/casu-rag-test-config.json"; // isolate from standing ~/.config/casu/rag.json
 import { normalizeNode, normalizeWikiId, mapStatus, parseFrontmatter, chunkNode,
   buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText,
-  twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder, embedKeys, ragConfig, EMBED_SPACE } from "../src/rag.js";
+  collectDocs, twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder, embedKeys, ragConfig, EMBED_SPACE } from "../src/rag.js";
 
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "casu-rag-"));
-  const casu = join(base, "casu"), wiki = join(base, "wiki"), memory = join(base, "memory");
+  const casu = join(base, "casu"), wiki = join(base, "wiki"), memory = join(base, "memory"), docs = join(base, "docs-site-content");
   mkdirSync(join(casu, "kb", "provenance"), { recursive: true });
   mkdirSync(join(casu, "docs"), { recursive: true });
   mkdirSync(join(wiki, "wiki", "nodes"), { recursive: true });
   mkdirSync(join(wiki, "wiki", "provenance"), { recursive: true });
   mkdirSync(memory, { recursive: true });
+  mkdirSync(join(docs, "prose", "internal"), { recursive: true });
+  writeFileSync(join(docs, "prose", "chapter.md"), "# zqxchapter public\n\nzqxchapter body text for docs corpus.\n");
+  writeFileSync(join(docs, "prose", "internal", "ops.md"), "# zqxops internal\n\nzqxops internal body.\n");
+  writeFileSync(join(docs, "prose", "marked.md"), "---\nvisibility: internal\n---\n\n# zqxmarked\n\nzqxmarked body.\n");
   writeFileSync(join(casu, "index.md"), "# casu\n\nroot index deploy provenance.\n");
   writeFileSync(join(casu, "kb", "deploy.md"),
     "# deploy — driver routes\n\nprovenance: oz 2026-12-19.\n\ndeploy through driver channels, preview gates, token verify.\n\n## rollback\n\nrollback redeploys previous bundle.\n");
@@ -58,10 +62,10 @@ function fixture() {
   writeFileSync(join(memory, "2026-12-20.md"),
     "# daily\n\n## brand new pattern\n\nsomething recurring worth a node.\n\n## provenance\n\nalready a wiki node, skip.\n");
   writeFileSync(join(base, "MEMORY.md"), "# MEMORY.md\n\n## slow monthly theme\n\nlong arc material.\n");
-  const opts = { casuRoot: casu, wikiDir: wiki, registry: false,
+  const opts = { casuRoot: casu, wikiDir: wiki, docsDir: docs, registry: false,
     indexPath: join(base, "rag-index.json"),
     workpaths: { "deploy-preview": { purpose: "deploy candidate to preview", steps: ["casu deploy x preview"], route: "driver", verification: "token", rollback: "redeploy" } } };
-  return { base, casu, wiki, memory, opts };
+  return { base, casu, wiki, memory, docs, opts };
 }
 
 const fakeEmbedder = (counter) => async (texts) => {
@@ -427,6 +431,24 @@ describe("casu rag propose/doctor/bootstrap", () => {
     const after = readdirSync(join(wiki, "wiki", "nodes")).sort()
       .map((f) => f + hashText(readFileSync(join(wiki, "wiki", "nodes", f), "utf8")));
     expect(after).toEqual(before);
+  });
+
+  test("docs corpus: prose chapters, scope split, public excludes internal", async () => {
+    const { opts, docs } = fixture();
+    const collected = collectDocs({ docsDir: docs });
+    expect(collected.nodes.length).toBe(3);
+    expect(collected.nodes.filter((n) => n.visibility === "public").length).toBe(1);
+    expect(collected.nodes.filter((n) => n.visibility === "internal").length).toBe(2);
+    const index = await buildIndex({ ...opts, embed: false });
+    expect(index.meta.counts.docs_primary).toBe(3);
+    const pub = await search(index, "zqxchapter", { corpus: "docs", scope: "public", embed: false });
+    expect(pub.results.map((r) => r.id)).toContain("docs:chapter");
+    for (const q of ["zqxops", "zqxmarked"]) {
+      const out = await search(index, q, { corpus: "docs", scope: "public", embed: false });
+      expect(out.results.length).toBe(0);
+      const internal = await search(index, q, { corpus: "docs", scope: "internal", embed: false });
+      expect(internal.results.length).toBeGreaterThan(0);
+    }
   });
   test("corpus routing: casu=work, wiki=friend, noise excluded", () => {
     expect(candidateSlug("hip-hop (2026-12-14-17; detail)")).toBe("hip-hop");
