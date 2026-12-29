@@ -790,7 +790,20 @@ const historyRun = async ({ arg, args }) => {
   return out;
 };
 
+const transitRun = async ({ arg, args }) => {
+  const transit = await import("./transit.js");
+  const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  let out;
+  if (arg === "departures") out = await transit.departures({ stop: flag("--stop"), route: flag("--route"), direction: flag("--direction"), limit: Number(flag("--limit")) || 10 });
+  else if (arg === "stops") out = await transit.stops({ search: flag("--search") || args.slice(2).join(" "), limit: Number(flag("--limit")) || 20 });
+  else return { error: "usage: casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>" };
+  appendAudit({ verb: "transit", cmd: arg, stop: out.stop_id || null, feed_timestamp: out.feed_timestamp || null });
+  out.text = transit.formatTransit(out);
+  return out;
+};
+
 export const VERBS = [
+  { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all]", run: archiveRun },
   { name: "queue", usage: "casu queue add|list|event|state", run: queueRun },
@@ -1312,6 +1325,7 @@ const FORMATTERS = {
   "hosts": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
   "canonical": (out) => { console.log(`casu canonical ${out.host}: flip_ready=${out.flip_ready} blockers=${out.blockers.join(",") || "none"} warnings=${out.warnings.join(",") || "none"}`); for (const i of out.items) console.log(`  ${i.status === "pass" ? "●" : i.status === "warn" ? "◆" : "▲"} ${i.id}: ${i.detail}`); console.log(`  verdict: ${out.verdict}`); },
   "history": (out) => { console.log(out.text); },
+  "transit": (out) => { console.log(out.text); },
   "archive": (out) => { console.log(`casu archive scan: ${out.scanned} scanned, ${out.eligible} eligible (windows ${JSON.stringify(out.windows)}); proposals only, nothing shipped`); for (const p of out.proposals) console.log(`  [${p.score}] ${p.name} (${p.kind}) ${p.untouched_days}d untouched / ${p.window_days}d window, ${p.size_mb}mb${p.dirty ? ", dirty" : ""}`); },
   "status": (out) => { console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
 };

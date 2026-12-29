@@ -34,3 +34,5 @@ tips: read-only except audit append on doctor/deploy/problems/advisory/decide/ca
 - components.js: structural component registry harvest slice 1 (spec component-registry-harvest, 2026-12-28): catalog-reader/unit-tabs/unit-section/status-language/search-filter extracted from panel, dispatch-registered with caps-like docs (purpose/when/how/shadow/no-js/data), docs query by id/need; extends themes COMPONENTS.md registry. panel re-exports.
 - tri-surface.js: born-visible stub for the tri-surface library (kb tri-surface): known declared extensions (fetch, go) enumeration, manifest-freshness + registry doctor debt by name, casu tri-surface list|doctor.
 - estate.js: one-process bun estate enumeration surface (slice 6): reads deploy-budget modules-enumeration.json (manifests are source), casu estate modules|doctor, doctor estate-* debt, infra panel estate section render.
+
+- `transit.js` — capmetro gtfs+gtfs-rt departures/stops (dashboard travel backend approach), live-vs-scheduled labeled, feed timestamp.
