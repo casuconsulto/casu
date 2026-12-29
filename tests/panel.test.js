@@ -228,7 +228,7 @@ test("unit sections, env/gates split, global search only", () => {
   // tab layout: nav buttons + panels, overview visible, others hidden
   expect(html).toContain('id="nav-toggle"');
   expect(html).toContain('data-tab="host-audit"');
-  expect((html.match(/data-tab-panel=/g) || []).length).toBe(15);
+  expect((html.match(/data-tab-panel=/g) || []).length).toBe(19);
   expect(html).toContain('id="tab-panel-overview" role="tabpanel"');
   expect(html).toContain("pushState");
   expect(html).toContain("popstate");
@@ -252,7 +252,7 @@ test("unit sections, env/gates split, global search only", () => {
   // per-section filter (oz 2026-12-22 units/chrome, finished
   // 2026-12-23); global sidebar search is the one search
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
-  expect(sections).toEqual(["doctor", "git-discord", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "reference"]);
+  expect(sections).toEqual(["doctor", "git-discord", "projects", "problems", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "queue", "reference"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
   expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");

@@ -646,10 +646,10 @@ export function renderLimitsSection() {
   const owners = [...new Set(rows.map((r) => r.owner))];
   const glyph = { ok: "●", drift: "▲ drift", unreadable: "▸ unreadable" };
   return `<p>${rows.length} limits · ${rows.filter((r) => r.drift === "drift").length} drift · browse only, edits through owning system</p>` +
-    owners.map((o) => `<details ${searchAttrs(`limits ${o}`)} open><summary>◆ ${esc(o)}</summary>` +
+    owners.map((o) => `<section ${searchAttrs(`limits ${o}`)}><h3>◆ ${esc(o)}</h3>` +
       rows.filter((r) => r.owner === o).map((r) =>
         `<div ${searchAttrs(`limit ${r.id} ${r.owner} ${r.unit}`)}><strong>${esc(r.id)}</strong> ${r.value} ${esc(r.unit)}${r.configurable ? " · configurable" : ""} · live ${r.live ?? "unreadable"} ${glyph[r.drift]}<br><span class="muted">${esc(r.rationale)}<br>source: ${esc(r.source)} · change: ${esc(r.changeRoute)}</span></div>`).join("") +
-      `</details>`).join("");
+      `</section>`).join("");
 }
 
 /** section registry manifest (infra seed 1 slice 2): one entry

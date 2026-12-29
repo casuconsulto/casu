@@ -71,5 +71,5 @@ const GLYPH = { error: "▲", warning: "◆", informational: "▸" };
 export function renderErrorsSection(rows = list()) {
   if (!rows.length) return "<p>● no errors reported</p>";
   return `<p>${rows.length} fingerprints · ${rows.reduce((n, r) => n + r.count, 0)} reports</p>` +
-    rows.map((r) => `<div><strong>${GLYPH[r.severity] || "▲"} ${esc(r.surface)}/${esc(r.kind)}</strong> ×${r.count} · first ${esc(r.first)} · last ${esc(r.last)}<br><span class="muted">${esc(r.message)} · fp ${esc(r.fingerprint)}</span></div>`).join("");
+    rows.map((r) => `<div><strong>${GLYPH[r.severity] || "▲"} ${esc(r.surface)}/${esc(r.kind)}</strong> ×${r.count} · first ${esc(String(r.first||"").slice(0,10))} · last ${esc(String(r.last||"").slice(0,10))}<br><span class="muted">${esc(r.message)} · fp ${esc(r.fingerprint)}</span></div>`).join("");
 }

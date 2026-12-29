@@ -178,7 +178,7 @@ export const COMPONENTS = {
       const pct = r.total > 0 ? Math.round((r.done / r.total) * 100) : 0;
       const state = r.terminal ? "ok" : r.stale ? "warn" : "info";
       const tail = r.terminal ? `terminal: ${esc(r.terminal)}` : r.stale ? "◆ stale" : "active";
-      return `<div class="progress-report" data-progress="${esc(r.id)}" ${searchAttrs(`progress ${r.owner} ${r.label}`)}><strong>${esc(statusLabel(state, r.label))}</strong> <span class="muted">${esc(r.owner)}</span> ${r.done}/${r.total} (${pct}%) <progress value="${r.done}" max="${r.total || 1}" aria-label="${esc(r.label)} ${pct}%"></progress> ${tail} <span class="muted">updated ${esc(r.updated)}</span></div>`;
+      return `<div class="progress-report" data-progress="${esc(r.id)}" ${searchAttrs(`progress ${r.owner} ${r.label}`)}><strong>${esc(statusLabel(state, r.label))}</strong> <span class="muted">${esc(r.owner)}</span> ${r.done}/${r.total} (${pct}%) <progress value="${r.done}" max="${r.total || 1}" aria-label="${esc(r.label)} ${pct}%"></progress> ${tail} <span class="muted">updated ${esc(String(r.updated||"").slice(0,16).replace("T"," "))}</span></div>`;
     },
     purpose: "one progress report: glyph+text state, done/total, whole percent, stale/terminal labeled",
     when: "queue/loop/schedule progress in infra sections or any surface enumerating reports",
