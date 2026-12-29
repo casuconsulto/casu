@@ -17,7 +17,7 @@
  * form, rule + mechanism + exception, 200-450 chars, no provenance or
  * incident, for context-scarce surfacing where the one-liner is too
  * thin. briefs surface short, tx/session start surfaces minimal
- * (--minimal, 4096b cap), deep reads go to the kb full form, which
+ * (--minimal, 8192b cap, oz ruling 2026-12-28), deep reads go to the kb full form, which
  * stays source of truth. doctor pins presence + length bounds.
  *
  * miss log (slice 3 pulled forward, minimal): append-only jsonl at
@@ -37,7 +37,7 @@ export const OUTPUT_CAP_BYTES = 2048;
 export const SHORT_MAX = 240;
 export const MINIMAL_MIN = 200;
 export const MINIMAL_MAX = 450;
-export const MINIMAL_CAP_BYTES = 4096;
+export const MINIMAL_CAP_BYTES = 8192;
 export const AGENTS_FLAG_BYTES = 30 * 1024;
 export const AGENTS_HARD_BYTES = 40 * 1024;
 

@@ -110,6 +110,7 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
       const r = surface([t], { minimal: true });
       expect(r.ok).toBe(true);
       expect(r.mode).toBe("minimal");
+      expect(MINIMAL_CAP_BYTES).toBe(8192);
       expect(r.cap).toBe(MINIMAL_CAP_BYTES);
       expect(r.bytes).toBeLessThanOrEqual(MINIMAL_CAP_BYTES);
       const out = formatConventions({ cmd: "surface", ...r });
