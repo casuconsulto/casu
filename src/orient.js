@@ -6,9 +6,15 @@ import { shellState } from "./shell-state.js";
 import { frictionSummary } from "./friction.js";
 import { inferTypes } from "./transactions.js";
 import { surface, formatSurface } from "./conventions.js";
+import { resolveSessionId, writeOrientReceipt } from "./orient-receipt.js";
 
 export function orient({ task = "", path = process.cwd(),
-  state = null, friction = null } = {}) {
+  state = null, friction = null, writeReceipt = false,
+  sessionId = null, env = process.env } = {}) {
+  // running orient receipts this session/agent instance only;
+  // direct library calls (tests) do not write unless asked.
+  const session = resolveSessionId({ sessionId }, env);
+  const receipt = writeReceipt ? writeOrientReceipt({ sessionId }, env) : null;
   const st = state ?? shellState();
   const fr = friction ?? frictionSummary();
   const types = inferTypes(path || "", task || "");
@@ -25,7 +31,8 @@ export function orient({ task = "", path = process.cwd(),
   if (fr.open) next.push(`friction: ${fr.open} open dogfood entries (casu friction review)`);
   next.push(`conventions for this task: casu conventions ${taskTypes.join(" ")} --minimal`);
   next.push("verify before asserting: registry/source/live endpoint, memory is a pointer");
-  const out = { ok: true, task: task || null, path,
+  const out = { ok: true, task: task || null, path, session,
+    orient_receipt: receipt,
     doctor: st.doctor, doctor_red_kinds: st.doctor_red_kinds,
     tx: st.tx, tx_open: st.tx_open, task_types: taskTypes,
     conventions: { matched: conv.matched, surfaced: conv.surfaced,

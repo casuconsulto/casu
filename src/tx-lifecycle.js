@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { orientReceiptDone } from "./orient-receipt.js";
 
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
 export const HOOKS = Object.fromEntries([
@@ -88,10 +89,11 @@ export const CONDITIONS = {
     test:(c)=> c.eyeball===true || !!c.tx?.eyeball?.at ||
       (c.tx?.flags||[]).some((f)=>f.kind==="oz-eyeball") ||
       (c.tx?.turns||[]).some((t)=>/eyeball|looks good|ship it/i.test(t.decision||"")) },
-  "orient.receipt": { id:"orient.receipt", namespace:"core", cost:"shell-cheap", reads:["orientReceipt"],
+  // receipt scoped to session/agent instance (orient-receipt.js),
+  // never the day: fresh subagent/shell starts unoriented.
+  "orient.receipt": { id:"orient.receipt", namespace:"core", cost:"shell-cheap", reads:["orientReceipt","sessionId","session"],
     test:(c)=> typeof c.orientReceipt==="boolean" ? c.orientReceipt :
-      existsSync(join(process.env.HOME||"",
-      ".cache/casu-shell/orient-"+new Date().toISOString().slice(0,10))) },
+      orientReceiptDone(c) },
   "doctor.ok": { id:"doctor.ok", namespace:"core", cost:"shell-cheap", reads:["doctor"],
     test:(c)=> (c.doctor||"ok")==="ok" },
 };
@@ -253,8 +255,8 @@ const B=(id,hookId,conditions,action,extra={})=>({id,hook:hookId,conditions,acti
 export const GLOBAL_BINDINGS=[
   B("global.orient-receipt","exec.pre",[{id:"orient.receipt",negate:true}],"refuse",
     {nonLoosenable:true,when:(c)=>c.stateChanging,
-     reason:"orient receipt required before state-changing command",
-     remedy:"run casu orient, then retry the command",doc:"kb/conventions-process.md"}),
+     reason:"orient receipt required before state-changing command (this session has not run casu orient)",
+     remedy:"run casu orient in this session, then retry the command",doc:"kb/conventions-process.md"}),
   B("global.doctor-ok","exec.pre",[{id:"doctor.ok",negate:true}],"refuse",
     {nonLoosenable:true,when:(c)=>c.stateChanging&&c.doctor==="red",
      reason:"doctor red: state-changing command refused",
