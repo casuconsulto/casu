@@ -267,3 +267,27 @@ test("transition bindings equivalence with old hand table, all combos",()=>{
   assert.equal(lc.execPre({class:"rm",doctor:"unknown",txState:"open",
     orientReceipt:true,stateChanging:true}).binding,"global.destructive-verify");
 });
+
+test("action.noop cancels hook chain and exec.pre command",()=>{
+  const bindings=[
+    {id:"x.noop",hook:"exec.pre",conditions:[{id:"command.class",params:{name:"write"}}],
+     action:"action.noop",reason:"nothing to do here"},
+    {id:"x.after",hook:"exec.pre",conditions:[],action:"record"}];
+  const r=lc.execPre({class:"write",doctor:"ok",txState:"open",orientReceipt:true,
+    stateChanging:true,command:"touch a"},{bindings});
+  assert.equal(r.decision,"cancel"); assert.equal(r.allow,false);
+  assert.equal(r.cancelled,true); assert.equal(r.exit,126);
+  assert.equal(r.binding,"x.noop"); assert.equal(r.reason,"nothing to do here");
+  assert.equal(r.firings.length,1);
+  assert.equal(r.firings[0].outcome,"cancelled");
+  const r2=lc.execPre({class:"read",doctor:"ok",txState:"open",orientReceipt:true,
+    stateChanging:false},{bindings});
+  assert.equal(r2.allow,true); assert.equal(r2.cancelled,false);
+  assert.equal(r2.firings.length,2);
+  const f=lc.fire("tx.sealed",{},{bindings:[
+    {id:"y.noop",hook:"tx.sealed",conditions:[],action:"noop"},
+    {id:"y.after",hook:"tx.sealed",conditions:[],action:"record"}]});
+  assert.equal(f.decision,"cancel"); assert.equal(f.refusal,null);
+  assert.equal(f.firings.length,1);
+  assert.ok(lc.registries().actionCatalog.find(a=>a.id==="action.noop").cancels);
+});

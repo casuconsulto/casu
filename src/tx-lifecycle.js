@@ -383,6 +383,17 @@ ACTIONS["git.auto-commit"] = { id: "git.auto-commit", namespace: "git",
 
 ACTIONS["allow"] = { id:"allow", namespace:"core", cost:"shell-cheap", surfaces:false,
   run:()=>({ allowed:true, decision:"allow", allow:true }) };
+// action.noop: deliberate cancellation. does nothing itself; when its
+// condition matches it cancels whatever is happening in hook context:
+// remaining bindings at this hook do not fire, and at exec.pre the
+// pending command is cancelled (exit 126, decision "cancel", distinct
+// from refuse/deny: no invalid transition, no remedy owed).
+ACTIONS["action.noop"] = { id:"action.noop", namespace:"action",
+  cost:"shell-cheap", surfaces:false, cancels:true,
+  run:(c)=>({ noop:true, cancel:true, cancelled:true, decision:"cancel",
+    allow:false, hook:c.hook||null,
+    reason:c.reason||"cancelled by action.noop binding" }) };
+ACTIONS["noop"] = { ...ACTIONS["action.noop"], id:"noop" };
 const B=(id,hookId,conditions,action,extra={})=>({id,hook:hookId,conditions,action,...extra});
 // transition bindings: the enumerated state machine as lifecycle
 // bindings. exec.pre × conditions × refuse/allow per command class.
@@ -566,7 +577,7 @@ export function fire(hookId,ctx={},opts={}){
   const {bindings,loosened,warnings}=opts.bindings?{bindings:opts.bindings,loosened:[],warnings:[]}:
     resolveBindings({type:opts.type||ctx.tx?.lifecycleType||null,
       property:opts.property||[],instance:opts.instance||[]});
-  const firings=[]; let refusal=null;
+  const firings=[]; let refusal=null, cancellation=null;
   for(const b of bindings.filter(x=>x.hook===hookId)){
     if(b.when && !b.when(ctx)) continue;
     const start=performance.now();
@@ -575,33 +586,41 @@ export function fire(hookId,ctx={},opts={}){
     const outcome=met?ACTIONS[actionId(b.action)].run({...ctx,hook:hookId,
       condition:verdicts,reason:b.reason,remedy:b.remedy,doc:b.doc,
       actionSpec:typeof b.action==="object"?b.action:null}):null;
-    const denied=isDeny(outcome);
+    const cancelled=!!outcome?.cancel;
+    const denied=!cancelled&&isDeny(outcome);
     const ms=Math.round((performance.now()-start)*100)/100;
     const debt=fallbackDebt([b]);
     const firing={binding:b.id,hook:hookId,conditions:verdicts,action:actionId(b.action),
       ...(debt.length?{promotionDebt:debt}:{}),
-      decision:denied?"deny":"allow",
-      outcome:met?(denied?"refused":outcome?.failed?"failed":"ran"):"inapplicable",
+      decision:cancelled?"cancel":denied?"deny":"allow",
+      outcome:met?(cancelled?"cancelled":denied?"refused":outcome?.failed?"failed":"ran"):"inapplicable",
       result:outcome,ms,budgetMs:HOOKS[hookId].budgetMs,
       overBudget:HOOKS[hookId].sync&&ms>HOOKS[hookId].budgetMs,
       at:new Date().toISOString()};
     firings.push(firing);
     if(opts.verbose) (opts.log||console.error)(
       `casu lifecycle: ${hookId} ${b.id} ${firing.outcome}`);
+    if(cancelled){ cancellation={binding:b.id,decision:"cancel",allow:false,
+        cancelled:true,reason:outcome.reason||b.reason||"cancelled by action.noop binding"};
+      break; }
     if(denied){ refusal={binding:b.id,decision:"deny",allow:false,
         reason:outcome.reason||b.reason||"invalid transition",
         remedy:outcome.remedy||b.remedy||null,
         doc:outcome.doc||b.doc||"kb/conventions-process.md"};
       break; }
   }
-  return {hook:hookId,decision:refusal?"deny":"allow",
-    allow:!refusal,firings,refusal,veto:refusal,loosened,warnings};
+  return {hook:hookId,decision:cancellation?"cancel":refusal?"deny":"allow",
+    allow:!refusal&&!cancellation,cancelled:!!cancellation,cancellation,
+    firings,refusal,veto:refusal,loosened,warnings};
 }
 // structured envelope a shell surfaces on stdout when exec.pre denies.
 export function execPre(ctx={},opts={}){
   const r=fire("exec.pre",ctx,opts);
   return {hook:"exec.pre",decision:r.decision,allow:r.allow,
     exit:r.allow?0:126,command:ctx.command||null,class:ctx.class||null,
+    cancelled:r.cancelled,
+    ...(r.cancellation?{binding:r.cancellation.binding,
+      reason:r.cancellation.reason}:{}),
     ...(r.refusal?{binding:r.refusal.binding,reason:r.refusal.reason,
       remedy:r.refusal.remedy,doc:r.refusal.doc}:{}),
     firings:r.firings,loosened:r.loosened};
@@ -636,8 +655,9 @@ export const registries=()=>({hooks:Object.keys(HOOKS),conditions:Object.keys(CO
   conditionCatalog:Object.values(CONDITIONS).map(({id,namespace,cost,reads,params,comparison,fallback,applicableHooks})=>
     ({id,namespace,cost,reads,params:params||[],comparison:!!comparison,fallback:!!fallback,
       applicableHooks:applicableHooks||[]})),
-  actionCatalog:Object.values(ACTIONS).map(({id,namespace,cost,surfaces,repair,fallback})=>
-    ({id,namespace,cost,surfaces:!!surfaces,repair:!!repair,fallback:!!fallback})),
+  actionCatalog:Object.values(ACTIONS).map(({id,namespace,cost,surfaces,repair,fallback,cancels})=>
+    ({id,namespace,cost,surfaces:!!surfaces,repair:!!repair,fallback:!!fallback,
+      cancels:!!cancels})),
   effects:EFFECTS,types:Object.fromEntries(Object.entries(TX_TYPES)
     .map(([k,v])=>[k,{defaults:v.defaults,bindings:v.bindings.map(b=>b.id)}])),
   globalBindings:GLOBAL_BINDINGS.map(b=>b.id),

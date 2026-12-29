@@ -1,0 +1,72 @@
+# lifecycle conditions/actions estate inventory
+
+scan 2026-12-29: registry 102 properties (211 verify urls, 10 structured
+verify_checks, 8 auth declarations), kb 88 topics, specs, snapshots,
+doctor debt families, current catalog 27 conditions / 19 actions
+(incl action.noop). lifecycle wins are event-shaped; periodic work
+already scheduled is not lifecycle-automatable without a time.tick hook.
+
+## implemented: action.noop
+
+`action.noop` (alias `noop`): deliberate cancellation. does nothing
+itself; condition match cancels whatever is happening in hook context —
+remaining bindings at that hook never fire; at exec.pre the pending
+command is cancelled, exit 126, decision `cancel`, distinct from
+refuse/deny (no invalid transition, no remedy owed). recorded
+outcome `cancelled`.
+
+## ranked proposals
+
+1. **lifecycle.queue-depth → lifecycle.jobs-drain** — 72 queued
+   post-seal jobs, 0 done. hook tx.sealed/tx.open × queue-depth>0 →
+   drain (existing runJobs, dedupe rag-reindex per drain). prerequisite
+   for enqueue-shaped proposals below.
+2. **endpoint.verify → record/surface** — registry verify_urls +
+   verify_checks per property/channel after deploy exec.post; fail
+   blocks tx close. endpoint.token is single-url/single-token today.
+3. **generated.stale → generated.regen** — close-requested ×
+   file.modified generator source → regen before git.auto-commit.
+   doctor flags tri-surface/playbook/index stale after the fact today.
+4. **snapshot.stale → snapshot.refresh** — registry.json modified →
+   refresh dns/switches/stores snapshots + publish-doctor. stores
+   snapshot 2026-12-20, 69 properties vs 102 now.
+5. **expiry.within(days) → surface/notify** — delegate baseline
+   expiring 2027-01-09, doctor-ast nag/block window, readme override
+   reflag 30d, mcp-scan dismissals no expiry. needs time.tick, interim
+   tx.open.
+6. **property overlay wiring** — tx path → registry source_dir →
+   property bindings; overlay exists, zero adopters. delivery mechanism
+   for per-property verify/auth/lazy bindings.
+7. **git.feed-registered → surface** — repo create/first push × feed
+   absent → owed surface. doctor flags discord-git-logging-missing.
+8. **auth.surface-unenrolled → surface** — deploy/tx.open on auth
+   property × no passkey record → enrollment link surface. ceremony
+   stays human.
+9. **dns.host-resolves → refuse** — exec.pre deploy prod × missing
+   record → refuse with exact record. dns writes stay gated external.
+10. **doctor.kind-new → surface** — close-requested × debt kinds new
+    since open, scoped touched properties. attribution at close vs
+    next manual doctor.
+11. **lane.age / queue.age → propose** — generalize tx.stale: 40 lane
+    briefs untouched since 2026-12-26, 13 pending oz, 10 blocked.
+12. **automation.uninventoried → surface** — cron/timer/hook file
+    created × absent automation.json → surface same feature set.
+13. **eyeball.owed-age → surface** — preview switches past age bound
+    (9/44 preview); oz.eyeball is tx-local today, owed dies with tx.
+    flip stays oz call.
+
+## namespaces
+
+reuse core/git/file/time/tx/command/doctor/orient where subject lives;
+new lifecycle, deploy/endpoint, generated, snapshot, expiry, property,
+auth, dns, lane/queue, automation. each maps to an existing doctor
+debt family or snapshot store: conditions read same records doctor
+reads, at event time instead of audit time.
+
+## non-candidates
+
+periodic host work (backup/host-audit/gitlog pollers) already
+scheduled; canonical flips, dns writes, passkey enrollment, prod
+approval, divergence acknowledgement human-gated — lifecycle role
+refuse/surface at right moment only. stores backup-unknown after
+snapshot refresh makes data trustworthy.
