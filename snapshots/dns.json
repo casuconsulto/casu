@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-29T05:41:55Z",
+  "generated_at": "2026-12-29T07:41:55Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
@@ -264,7 +264,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of dashboard; manifest service ssh_host is ec2",
+      "provenance": "registry canonical_host of dashboard; manifest service ssh_host is ec2; also registry canonical_host of dashboard-grammar",
       "observed": {
         "a": [
           "54.204.96.124"
