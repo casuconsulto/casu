@@ -9,10 +9,10 @@ Environment=CASU_BASE=/casu-preview
 Environment=CASU_HOST_LABEL=ec2
 Environment=CASU_SCAN_ROOT=/home/ubuntu
 Environment=CASU_DEPLOY_TOKEN_FILE=/home/ubuntu/casu-preview/.deploy-token
-Environment=MALLOC_ARENA_MAX=2
-ExecStart=/usr/bin/python3 /home/ubuntu/casu-preview/app.py
-MemoryHigh=24M
-MemoryMax=30M
+# bun path verify at deploy (slice 5, not deployed by this commit)
+ExecStart=/usr/bin/env bun /home/ubuntu/casu-preview/src/server-main.js
+MemoryHigh=48M
+MemoryMax=64M
 Restart=always
 RestartSec=5
 [Install]

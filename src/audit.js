@@ -1,6 +1,6 @@
 /**
  * casu host audit client (oz 2026-12-20, docs/audit-spec.md).
- * collectors live on server casu (ec2 + cloudzy, server/app.py);
+ * collectors live on server casu (ec2 + cloudzy, src/server.js);
  * this module gathers/runs them from the vm. partial audits are
  * preferred ad hoc; full battery + storage-audit are heavy,
  * daily-cached, and advised against for routine use. vm host later.

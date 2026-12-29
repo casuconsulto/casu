@@ -3,7 +3,7 @@
  * (oz approved order 2026-12-19 17:29 cst; plan-now/execute-on-trigger
  * decided 17:16-17:22 cst, cloudzy payment unreliable).
  *
- * counterpart: same server/app.py read-only inventory on both hosts,
+ * counterpart: same src/server.js read-only inventory on both hosts,
  * source-labeled (ec2 api.casuconsulto.click/casu/*.json, cloudzy
  * casu-host.preview.casuconsulto.click/*.json). this module classifies
  * registry entries by host, merges live bundles, evaluates ec2

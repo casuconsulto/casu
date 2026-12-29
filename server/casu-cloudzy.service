@@ -9,8 +9,8 @@ Environment=CASU_BASE=
 Environment=CASU_HOST_LABEL=cloudzy
 Environment=CASU_SCAN_ROOTS=/srv/preview:/srv/projects:/srv/vercel-shim:/srv/canonical-statics:/srv/canonical-shell:/srv/dev:/srv/hardchats-prod:/srv/player-prod:/srv/preview-host
 Environment=CASU_DEPLOY_TOKEN_FILE=/srv/projects/casu-host/.deploy-token
-Environment=MALLOC_ARENA_MAX=2
-ExecStart=/usr/bin/python3 /srv/projects/casu-host/app.py
+# bun path verify at deploy (slice 5, not deployed by this commit)
+ExecStart=/usr/bin/env bun /srv/projects/casu-host/src/server-main.js
 Restart=always
 RestartSec=5
 [Install]

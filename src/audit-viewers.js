@@ -180,7 +180,8 @@ export function specsFacts(c) {
   return factsHtml([
     ["cpu", d.cpu_model], ["cores", v.cpu_count], ["arch", d.arch],
     ["memory", fmtKb(v.mem_total_kb)], ["disk", fmtBytes(v.disk_total_bytes)],
-    ["os", d.os], ["kernel", d.kernel], ["python", d.python],
+    ["os", d.os], ["kernel", d.kernel],
+    ["runtime", d.runtime || d.python],
     ["booted", fmtWhen(d.boot_time)],
   ]);
 }
