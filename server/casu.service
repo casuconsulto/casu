@@ -10,6 +10,7 @@ Environment=CASU_HOST_LABEL=ec2
 Environment=CASU_SCAN_ROOT=/home/ubuntu
 Environment=CASU_DEPLOY_TOKEN_FILE=/home/ubuntu/casu/.deploy-token
 # bun at ~/.bun/bin (installed 2026-12-28, estate flip)
+EnvironmentFile=-/home/ubuntu/casu/.env
 ExecStart=/home/ubuntu/.bun/bin/bun /home/ubuntu/casu/src/server-main.js
 Restart=always
 RestartSec=5
