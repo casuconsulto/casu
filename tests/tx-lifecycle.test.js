@@ -234,3 +234,36 @@ test("applicableHooks metadata + nonsensical hook×condition validation",()=>{
   assert.deepEqual(cat.find(c=>c.id==="orient.not-received").applicableHooks,
     ["tx.open","exec.pre"]);
 });
+
+test("transition bindings equivalence with old hand table, all combos",()=>{
+  // old transitions.json v1 semantics, enumerated independently
+  const oldValid=(cls,doctor,tx)=> cls==="read" ? true
+    : cls==="write" ? doctor!=="red"
+    : doctor==="ok" && tx==="open";
+  let n=0;
+  for(const cls of Object.keys(lc.COMMAND_CLASSES))
+    for(const doctor of ["ok","unknown","red"])
+      for(const tx of ["open","closed"]){
+        const r=lc.execPre({class:cls,doctor,txState:tx,orientReceipt:true,
+          stateChanging:lc.COMMAND_CLASSES[cls].state_changing,trivial:true});
+        assert.equal(r.allow,oldValid(cls,doctor,tx),`${cls}/${doctor}/${tx}`);
+        n++;
+      }
+  assert.equal(n,42);
+  const view=lc.transitionTableView();
+  assert.equal(view.generated,true); assert.equal(view.transitions.length,42);
+  for(const t of view.transitions)
+    assert.equal(t.valid,oldValid(t.class,t.doctor,t.tx));
+  // new conditions
+  assert.equal(lc.CONDITIONS["tx.open"].test({txState:"open"}),true);
+  assert.equal(lc.CONDITIONS["doctor.red"].test({doctor:"red"}),true);
+  assert.equal(lc.CONDITIONS["command.class"].test({class:"rm"},{name:"rm"}),true);
+  assert.equal(lc.CONDITIONS["command.state-changing"].test({class:"rm"}),true);
+  assert.equal(lc.CONDITIONS["command.destructive"].test({class:"rm"}),true);
+  assert.equal(lc.CONDITIONS["command.destructive"].test({class:"write"}),false);
+  // orient + destructive still gate ahead of transition bindings
+  assert.equal(lc.execPre({class:"write",doctor:"ok",txState:"open",
+    orientReceipt:false,stateChanging:true}).binding,"global.orient-receipt");
+  assert.equal(lc.execPre({class:"rm",doctor:"unknown",txState:"open",
+    orientReceipt:true,stateChanging:true}).binding,"global.destructive-verify");
+});

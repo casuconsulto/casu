@@ -12,6 +12,19 @@ export const HOOKS = Object.fromEntries([
   "tx.abort","tx.stale","exec.pre","exec.post",
 ].map((id) => [id, hook(id, id === "exec.pre")]));
 
+// command classes: declaration data for transition bindings. the
+// transition table is a generated view of exec.pre bindings over
+// these classes (transitionTableView), never hand-maintained.
+export const COMMAND_CLASSES = {
+  "read":     { state_changing:false, doc:"kb/conventions-process.md" },
+  "write":    { state_changing:true,  doc:"kb/conventions-process.md" },
+  "git-push": { state_changing:true,  doc:"kb/conventions-git-ssh.md", requiresTx:true },
+  "ssh":      { state_changing:true,  doc:"kb/conventions-git-ssh.md", requiresTx:true },
+  "deploy":   { state_changing:true,  doc:"kb/conventions-deploy.md", requiresTx:true },
+  "dns":      { state_changing:true,  doc:"kb/dns.md", requiresTx:true },
+  "rm":       { state_changing:true,  doc:"kb/conventions-process.md", requiresTx:true, destructive:true },
+};
+
 
 // ---- context handles + condition helpers (spec: handles, params) ----
 export function fileHandle(path, cwd) {
@@ -98,6 +111,20 @@ export const CONDITIONS = {
       orientReceiptDone(c) },
   "doctor.ok": { id:"doctor.ok", namespace:"core", cost:"shell-cheap", reads:["doctor"],
     test:(c)=> (c.doctor||"ok")==="ok" },
+  "doctor.red": { id:"doctor.red", namespace:"doctor", cost:"shell-cheap", reads:["doctor"],
+    test:(c)=> c.doctor==="red" },
+  "tx.open": { id:"tx.open", namespace:"tx", cost:"shell-cheap", reads:["txState","tx"],
+    test:(c)=> c.txState==="open" || c.tx?.state==="open" },
+  "command.class": { id:"command.class", namespace:"command", cost:"shell-cheap",
+    reads:["class"], params:["name","names"],
+    test:(c,p={})=> p.names ? p.names.includes(c.class) : c.class===(p.name??p.class) },
+  "command.state-changing": { id:"command.state-changing", namespace:"command",
+    cost:"shell-cheap", reads:["class","stateChanging"],
+    test:(c)=> typeof c.stateChanging==="boolean" ? c.stateChanging :
+      !!COMMAND_CLASSES[c.class]?.state_changing },
+  "command.destructive": { id:"command.destructive", namespace:"command",
+    cost:"shell-cheap", reads:["class"],
+    test:(c)=> !!COMMAND_CLASSES[c.class]?.destructive },
 };
 
 Object.assign(CONDITIONS, {
@@ -170,6 +197,11 @@ export const APPLICABLE_HOOKS = {
   "orient.receipt": ["tx.open","exec.pre","tx.close-requested"],
   "orient.not-received": ["tx.open","exec.pre"],
   "doctor.ok": ["tx.open","exec.pre","tx.close-requested"],
+  "doctor.red": ["tx.open","exec.pre","tx.close-requested"],
+  "tx.open": ["exec.pre","tx.turn","tx.close-requested"],
+  "command.class": ["exec.pre","exec.post"],
+  "command.state-changing": ["exec.pre","exec.post"],
+  "command.destructive": ["exec.pre","exec.post"],
   "file.created": ["exec.post","tx.action"],
   "file.modified": ["exec.post","tx.action"],
   "file.deleted": ["exec.post","tx.action"],
@@ -349,7 +381,35 @@ export function gitAutoCommit(c = {}) {
 ACTIONS["git.auto-commit"] = { id: "git.auto-commit", namespace: "git",
   cost: "daemon-async", surfaces: true, run: (c) => gitAutoCommit(c) };
 
+ACTIONS["allow"] = { id:"allow", namespace:"core", cost:"shell-cheap", surfaces:false,
+  run:()=>({ allowed:true, decision:"allow", allow:true }) };
 const B=(id,hookId,conditions,action,extra={})=>({id,hook:hookId,conditions,action,...extra});
+// transition bindings: the enumerated state machine as lifecycle
+// bindings. exec.pre × conditions × refuse/allow per command class.
+// read always allows; write refuses only on doctor.red (unknown is
+// valid); tx-requiring classes refuse unless doctor.ok ∧ tx.open.
+// orient.receipt + destructive verify are the global bindings above
+// in GLOBAL_BINDINGS order. transitionTableView() generates the
+// table by evaluating these; equivalence with the old hand table is
+// tested over every class × doctor × tx combination.
+export const TRANSITION_BINDINGS = Object.entries(COMMAND_CLASSES).map(([cls, meta]) => {
+  if (!meta.state_changing)
+    return B(`transition.${cls}`,"exec.pre",
+      [{id:"command.class",params:{name:cls}}],"allow",
+      {whenClass:cls,doc:meta.doc});
+  if (!meta.requiresTx)
+    return B(`transition.${cls}`,"exec.pre",
+      [{all:[{id:"command.class",params:{name:cls}},"doctor.red"]}],"refuse",
+      {whenClass:cls,doc:meta.doc,nonLoosenable:true,
+       reason:`invalid transition: class=${cls} doctor=red`,
+       remedy:"fix or acknowledge doctor red kinds (casu errors list), then retry"});
+  return B(`transition.${cls}`,"exec.pre",
+    [{all:[{id:"command.class",params:{name:cls}},
+      {not:{all:["doctor.ok","tx.open"]}}]}],"refuse",
+    {whenClass:cls,doc:meta.doc,nonLoosenable:true,
+     reason:`invalid transition: class=${cls} requires doctor=ok and tx=open`,
+     remedy:"open a transaction (casu tx open) or fix doctor state, then retry"});
+});
 export const GLOBAL_BINDINGS=[
   B("global.orient-receipt","exec.pre",[{id:"orient.receipt",negate:true}],"refuse",
     {nonLoosenable:true,when:(c)=>c.stateChanging,
@@ -365,6 +425,7 @@ export const GLOBAL_BINDINGS=[
      reason:"destructive verify-first: doctor not ok, rm refused",
      remedy:"verify the target and doctor state (casu doctor), then retry",
      doc:"kb/conventions-process.md"}),
+  ...TRANSITION_BINDINGS,
   B("global.open-conventions","tx.open",[],"surface-conventions"),
   // canonical example (spec tx-lifecycle): orient injection is a binding,
   // not shell special-casing — exec.pre + orient.not-received + inject-stdout.
@@ -545,6 +606,31 @@ export function execPre(ctx={},opts={}){
       remedy:r.refusal.remedy,doc:r.refusal.doc}:{}),
     firings:r.firings,loosened:r.loosened};
 }
+// generated transition table: evaluate exec.pre bindings (orient
+// receipt held true; it is its own binding) over every
+// class × doctor × tx combination. this is the only table source;
+// transitions.json is generated from it, do not hand-edit.
+export function transitionTableView() {
+  const transitions = [];
+  for (const [cls, meta] of Object.entries(COMMAND_CLASSES))
+    for (const doctor of ["ok","unknown","red"])
+      for (const tx of ["open","closed"]) {
+        const r = fire("exec.pre", { class:cls, doctor, txState:tx,
+          stateChanging:meta.state_changing, orientReceipt:true, trivial:true });
+        transitions.push({ class:cls, doctor, tx, valid:r.allow,
+          binding:r.refusal?.binding || `transition.${cls}` });
+      }
+  return { version:2, generated:true,
+    comment:"generated from exec.pre lifecycle bindings (tx-lifecycle.js TRANSITION_BINDINGS + global orient/doctor/destructive); do not hand-edit. unknown class fails loud.",
+    classes:COMMAND_CLASSES, default_valid:false,
+    bindings:TRANSITION_BINDINGS.map((b)=>({ id:b.id, hook:b.hook,
+      class:b.whenClass, conditions:b.conditions, action:actionId(b.action),
+      doc:b.doc,
+      requires_doctor: !COMMAND_CLASSES[b.whenClass].state_changing ? "*"
+        : COMMAND_CLASSES[b.whenClass].requiresTx ? "ok" : "not-red",
+      requires_tx: COMMAND_CLASSES[b.whenClass].requiresTx ? "open" : "*" })),
+    transitions };
+}
 export const registries=()=>({hooks:Object.keys(HOOKS),conditions:Object.keys(CONDITIONS),
   actions:Object.keys(ACTIONS),
   conditionCatalog:Object.values(CONDITIONS).map(({id,namespace,cost,reads,params,comparison,fallback,applicableHooks})=>
@@ -554,7 +640,9 @@ export const registries=()=>({hooks:Object.keys(HOOKS),conditions:Object.keys(CO
     ({id,namespace,cost,surfaces:!!surfaces,repair:!!repair,fallback:!!fallback})),
   effects:EFFECTS,types:Object.fromEntries(Object.entries(TX_TYPES)
     .map(([k,v])=>[k,{defaults:v.defaults,bindings:v.bindings.map(b=>b.id)}])),
-  globalBindings:GLOBAL_BINDINGS.map(b=>b.id)});
+  globalBindings:GLOBAL_BINDINGS.map(b=>b.id),
+  transitionBindings:TRANSITION_BINDINGS.map(b=>b.id),
+  transitions:transitionTableView()});
 
 // stale detection: expected lifetime by kind/type, idle from last
 // turn/action. proposals only; abort applied explicitly by verb.
