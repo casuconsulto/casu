@@ -15,6 +15,17 @@ command is cancelled, exit 126, decision `cancel`, distinct from
 refuse/deny (no invalid transition, no remedy owed). recorded
 outcome `cancelled`.
 
+## implemented: top proposals
+
+`lifecycle.queue-depth` → `lifecycle.jobs-drain` (tx.open/tx.sealed/
+time.tick, rag-reindex deduped per drain); `endpoint.verify` +
+`deploy.head-drift` → `deploy.verify-live`, deploy close blocked on
+verify fail/head drift; `generated.stale` → `generated.regen` before
+feature close auto-commit; `secret.scan-clean` → `secret.scan`
+exec.pre git-push refuse (pattern names only); `expiry.within` +
+`time.tick` hook → notify (`casu lifecycle tick [--days N]`, delegate
+baseline expiries by default).
+
 ## ranked proposals
 
 1. **lifecycle.queue-depth → lifecycle.jobs-drain** — 72 queued

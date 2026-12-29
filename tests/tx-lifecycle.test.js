@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "txlc-"));
+process.env.CASU_LIFECYCLE_JOBS = join(process.env.CASU_TX_STORE, "jobs.jsonl");
 const lc = await import("../src/tx-lifecycle.js");
 const txm = await import("../src/transactions.js");
 const git=(cwd,...a)=>execFileSync("git",a,{cwd,encoding:"utf8"});
@@ -57,17 +58,17 @@ test("slice2 stale proposals + latency + post-seal jobs",async()=>{
   const p=lc.staleProposals([{id:"tx-x",title:"t",kind:"task",state:"open",
     opened:new Date(old).toISOString(),turns:[],actions:[]}],Date.now());
   assert.equal(p[0].proposal,"abort"); assert.equal(p[0].empty,true);
-  const r=lc.fire("tx.sealed",{tx:{id:"tx-x",turns:[],actions:[]}});
-  assert.equal(r.firings.filter(f=>f.outcome==="ran").length,3);
+  const runners={"rag-reindex":()=>({ok:true}),"kb-gap":()=>({ok:true,gap:true}),
+    "friction-review":()=>({ok:true,open:0})};
+  const r=lc.fire("tx.sealed",{tx:{id:"tx-x",turns:[],actions:[]},
+    txs:[{id:"tx-x",turns:[],actions:[]}],jobRunners:runners});
+  assert.equal(r.firings.filter(f=>f.outcome==="ran").length,4);
   assert.ok(r.firings.every(f=>typeof f.ms==="number"));
-  const jobs=lc.listJobs().filter(j=>j.state==="queued");
-  assert.equal(jobs.length,3);
-  const done=await lc.runJobs({txs:[{id:"tx-x",turns:[],actions:[]}],
-    runners:{"rag-reindex":()=>({ok:true}),"kb-gap":()=>({ok:true,gap:true}),
-      "friction-review":()=>({ok:true,open:0})}});
+  const done=await lc.pendingDrain();
   assert.equal(done.length,3);
+  assert.equal(lc.listJobs().filter(j=>j.state==="queued").length,0);
   const lat=lc.latencyStats([{firings:r.firings}]);
-  assert.equal(lat["tx.sealed"].n,3);
+  assert.equal(lat["tx.sealed"].n,4);
   assert.match(lc.renderLifecycleSection((s)=>s,{txs:[],jobs:[]}),/open tx/);
 });
 
@@ -290,4 +291,90 @@ test("action.noop cancels hook chain and exec.pre command",()=>{
   assert.equal(f.decision,"cancel"); assert.equal(f.refusal,null);
   assert.equal(f.firings.length,1);
   assert.ok(lc.registries().actionCatalog.find(a=>a.id==="action.noop").cancels);
+});
+
+test("top proposals: queue drain, endpoint/head, generated, secret, expiry tick",async()=>{
+  // queue-depth + jobs-drain dedupes rag-reindex per drain
+  await lc.pendingDrain();
+  process.env.CASU_LIFECYCLE_JOBS=join(process.env.CASU_TX_STORE,"jobs2.jsonl");
+  lc.enqueueJob("rag-reindex",{}); lc.enqueueJob("rag-reindex",{});
+  lc.enqueueJob("kb-gap",{});
+  assert.equal(lc.queueDepth(),3);
+  assert.equal(lc.CONDITIONS["lifecycle.queue-depth"].test({},{op:">",value:0}),true);
+  let ragRuns=0;
+  const drained=await lc.drainJobs({txs:[],runners:{
+    "rag-reindex":()=>{ragRuns++;return {ok:true};},
+    "kb-gap":()=>({ok:true})}});
+  assert.equal(ragRuns,1); assert.equal(drained.length,3);
+  assert.equal(lc.queueDepth(),0);
+
+  // endpoint.verify + deploy.head-drift via injected fetch
+  const fetchEndpoint=(url)=>({url,status:200,ok:true,
+    body:url.includes("head")?JSON.stringify({head:"abc1234"}):"live token-xyz"});
+  assert.equal(lc.CONDITIONS["endpoint.verify"].test({fetchEndpoint,
+    endpointVerify:[{url:"https://x.test/",contains:"token-xyz"},
+      {url:"https://x.test/head",status:200}]}),true);
+  assert.equal(lc.CONDITIONS["endpoint.verify"].test({fetchEndpoint,
+    endpointVerify:[{url:"https://x.test/",contains:"missing"}]}),false);
+  assert.equal(lc.evalCondition([{id:"endpoint.verify",negate:true}],{})
+    .children[0].applicable,false);
+  assert.equal(lc.evalCondition([{id:"endpoint.verify",negate:true}],{}).verdict,false);
+  assert.equal(lc.CONDITIONS["deploy.head-drift"].test({fetchEndpoint,
+    deploy:{url:"https://x.test/head",head:"abc1234deadbeef"}}),false);
+  assert.equal(lc.CONDITIONS["deploy.head-drift"].test({fetchEndpoint,
+    deploy:{url:"https://x.test/head",head:"fffffff"}}),true);
+  const verify=lc.ACTIONS["deploy.verify-live"].run({fetchEndpoint,
+    endpointVerify:[{url:"https://x.test/",contains:"token-xyz"}],
+    deploy:{url:"https://x.test/head",head:"abc1234deadbeef"}});
+  assert.equal(verify.verified,true);
+
+  // generated.stale -> generated.regen declared command only
+  const dir=mkdtempSync(join(tmpdir(),"gen-"));
+  writeFileSync(join(dir,"src.txt"),"new");
+  writeFileSync(join(dir,"out.txt"),"old");
+  const past=new Date(Date.now()-10000), nowD=new Date();
+  utimesSync(join(dir,"out.txt"),past,past); utimesSync(join(dir,"src.txt"),nowD,nowD);
+  const generated=[{source:"src.txt",output:"out.txt",
+    command:"cp src.txt out.txt",cwd:dir}];
+  assert.equal(lc.CONDITIONS["generated.stale"].test({generated,cwd:dir}),true);
+  const regen=lc.ACTIONS["generated.regen"].run({generated,cwd:dir});
+  assert.equal(regen.ok,true); assert.equal(regen.stillStale,false);
+  assert.equal(readFileSync(join(dir,"out.txt"),"utf8"),"new");
+
+  // secret.scan-clean refuses git-push exec.pre, pattern names only
+  const repo=mkdtempSync(join(tmpdir(),"secret-"));
+  git(repo,"init","-q","-b","main"); git(repo,"config","user.email","t@t");
+  git(repo,"config","user.name","t");
+  writeFileSync(join(repo,"a.txt"),"clean\n"); git(repo,"add",".");
+  git(repo,"commit","-qm","init");
+  assert.equal(lc.CONDITIONS["secret.scan-clean"].test({cwd:repo}),true);
+  writeFileSync(join(repo,"b.txt"),"key = \""+"sk-"+"1234567890abcdefghij\"\n");
+  git(repo,"add","."); git(repo,"commit","-qm","oops");
+  assert.equal(lc.CONDITIONS["secret.scan-clean"].test({cwd:repo}),false);
+  const denied=lc.execPre({cwd:repo,command:"git push",class:"git-push",
+    stateChanging:true,doctor:"ok",txState:"open",orientReceipt:true});
+  assert.equal(denied.decision,"deny");
+  assert.equal(denied.binding,"global.secret-scan-push");
+  assert.match(denied.reason,/openai-style-key/);
+  assert.doesNotMatch(JSON.stringify(denied),new RegExp("sk-"+"1234567890"));
+
+  // expiry.within + time.tick hook notify + queue drain binding
+  assert.ok(lc.HOOKS["time.tick"]);
+  const now=Date.parse("2026-12-29T12:00:00Z");
+  assert.equal(lc.CONDITIONS["expiry.within"].test({now,
+    expiries:[{id:"baseline",expiry:"2027-01-09"}]},{days:30}),true);
+  assert.equal(lc.CONDITIONS["expiry.within"].test({now,
+    expiries:[{id:"baseline",expiry:"2027-01-09"}]},{days:5}),false);
+  const tick=lc.fire("time.tick",{now,expiryDays:30,
+    expiries:[{id:"baseline",expiry:"2027-01-09"}],queueDepth:0});
+  const exp=tick.firings.find(f=>f.binding==="global.tick-expiry");
+  assert.equal(exp.outcome,"ran");
+  assert.match(exp.result.message,/baseline 2027-01-09/);
+  const reg=lc.registries();
+  for(const id of ["lifecycle.queue-depth","endpoint.verify","deploy.head-drift",
+    "generated.stale","secret.scan-clean","expiry.within"])
+    assert.ok(reg.conditionCatalog.some(c=>c.id===id&&c.applicableHooks.length),id);
+  for(const id of ["lifecycle.jobs-drain","generated.regen","secret.scan",
+    "deploy.verify-live"])
+    assert.ok(reg.actionCatalog.some(a=>a.id===id),id);
 });

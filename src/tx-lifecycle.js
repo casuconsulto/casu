@@ -5,11 +5,12 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFil
 import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { orientReceiptDone } from "./orient-receipt.js";
+import { scanSecrets } from "./spec.js";
 
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
 export const HOOKS = Object.fromEntries([
   "tx.open","tx.turn","tx.action","tx.close-requested","tx.sealed",
-  "tx.abort","tx.stale","exec.pre","exec.post",
+  "tx.abort","tx.stale","exec.pre","exec.post","time.tick",
 ].map((id) => [id, hook(id, id === "exec.pre")]));
 
 // command classes: declaration data for transition bindings. the
@@ -78,6 +79,152 @@ export const hashSource = (source) =>
   createHash("sha256").update(source || "").digest("hex");
 
 const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
+
+// ---- top inventory proposals (kb/lifecycle-conditions-actions-inventory) ----
+export function queueDepth(c = {}) {
+  if (typeof c.queueDepth === "number") return c.queueDepth;
+  const jobs = c.jobs || listJobs();
+  return jobs.filter((j) => j.state === "queued").length;
+}
+const asArray = (v) => v == null ? [] : Array.isArray(v) ? v : [v];
+export function endpointChecks(c = {}, params = {}) {
+  const src = params.checks || params.urls || c.endpointVerify || c.verify ||
+    c.tx?.verify || c.property?.verify_checks || c.property?.verify_urls ||
+    c.tx?.property?.verify_checks || c.tx?.property?.verify_urls;
+  const checks = asArray(src).map((x) => typeof x === "string" ? { url: x } : x)
+    .filter((x) => x?.url);
+  if (!checks.length && (params.url || c.endpoint?.url))
+    checks.push({ url: params.url || c.endpoint.url,
+      contains: params.contains || params.token || c.endpoint?.token,
+      status: params.status });
+  return checks;
+}
+export function fetchEndpoint(url, timeoutSec = 5) {
+  const marker = "\n__CASU_HTTP_STATUS__:";
+  const r = spawnSync("curl", ["-sS", "--max-time", String(timeoutSec),
+    "-w", marker + "%{http_code}", url],
+    { encoding: "utf8", timeout: (timeoutSec + 3) * 1000, maxBuffer: 4 * 1024 * 1024 });
+  const out = r.stdout || "", at = out.lastIndexOf(marker);
+  const body = at >= 0 ? out.slice(0, at) : out;
+  const status = at >= 0 ? Number(out.slice(at + marker.length)) || 0 : 0;
+  return { url, status, body, ok: r.status === 0,
+    error: r.status === 0 ? null : (r.stderr || `curl exit ${r.status}`).trim().slice(0, 200) };
+}
+export function verifyEndpoint(c = {}, params = {}) {
+  const checks = endpointChecks(c, params);
+  const results = checks.map((check) => {
+    const got = c.fetchEndpoint ? c.fetchEndpoint(check.url) : fetchEndpoint(check.url, params.timeoutSec);
+    const want = check.status ?? params.status;
+    const statusOk = want !== undefined ? got.status === want
+      : got.ok && (got.status === 0 || (got.status >= 200 && got.status < 400));
+    const needle = check.contains ?? check.token ?? params.contains ?? params.token;
+    const containsOk = needle === undefined || (got.body || "").includes(needle);
+    return { url: check.url, status: got.status, ok: statusOk && containsOk,
+      ...(got.error ? { error: got.error } : {}),
+      ...(containsOk ? {} : { missing: "declared token/contains" }) };
+  });
+  return { ok: results.length > 0 && results.every((r) => r.ok), results };
+}
+export function deployHeadDrift(c = {}, params = {}) {
+  const d = { ...(c.deploy || c.tx?.deploy || {}), ...params };
+  const url = d.url || c.endpoint?.url;
+  let expected = d.expectedHead || d.head || c.expectedHead || c.head;
+  if (!expected && c.cwd) {
+    const r = git(c.cwd, ["rev-parse", "HEAD"]);
+    if (r.status === 0) expected = r.stdout.trim();
+  }
+  if (!url || !expected) return { applicable: false, drift: false, expected: expected || null, live: null };
+  const got = c.fetchEndpoint ? c.fetchEndpoint(url) : fetchEndpoint(url, d.timeoutSec);
+  let live = null;
+  try { const j = JSON.parse(got.body);
+    live = j.head || j.commit || j.sha || j.gitHead || j.deployHead || null; } catch {}
+  if (!live) live = (got.body || "").match(/\b[0-9a-f]{7,40}\b/i)?.[0] || null;
+  const same = !!live && (expected.startsWith(live) || live.startsWith(expected));
+  return { applicable: true, drift: !same, expected, live, url, status: got.status,
+    ...(got.error ? { error: got.error } : {}) };
+}
+export function generatedPairs(c = {}, params = {}) {
+  const declared = params.pairs || c.generated || c.tx?.generated;
+  if (declared) return asArray(declared).map((p) => ({
+    sources: asArray(p.sources || p.source), output: p.output, command: p.command,
+    cwd: p.cwd || c.cwd || c.tx?.path }));
+  const root = c.cwd || c.tx?.path;
+  if (root && existsSync(join(root, "scripts", "generate-conventions.mjs")) &&
+      existsSync(join(root, "src", "conventions-generated.js")))
+    return [{ sources: ["src/playbook-entries.js", "src/conventions.js",
+        "scripts/generate-conventions.mjs"],
+      output: "src/conventions-generated.js",
+      command: "bun scripts/generate-conventions.mjs", cwd: root }];
+  return [];
+}
+export function generatedStale(c = {}, params = {}) {
+  const pairs = generatedPairs(c, params).map((p) => {
+    const root = p.cwd || process.cwd();
+    const out = resolve(root, p.output);
+    let outMtime = null; try { outMtime = statSync(out).mtimeMs; } catch {}
+    const sources = p.sources.map((s) => { const path = resolve(root, s);
+      let mtime = null; try { mtime = statSync(path).mtimeMs; } catch {}
+      return { path, mtime }; });
+    const stale = outMtime === null || sources.some((s) => s.mtime !== null && s.mtime > outMtime);
+    return { ...p, output: out, sources, stale };
+  });
+  return { applicable: pairs.length > 0, stale: pairs.some((p) => p.stale), pairs };
+}
+export function secretScan(c = {}, params = {}) {
+  const cap = params.maxBytes || 2 * 1024 * 1024;
+  let text = params.text ?? c.secretText ?? "";
+  let source = text ? "declared-text" : null;
+  if (!text && c.cwd && git(c.cwd, ["rev-parse", "--show-toplevel"]).status === 0) {
+    const up = git(c.cwd, ["rev-parse", "--verify", "-q", "@{u}"]);
+    const range = up.status === 0 ? "@{u}..HEAD"
+      : "4b825dc642cb6eb9a060e54bf8d69288fbee4904..HEAD";
+    const committed = git(c.cwd, ["diff", "--no-ext-diff", range]);
+    const staged = git(c.cwd, ["diff", "--cached", "--no-ext-diff"]);
+    text = [committed.stdout || "", staged.stdout || ""].join("\n");
+    source = up.status === 0 ? "unpushed+staged-diff" : "head+staged-diff";
+    if (committed.status !== 0 && staged.status !== 0)
+      return { applicable: true, clean: false, patterns: [], source,
+        error: "git diff failed; scan incomplete" };
+  }
+  if (!source) return { applicable: false, clean: false, patterns: [], source: null };
+  if (Buffer.byteLength(text) > cap)
+    return { applicable: true, clean: false, patterns: [], source,
+      error: `diff exceeds secret-scan cap ${cap} bytes; scan incomplete` };
+  const patterns = scanSecrets(text);
+  return { applicable: true, clean: patterns.length === 0, patterns, source,
+    bytes: Buffer.byteLength(text) };
+}
+export function expiryEntries(c = {}, params = {}) {
+  const declared = params.entries || params.expiries || c.expiries || c.tx?.expiries;
+  if (declared) return asArray(declared).map((e) => typeof e === "string"
+    ? { id: e, expiry: e } : { id: e.id || e.name || e.entry || e.kind || "expiry",
+        expiry: e.expiry || e.expiresAt || e.at });
+  if (params.at || params.expiry)
+    return [{ id: params.id || "expiry", expiry: params.at || params.expiry }];
+  try {
+    const path = c.expiryBaselinePath || join(import.meta.dirname, "..",
+      "snapshots", "delegate-divergence-baseline.json");
+    const d = JSON.parse(readFileSync(path, "utf8"));
+    return (d.entries || []).map((e) => ({
+      id: [e.host, e.entry, e.kind].filter(Boolean).join("/") || "delegate-baseline",
+      expiry: e.expiry }));
+  } catch { return []; }
+}
+const expiryInstant = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || "")
+  ? Date.parse(`${v}T23:59:59.999Z`) : instant(v);
+export function expiryWithin(c = {}, params = {}) {
+  const days = params.days ?? c.expiryDays ?? 30;
+  const now = c.now ?? Date.now(), horizon = now + days * 86400e3;
+  const entries = expiryEntries(c, params).map((e) => {
+    const at = expiryInstant(e.expiry);
+    return { ...e, at: Number.isNaN(at) ? null : new Date(at).toISOString(),
+      daysLeft: Number.isNaN(at) ? null : Math.ceil((at - now) / 86400e3),
+      within: !Number.isNaN(at) && at <= horizon &&
+        (params.includeExpired || at >= now) };
+  });
+  return { applicable: entries.length > 0, days,
+    within: entries.filter((e) => e.within), entries };
+}
 export const gitApplicable = (c) => !!c.cwd &&
   git(c.cwd, ["rev-parse", "--show-toplevel"]).status === 0;
 export const CONDITIONS = {
@@ -179,6 +326,37 @@ CONDITIONS["orient.not-received"] = { id:"orient.not-received", namespace:"orien
   cost:"shell-cheap", reads:["orientReceipt"],
   test:(c)=> !CONDITIONS["orient.receipt"].test(c) };
 CONDITIONS["test.green"] = { ...CONDITIONS["tests.green"], id:"test.green", namespace:"test" };
+Object.assign(CONDITIONS, {
+  "lifecycle.queue-depth": { id:"lifecycle.queue-depth", namespace:"lifecycle",
+    cost:"shell-cheap", reads:["queueDepth","jobs"], params:["op","value","min","max"],
+    comparison:true,
+    test:(c,p={})=> compare(queueDepth(c),p) ?? queueDepth(c)>0 },
+  "endpoint.verify": { id:"endpoint.verify", namespace:"endpoint", cost:"daemon-async",
+    reads:["endpointVerify","verify","tx","property","endpoint","fetchEndpoint"],
+    params:["url","urls","checks","contains","token","status","timeoutSec"],
+    applicable:(c,p={})=> endpointChecks(c,p).length>0,
+    test:(c,p={})=> verifyEndpoint(c,p).ok },
+  "deploy.head-drift": { id:"deploy.head-drift", namespace:"deploy", cost:"daemon-async",
+    reads:["deploy","tx","endpoint","cwd","head","expectedHead","fetchEndpoint"],
+    params:["url","head","expectedHead","timeoutSec"],
+    applicable:(c,p={})=> !!(p.url||c.deploy?.url||c.tx?.deploy?.url||c.endpoint?.url) &&
+      !!(p.head||p.expectedHead||c.head||c.expectedHead||c.deploy?.head||
+        c.tx?.deploy?.head||c.cwd),
+    test:(c,p={})=> deployHeadDrift(c,p).drift },
+  "generated.stale": { id:"generated.stale", namespace:"generated", cost:"shell-cheap",
+    reads:["generated","tx","cwd"], params:["pairs"],
+    applicable:(c,p={})=> generatedPairs(c,p).length>0,
+    test:(c,p={})=> generatedStale(c,p).stale },
+  "secret.scan-clean": { id:"secret.scan-clean", namespace:"secret", cost:"shell-cheap",
+    reads:["cwd","secretText"], params:["text","maxBytes"],
+    applicable:(c,p={})=> !!(p.text||c.secretText||c.cwd),
+    test:(c,p={})=> secretScan(c,p).clean },
+  "expiry.within": { id:"expiry.within", namespace:"expiry", cost:"shell-cheap",
+    reads:["expiries","tx","now","expiryDays","expiryBaselinePath"],
+    params:["days","at","expiry","id","entries","expiries","includeExpired"],
+    applicable:(c,p={})=> expiryEntries(c,p).length>0,
+    test:(c,p={})=> expiryWithin(c,p).within.length>0 },
+});
 
 // realistic hook points per condition: a predicate can be declared at
 // any hook, but only makes sense where its context exists (file events
@@ -215,6 +393,12 @@ export const APPLICABLE_HOOKS = {
   "tx.age": ["tx.turn","tx.stale","tx.close-requested"],
   "tx.actions-count": ["tx.turn","exec.post","tx.stale","tx.close-requested"],
   "condition.javascript": ALL_HOOKS,
+  "lifecycle.queue-depth": ["tx.open","tx.turn","tx.sealed","time.tick"],
+  "endpoint.verify": ["tx.turn","exec.post","tx.close-requested","tx.sealed","time.tick"],
+  "deploy.head-drift": ["tx.turn","exec.post","tx.close-requested","tx.sealed","time.tick"],
+  "generated.stale": ["tx.turn","exec.post","tx.close-requested"],
+  "secret.scan-clean": ["exec.pre","tx.close-requested"],
+  "expiry.within": ["tx.open","tx.turn","time.tick"],
 };
 for (const [id, hooks] of Object.entries(APPLICABLE_HOOKS)) {
   if (!CONDITIONS[id]) throw new Error(`applicableHooks for unknown condition ${id}`);
@@ -271,8 +455,17 @@ const JOB_RUNNERS = {
     return { ok: true, ...m.frictionSummary() }; },
 };
 export async function runJobs({ txs = [], runners = JOB_RUNNERS } = {}) {
-  const done = [];
+  const done = [], seenKinds = new Set();
   for (const job of listJobs().filter((j) => j.state === "queued")) {
+    // one rag-reindex per drain covers every queued reindex request
+    if (job.kind === "rag-reindex" && seenKinds.has(job.kind)) {
+      const rec = { ...job, state: "done",
+        result: { ok: true, skipped: "duplicate rag-reindex in same drain" },
+        finishedAt: new Date().toISOString() };
+      appendFileSync(JOBS_PATH(), JSON.stringify(rec) + "\n"); done.push(rec);
+      continue;
+    }
+    seenKinds.add(job.kind);
     let result;
     try { result = await runners[job.kind](job, txs); }
     catch (e) { result = { ok: false, error: String(e.message || e) }; }
@@ -282,6 +475,13 @@ export async function runJobs({ txs = [], runners = JOB_RUNNERS } = {}) {
   }
   return done;
 }
+let drainPromise = null;
+export function drainJobs(opts = {}) {
+  if (!drainPromise)
+    drainPromise = runJobs(opts).finally(() => { drainPromise = null; });
+  return drainPromise;
+}
+export const pendingDrain = () => drainPromise;
 for (const kind of ["rag-reindex", "kb-gap", "friction-review"])
   ACTIONS[kind] = { id: kind, namespace: "core", cost: "daemon-async", surfaces: false,
     run: (c) => ({ queued: enqueueJob(kind, c).id }) };
@@ -298,8 +498,13 @@ Object.assign(ACTIONS, {
   "reindex": { id:"reindex", namespace:"core", cost:"daemon-async", surfaces:false,
     run:(c)=>({ queued: enqueueJob("rag-reindex", c).id }) },
   "notify": { id:"notify", namespace:"core", cost:"daemon-async", surfaces:true,
-    run:(c)=>({ notified:true, message:c.message||c.notify||"",
-      hook:c.hook||null, event:c.event?.kind||null }) },
+    run:(c)=>{ const exp=expiryWithin(c,c.actionParams||{}).within;
+      return { notified:true,
+        message:c.message||c.notify||(exp.length
+          ? `expiry within ${c.actionParams?.days??c.expiryDays??30}d: `+
+            exp.map((e)=>`${e.id} ${e.expiry} (${e.daysLeft}d)`).join(", ")
+          : ""),
+        expiries:exp, hook:c.hook||null, event:c.event?.kind||null }; } },
   "repair": { id:"repair", namespace:"core", cost:"daemon-async", surfaces:true,
     repair:true,
     run:(c)=> c.verifiedDefect && !c.destructive && !c.external
@@ -381,6 +586,44 @@ export function gitAutoCommit(c = {}) {
 ACTIONS["git.auto-commit"] = { id: "git.auto-commit", namespace: "git",
   cost: "daemon-async", surfaces: true, run: (c) => gitAutoCommit(c) };
 
+Object.assign(ACTIONS, {
+  "lifecycle.jobs-drain": { id:"lifecycle.jobs-drain", namespace:"lifecycle",
+    cost:"daemon-async", surfaces:false,
+    run:(c)=>{ const depth=queueDepth(c);
+      if (!depth) return { draining:false, queueDepth:0 };
+      // daemon-async: schedule, never block the firing hook
+      const p=drainJobs({ txs:c.txs||[], runners:c.jobRunners });
+      p.catch(()=>{});
+      return { draining:true, queueDepth:depth }; } },
+  "generated.regen": { id:"generated.regen", namespace:"generated",
+    cost:"daemon-async", surfaces:true,
+    run:(c)=>{ const stale=generatedStale(c,c.actionParams||{});
+      const results=stale.pairs.filter((p)=>p.stale).map((p)=>{
+        if (!p.command) return { output:p.output, ok:false,
+          error:"no declared regen command" };
+        const r=spawnSync("bash",["-c",p.command],
+          { cwd:p.cwd||c.cwd||process.cwd(), encoding:"utf8", timeout:120000 });
+        return { output:p.output, command:p.command, ok:r.status===0,
+          tail:(r.stdout||r.stderr||"").slice(-300) }; });
+      return { regenerated:results, ok:results.every((r)=>r.ok),
+        stillStale:generatedStale(c,c.actionParams||{}).stale }; } },
+  "secret.scan": { id:"secret.scan", namespace:"secret", cost:"shell-cheap",
+    surfaces:true,
+    run:(c)=>{ const scan=secretScan(c,c.actionParams||{});
+      return scan.clean ? { clean:true, patterns:[], source:scan.source }
+        : { refused:true, decision:"deny", allow:false, clean:false,
+            patterns:scan.patterns, source:scan.source,
+            reason:scan.error || `secret scan hit (${scan.patterns.join(", ")}); push refused`,
+            remedy:"remove/rotate the secret, rewrite the unpushed commit, then retry",
+            doc:"kb/conventions-git-ssh.md" }; } },
+  "deploy.verify-live": { id:"deploy.verify-live", namespace:"deploy",
+    cost:"daemon-async", surfaces:true,
+    run:(c)=>{ const verify=verifyEndpoint(c,c.actionParams||{});
+      const drift=deployHeadDrift(c,c.actionParams||{});
+      return { verified:verify.ok && !drift.drift, verify, drift,
+        surfaced:verify.ok && !drift.drift ? "deploy verified live"
+          : "deploy live verification failed" }; } },
+});
 ACTIONS["allow"] = { id:"allow", namespace:"core", cost:"shell-cheap", surfaces:false,
   run:()=>({ allowed:true, decision:"allow", allow:true }) };
 // action.noop: deliberate cancellation. does nothing itself; when its
@@ -437,6 +680,11 @@ export const GLOBAL_BINDINGS=[
      remedy:"verify the target and doctor state (casu doctor), then retry",
      doc:"kb/conventions-process.md"}),
   ...TRANSITION_BINDINGS,
+  B("global.secret-scan-push","exec.pre",
+    [{all:[{id:"command.class",params:{name:"git-push"}},
+      {id:"secret.scan-clean",negate:true}]}],"secret.scan",
+    {nonLoosenable:true,when:(c)=>c.class==="git-push",
+     doc:"kb/conventions-git-ssh.md"}),
   B("global.open-conventions","tx.open",[],"surface-conventions"),
   // canonical example (spec tx-lifecycle): orient injection is a binding,
   // not shell special-casing — exec.pre + orient.not-received + inject-stdout.
@@ -450,17 +698,38 @@ export const GLOBAL_BINDINGS=[
   B("global.sealed-kb-gap","tx.sealed",[],"kb-gap"),
   B("global.sealed-friction","tx.sealed",[],"friction-review"),
   B("global.stale-propose","tx.stale",[],"propose-abort"),
+  B("global.sealed-jobs-drain","tx.sealed",
+    [{id:"lifecycle.queue-depth",params:{op:">",value:0}}],"lifecycle.jobs-drain"),
+  B("global.open-jobs-drain","tx.open",
+    [{id:"lifecycle.queue-depth",params:{op:">",value:0}}],"lifecycle.jobs-drain"),
+  B("global.tick-jobs-drain","time.tick",
+    [{id:"lifecycle.queue-depth",params:{op:">",value:0}}],"lifecycle.jobs-drain"),
+  B("global.tick-expiry","time.tick",["expiry.within"],"notify"),
 ];
 export const TX_TYPES={
   feature:{ id:"feature", defaults:{conditions:["tests.green"]}, bindings:[
     B("feature.push-discharges","exec.post",["git.pushed"],"seal-summary",
       {when:(c)=>c.class==="git-push"||/\bgit\b.*\bpush\b/.test(c.command||"")}),
+    B("feature.close-generated-regen","tx.close-requested",["generated.stale"],"generated.regen"),
     B("feature.close-auto-commit","tx.close-requested",[],"git.auto-commit"),
     B("feature.close-clean","tx.close-requested",["git.clean"],"record"),
     B("feature.close-tests","tx.close-requested",["tests.green"],"record")]},
   deploy:{ id:"deploy", defaults:{conditions:["doctor.ok","orient.receipt"]}, bindings:[
     B("deploy.preflight","exec.pre",["doctor.ok","orient.receipt"],"record",
-      {when:(c)=>c.class==="deploy"})]},
+      {when:(c)=>c.class==="deploy"}),
+    B("deploy.post-verify","exec.post",["endpoint.verify"],"deploy.verify-live",
+      {when:(c)=>c.class==="deploy"}),
+    B("deploy.post-head-drift","exec.post",["deploy.head-drift"],"deploy.verify-live",
+      {when:(c)=>c.class==="deploy"}),
+    B("deploy.close-verify","tx.close-requested",
+      [{id:"endpoint.verify",negate:true}],"refuse",
+      {reason:"endpoint.verify failed; deploy tx close blocked",
+       remedy:"fix the live endpoint or declared verify checks, then retry close",
+       doc:"kb/conventions-deploy.md"}),
+    B("deploy.close-head-drift","tx.close-requested",["deploy.head-drift"],"refuse",
+      {reason:"deploy.head-drift: live head differs from expected head",
+       remedy:"redeploy or update the expected head, then retry close",
+       doc:"kb/conventions-deploy.md"})]},
   destructive:{ id:"destructive", defaults:{conditions:["doctor.ok"]}, bindings:[
     B("destructive.verify","exec.pre",[{id:"doctor.ok",negate:true}],"refuse",
       {nonLoosenable:true,when:(c)=>c.class==="rm",
@@ -529,7 +798,10 @@ export function evalCondition(node,ctx){
   const applicable = CONDITIONS[id].applicable
     ? !!CONDITIONS[id].applicable(ctx,params) : true;
   const raw=applicable && !!CONDITIONS[id].test(ctx,params);
-  const verdict=(typeof node==="object"&&node.negate)?!raw:raw;
+  // inapplicable never satisfies a negation: no verify data declared
+  // must not read as verify-failed
+  const verdict=!applicable ? false
+    : (typeof node==="object"&&node.negate) ? !raw : raw;
   return {id,params,applicable,verdict,...(CONDITIONS[id].fallback
     ?{promotionDebt:true,sourceHash:hashSource(params.source)}:{})};
 }
@@ -585,6 +857,7 @@ export function fire(hookId,ctx={},opts={}){
     const met=verdicts.verdict;
     const outcome=met?ACTIONS[actionId(b.action)].run({...ctx,hook:hookId,
       condition:verdicts,reason:b.reason,remedy:b.remedy,doc:b.doc,
+      actionParams:b.actionParams||null,
       actionSpec:typeof b.action==="object"?b.action:null}):null;
     const cancelled=!!outcome?.cancel;
     const denied=!cancelled&&isDeny(outcome);
