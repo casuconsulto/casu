@@ -53,3 +53,27 @@ test("module loads under node, not only bun (import.meta.dirname)", () => {
     { cwd: join(import.meta.dirname, ".."), encoding: "utf8" });
   expect(out.trim()).toBe("ok");
 });
+
+import { acknowledge, retention, authorizeIntake } from "../src/errors.js";
+test("acknowledge writes known-kinds, doctor silent after", () => {
+  const s = store(); const known = join(mkdtempSync(join(tmpdir(), "k-")), "known.json");
+  report({ surface: "hub", kind: "fetch-fail", message: "x", store: s });
+  expect(errorsDebt({ store: s, knownPath: known }).flags.length).toBe(1);
+  acknowledge({ kind: "fetch-fail", knownPath: known });
+  expect(errorsDebt({ store: s, knownPath: known }).flags.length).toBe(0);
+});
+test("retention dry-run then apply drops old + over-cap", () => {
+  const s = store();
+  report({ surface: "a", kind: "k", message: "old", store: s, now: "2026-01-01T00:00:00Z" });
+  report({ surface: "a", kind: "k", message: "new", store: s, now: "2026-12-28T00:00:00Z" });
+  const dry = retention({ store: s, now: "2026-12-28T00:00:00Z" });
+  expect(dry.dropped).toBe(1); expect(list({ store: s }).length).toBe(2);
+  retention({ store: s, now: "2026-12-28T00:00:00Z", apply: true });
+  expect(list({ store: s }).length).toBe(1);
+});
+test("intake auth per-surface, closed when unconfigured", () => {
+  expect(authorizeIntake("hub", "Bearer t1", { hub: "t1" }).ok).toBe(true);
+  expect(authorizeIntake("hub", "Bearer nope", { hub: "t1" }).ok).toBe(false);
+  expect(authorizeIntake("hub", "Bearer t1", {}).ok).toBe(false);
+  expect(authorizeIntake("other", "Bearer t1", { hub: "t1" }).ok).toBe(false);
+});

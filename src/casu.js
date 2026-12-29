@@ -752,7 +752,9 @@ const errorsRun = async ({ arg, args }) => {
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
   if (arg === "report") return errors.report({ surface: flag("--surface"), kind: flag("--kind"), message: flag("--message"), severity: flag("--severity") || "error" });
   if (arg === "list") return errors.list({ surface: flag("--surface"), kind: flag("--kind") });
-  return { error: "usage: casu errors report|list" };
+  if (arg === "acknowledge") return errors.acknowledge({ kind: flag("--kind") || args[2] });
+  if (arg === "prune") return errors.retention({ days: Number(flag("--days")) || undefined, max: Number(flag("--max")) || undefined, apply: args.includes("--apply") });
+  return { error: "usage: casu errors report|list|acknowledge --kind K|prune [--days n] [--max n] [--apply]" };
 };
 
 const progressRun = async ({ arg, args }) => {
@@ -771,7 +773,9 @@ const queueRun = async ({ arg, args }) => {
   if (arg === "list") return { counts: q.counts(), items: q.list({ state: flag("--state") }) };
   if (arg === "event") return q.event(pos[0], { note: flag("--note") || pos.slice(1).join(" ") });
   if (arg === "state") return q.setState(pos[0], pos[1], { note: flag("--note") || "" });
-  return { error: "usage: casu queue add|list|event|state" };
+  if (arg === "aging") return q.aging({ staleDays: Number(flag("--stale-days")) || undefined });
+  if (arg === "mcp-tools") return { tools: q.queueMcpTools() };
+  return { error: "usage: casu queue add|list|event|state|aging|mcp-tools" };
 };
 
 const archiveRun = async ({ arg, args }) => {
@@ -860,8 +864,8 @@ export const VERBS = [
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all] | ship <path> --name <slug> [--apply] | restore <slug> [--out path]", run: archiveRun },
-  { name: "queue", usage: "casu queue add|list|event|state", run: queueRun },
-  { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list [--surface S] [--kind K]", run: errorsRun },
+  { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|mcp-tools", run: queueRun },
+  { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list|acknowledge --kind K|prune [--days n] [--apply]", run: errorsRun },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
   { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },

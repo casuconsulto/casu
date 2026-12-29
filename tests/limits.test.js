@@ -35,3 +35,11 @@ test("panel limits section registered, renders entries, no edit controls", () =>
   expect(html).not.toContain("<input");
   expect(html).not.toContain("<button");
 });
+import { breakerState } from "../src/limits.js";
+test("breaker thresholds registered, edit-route named, state unreadable w/o probe", () => {
+  const rows = listLimits({ owner: "delegate-fetch" });
+  expect(rows.find((r) => r.id.endsWith("threshold")).value).toBe(3);
+  for (const r of listLimits()) expect(r.changeRoute.startsWith("edit-route:")).toBe(true);
+  expect(breakerState().state).toContain("unreadable");
+  expect(breakerState([{ source: "x", state: "open" }]).open.length).toBe(1);
+});

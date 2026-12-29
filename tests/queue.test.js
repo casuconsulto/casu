@@ -12,3 +12,12 @@ test("add/list/event/state, parked vs held distinct", () => {
   expect(() => q.setState(a.id, "waiting")).toThrow(/unknown queue state/);
   expect(() => q.event("q-nope", { note: "x" })).toThrow(/unknown queue item/);
 });
+test("aging stale + mcp tools declaration", () => {
+  const a = q.aging({ staleDays: 0 });
+  expect(a.items.length).toBeGreaterThan(0);
+  expect(a.stale.length).toBeGreaterThan(0);
+  const tools = q.queueMcpTools();
+  expect(tools.map((t) => t.name)).toContain("queue_aging");
+  expect(q.QUEUE_HANDLERS["queue.list"]().counts).toBeDefined();
+  expect(() => q.QUEUE_HANDLERS["queue.state"]({ id: "q-nope", state: "open" })).toThrow();
+});

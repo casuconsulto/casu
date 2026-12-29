@@ -236,3 +236,22 @@ test('no process env in tenant code', () => {
     path.join(import.meta.dirname, '..', 'src', 'server.js'), 'utf8');
   expect(src).not.toContain('process.env');
 });
+test('errors intake + queue api: bearer gated, closed unset', async () => {
+  const s = make({ CASU_ERRORS_TOKENS: JSON.stringify({ hub: 't1' }),
+    CASU_ERRORS_STORE: path.join(tmp, 'errors.json'),
+    CASU_QUEUE_TOKEN: 'qt', CASU_QUEUE_STORE: path.join(tmp, 'queue.json') });
+  const post = (p, body, tok) => s.handle(new Request(`http://x/casu${p}`,
+    { method: 'POST', headers: { authorization: `Bearer ${tok}` }, body: JSON.stringify(body) }));
+  expect((await post('/errors/report', { surface: 'hub', kind: 'k', message: 'm' }, 'bad')).status).toBe(401);
+  const ok = await post('/errors/report', { surface: 'hub', kind: 'k', message: 'm' }, 't1');
+  expect(ok.status).toBe(200); expect((await ok.json()).count).toBe(1);
+  expect((await post('/queue/add', { title: 'x' }, 'bad')).status).toBe(401);
+  const added = await post('/queue/add', { title: 'x' }, 'qt');
+  expect(added.status).toBe(200);
+  const listRes = await s.handle(new Request('http://x/casu/queue.json',
+    { headers: { authorization: 'Bearer qt' } }));
+  expect((await listRes.json()).result.items.length).toBe(1);
+  const closed = make();
+  expect((await closed.handle(new Request('http://x/casu/errors/report',
+    { method: 'POST', body: JSON.stringify({ surface: 'hub', kind: 'k', message: 'm' }) }))).status).toBe(401);
+});

@@ -24,6 +24,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { report as reportError, authorizeIntake, ERRORS_INTAKE_RATE_PER_MIN } from './errors.js';
+import { QUEUE_HANDLERS } from './queue.js';
 
 const round = (x, n) => {
   const f = 10 ** n;
@@ -106,6 +108,13 @@ export function createCasuServer(vars = {}, opts = {}) {
   const cacheStats = () => ({ entries: cache.size, bytes: cacheBytes,
     max_bytes: cacheMax() });
 
+  const intakeHits = new Map(); // surface -> [epoch ms], rate bound
+  const intakeRateOk = (surface) => {
+    const now = Date.now(), hits = (intakeHits.get(surface) || [])
+      .filter((t) => now - t < 60000);
+    if (hits.length >= ERRORS_INTAKE_RATE_PER_MIN) return false;
+    hits.push(now); intakeHits.set(surface, hits); return true;
+  };
   const safeStat = (p) => {
     try {
       const s = fs.statSync(p);
@@ -802,6 +811,35 @@ export function createCasuServer(vars = {}, opts = {}) {
           'cache-control': 'no-store',
           'access-control-allow-origin': '*' } });
     };
+    const b0 = base();
+    const rel0 = pathname.startsWith(b0 + '/') ? pathname.slice(b0.length) : pathname;
+    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0.startsWith('/queue/'))) {
+      let body = {};
+      try { body = await req.json(); } catch { return send(400, dumps({ ok: false, error: 'json body required' })); }
+      if (rel0 === '/errors/report') {
+        let tokens = {};
+        try { tokens = JSON.parse(vars.CASU_ERRORS_TOKENS || '{}'); } catch { /* closed below */ }
+        if (vars.CASU_ERRORS_TOKEN) tokens['*'] = vars.CASU_ERRORS_TOKEN;
+        const auth = authorizeIntake(body.surface, req.headers.get('authorization'), tokens);
+        if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+        if (!intakeRateOk(body.surface)) return send(429, dumps({ ok: false, error: 'intake rate bound' }));
+        try {
+          const rec = reportError({ surface: body.surface, kind: body.kind,
+            message: body.message, severity: body.severity || 'error',
+            store: vars.CASU_ERRORS_STORE || undefined });
+          return send(200, dumps({ ok: true, fingerprint: rec.fingerprint, count: rec.count }));
+        } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
+      }
+      // queue api: bearer CASU_QUEUE_TOKEN, closed when unset
+      if (!vars.CASU_QUEUE_TOKEN ||
+          req.headers.get('authorization') !== `Bearer ${vars.CASU_QUEUE_TOKEN}`)
+        return send(401, dumps({ ok: false, error: 'queue api bearer required' }));
+      const op = { '/queue/add': 'queue.add', '/queue/event': 'queue.event',
+        '/queue/state': 'queue.state' }[rel0];
+      if (!op) return send(404, dumps({ ok: false, error: 'unknown queue route' }));
+      try { return send(200, dumps({ ok: true, result: QUEUE_HANDLERS[op]({ ...body, store: vars.CASU_QUEUE_STORE || undefined }) })); }
+      catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
+    }
     if (!['GET', 'HEAD'].includes(req.method))
       return send(405, dumps({ error: 'read-only, GET/HEAD only' }));
     const token = tokenFile();
@@ -814,6 +852,15 @@ export function createCasuServer(vars = {}, opts = {}) {
       return send(200, dumps({ ok: true, service: 'casu-server',
         host_label: hostLabel(), mode: 'read-only',
         env: vars.CASU_ENV ?? null, generated_at: nowIso() }));
+    if (rel === '/queue.json' || rel === '/queue/aging.json') {
+      if (!vars.CASU_QUEUE_TOKEN ||
+          req.headers.get('authorization') !== `Bearer ${vars.CASU_QUEUE_TOKEN}`)
+        return send(401, dumps({ ok: false, error: 'queue api bearer required' }));
+      const op = rel === '/queue.json' ? 'queue.list' : 'queue.aging';
+      return send(200, dumps({ ok: true, result: QUEUE_HANDLERS[op](
+        { state: url.searchParams.get('state') || undefined,
+          store: vars.CASU_QUEUE_STORE || undefined }) }));
+    }
     if (rel === '/audit/run.json') {
       const ids = (url.searchParams.get('collectors') || '')
         .split(',').map((c) => c.trim()).filter(Boolean);
