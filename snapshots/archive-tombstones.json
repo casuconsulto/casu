@@ -1,0 +1,18 @@
+{
+ "iop-open-mic-tour-presentation": {
+  "slug": "iop-open-mic-tour-presentation",
+  "file": "iop-open-mic-tour-presentation-2026-12-28.tar.gz",
+  "source_path": "/home/hatch/workspace/archive/iop-open-mic-tour-presentation-2026-12-28.tar.gz",
+  "size_bytes": 92859165,
+  "sha256": "3a70468a5fc21d88b682bf2ed112860de1872422c86a6b6932abb8e31ca5e944",
+  "shipped_at": "2026-12-29T04:15:12.138Z",
+  "key": "archive/iop-open-mic-tour-presentation/iop-open-mic-tour-presentation-2026-12-28.tar.gz",
+  "manifest_key": "archive/iop-open-mic-tour-presentation/manifest.json",
+  "bucket": "casuconsulto-deploy-backup",
+  "remote": {
+   "size_bytes": 92859165,
+   "sha256_meta": "3a70468a5fc21d88b682bf2ed112860de1872422c86a6b6932abb8e31ca5e944",
+   "etag": "\"f18ab6d0bf95fbd80230dc1757879a83\""
+  }
+ }
+}

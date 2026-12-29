@@ -101,3 +101,118 @@ export async function scan({ root = join(homedir(), "workspace"), limit = 20, al
     proposals: (all ? entries : eligible).slice(0, limit),
   };
 }
+
+// ---- slice 2: ship to r2 cold storage + restore ----
+// credentials: BACKUP_R2_* env, else ~/.config/deploy-budget/backup-r2-*
+// files (existing budget-backup credential, bucket-scoped). values never
+// logged or returned. single-put (r2 limit 5gb); larger fails loud.
+import { createHash, createHmac } from "node:crypto";
+import { readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
+
+export const TOMBSTONE_STORE = process.env.CASU_ARCHIVE_TOMBSTONES
+  || join(dirname(new URL(import.meta.url).pathname), "..", "snapshots", "archive-tombstones.json");
+
+export function sha256(buf) { return createHash("sha256").update(buf).digest("hex"); }
+
+function cred(name, file) {
+  if (process.env[name]) return process.env[name].trim();
+  try { return readFileSync(join(homedir(), ".config", "deploy-budget", file), "utf8").trim(); }
+  catch { return null; }
+}
+export function r2Config() {
+  const cfg = {
+    endpoint: cred("BACKUP_R2_ENDPOINT", "backup-r2-endpoint"),
+    bucket: cred("BACKUP_R2_BUCKET", "backup-r2-bucket"),
+    accessKeyId: cred("BACKUP_R2_ACCESS_KEY_ID", "backup-r2-access-key-id"),
+    secretAccessKey: cred("BACKUP_R2_SECRET_ACCESS_KEY", "backup-r2-secret-access-key"),
+  };
+  const missing = Object.entries(cfg).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) throw new Error(`r2 credentials missing: ${missing.join(", ")} (BACKUP_R2_* env or ~/.config/deploy-budget/backup-r2-*)`);
+  return cfg;
+}
+
+// s3 sigv4 client, path-style, region auto (r2)
+export function r2Client(cfg = r2Config(), fetchFn = fetch) {
+  const host = new URL(cfg.endpoint).host;
+  async function request(method, key, body = null, meta = {}) {
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+    const date = amzDate.slice(0, 8);
+    const payloadHash = sha256(body ?? Buffer.alloc(0));
+    const uri = "/" + cfg.bucket + "/" + key.split("/").map(encodeURIComponent).join("/");
+    const headers = { host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate };
+    for (const [k, v] of Object.entries(meta)) headers[`x-amz-meta-${k}`] = v;
+    const signed = Object.keys(headers).sort();
+    const canonical = [method, uri, "", signed.map((h) => `${h}:${headers[h]}\n`).join(""), signed.join(";"), payloadHash].join("\n");
+    const scope = `${date}/auto/s3/aws4_request`;
+    const toSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256(Buffer.from(canonical))].join("\n");
+    let k = createHmac("sha256", "AWS4" + cfg.secretAccessKey).update(date).digest();
+    for (const part of ["auto", "s3", "aws4_request"]) k = createHmac("sha256", k).update(part).digest();
+    const signature = createHmac("sha256", k).update(toSign).digest("hex");
+    const res = await fetchFn(cfg.endpoint.replace(/\/$/, "") + uri, {
+      method,
+      headers: { ...headers, authorization: `AWS4-HMAC-SHA256 Credential=${cfg.accessKeyId}/${scope}, SignedHeaders=${signed.join(";")}, Signature=${signature}` },
+      body: body ?? undefined,
+    });
+    if (!res.ok) throw new Error(`r2 ${method} ${key}: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    return res;
+  }
+  return {
+    bucket: cfg.bucket,
+    async put(key, body, meta) { await request("PUT", key, body, meta); },
+    async head(key) {
+      const res = await request("HEAD", key);
+      return { size: Number(res.headers.get("content-length")), sha256: res.headers.get("x-amz-meta-sha256"), etag: res.headers.get("etag") };
+    },
+    async get(key) { return Buffer.from(await (await request("GET", key)).arrayBuffer()); },
+  };
+}
+
+export function readTombstones(store = TOMBSTONE_STORE) {
+  try { return JSON.parse(readFileSync(store, "utf8")); } catch { return {}; }
+}
+function writeTombstone(slug, record, store) {
+  const all = readTombstones(store);
+  all[slug] = record;
+  mkdirSync(dirname(store), { recursive: true });
+  writeFileSync(store, JSON.stringify(all, null, 1) + "\n");
+}
+
+export async function ship({ path, name, apply = false, client = null, store = TOMBSTONE_STORE } = {}) {
+  if (!path || !name) throw new Error("usage: casu archive ship <path> --name <slug> [--apply]");
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error(`bad slug: ${name}`);
+  const abs = resolve(path);
+  const body = readFileSync(abs);
+  if (body.length > 5 * 1024 ** 3) throw new Error("bundle over 5gb single-put limit; multipart not built");
+  const manifest = {
+    slug: name, file: basename(abs), source_path: abs, size_bytes: body.length,
+    sha256: sha256(body), shipped_at: new Date().toISOString(),
+    key: `archive/${name}/${basename(abs)}`, manifest_key: `archive/${name}/manifest.json`,
+  };
+  if (!apply) return { dry_run: true, ...manifest, note: "dry-run: nothing uploaded or deleted; --apply ships, verifies, tombstones, then removes local" };
+  client = client ?? r2Client();
+  manifest.bucket = client.bucket;
+  await client.put(manifest.key, body, { sha256: manifest.sha256 });
+  const head = await client.head(manifest.key);
+  if (head.size !== manifest.size_bytes) throw new Error(`remote size mismatch: ${head.size} != ${manifest.size_bytes}; local kept`);
+  if (head.sha256 && head.sha256 !== manifest.sha256) throw new Error("remote sha256 metadata mismatch; local kept");
+  manifest.remote = { size_bytes: head.size, sha256_meta: head.sha256, etag: head.etag };
+  await client.put(manifest.manifest_key, Buffer.from(JSON.stringify(manifest, null, 1)));
+  writeTombstone(name, manifest, store);
+  rmSync(abs);
+  return { dry_run: false, ...manifest, local_removed: true };
+}
+
+export async function restore({ slug, out = null, client = null, store = TOMBSTONE_STORE } = {}) {
+  const record = readTombstones(store)[slug];
+  if (!record) throw new Error(`no tombstone for ${slug} in ${store}`);
+  client = client ?? r2Client();
+  const body = await client.get(record.key);
+  const digest = sha256(body);
+  if (digest !== record.sha256) throw new Error(`restore hash mismatch: ${digest} != ${record.sha256}; nothing written`);
+  const dest = out ? resolve(out) : join(homedir(), "workspace", "archive", record.file);
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, body);
+  return { slug, restored_to: dest, size_bytes: body.length, sha256: digest, verified: true };
+}

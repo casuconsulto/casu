@@ -774,7 +774,9 @@ const archiveRun = async ({ arg, args }) => {
   const archive = await import("./archive.js");
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
   if (arg === "scan") return archive.scan({ root: flag("--root") || undefined, limit: Number(flag("--limit")) || 20, all: args.includes("--all") });
-  return { error: "usage: casu archive scan [--root dir] [--limit n] [--all]" };
+  if (arg === "ship") return archive.ship({ path: args[2], name: flag("--name"), apply: args.includes("--apply") });
+  if (arg === "restore") return archive.restore({ slug: args[2], out: flag("--out") || undefined });
+  return { error: "usage: casu archive scan|ship <path> --name <slug> [--apply]|restore <slug> [--out path]" };
 };
 
 const historyRun = async ({ arg, args }) => {
@@ -851,7 +853,7 @@ export const VERBS = [
   { name: "games", usage: "casu games list|status (host reachability)", run: apiVerbRun("games") },
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
-  { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all]", run: archiveRun },
+  { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all] | ship <path> --name <slug> [--apply] | restore <slug> [--out path]", run: archiveRun },
   { name: "queue", usage: "casu queue add|list|event|state", run: queueRun },
   { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list [--surface S] [--kind K]", run: errorsRun },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
@@ -1378,7 +1380,7 @@ const FORMATTERS = {
   "switch": (out) => { console.log(out.text); },
   "discourse": (out) => { console.log(out.text); },
   "bidipoqo": (out) => { console.log(out.text); },
-  "archive": (out) => { console.log(`casu archive scan: ${out.scanned} scanned, ${out.eligible} eligible (windows ${JSON.stringify(out.windows)}); proposals only, nothing shipped`); for (const p of out.proposals) console.log(`  [${p.score}] ${p.name} (${p.kind}) ${p.untouched_days}d untouched / ${p.window_days}d window, ${p.size_mb}mb${p.dirty ? ", dirty" : ""}`); },
+  "archive": (out) => { if (out.slug && out.restored_to) return console.log(`casu archive restore: ${out.slug} -> ${out.restored_to} ${out.size_bytes}b sha256 verified`); if (out.slug) return console.log(`casu archive ship${out.dry_run ? " (dry-run)" : ""}: ${out.slug} ${out.size_bytes}b sha256=${out.sha256} key=${out.key}${out.local_removed ? " local removed" : ""}`); console.log(`casu archive scan: ${out.scanned} scanned, ${out.eligible} eligible (windows ${JSON.stringify(out.windows)}); proposals only, nothing shipped`); for (const p of out.proposals) console.log(`  [${p.score}] ${p.name} (${p.kind}) ${p.untouched_days}d untouched / ${p.window_days}d window, ${p.size_mb}mb${p.dirty ? ", dirty" : ""}`); },
   "status": (out) => { console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
 };
 

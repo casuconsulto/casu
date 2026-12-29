@@ -57,3 +57,31 @@ test("classifyKind dispatch with reasons", () => {
   expect(classifyKind("big-data", join(root, "big-data")).kind).toBe("data");
   expect(classifyKind("old-project", join(root, "old-project")).kind).toBe("project");
 });
+
+import { ship, restore, readTombstones } from "../src/archive.js";
+import { existsSync as exists2, readFileSync as read2 } from "node:fs";
+function mockClient() {
+  const objects = new Map();
+  return { bucket: "test-bucket", objects,
+    async put(key, body, meta = {}) { objects.set(key, { body: Buffer.from(body), meta }); },
+    async head(key) { const o = objects.get(key); return { size: o.body.length, sha256: o.meta.sha256, etag: '"x"' }; },
+    async get(key) { return objects.get(key).body; } };
+}
+test("ship dry-run uploads/deletes nothing; apply verifies, tombstones, removes; restore verifies hash", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-ship-"));
+  const file = join(dir, "bundle.tar.gz"); writeFileSync(file, "cold storage bytes");
+  const store = join(dir, "tombstones.json"); const client = mockClient();
+  const dry = await ship({ path: file, name: "test-bundle", client, store });
+  expect(dry.dry_run).toBe(true); expect(exists2(file)).toBe(true); expect(client.objects.size).toBe(0);
+  const done = await ship({ path: file, name: "test-bundle", apply: true, client, store });
+  expect(done.local_removed).toBe(true); expect(exists2(file)).toBe(false);
+  expect(readTombstones(store)["test-bundle"].sha256).toBe(done.sha256);
+  expect(client.objects.has("archive/test-bundle/manifest.json")).toBe(true);
+  const out = join(dir, "restored.tar.gz");
+  const r = await restore({ slug: "test-bundle", out, client, store });
+  expect(r.verified).toBe(true); expect(read2(out, "utf8")).toBe("cold storage bytes");
+});
+test("ship refuses bad slug; restore unknown slug fails loud", async () => {
+  await expect(ship({ path: "/tmp/x", name: "Bad Slug" })).rejects.toThrow("bad slug");
+  await expect(restore({ slug: "nope", store: "/tmp/nonexistent-tombstones.json", client: mockClient() })).rejects.toThrow("no tombstone");
+});
