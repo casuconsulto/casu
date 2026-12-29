@@ -202,3 +202,35 @@ test("dynamic applicability: git init mid-session activates git conditions/bindi
   assert.equal(git(dir,"log","-1","--format=%s").trim(),"dyn feature");
   assert.ok(closed.firings.some(f=>f.action==="git.auto-commit"&&f.outcome==="ran"));
 });
+
+test("applicableHooks metadata + nonsensical hook×condition validation",()=>{
+  for(const c of Object.values(lc.CONDITIONS)){
+    assert.ok(Array.isArray(c.applicableHooks)&&c.applicableHooks.length,c.id);
+    for(const h of c.applicableHooks) assert.ok(lc.HOOKS[h],`${c.id} ${h}`);
+  }
+  assert.deepEqual(lc.CONDITIONS["file.created"].applicableHooks,["exec.post","tx.action"]);
+  // error by default: file event condition at exec.pre has no event context
+  assert.throws(()=>lc.validateBinding({id:"x",hook:"exec.pre",
+    conditions:["file.created"],action:"record"}),/nonsensical hook×condition/);
+  // composition trees validated too
+  assert.throws(()=>lc.validateBinding({id:"x",hook:"tx.open",
+    conditions:[{any:["git.pushed"]}],action:"record"}),/nonsensical/);
+  // allowUnrealisticHooks downgrades to warning, visible in resolve + fire
+  const b={id:"x.unreal",hook:"exec.pre",conditions:["file.created"],
+    action:"record",allowUnrealisticHooks:true};
+  lc.validateBinding(b);
+  assert.equal(b.warnings[0].kind,"unrealistic-hook");
+  assert.equal(b.warnings[0].condition,"file.created");
+  const r=lc.resolveBindings({instance:[b]});
+  assert.ok(r.warnings.some(w=>w.binding==="x.unreal"&&w.hook==="exec.pre"));
+  const f=lc.fire("exec.pre",{orientReceipt:true},{instance:[b]});
+  assert.ok(f.warnings.some(w=>w.binding==="x.unreal"));
+  // realistic bindings validate clean; global/type bindings all realistic
+  assert.equal(lc.resolveBindings({type:"feature"}).warnings.length,0);
+  assert.equal(lc.resolveBindings({type:"deploy"}).warnings.length,0);
+  // catalog carries metadata for explorer/toy
+  const cat=lc.registries().conditionCatalog;
+  assert.ok(cat.every(c=>c.applicableHooks.length));
+  assert.deepEqual(cat.find(c=>c.id==="orient.not-received").applicableHooks,
+    ["tx.open","exec.pre"]);
+});

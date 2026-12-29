@@ -153,6 +153,46 @@ CONDITIONS["orient.not-received"] = { id:"orient.not-received", namespace:"orien
   test:(c)=> !CONDITIONS["orient.receipt"].test(c) };
 CONDITIONS["test.green"] = { ...CONDITIONS["tests.green"], id:"test.green", namespace:"test" };
 
+// realistic hook points per condition: a predicate can be declared at
+// any hook, but only makes sense where its context exists (file events
+// only exist post-exec; orient receipt only gates pre-exec/open).
+// binding validation errors on nonsensical hook×condition unless the
+// binding declares allowUnrealisticHooks, which downgrades to a warning
+// carried on the binding and in resolveBindings/fire output.
+const ALL_HOOKS = Object.keys(HOOKS);
+export const APPLICABLE_HOOKS = {
+  "git.clean": ["tx.open","tx.turn","exec.pre","exec.post","tx.close-requested"],
+  "git.pushed": ["exec.post","tx.close-requested"],
+  "tests.green": ["tx.turn","exec.post","tx.close-requested"],
+  "test.green": ["tx.turn","exec.post","tx.close-requested"],
+  "endpoint.token": ["tx.turn","exec.post","tx.close-requested","tx.sealed"],
+  "oz.eyeball": ["tx.turn","tx.close-requested","tx.sealed"],
+  "orient.receipt": ["tx.open","exec.pre","tx.close-requested"],
+  "orient.not-received": ["tx.open","exec.pre"],
+  "doctor.ok": ["tx.open","exec.pre","tx.close-requested"],
+  "file.created": ["exec.post","tx.action"],
+  "file.modified": ["exec.post","tx.action"],
+  "file.deleted": ["exec.post","tx.action"],
+  "file.exists": ["tx.open","tx.turn","exec.pre","exec.post","tx.close-requested"],
+  "file.contains": ["tx.turn","exec.pre","exec.post","tx.close-requested"],
+  "file.matches": ["tx.turn","exec.pre","exec.post","tx.close-requested"],
+  "git.branch": ["tx.open","tx.turn","exec.pre","exec.post","tx.close-requested"],
+  "git.dirty-count": ["tx.open","tx.turn","exec.pre","exec.post","tx.close-requested"],
+  "time.after": ALL_HOOKS,
+  "time.before": ALL_HOOKS,
+  "tx.age": ["tx.turn","tx.stale","tx.close-requested"],
+  "tx.actions-count": ["tx.turn","exec.post","tx.stale","tx.close-requested"],
+  "condition.javascript": ALL_HOOKS,
+};
+for (const [id, hooks] of Object.entries(APPLICABLE_HOOKS)) {
+  if (!CONDITIONS[id]) throw new Error(`applicableHooks for unknown condition ${id}`);
+  for (const h of hooks) if (!HOOKS[h])
+    throw new Error(`applicableHooks ${id}: unknown hook ${h}`);
+  CONDITIONS[id].applicableHooks = hooks;
+}
+for (const c of Object.values(CONDITIONS))
+  if (!c.applicableHooks) throw new Error(`condition ${c.id} missing applicableHooks`);
+
 export const ACTIONS = {
   "surface-conventions": { id:"surface-conventions", namespace:"core", cost:"shell-cheap", surfaces:true,
     run:(c)=>({ surfaced:`conventions:${(c.tx?.taskTypes||[]).join(",")||"direction"}` }) },
@@ -363,7 +403,7 @@ export function resolveBindings({type=null,property=[],instance=[]}={}){
   const layers=[["global",GLOBAL_BINDINGS],
     ...(type?[["type:"+type,TX_TYPES[type]?.bindings||(()=>{throw new Error(`unknown tx type ${type}`)})()]]:[]),
     ["property",property],["instance",instance]];
-  const byId=new Map(), loosened=[];
+  const byId=new Map(), loosened=[], warnings=[];
   for(const [layer,bindings] of layers) for(const b of bindings){
     if(b.remove){
       const target=byId.get(b.remove);
@@ -371,15 +411,17 @@ export function resolveBindings({type=null,property=[],instance=[]}={}){
       if(target){ byId.delete(b.remove); loosened.push({id:b.remove,layer}); }
       continue;
     }
-    validateBinding(b); byId.set(b.id,{...b,layer});
+    validateBinding(b);
+    for(const w of b.warnings||[]) warnings.push({binding:b.id,layer,...w});
+    byId.set(b.id,{...b,layer});
   }
-  return {bindings:[...byId.values()],loosened};
+  return {bindings:[...byId.values()],loosened,warnings};
 }
-export function validateCondition(node){
-  if(Array.isArray(node)) { node.forEach(validateCondition); return node; }
-  if(node.all) { node.all.forEach(validateCondition); return node; }
-  if(node.any) { node.any.forEach(validateCondition); return node; }
-  if(node.not) { validateCondition(node.not); return node; }
+export function validateCondition(node,hook=null,warnings=null,allowUnrealistic=false){
+  if(Array.isArray(node)) { node.forEach((n)=>validateCondition(n,hook,warnings,allowUnrealistic)); return node; }
+  if(node.all) { node.all.forEach((n)=>validateCondition(n,hook,warnings,allowUnrealistic)); return node; }
+  if(node.any) { node.any.forEach((n)=>validateCondition(n,hook,warnings,allowUnrealistic)); return node; }
+  if(node.not) { validateCondition(node.not,hook,warnings,allowUnrealistic); return node; }
   const id=typeof node==="string"?node:node.id;
   if(!CONDITIONS[id]) throw new Error(`unknown condition ${id}`);
   const params=(typeof node==="object"&&node.params)||{};
@@ -387,6 +429,15 @@ export function validateCondition(node){
     throw new Error(`condition ${id} requires declared bound {op,value}|{min,max}`);
   if(id==="condition.javascript" && !params.source)
     throw new Error("condition.javascript requires params.source + params.reads");
+  const realistic=CONDITIONS[id].applicableHooks||ALL_HOOKS;
+  if(hook && !realistic.includes(hook)){
+    const msg=`nonsensical hook×condition: ${id} at ${hook} `+
+      `(realistic hooks: ${realistic.join(", ")})`;
+    if(!allowUnrealistic) throw new Error(msg+
+      "; declare allowUnrealisticHooks:true to downgrade to warning");
+    warnings?.push({kind:"unrealistic-hook",condition:id,hook,
+      applicableHooks:realistic,message:msg});
+  }
   return node;
 }
 export function evalCondition(node,ctx){
@@ -423,7 +474,9 @@ export function validateBinding(b){
     if(bad.length) throw new Error(`undeclared effect vocabulary: ${bad.join(",")} (destructive/external require named adapter)`);
     if(!(b.action.effects||[]).length) throw new Error("action.javascript requires declared effects[]");
   }
-  validateCondition(b.conditions||[]);
+  const warnings=[];
+  validateCondition(b.conditions||[],b.hook,warnings,!!b.allowUnrealisticHooks);
+  if(warnings.length) b.warnings=warnings; else delete b.warnings;
   return b;
 }
 export const fallbackDebt=(bindings=[])=>bindings.flatMap((b)=>{
@@ -449,7 +502,7 @@ export const isDeny=(outcome)=>!!outcome&&(outcome.refused===true||
 // silent hooks/conditions; verbose announces. returns firings+decision.
 export function fire(hookId,ctx={},opts={}){
   if(!HOOKS[hookId]) throw new Error(`unknown hook ${hookId}`);
-  const {bindings,loosened}=opts.bindings?{bindings:opts.bindings,loosened:[]}:
+  const {bindings,loosened,warnings}=opts.bindings?{bindings:opts.bindings,loosened:[],warnings:[]}:
     resolveBindings({type:opts.type||ctx.tx?.lifecycleType||null,
       property:opts.property||[],instance:opts.instance||[]});
   const firings=[]; let refusal=null;
@@ -481,7 +534,7 @@ export function fire(hookId,ctx={},opts={}){
       break; }
   }
   return {hook:hookId,decision:refusal?"deny":"allow",
-    allow:!refusal,firings,refusal,veto:refusal,loosened};
+    allow:!refusal,firings,refusal,veto:refusal,loosened,warnings};
 }
 // structured envelope a shell surfaces on stdout when exec.pre denies.
 export function execPre(ctx={},opts={}){
@@ -494,8 +547,9 @@ export function execPre(ctx={},opts={}){
 }
 export const registries=()=>({hooks:Object.keys(HOOKS),conditions:Object.keys(CONDITIONS),
   actions:Object.keys(ACTIONS),
-  conditionCatalog:Object.values(CONDITIONS).map(({id,namespace,cost,reads,params,comparison,fallback})=>
-    ({id,namespace,cost,reads,params:params||[],comparison:!!comparison,fallback:!!fallback})),
+  conditionCatalog:Object.values(CONDITIONS).map(({id,namespace,cost,reads,params,comparison,fallback,applicableHooks})=>
+    ({id,namespace,cost,reads,params:params||[],comparison:!!comparison,fallback:!!fallback,
+      applicableHooks:applicableHooks||[]})),
   actionCatalog:Object.values(ACTIONS).map(({id,namespace,cost,surfaces,repair,fallback})=>
     ({id,namespace,cost,surfaces:!!surfaces,repair:!!repair,fallback:!!fallback})),
   effects:EFFECTS,types:Object.fromEntries(Object.entries(TX_TYPES)
