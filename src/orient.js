@@ -21,7 +21,7 @@ export function orient({ task = "", path = process.cwd(),
   if (!st.tx_open?.length)
     next.push(`open a tx before work: casu tx open --path ${path} --title "<task>" (conventions surface at open)`);
   else
-    next.push(`tx open: ${st.tx_open.map((t) => `${t.id} ${t.title}`).join("; ")}`);
+    next.push(`tx open: ${st.tx_open.length} (${st.tx_open.slice(0, 3).map((t) => `${t.id} ${t.title}`).join("; ")}${st.tx_open.length > 3 ? "; …" : ""})`);
   if (fr.open) next.push(`friction: ${fr.open} open dogfood entries (casu friction review)`);
   next.push(`conventions for this task: casu conventions ${taskTypes.join(" ")} --minimal`);
   next.push("verify before asserting: registry/source/live endpoint, memory is a pointer");
