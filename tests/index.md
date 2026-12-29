@@ -27,3 +27,5 @@ run bun test, read counts.
 - test_preview_server.py: live bundle render/inject/merge/health/fallback + problems banner + stage5 auth synthetic ES256 register/login/refusals, passcode/session/rate-limit, http gate flow, prod pill strip, live registry/doctor injection + stale fallback, audit render/advice/buttons.
 run python3 -m unittest discover -s tests -p 'test_*.py', read counts.
 - lanes.test.js: brief validation field-named rejects, excluded pinned/peer, one-call set round-trip + seed-touch clears stale, list stale labeling, seeded record shape.
+
+- api-verbs
