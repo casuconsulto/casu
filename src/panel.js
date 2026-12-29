@@ -43,7 +43,7 @@ import { renderErrorsSection, report as reportError } from "./errors.js";
 setUnknownCollectorSink((message) =>
   reportError({ surface: "panel-audit", kind: "unknown-collector", message, severity: "warning" }));
 import { dashboardSummary, renderDashboardSection } from "./dashboard.js";
-import { renderEstateSection } from "./estate.js";
+import { renderEstateSection, renderAdminMountSection } from "./estate.js";
 export { createPanelSectionRegistry };
 export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
@@ -688,6 +688,10 @@ ${renderAuthSection()}
     render: (c) => unitSection("problems", "problems", `<!--casu-problems:start-->${renderProblems(c.data.problems)}<!--casu-problems:end-->`) },
   { id: "estate", label: "◆ estate modules", order: 55, group: "infra", auth: "authed", actions: [], search: "estate modules enumeration bun router tenants paste isolation caps operations",
     render: () => unitSection("estate", "estate modules", renderEstateSection(esc)) },
+  { id: "admin", label: "◆ admin", order: 56, group: "infra", auth: "authed", actions: [], search: "admin property extension sections vendored mount",
+    render: () => unitSection("admin", "admin", renderAdminMountSection(esc, "admin")) },
+  { id: "datastore", label: "◆ datastore", order: 57, group: "infra", auth: "authed", actions: [], search: "datastore store sqlite tables rows schema sql browser property",
+    render: () => unitSection("datastore", "datastore", renderAdminMountSection(esc, "datastore")) },
   { id: "dns", label: "▲ dns", order: 60, group: "infra", auth: "authed", actions: [], search: "dns porkbun records zone provisioned",
     render: (c) => unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(c.data.dns)}<!--casu-dns:end-->`) },
   { id: "server-ec2", label: "◆ server ec2", order: 70, group: "infra", auth: "authed", actions: [], search: "server ec2 host units process storage",
@@ -915,6 +919,12 @@ input{min-width:0}
    constrain to container */
 input[type="datetime-local"]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
 .unit-section{padding:0 2px}
+.mount-pane{display:grid;gap:10px;min-width:0}
+.mount-field{display:block;font-weight:700;min-width:0}
+.mount-field select{margin-top:6px}
+.mount-status{margin:0;font-weight:700;overflow-wrap:anywhere}
+.mount-pane p{margin:0}
+.mount-frame{width:100%;max-width:100%;height:min(72dvh,900px);min-height:320px;border:2px solid #555;border-radius:10px;background:#111}
 body.searching [data-unit-pane]{display:block!important}
 .catalog{display:grid;gap:1px}
 .project-filter{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:10px 0}
@@ -1048,6 +1058,8 @@ function closeNav(){document.body.classList.remove('nav-open');
   const t=document.querySelector('#nav-toggle');if(t){t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','open navigation');}
   const sc=document.querySelector('#drawer-scrim');if(sc)sc.hidden=true;}
 const LEGACY_TABS={environments:'reference',workpaths:'reference',kb:'reference'};
+function mountHash(id){const sel=document.querySelector('[data-admin-mount="'+id+'"]');
+  return sel&&sel.value?'#'+id+'/'+encodeURIComponent(sel.value):'';}
 function activateTab(id,push=true){
   id=LEGACY_TABS[id]||id;
   if(!TAB_IDS.includes(id))id='overview';
@@ -1055,12 +1067,12 @@ function activateTab(id,push=true){
   for(const panel of tabPanels)panel.hidden=panel.dataset.tabPanel!==id;
   for(const b of tabButtons)b.setAttribute('aria-selected',String(b.dataset.tab===id));
   document.title='casu admin panel — '+id;
-  if(push&&location.pathname!=='/'+id)history.pushState({tab:id},'', '/'+id);
+  if(push&&location.pathname!=='/'+id)history.pushState({tab:id},'', '/'+id+mountHash(id));
   const content=document.querySelector('#content');if(content)content.scrollTop=0;
   closeNav();
 }
 for(const b of tabButtons)b.addEventListener('click',()=>activateTab(b.dataset.tab));
-addEventListener('popstate',e=>activateTab((e.state&&e.state.tab)||location.pathname.replace(/^\\//,'')||'overview',false));
+addEventListener('popstate',e=>{activateTab((e.state&&e.state.tab)||location.pathname.replace(/^\\//,'')||'overview',false);applyMountHash();});
 document.querySelector('#nav-toggle').addEventListener('click',()=>{
   const open=document.body.classList.toggle('nav-open');
   const t=document.querySelector('#nav-toggle');
@@ -1136,7 +1148,37 @@ function catalogOpen(key,push){
   catalogPush=true;
   return found;
 }
+// admin/datastore mounts (oz 2026-12-28): selector loads the
+// estate-aggregated surface (api face, host-router) in the pane iframe;
+// selection lives in the hash, #admin/<property> resp
+// #datastore/<property>, catalog hash convention.
+const mountSelects=[...document.querySelectorAll('[data-admin-mount]')];
+function mountLoad(sel,push=true){
+  const kind=sel.dataset.adminMount,prop=sel.value;
+  const frame=document.querySelector('[data-mount-frame="'+kind+'"]');
+  const status=document.querySelector('[data-mount-status="'+kind+'"]');
+  const open=document.querySelector('[data-mount-open="'+kind+'"]');
+  if(!prop){frame.hidden=true;frame.removeAttribute('src');open.hidden=true;
+    status.textContent='▸ no property selected';
+    if(push)history.replaceState(null,'','/'+kind);return;}
+  const url=sel.dataset.mountPath+'?property='+encodeURIComponent(prop);
+  frame.src=url;frame.hidden=false;frame.title=kind+' — '+prop;
+  open.href=url;open.hidden=false;
+  status.textContent='● '+prop+' · '+url;
+  if(push)history.replaceState(null,'','/'+kind+'#'+kind+'/'+encodeURIComponent(prop));
+}
+for(const sel of mountSelects)sel.addEventListener('change',()=>mountLoad(sel));
+function applyMountHash(){
+  const m=(location.hash||'').replace(/^#/,'').match(/^(admin|datastore)\\/(.+)$/);
+  if(!m)return false;
+  const sel=mountSelects.find(s=>s.dataset.adminMount===m[1]);
+  if(!sel)return false;
+  const prop=decodeURIComponent(m[2]);
+  if(![...sel.options].some(o=>o.value===prop))return false;
+  sel.value=prop;mountLoad(sel,false);activateTab(m[1],false);return true;
+}
 activateTab(location.pathname.replace(/^\\//,'')||'overview',false);
+applyMountHash();
 (()=>{const m=(location.hash||'').replace(/^#/,'').match(/^(kb|workpaths|projects)\\/(.+)$/);
   if(m&&catalogOpen(m[1]+':'+decodeURIComponent(m[2]),false))activateTab(m[1]==='projects'?'projects':'reference',false);})();
 // project filter (oz 2026-12-24): text + hosting + flagged, rows only

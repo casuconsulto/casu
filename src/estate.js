@@ -38,6 +38,29 @@ export function loadEstateEnumeration(opts = {}) {
   return { path: null, modules: null, tried: paths };
 }
 
+/** admin/store declarations (enricher-modules, oz 2026-12-28):
+ * enumeration modules[] may carry admin:{extension,sections}
+ * and store:{tables:[{name,writable}]}. normalized here so the
+ * panel mounts and any other reader share one shape; absent or
+ * empty declaration = null, never invented. */
+const declName = (x) => typeof x === "string" ? x
+  : (x?.name || x?.id || x?.label || null);
+export function normalizeAdmin(admin) {
+  if (!admin || typeof admin !== "object") return null;
+  const sections = (Array.isArray(admin.sections) ? admin.sections : [])
+    .map(declName).filter(Boolean);
+  if (!admin.extension && !sections.length) return null;
+  return { extension: !!admin.extension, sections };
+}
+export function normalizeStore(store) {
+  if (!store || typeof store !== "object") return null;
+  const tables = (Array.isArray(store.tables) ? store.tables : [])
+    .map((t) => { const name = declName(t);
+      return name ? { name, writable: !!(t && typeof t === "object" && t.writable) } : null; })
+    .filter(Boolean);
+  return tables.length ? { tables } : null;
+}
+
 export function estateModules(opts = {}) {
   const e = loadEstateEnumeration(opts);
   if (!e.modules) return { ok: false, cmd: "modules",
@@ -53,6 +76,8 @@ export function estateModules(opts = {}) {
       envs: Object.keys(m.envs || {}),
       operations: (m.operations || []).map((o) => o.name),
       env_needs: (m.env_needs || []).map((n) => n.name),
+      admin: normalizeAdmin(m.admin),
+      store: normalizeStore(m.store),
     })) };
 }
 
@@ -127,4 +152,64 @@ export function renderEstateSection(esc, opts = {}) {
     .join("");
   return `<p>■ ${out.totals.modules} modules · ${out.totals.operations} operations · `
     + `hot cap ${out.hot_cap_mb}mb · serveable caps ${out.totals.serveable_cap_mb}mb</p>${rows}`;
+}
+
+/** infra mounts for the admin/store surfaces (enricher-modules,
+ * oz 2026-12-28): one declaration, two mount points — the
+ * property-local /admin and /admin/store, and these
+ * estate-aggregated panes inside infra chrome. the pane is a
+ * property selector populated from the enumeration plus an
+ * iframe to the same rendered surface at the aggregated mount
+ * on the api face (https://api.casuconsulto.click/host-router
+ * /admin?property=<name>, .../admin/store?property=<name>) —
+ * the infra host is served by this panel via caddy, not through
+ * host-router, so same-origin /admin there 404s (live proof
+ * 2026-12-28);
+ * never a second implementation. properties declaring the
+ * surface are listed; when no module declares it yet, every
+ * module with hosts is listed and the pane says so. */
+export const ADMIN_MOUNTS = {
+  admin: { path: "https://api.casuconsulto.click/host-router/admin", noun: "admin" },
+  datastore: { path: "https://api.casuconsulto.click/host-router/admin/store", noun: "datastore" },
+};
+export function mountProperties(kind, opts = {}) {
+  const out = estateModules(opts);
+  if (!out.ok) return { ok: false, error: out.error, properties: [] };
+  const declared = out.modules.filter((m) =>
+    kind === "admin" ? m.admin : m.store);
+  const fallback = declared.length === 0;
+  const rows = fallback
+    ? out.modules.filter((m) => m.hosts?.length)
+    : declared;
+  return { ok: true, fallback, properties: rows.map((m) => ({
+    name: m.name,
+    detail: kind === "admin"
+      ? (m.admin?.sections.length
+          ? `sections: ${m.admin.sections.join(", ")}`
+          : m.admin ? "extension" : (m.hosts || []).join(", "))
+      : (m.store
+          ? `tables: ${m.store.tables.map((t) =>
+              `${t.name} (${t.writable ? "writable" : "read-only"})`).join(", ")}`
+          : (m.hosts || []).join(", ")),
+  })) };
+}
+export function renderAdminMountSection(esc, kind, opts = {}) {
+  const mount = ADMIN_MOUNTS[kind];
+  if (!mount) throw new Error(`unknown admin mount: ${kind} (known: ${Object.keys(ADMIN_MOUNTS).join(", ")})`);
+  const { ok, error, fallback, properties } = mountProperties(kind, opts);
+  if (!ok)
+    return `<p>▲ estate enumeration unavailable: ${esc(error)}</p>`;
+  const options = properties.map((p) =>
+    `<option value="${esc(p.name)}">${esc(p.name)} — ${esc(p.detail)}</option>`).join("");
+  const search = `${kind} ${mount.noun} property ${properties.map((p) => `${p.name} ${p.detail}`).join(" ")}`.toLowerCase();
+  return `<div class="mount-pane" data-search-item data-search="${esc(search)}">`
+    + (fallback
+      ? `<p class="muted">▸ no ${mount.noun} declarations in the enumeration yet — listing every module with hosts</p>` : "")
+    + `<label class="mount-field">property`
+    + `<select data-admin-mount="${kind}" data-mount-path="${mount.path}" aria-label="${mount.noun} property">`
+    + `<option value="">▸ select a property (${properties.length} ${fallback ? "modules" : "declared"})</option>${options}</select></label>`
+    + `<p class="mount-status" data-mount-status="${kind}" role="status" aria-live="polite">▸ no property selected</p>`
+    + `<p><a data-mount-open="${kind}" href="${mount.path}" hidden>↗ open full page</a></p>`
+    + `<iframe class="mount-frame" data-mount-frame="${kind}" title="${mount.noun} surface" hidden></iframe>`
+    + `</div>`;
 }

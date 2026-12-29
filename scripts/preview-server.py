@@ -83,7 +83,8 @@ HOST_BASES = {"ec2": BASE, "cloudzy": CLOUDZY_BASE}
 # oz 2026-12-24: reference is the one reference section; legacy
 # environments/workpaths/kb slugs still serve the shell and the
 # client maps them onto reference.
-TAB_SLUGS = {"overview", "dashboard", "estate", "doctor", "git-discord",
+TAB_SLUGS = {"overview", "dashboard", "estate", "admin", "datastore",
+             "doctor", "git-discord",
              "projects", "problems", "server-ec2", "server-cloudzy",
              "migration", "host-audit", "actions", "settings", "dns",
              "rag", "audit", "progress", "limits", "errors", "queue", "reference",

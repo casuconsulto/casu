@@ -53,3 +53,51 @@ test("panel section renders enumeration rows", () => {
   expect(html).toContain("paste");
   expect(html).toContain("host-dispatch");
 });
+
+// admin/datastore infra mounts (enricher-modules, oz 2026-12-28)
+import { mountProperties, renderAdminMountSection } from "../src/estate.js";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const declared = { ...paste,
+  admin: { extension: true, sections: ["links", { id: "keys" }] },
+  store: { tables: [{ name: "pastes", writable: true },
+    { name: "api_tokens", writable: false }] } };
+const plain = { ...paste, name: "plain", hosts: ["plain.example"] };
+
+test("mount selector lists only declaring properties, labeled detail", () => {
+  const path = fixture([declared, plain]);
+  const admin = mountProperties("admin", { path });
+  expect(admin.fallback).toBe(false);
+  expect(admin.properties).toEqual([
+    { name: "paste", detail: "sections: links, keys" }]);
+  const store = mountProperties("datastore", { path });
+  expect(store.properties).toEqual([{ name: "paste",
+    detail: "tables: pastes (writable), api_tokens (read-only)" }]);
+  const html = renderAdminMountSection(esc, "datastore", { path });
+  expect(html).toContain('data-admin-mount="datastore" data-mount-path="https://api.casuconsulto.click/host-router/admin/store"');
+  expect(html).toContain('<option value="paste">paste — tables: pastes (writable), api_tokens (read-only)</option>');
+  expect(html).not.toContain("plain");
+  expect(html).toContain('data-mount-frame="datastore"');
+});
+
+test("mount selector falls back to modules with hosts, and says so", () => {
+  const path = fixture([plain, { ...plain, name: "hostless", hosts: [] }]);
+  const out = mountProperties("admin", { path });
+  expect(out.fallback).toBe(true);
+  expect(out.properties.map((p) => p.name)).toEqual(["plain"]);
+  const html = renderAdminMountSection(esc, "admin", { path });
+  expect(html).toContain("no admin declarations in the enumeration yet");
+  expect(html).toContain('data-mount-path="https://api.casuconsulto.click/host-router/admin"');
+  expect(() => renderAdminMountSection(esc, "bogus", { path }))
+    .toThrow(/unknown admin mount/);
+});
+
+test("empty admin/store declarations do not count as declared", () => {
+  const path = fixture([{ ...plain,
+    admin: { extension: false, sections: [] }, store: { tables: [] } }]);
+  expect(mountProperties("admin", { path }).fallback).toBe(true);
+  expect(mountProperties("datastore", { path }).fallback).toBe(true);
+  const out = estateModules({ path: fixture([declared]) });
+  expect(out.modules[0].admin).toEqual({ extension: true, sections: ["links", "keys"] });
+  expect(out.modules[0].store.tables[0]).toEqual({ name: "pastes", writable: true });
+});

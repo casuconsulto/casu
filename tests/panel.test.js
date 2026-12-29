@@ -228,7 +228,7 @@ test("unit sections, env/gates split, global search only", () => {
   // tab layout: nav buttons + panels, overview visible, others hidden
   expect(html).toContain('id="nav-toggle"');
   expect(html).toContain('data-tab="host-audit"');
-  expect((html.match(/data-tab-panel=/g) || []).length).toBe(21);
+  expect((html.match(/data-tab-panel=/g) || []).length).toBe(23);
   expect(html).toContain('id="tab-panel-overview" role="tabpanel"');
   expect(html).toContain("pushState");
   expect(html).toContain("popstate");
@@ -252,7 +252,7 @@ test("unit sections, env/gates split, global search only", () => {
   // per-section filter (oz 2026-12-22 units/chrome, finished
   // 2026-12-23); global sidebar search is the one search
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
-  expect(sections).toEqual(["dashboard", "doctor", "git-discord", "projects", "problems", "estate", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "queue", "reference"]);
+  expect(sections).toEqual(["dashboard", "doctor", "git-discord", "projects", "problems", "estate", "admin", "datastore", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "queue", "reference"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
   expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");
@@ -260,6 +260,14 @@ test("unit sections, env/gates split, global search only", () => {
   expect(html).not.toContain("data-section-filter");
   expect(html).toContain('id="project-filter"');
   expect(html).toContain('data-catalog="projects"');
+  // admin/datastore mounts: selector + api-face iframe surface,
+  // selection in #admin/<property> hash (oz 2026-12-28)
+  expect(html).toContain('data-admin-mount="admin" data-mount-path="https://api.casuconsulto.click/host-router/admin"');
+  expect(html).toContain('data-admin-mount="datastore" data-mount-path="https://api.casuconsulto.click/host-router/admin/store"');
+  expect(html).toContain('data-mount-frame="admin"');
+  expect(html).toContain('data-mount-frame="datastore"');
+  expect(html).toContain("applyMountHash");
+  expect(html).toContain("?property='");
   expect(html).toContain('data-catalog="doctor-flags"');
   expect((html.match(/<h2 class="unit-title">/g) || []).length).toBe(sections.length);
   // header = hamburger + plain title + marker; status line overview-only
