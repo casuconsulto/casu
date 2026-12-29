@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { surface, resolveTaskTypes, conventionsCli, formatConventions,
-  conventionsDoctor, syncReport, recordMiss, loadMisses, ENTRIES, TASK_TYPES,
+  conventionsDoctor, syncReport, recordMiss, loadMisses, ENTRIES, HAND_ENTRIES, ENTRY_BY_ID, TASK_TYPES,
   OUTPUT_CAP_BYTES, SHORT_MAX,
   MINIMAL_MIN, MINIMAL_MAX, MINIMAL_CAP_BYTES } from "../src/conventions.js";
 
@@ -50,7 +50,8 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
     expect(code.entries[0].id).toBe("dispatch-tables-open-sets");
     expect(code.entries.map((e) => e.id)).toContain("module-owns-domain");
     const dir = surface(["direction"]);
-    expect(dir.surfaced).toBe(dir.matched);
+    expect(dir.matched).toBeGreaterThan(dir.surfaced); // generated append, cap omits named
+    expect(dir.omitted).toBe(dir.matched - dir.surfaced);
     expect(dir.entries.map((e) => e.id)).toContain("discussion-first");
   });
 
@@ -97,7 +98,10 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
   });
 
   test("every entry has a minimal form within length bounds", () => {
-    expect(ENTRIES.length).toBe(98);
+    expect(HAND_ENTRIES.length).toBe(98);
+    expect(ENTRIES.length).toBe(165);
+    expect(ENTRIES.filter((e) => e.origin === 'playbook').length).toBe(67);
+    expect(ENTRIES.filter((e) => e.origin === 'hand').length).toBe(98);
     for (const e of ENTRIES) {
       expect(e.minimal).toBeTruthy();
       expect(e.minimal.length).toBeGreaterThanOrEqual(MINIMAL_MIN);
@@ -125,6 +129,16 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
     const short = surface(["direction"]);
     expect(short.mode).toBe("short");
     expect(short.cap).toBe(OUTPUT_CAP_BYTES);
+  });
+
+  test("playbook generation: ratified surface, candidates never", () => {
+    expect(ENTRY_BY_ID["pubsub"].origin).toBe("playbook");
+    expect(TASK_TYPES.code).toContain("pubsub");
+    const r = syncReport();
+    expect(r.playbook.generated).toBe(67);
+    expect(r.playbook.candidates).toBe(17);
+    expect(r.playbook.hand_preserved).toBe(98);
+    expect(r.drift.filter((d) => d.kind.startsWith("playbook-"))).toEqual([]);
   });
 
   test("cli list names task-types and aliases", () => {

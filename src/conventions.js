@@ -30,6 +30,8 @@ import { existsSync, readFileSync, appendFileSync, mkdirSync, readdirSync } from
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { GENERATED_ENTRIES } from "./conventions-generated.js";
+import { parsePlaybook } from "./playbook-entries.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const MISS_LOG_REL = "snapshots/convention-misses.jsonl";
@@ -257,8 +259,13 @@ const MINIMAL = {
   "visibility-is-correctness": "visibility is part of correctness: an unseen approval is a denial, toast first so oz knows a card exists, and silence or expiry is not refusal until visibility is proven. a zero result is not absence until the surface that would show the thing is confirmed working. if oz cannot see it, the system has not asked, whatever its logs say.",
   "waveform-48-peaks": "staged audio waveforms render from 48 peaks with a 10mb decode cap, falling back silently to a chip when decode is too big or fails. the peaks are computed once at staging, not decoded on every view. the fallback is a presentation choice, not an error state; oversized audio still stages, shares, and plays.",
 };
-export const ENTRIES = RAW.map(([id, strength, short, kb, anchor, provenance]) =>
-  ({ id, strength, short, kb, anchor, provenance, minimal: MINIMAL[id] || null }));
+/** hand-authored entries preserved, marked origin hand; generated
+ * playbook entries (origin playbook) append, never override hand ids. */
+export const HAND_ENTRIES = RAW.map(([id, strength, short, kb, anchor, provenance]) =>
+  ({ id, strength, short, kb, anchor, provenance, origin: "hand", minimal: MINIMAL[id] || null }));
+const HAND_IDS = new Set(HAND_ENTRIES.map((e) => e.id));
+export const ENTRIES = [...HAND_ENTRIES,
+  ...GENERATED_ENTRIES.filter((e) => !HAND_IDS.has(e.id))];
 export const ENTRY_BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 
 /** deterministic task-type map. verbs, not projects (spec retrieval keying). */
@@ -279,6 +286,9 @@ export const TASK_TYPES = {
   code: ["dispatch-tables-open-sets", "module-owns-domain", "core-adapter-boundary", "laziness-default-backend", "tdd-oz-test-is-spec", "contract-tests-cross-seam", "adapter-loss-never-silent", "retry-budgets-right-failure", "scale-cliffs-design-inputs", "quota-shape-first", "snapshots-lie-zombie-writers", "health-green-not-alive", "mislabeled-failure-is-bug", "special-cases-pick-sides", "keep-partial-progress", "cache-what-you-need", "browser-host-evaluation", "dom-reuse-at-scale", "egress-design-input", "programmatic-first", "capability-behind-adapters", "kv-to-sqlite"],
   direction: ["one-business-week", "seq-sequenced", "consult-casu", "discussion-first", "spec-means-build", "approval-means-go", "proposal-evaluation", "fact-check-oz", "verify-before-problem", "fix-verified-unprompted", "invented-caps-labeled", "gibberish-translate-collect", "briefing-not-conclusion", "eyeballs-never-block"],
 };
+for (const e of GENERATED_ENTRIES)
+  if (!HAND_IDS.has(e.id) && !TASK_TYPES[e.task].includes(e.id))
+    TASK_TYPES[e.task].push(e.id);
 
 export const ALIASES = {
   ship: ["deploy", "git"], build: ["code", "ui"], docs: ["readme"],
@@ -497,7 +507,20 @@ export function syncReport({ root = ROOT,
       ratified, fit_missing: fitMissing, divergence_missing: divergenceMissing };
     if (fitMissing) drift.push({ kind: "playbook-fit-missing", detail: `${fitMissing} playbook entr(ies) without fit grade` });
     if (divergenceMissing) drift.push({ kind: "playbook-divergence-missing", detail: `${divergenceMissing} partial/stretch entr(ies) without divergence` });
-    notes.push("playbook->registry generation not wired; registry entries hand-authored, anchors doctor-checked (seed 5 open: sync mechanism)");
+    const parsed = parsePlaybook({ playbookDir });
+    const want = new Set(parsed.entries.map((r) => r.id).filter((id) => !HAND_IDS.has(id)));
+    const have = new Set(GENERATED_ENTRIES.map((e) => e.id));
+    const stale = [...want].filter((id) => !have.has(id));
+    const orphan = [...have].filter((id) => !want.has(id));
+    const candidateSurfaced = parsed.candidates.map((r) => r.id)
+      .filter((id) => ENTRY_BY_ID[id] && ENTRY_BY_ID[id].origin === "playbook");
+    playbook.generated = have.size;
+    playbook.candidates = parsed.candidates.length;
+    playbook.hand_preserved = HAND_ENTRIES.length;
+    if (stale.length) drift.push({ kind: "playbook-generated-stale", detail: `${stale.length} ratified entr(ies) not generated: ${stale.slice(0, 5).join(", ")} — run bun scripts/generate-conventions.mjs` });
+    if (orphan.length) drift.push({ kind: "playbook-generated-orphan", detail: `${orphan.length} generated entr(ies) no longer ratified: ${orphan.slice(0, 5).join(", ")}` });
+    if (candidateSurfaced.length) drift.push({ kind: "playbook-candidate-surfaced", detail: candidateSurfaced.join(", ") });
+    notes.push(`playbook->registry generation wired: ${have.size} generated, ${HAND_ENTRIES.length} hand-preserved, ${parsed.candidates.length} candidates excluded`);
   }
   return { ok: drift.length === 0,
     registry: { entries: ENTRIES.length, by_strength: byStrength,
