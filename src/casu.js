@@ -811,6 +811,15 @@ const apiVerbRun = (verb) => async ({ arg, args }) => {
   else if (verb === "blog") {
     out = await m.blogCmd(arg || "list", args[2], { kind: flag("--kind"), limit: Number(flag("--limit")) || 20 });
     out.text = m.formatBlog(out);
+  } else if (verb === "switch") {
+    out = await m.switchCmd(arg || "list", args[2], { mode: args[3], reason: flag("--reason"), apply: args.includes("--apply"), limit: Number(flag("--limit")) || 20 });
+    out.text = m.formatSwitch(out);
+  } else if (verb === "discourse") {
+    out = await m.discourseCmd(arg || "list", args[2], { property: flag("--property"), limit: Number(flag("--limit")) || 20 });
+    out.text = m.formatDiscourse(out);
+  } else if (verb === "bidipoqo") {
+    out = await m.bidipoqoCmd(arg || "status", args[2], { limit: Number(flag("--limit")) || 20 });
+    out.text = m.formatBidipoqo(out);
   } else if (verb === "registry") {
     let record = null;
     if (arg === "put" && args[3]) record = JSON.parse(readFileSync(args[3], "utf8"));
@@ -824,6 +833,9 @@ export const VERBS = [
   { name: "today", usage: "casu today [--date YYYY-MM-DD] (calendar read)", run: apiVerbRun("today") },
   { name: "travel", usage: "casu travel [destination] (dashboard chains + calendar)", run: apiVerbRun("travel") },
   { name: "registry", usage: "casu registry get|list|put <id> <file.json>|delete <id> [--apply] (dry-run default)", run: apiVerbRun("registry") },
+  { name: "switch", usage: "casu switch list|show <slug>|history [slug]|flip <slug> prod|preview --reason <why> [--apply]", run: apiVerbRun("switch") },
+  { name: "discourse", usage: "casu discourse list [--property P]|show <slug>", run: apiVerbRun("discourse") },
+  { name: "bidipoqo", usage: "casu bidipoqo status|jobs|result <bp-id> (submit via connector)", run: apiVerbRun("bidipoqo") },
   { name: "blog", usage: "casu blog list [--kind K] [--limit n]|read <slug>", run: apiVerbRun("blog") },
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
@@ -1351,6 +1363,9 @@ const FORMATTERS = {
   "today": (out) => { console.log(out.text); },
   "travel": (out) => { console.log(out.text); },
   "blog": (out) => { console.log(out.text); },
+  "switch": (out) => { console.log(out.text); },
+  "discourse": (out) => { console.log(out.text); },
+  "bidipoqo": (out) => { console.log(out.text); },
   "archive": (out) => { console.log(`casu archive scan: ${out.scanned} scanned, ${out.eligible} eligible (windows ${JSON.stringify(out.windows)}); proposals only, nothing shipped`); for (const p of out.proposals) console.log(`  [${p.score}] ${p.name} (${p.kind}) ${p.untouched_days}d untouched / ${p.window_days}d window, ${p.size_mb}mb${p.dirty ? ", dirty" : ""}`); },
   "status": (out) => { console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
 };
@@ -1369,7 +1384,8 @@ export async function main(argv = process.argv.slice(2)) {
       out = r;
     }
   } catch (e) { out = { error: String(e.message || e) }; }
-  if (json || verb === "explain" && out.text) console.log(out.text || JSON.stringify(out, null, 2));
+  if (json) console.log(JSON.stringify(out, null, 2));
+  else if (verb === "explain" && out.text) console.log(out.text);
   else if (FORMATTERS[verb] && !out.error) FORMATTERS[verb](out);
   else console.log(JSON.stringify(out, null, 2));
   return out.error || out.flip_ready === false || (Array.isArray(out.blocked) ? out.blocked.length > 0 : out.blocked) || out.ok === false ? 1 : 0;

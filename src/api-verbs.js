@@ -146,3 +146,104 @@ export const formatTravel = (o) => [`travel ${o.date}${o.destination ? ` -> ${o.
 export const formatBlog = (o) => o.posts
   ? o.posts.map((p) => `${p.date} [${p.kind}] ${p.title} (${p.slug})`).join("\n")
   : `${o.post.date} ${o.post.title}\n\n${o.post.body || ""}`;
+
+// switch: budget prod/preview ledger (audit #5). reads bearer
+// CASU_BUDGET_TOKEN/~/.config/deploy-budget/token; flip dry-run
+// default, --apply + --reason required (deploy gate).
+export async function switchCmd(cmd, slug, opts = {}) {
+  const base = opts.base || API_BASE;
+  const token = tokenFrom("CASU_BUDGET_TOKEN", "deploy-budget/token", opts);
+  const need = () => { if (!token) throw new Error("budget token missing: CASU_BUDGET_TOKEN or ~/.config/deploy-budget/token"); };
+  if (cmd === "list") { need();
+    const b = await call(opts, `${base}/budget/switch`, { headers: bearer(token) });
+    return { ok: true, count: b.switches.length, switches: b.switches, ssr_projects: b.ssr_projects }; }
+  if (cmd === "show") { need(); if (!slug) throw new Error("usage: casu switch show <slug>");
+    const b = await call(opts, `${base}/budget/switch/${slug}`, { headers: bearer(token) });
+    return { ok: true, switch: b.switch }; }
+  if (cmd === "history") { need();
+    const q = new URLSearchParams({ channel: "switch", ...(slug ? { project: slug } : {}) });
+    const b = await call(opts, `${base}/budget/ledger?${q}`, { headers: bearer(token) });
+    const entries = (b.entries || []).slice(0, opts.limit || 20)
+      .map((e) => ({ id: e.id, project: e.project, at: e.requested_at, what: e.reason_what, why: e.reason_why_prod, by: e.requester }));
+    return { ok: true, count: entries.length, entries }; }
+  if (cmd === "flip") {
+    if (!slug || !["prod", "preview"].includes(opts.mode)) throw new Error("usage: casu switch flip <slug> prod|preview --reason <why> [--apply]");
+    if (!opts.reason) throw new Error("flip requires --reason (ledger-recorded)");
+    if (!opts.apply) return { ok: true, dry_run: true, cmd, slug, mode: opts.mode, reason: opts.reason,
+      note: "dry-run default; re-run with --apply to flip (deploy gate)" };
+    need();
+    const result = await call(opts, `${base}/budget/switch/${slug}`, { method: "POST",
+      headers: { ...bearer(token), "content-type": "application/json" },
+      body: JSON.stringify({ mode: opts.mode, reason: opts.reason, updated_by: opts.by || "tacitus" }) });
+    return { ok: true, dry_run: false, cmd, slug, result };
+  }
+  throw new Error(`unknown switch command ${cmd} (list|show|history|flip)`);
+}
+
+// discourse read (audit #6): list metadata only, show one by slug/id.
+export async function discourseCmd(cmd, slug, opts = {}) {
+  const base = opts.base || API_BASE;
+  const b = await call(opts, `${base}/discourse/index.json`);
+  const all = b.discourses || b;
+  if (cmd === "list") {
+    let items = all;
+    if (opts.property) items = items.filter((d) => d.subject?.property === opts.property);
+    items = items.slice(0, opts.limit || 20).map((d) => ({ slug: d.slug, title: d.title,
+      status: d.status, property: d.subject?.property || null, updated: d.updated_at || d.created_at || null }));
+    return { ok: true, count: items.length, total: all.length, discourses: items };
+  }
+  if (cmd === "show") {
+    if (!slug) throw new Error("usage: casu discourse show <slug|id>");
+    const d = all.find((x) => x.slug === slug || x.id === slug);
+    if (!d) throw new Error(`no discourse ${slug}`);
+    return { ok: true, discourse: d };
+  }
+  throw new Error(`unknown discourse command ${cmd} (list|show)`);
+}
+
+// bidipoqo read (audit #7): spool state local, health public api.
+// submit stays connector (signing/payload server), named not faked.
+import { readdirSync, statSync } from "node:fs";
+export async function bidipoqoCmd(cmd, id, opts = {}) {
+  const spool = opts.spool || join(homedir(), "hooks/spool/bidipoqo");
+  const ls = (d) => { try { return readdirSync(join(spool, d)).filter((n) => n.endsWith(".json")); } catch { return []; } };
+  if (cmd === "status") {
+    let health = null, healthError = null;
+    try { health = await call(opts, `${opts.base || API_BASE}/bidipoqo/health`); }
+    catch (e) { healthError = e.message; }
+    return { ok: !healthError, health, health_error: healthError,
+      spool: { in: ls("in").length, processing: ls("processing").length,
+        out: ls("out").length, rejected: ls("rejected").length } };
+  }
+  if (cmd === "jobs") {
+    const jobs = ls("out").map((n) => { const p = join(spool, "out", n);
+      let r = {}; try { r = JSON.parse(readFileSync(p, "utf8")); } catch { /* named below */ }
+      return { id: r.id || n.replace(/\.json$/, ""), status: r.status || "unreadable",
+        type: r.type || null, finished_at: r.finished_at || null, mtime: statSync(p).mtimeMs }; })
+      .sort((a, b) => b.mtime - a.mtime).slice(0, opts.limit || 20)
+      .map(({ mtime, ...j }) => j);
+    return { ok: true, count: jobs.length, jobs,
+      pending: { in: ls("in").length, processing: ls("processing").length } };
+  }
+  if (cmd === "result") {
+    if (!id || !/^bp-\d{8}-\d{6}-[0-9a-f]{6}$/.test(id)) throw new Error("usage: casu bidipoqo result bp-YYYYMMDD-HHMMSS-xxxxxx");
+    const p = join(spool, "out", `${id}.json`);
+    if (existsSync(p)) return { ok: true, id, status: "done", result: JSON.parse(readFileSync(p, "utf8")) };
+    for (const d of ["in", "processing", "rejected"])
+      if (existsSync(join(spool, d, `${id}.json`))) return { ok: true, id, status: d, result: null };
+    return { ok: false, id, status: "unknown", result: null };
+  }
+  throw new Error(`unknown bidipoqo command ${cmd} (status|jobs|result); submit via custom.bidipoqo connector`);
+}
+
+export const formatSwitch = (o) => o.switches
+  ? o.switches.map((s) => `${s.slug}: ${s.mode} (by ${s.updated_by || "?"} ${s.updated_at || ""})`).join("\n")
+  : o.entries ? o.entries.map((e) => `${e.at} ${e.what} — ${e.why || ""}`).join("\n")
+  : JSON.stringify(o.switch || o, null, 2);
+export const formatDiscourse = (o) => o.discourses
+  ? o.discourses.map((d) => `[${d.status}] ${d.title} (${d.slug})${d.property ? ` @${d.property}` : ""}`).join("\n")
+  : `${o.discourse.title} (${o.discourse.slug})\n\n${o.discourse.summary_md || ""}`;
+export const formatBidipoqo = (o) => o.jobs
+  ? o.jobs.map((j) => `${j.finished_at || ""} ${j.id} ${j.status}`).join("\n")
+  : o.spool ? `bidipoqo health=${JSON.stringify(o.health)} spool in=${o.spool.in} processing=${o.spool.processing} out=${o.spool.out} rejected=${o.spool.rejected}`
+  : JSON.stringify(o.result || o, null, 2);

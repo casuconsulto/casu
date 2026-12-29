@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { VERBS, VERB_TABLE, verbUsage, main } from "../src/casu.js";
 
 test("verb table: every entry declares name, usage, run; aliases resolve", () => {
-  expect(VERBS.length).toBe(53);
+  expect(VERBS.length).toBe(56);
   for (const v of VERBS) {
     expect(v.name).toBeTruthy();
     expect(v.usage).toContain("casu");
