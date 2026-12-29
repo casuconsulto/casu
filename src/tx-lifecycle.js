@@ -89,7 +89,8 @@ export const CONDITIONS = {
       (c.tx?.flags||[]).some((f)=>f.kind==="oz-eyeball") ||
       (c.tx?.turns||[]).some((t)=>/eyeball|looks good|ship it/i.test(t.decision||"")) },
   "orient.receipt": { id:"orient.receipt", namespace:"core", cost:"shell-cheap", reads:["orientReceipt"],
-    test:(c)=> c.orientReceipt===true || existsSync(join(process.env.HOME||"",
+    test:(c)=> typeof c.orientReceipt==="boolean" ? c.orientReceipt :
+      existsSync(join(process.env.HOME||"",
       ".cache/casu-shell/orient-"+new Date().toISOString().slice(0,10))) },
   "doctor.ok": { id:"doctor.ok", namespace:"core", cost:"shell-cheap", reads:["doctor"],
     test:(c)=> (c.doctor||"ok")==="ok" },
@@ -154,7 +155,9 @@ export const ACTIONS = {
   "record": { id:"record", namespace:"core", cost:"shell-cheap", surfaces:false,
     run:(c)=>({ recorded:true, hook:c.hook||null }) },
   "refuse": { id:"refuse", namespace:"core", cost:"shell-cheap", surfaces:true,
-    run:(c)=>({ refused:true, reason:c.reason||"invalid transition", doc:c.doc||"kb/conventions-process.md" }) },
+    run:(c)=>({ refused:true, decision:"deny", allow:false,
+      reason:c.reason||"invalid transition", remedy:c.remedy||null,
+      doc:c.doc||"kb/conventions-process.md" }) },
   "seal-summary": { id:"seal-summary", namespace:"core", cost:"daemon-async", surfaces:true,
     run:(c)=>({ summary:{ tx:c.tx?.id||null, actions:c.tx?.actions?.length||0,
       turns:c.tx?.turns?.length||0, dischargedBy:c.command||null } }) },
@@ -249,9 +252,19 @@ Object.assign(ACTIONS, {
 const B=(id,hookId,conditions,action,extra={})=>({id,hook:hookId,conditions,action,...extra});
 export const GLOBAL_BINDINGS=[
   B("global.orient-receipt","exec.pre",[{id:"orient.receipt",negate:true}],"refuse",
-    {nonLoosenable:true,when:(c)=>c.stateChanging,reason:"orient receipt required: run casu orient"}),
+    {nonLoosenable:true,when:(c)=>c.stateChanging,
+     reason:"orient receipt required before state-changing command",
+     remedy:"run casu orient, then retry the command",doc:"kb/conventions-process.md"}),
   B("global.doctor-ok","exec.pre",[{id:"doctor.ok",negate:true}],"refuse",
-    {nonLoosenable:true,when:(c)=>c.stateChanging,reason:"doctor red: state-changing refused"}),
+    {nonLoosenable:true,when:(c)=>c.stateChanging&&c.doctor==="red",
+     reason:"doctor red: state-changing command refused",
+     remedy:"run casu errors list; fix or acknowledge the red kinds, then retry",
+     doc:"kb/conventions-process.md"}),
+  B("global.destructive-verify","exec.pre",[{id:"doctor.ok",negate:true}],"refuse",
+    {nonLoosenable:true,when:(c)=>c.class==="rm",
+     reason:"destructive verify-first: doctor not ok, rm refused",
+     remedy:"verify the target and doctor state (casu doctor), then retry",
+     doc:"kb/conventions-process.md"}),
   B("global.open-conventions","tx.open",[],"surface-conventions"),
   // canonical example (spec tx-lifecycle): orient injection is a binding,
   // not shell special-casing — exec.pre + orient.not-received + inject-stdout.
@@ -276,7 +289,10 @@ export const TX_TYPES={
       {when:(c)=>c.class==="deploy"})]},
   destructive:{ id:"destructive", defaults:{conditions:["doctor.ok"]}, bindings:[
     B("destructive.verify","exec.pre",[{id:"doctor.ok",negate:true}],"refuse",
-      {nonLoosenable:true,when:(c)=>c.class==="rm",reason:"destructive verify-first: doctor not ok"})]},
+      {nonLoosenable:true,when:(c)=>c.class==="rm",
+       reason:"destructive verify-first: doctor not ok, rm refused",
+       remedy:"verify the target and doctor state (casu doctor), then retry",
+       doc:"kb/conventions-process.md"})]},
 };
 
 // overlay instance > property > global. loosening {remove:id} visible;
@@ -357,7 +373,13 @@ export const fallbackDebt=(bindings=[])=>bindings.flatMap((b)=>{
       sourceHash:hashSource(b.action.source),effects:b.action.effects});
   return debt;
 });
-// silent hooks/conditions; verbose announces. returns firings+refusal.
+// exec.pre veto protocol: a shell-cheap action may return
+// {decision:"deny"|allow:false|refused:true, reason, remedy, doc}.
+// first deny wins, later bindings do not fire, command never runs;
+// caller surfaces the structured envelope on stdout, exit 126.
+export const isDeny=(outcome)=>!!outcome&&(outcome.refused===true||
+  outcome.decision==="deny"||outcome.allow===false||outcome.deny===true);
+// silent hooks/conditions; verbose announces. returns firings+decision.
 export function fire(hookId,ctx={},opts={}){
   if(!HOOKS[hookId]) throw new Error(`unknown hook ${hookId}`);
   const {bindings,loosened}=opts.bindings?{bindings:opts.bindings,loosened:[]}:
@@ -370,22 +392,38 @@ export function fire(hookId,ctx={},opts={}){
     const verdicts=evalCondition(b.conditions||[],ctx);
     const met=verdicts.verdict;
     const outcome=met?ACTIONS[actionId(b.action)].run({...ctx,hook:hookId,
-      condition:verdicts,reason:b.reason,
+      condition:verdicts,reason:b.reason,remedy:b.remedy,doc:b.doc,
       actionSpec:typeof b.action==="object"?b.action:null}):null;
+    const denied=isDeny(outcome);
     const ms=Math.round((performance.now()-start)*100)/100;
     const debt=fallbackDebt([b]);
     const firing={binding:b.id,hook:hookId,conditions:verdicts,action:actionId(b.action),
       ...(debt.length?{promotionDebt:debt}:{}),
-      outcome:met?(outcome?.refused?"refused":outcome?.failed?"failed":"ran"):"inapplicable",
+      decision:denied?"deny":"allow",
+      outcome:met?(denied?"refused":outcome?.failed?"failed":"ran"):"inapplicable",
       result:outcome,ms,budgetMs:HOOKS[hookId].budgetMs,
       overBudget:HOOKS[hookId].sync&&ms>HOOKS[hookId].budgetMs,
       at:new Date().toISOString()};
     firings.push(firing);
     if(opts.verbose) (opts.log||console.error)(
       `casu lifecycle: ${hookId} ${b.id} ${firing.outcome}`);
-    if(outcome?.refused) refusal={binding:b.id,...outcome};
+    if(denied){ refusal={binding:b.id,decision:"deny",allow:false,
+        reason:outcome.reason||b.reason||"invalid transition",
+        remedy:outcome.remedy||b.remedy||null,
+        doc:outcome.doc||b.doc||"kb/conventions-process.md"};
+      break; }
   }
-  return {hook:hookId,firings,refusal,loosened};
+  return {hook:hookId,decision:refusal?"deny":"allow",
+    allow:!refusal,firings,refusal,veto:refusal,loosened};
+}
+// structured envelope a shell surfaces on stdout when exec.pre denies.
+export function execPre(ctx={},opts={}){
+  const r=fire("exec.pre",ctx,opts);
+  return {hook:"exec.pre",decision:r.decision,allow:r.allow,
+    exit:r.allow?0:126,command:ctx.command||null,class:ctx.class||null,
+    ...(r.refusal?{binding:r.refusal.binding,reason:r.refusal.reason,
+      remedy:r.refusal.remedy,doc:r.refusal.doc}:{}),
+    firings:r.firings,loosened:r.loosened};
 }
 export const registries=()=>({hooks:Object.keys(HOOKS),conditions:Object.keys(CONDITIONS),
   actions:Object.keys(ACTIONS),

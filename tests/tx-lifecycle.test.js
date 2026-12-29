@@ -123,3 +123,38 @@ test("action.javascript fallback declared effects + promotion debt + catalog",()
   assert.ok(reg.globalBindings.includes("global.orient-inject"));
   assert.ok(reg.globalBindings.includes("global.conventions-surface"));
 });
+
+test("exec.pre veto: allow/deny+reason envelope, first deny wins",()=>{
+  const deny=lc.execPre({command:"touch x",class:"write",stateChanging:true,
+    doctor:"ok",orientReceipt:false});
+  assert.equal(deny.decision,"deny"); assert.equal(deny.allow,false);
+  assert.equal(deny.exit,126); assert.equal(deny.binding,"global.orient-receipt");
+  assert.match(deny.remedy,/casu orient/);
+  // first deny wins: orient+doctor both bad, conventions never fires
+  const both=lc.execPre({command:"git push",class:"git-push",stateChanging:true,
+    doctor:"red",orientReceipt:false});
+  assert.equal(both.binding,"global.orient-receipt");
+  assert.ok(!both.firings.some(f=>f.binding==="global.conventions-surface"));
+  assert.equal(both.firings.at(-1).decision,"deny");
+  const red=lc.execPre({command:"git push",class:"git-push",stateChanging:true,
+    doctor:"red",orientReceipt:true});
+  assert.equal(red.binding,"global.doctor-ok"); assert.match(red.reason,/doctor red/);
+  const rm=lc.execPre({command:"rm x",class:"rm",stateChanging:true,
+    doctor:"unknown",orientReceipt:true});
+  assert.equal(rm.binding,"global.destructive-verify");
+  const ok=lc.execPre({command:"touch x",class:"write",stateChanging:true,
+    doctor:"ok",orientReceipt:true});
+  assert.equal(ok.decision,"allow"); assert.equal(ok.exit,0); assert.equal(ok.reason,undefined);
+  const read=lc.execPre({command:"ls",class:"read",stateChanging:false,
+    doctor:"red",orientReceipt:false,trivial:false});
+  assert.equal(read.decision,"allow");
+  // generic action deny shapes normalize
+  const custom=lc.fire("exec.pre",{},{bindings:[{id:"x.veto",hook:"exec.pre",
+    conditions:[],action:{id:"action.javascript",source:"return {surface:'no'}",
+      reads:[],effects:["surface"]}}]});
+  assert.equal(custom.decision,"allow");
+  assert.equal(lc.isDeny({allow:false}),true);
+  assert.equal(lc.isDeny({decision:"deny"}),true);
+  assert.equal(lc.isDeny({refused:true}),true);
+  assert.equal(lc.isDeny({surfaced:"hi"}),false);
+});
