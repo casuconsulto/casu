@@ -65,6 +65,29 @@ describe("delegate schema v1", () => {
     expect(unitForSpec(null)).toBe(null);
   });
 
+  test("desired: host_unit tenant, socket-activated socket, retired skipped", () => {
+    const reg = { projects: {
+      tenant: { lazy: { mode: "lazy-module", host_unit: "host-router" },
+        service: { ssh_host: "ubuntu@54.204.96.124", unit: "lazy-python-host",
+          remote_dir: "/home/ubuntu/tenant" } },
+      sock: { lazy: { mode: "socket-activated" },
+        preview_service: { ssh_host: "ubuntu@54.204.96.124",
+          unit: { name: "sock-preview" }, socket: { name: "sock-preview" },
+          remote_dir: "/home/ubuntu/sock" } },
+      old: { retired: true,
+        service: { ssh_host: "ubuntu@54.204.96.124", unit: "old",
+          remote_dir: "/home/ubuntu/old" } },
+    } };
+    const ec2 = desiredForHost(reg, "ec2");
+    expect(ec2.entries.map((e) => [e.name, e.unit])).toEqual([
+      ["sock", "sock-preview.socket"], ["tenant", "host-router"]]);
+    expect(parseUnits(
+      "sock-preview.socket loaded active listening x\n" +
+      "sock-preview.service loaded inactive dead x\n" +
+      "host-router.service loaded active running x\n").running)
+      .toEqual(["host-router", "sock-preview.socket"]);
+  });
+
   test("delegate hosts: cloudzy + ec2 same shape", () => {
     expect(Object.keys(DELEGATE_HOSTS).sort()).toEqual(["cloudzy", "ec2"]);
     for (const h of Object.values(DELEGATE_HOSTS)) {
@@ -276,17 +299,16 @@ describe("divergence baseline (spec slice 1, offline fixtures)", () => {
     expect(d.resolved).toEqual([]);
   });
 
-  test("seeded record: cloudzy 14 exp 2027-01-09, ec2 8 exp 2027-01-02, valid", () => {
+  test("seeded record: cloudzy 14 exp 2027-01-09, ec2 resolved 2026-12-28, valid", () => {
     const seed = loadBaseline();
     expect(validateBaseline(seed)).toEqual({ ok: true, errors: [] });
     const cz = seed.filter((e) => e.host === "cloudzy");
     const ec = seed.filter((e) => e.host === "ec2");
     expect(cz.length).toBe(14);
-    expect(ec.length).toBe(8);
+    expect(ec.length).toBe(0); // host_unit/socket desired model fixed the cause
     expect(new Set(cz.map((e) => e.entry))).toEqual(new Set(
       ["daily", "dashboard", "music", "projects-hub", "rng", "themes", "vault"]));
     expect(cz.every((e) => e.expiry === "2027-01-09")).toBe(true);
-    expect(ec.every((e) => e.kind === "unit-inactive" && e.expiry === "2027-01-02")).toBe(true);
     expect(seed.every((e) => e.reason && e.owner && e.recorded === "2026-12-26")).toBe(true);
   });
 

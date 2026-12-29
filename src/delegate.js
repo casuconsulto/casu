@@ -144,6 +144,7 @@ export function unitForSpec(spec) {
 export function desiredForHost(registry, host = "cloudzy") {
   const entries = [];
   for (const [name, p] of Object.entries(registry.projects || {})) {
+    if (p.retired) continue; // retired entries keep rollback trees, not desired state
     const specs = [p.service, p.preview_service, p.dev_service].filter(Boolean);
     const ssh = specs.map((s) => s.ssh_host || "").join(" ");
     const onHost = host === "cloudzy"
@@ -151,7 +152,15 @@ export function desiredForHost(registry, host = "cloudzy") {
       : /54\.204\.96\.124/.test(ssh);
     if (!onHost) continue;
     const svc = p.service || p.preview_service || {};
-    const unit = specs.map(unitForSpec).find(Boolean) || null;
+    // lazy-module tenants live inside their host unit (host-router
+    // post bun flip); socket-activated services are idle-dead by
+    // design, so the socket is the desired-active unit. both are
+    // registry-declared, never guessed (2026-12-28 divergence fix).
+    const socketName = specs.map((s) => s.socket?.name).find(Boolean);
+    const unit = p.lazy?.host_unit
+      || (p.lazy?.mode === "socket-activated" && socketName
+        ? `${socketName}.socket` : null)
+      || specs.map(unitForSpec).find(Boolean) || null;
     const previewLabel = p.preview_label || (p.preview_host || "").split(".")[0] || null;
     entries.push({ name, channels: p.channels || [], unit,
       remote_dir: svc.remote_dir || svc.dir ||
@@ -175,17 +184,20 @@ export function collectDisk(mount = "/") {
 export function parseUnits(text) {
   const running = [], failed = [];
   for (const line of text.split("\n")) {
-    const m = line.trim().match(/^(\S+\.service)\s+\S+\s+(\S+)\s+(\S+)/);
+    const m = line.trim().match(/^(\S+\.(?:service|socket))\s+\S+\s+(\S+)\s+(\S+)/);
     if (!m) continue;
-    if (m[2] === "active") running.push(m[1].replace(/\.service$/, ""));
-    if (m[2] === "failed") failed.push(m[1].replace(/\.service$/, ""));
+    // services keep bare names; sockets keep suffix (desired units
+    // name them that way, service/socket name collision is real)
+    const name = m[1].replace(/\.service$/, "");
+    if (m[2] === "active") running.push(name);
+    if (m[2] === "failed") failed.push(name);
   }
   return { running: running.sort(), failed: failed.sort(),
     running_count: running.length, failed_count: failed.length };
 }
 export function collectServices(runner = execFileSync) {
   const out = runner("systemctl",
-    ["list-units", "--type=service", "--all", "--no-legend", "--plain"],
+    ["list-units", "--type=service,socket", "--all", "--no-legend", "--plain"],
     { encoding: "utf8", timeout: 30000 });
   return parseUnits(out);
 }
@@ -213,7 +225,8 @@ export function collectApplied(desired, { exists = existsSync,
   });
   const desiredUnits = new Set(desired.entries.map((e) => e.unit).filter(Boolean));
   const systemUnit = /^(systemd-|cloud-|snapd|snap\.|apparmor|apport|acpid|chrony|cron|dbus|getty@|serial-getty@|irqbalance|keyboard-setup|console-setup|finalrd|fwupd|kmod-|ldconfig|lvm2-|ModemManager|multipathd|networkd-dispatcher|plymouth|polkit|qemu-|rsyslog|setvtrgb|ssh|sysstat|tailscaled|udisks2|ufw|unattended-|user@|user-runtime-dir@|blk-availability|dev-infra)/;
-  const extraUnits = [...running].filter((u) => !desiredUnits.has(u) && !systemUnit.test(u)).sort();
+  const extraUnits = [...running].filter((u) => !u.endsWith(".socket")
+    && !desiredUnits.has(u) && !systemUnit.test(u)).sort();
   return { entries, extra_units: extraUnits, extra_units_count: extraUnits.length };
 }
 
@@ -457,9 +470,11 @@ async function spotCheck(report, host = "cloudzy") {
     // a dead host — agent.casuconsulto.click spot-0'd 2026-12-21 while
     // curl GET+HEAD were 200 seconds later.
     for (let attempt = 0; attempt < 2; attempt++) {
+      // GET, not HEAD: tenant handlers may 501 HEAD while serving
+      // GET fine (affect/health 2026-12-28: HEAD 501, GET 200)
       try { const r = await fetch(u,
-        { method: "HEAD", signal: AbortSignal.timeout(8000), redirect: "manual" });
-        spot.https[u] = r.status; break; }
+        { method: "GET", signal: AbortSignal.timeout(8000), redirect: "manual" });
+        spot.https[u] = r.status; await r.body?.cancel(); break; }
       catch { spot.https[u] = 0; }
     }
   }
