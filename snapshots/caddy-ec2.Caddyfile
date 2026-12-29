@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-28T22:42:47Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-29T00:42:04Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -87,6 +87,13 @@ go.preview.casuconsulto.click {
 # go minifier canonical (oz flip dec 28 2026)
 go.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8154
+}
+
+# paste canonical (promotion 2026-12-28): estate module in host-router bun :8145, host_dispatch manifest
+paste.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
 }
 
 api.casuconsulto.click {
@@ -186,6 +193,14 @@ api.casuconsulto.click {
 	# lazy node tenant host wave2 verification handle (dec 25 2026) - router asserts env, no canonical flip.
 	handle /lazy-node* {
 		reverse_proxy 127.0.0.1:8145
+	}
+
+	# paste api face (promotion 2026-12-28): api.../paste/* -> lazy tenant segment in host-router
+	handle /paste* {
+		uri replace /paste /lazy-py/paste 1
+		reverse_proxy 127.0.0.1:8145 {
+			flush_interval -1
+		}
 	}
 
 	handle /ssr-host* {
