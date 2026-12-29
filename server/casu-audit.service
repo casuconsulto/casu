@@ -7,7 +7,7 @@ Type=oneshot
 User=ubuntu
 Environment=CASU_HOST_LABEL=ec2
 Environment=CASU_SCAN_ROOT=/home/ubuntu
-ExecStart=/usr/bin/env CASU_AUDIT_STORE=/home/ubuntu/casu/audit-history.jsonl CASU_REGISTRY_DOCTOR_FILE=/home/ubuntu/casu/registry-doctor.json /usr/bin/env bun /home/ubuntu/casu/src/server-main.js --audit-run-due
-ExecStart=/usr/bin/env CASU_AUDIT_STORE=/home/ubuntu/casu-preview/audit-history.jsonl CASU_REGISTRY_DOCTOR_FILE=/home/ubuntu/casu-preview/registry-doctor.json /usr/bin/env bun /home/ubuntu/casu-preview/src/server-main.js --audit-run-due
+ExecStart=/usr/bin/env CASU_AUDIT_STORE=/home/ubuntu/casu/audit-history.jsonl CASU_REGISTRY_DOCTOR_FILE=/home/ubuntu/casu/registry-doctor.json /home/ubuntu/.bun/bin/bun /home/ubuntu/casu/src/server-main.js --audit-run-due
+ExecStart=/usr/bin/env CASU_AUDIT_STORE=/home/ubuntu/casu-preview/audit-history.jsonl CASU_REGISTRY_DOCTOR_FILE=/home/ubuntu/casu-preview/registry-doctor.json /home/ubuntu/.bun/bin/bun /home/ubuntu/casu-preview/src/server-main.js --audit-run-due
 MemoryHigh=64M
 MemoryMax=96M
