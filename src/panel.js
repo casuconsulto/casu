@@ -38,6 +38,7 @@ import { listLimits } from "./limits.js";
 import { list as progressList } from "./progress.js";
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection } from "./errors.js";
+import { dashboardSummary, renderDashboardSection } from "./dashboard.js";
 export { createPanelSectionRegistry };
 export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
@@ -670,6 +671,8 @@ export const PANEL_SECTIONS = createPanelSectionRegistry([
 </div><!--casu-status:end--></section>
 ${renderAuthSection()}
 </div>` },
+  { id: "dashboard", label: "■ dashboard", order: 15, group: "state", auth: "authed", actions: [], search: "dashboard progress limits errors queue doctor archive summary",
+    render: (c) => unitSection("dashboard", "dashboard", renderDashboardSection(dashboardSummary({ doctorLedger: c.data.doctor.ledger, archiveEligible: c.data.archive?.eligible ?? null, progress: c.data.progress ?? null }))) },
   { id: "doctor", label: "▲ doctor", order: 20, group: "state", auth: "authed", actions: [], search: "flags debt readme freshness lint ledger",
     render: (c) => unitSection("doctor", "doctor", `<!--casu-doctor:start--><p>${c.data.doctor.ledger.length} flags</p>` + c.readmeSummary + c.lintSummary + c.debtCatalog + `<!--casu-doctor:end-->`) },
   { id: "git-discord", label: "◆ git / discord", order: 30, group: "state", auth: "authed", actions: [], search: "git discord remote unpushed logging",
