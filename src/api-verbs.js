@@ -39,13 +39,13 @@ export async function today(opts = {}) {
   return { ok: true, date, live: body.live === true, count: events.length, events };
 }
 
-// travel [destination]: dashboard canonical chains (session bearer) +
+// travel [destination]: dashboard canonical chains (travel-read bearer) +
 // today's calendar context. destination filters items by dest/title.
 export async function travel(destination = null, opts = {}) {
   const cal = await today(opts).catch((e) => ({ error: e.message, events: [] }));
-  const token = tokenFrom("CASU_DASHBOARD_TOKEN", "dashboard/agent-token", opts);
+  const token = tokenFrom("CASU_TRAVEL_TOKEN", "dashboard/travel-token", opts);
   let chains = null, chainsError = null;
-  if (!token) chainsError = "dashboard token missing: CASU_DASHBOARD_TOKEN or ~/.config/dashboard/agent-token (session bearer)";
+  if (!token) chainsError = "travel token missing: CASU_TRAVEL_TOKEN or ~/.config/dashboard/travel-token (travel-read bearer)";
   else {
     try {
       const body = await call(opts, `${opts.dashboardBase || DASHBOARD_BASE}/api/dashboard/travel`,
