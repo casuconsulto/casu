@@ -91,8 +91,32 @@ export function checkPythonSource(file, text, repo = "casu") {
   return checkPythonSources([{ file, text }], repo);
 }
 
+// go adapter: tools/doctor-go/main.go via go/ast, batched subprocess
+// like python. go binary: CASU_GO_BIN, else workspace toolchain, else PATH.
+export function goBin() {
+  if (process.env.CASU_GO_BIN) return process.env.CASU_GO_BIN;
+  const tc = join(import.meta.dirname, "..", "..", "go-toolchain", "go", "bin", "go");
+  return existsSync(tc) ? tc : "go";
+}
+export function checkGoSources(sources, repo = "casu") {
+  if (!sources.length) return [];
+  const helper = join(import.meta.dirname, "..", "tools", "doctor-go", "main.go");
+  const r = spawnSync(goBin(), ["run", helper], {
+    input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0)
+    return sources.map((s) => ({ repo, file: s.file, line: 1, kind: "go-unparsed",
+      hash: hash(s.file), flagClass: "warning",
+      detail: `go/ast parser failed: ${(r.stderr || "").slice(0, 200)}` }));
+  return JSON.parse(r.stdout).map((f) => ({ repo, file: f.file, line: f.line, kind: f.kind,
+    hash: hash(f.segment || f.kind), annotated: !!f.annotated,
+    flagClass: f.annotated ? "informational" : "warning" }));
+}
+export function checkGoSource(file, text, repo = "casu") {
+  return checkGoSources([{ file, text }], repo);
+}
+
 export function checkTree(root, repo = "casu") {
-  const out = [], pySources = [];
+  const out = [], pySources = [], goSources = [];
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       if (e.name === "node_modules" || e.name === "__pycache__" || e.name.startsWith(".")) continue;
@@ -102,10 +126,13 @@ export function checkTree(root, repo = "casu") {
         out.push(...checkSource(relative(root, p), readFileSync(p, "utf8"), repo));
       else if (e.name.endsWith(".py"))
         pySources.push({ file: relative(root, p), text: readFileSync(p, "utf8") });
+      else if (e.name.endsWith(".go"))
+        goSources.push({ file: relative(root, p), text: readFileSync(p, "utf8") });
     }
   };
   walk(root);
   out.push(...checkPythonSources(pySources, repo));
+  out.push(...checkGoSources(goSources, repo));
   return out;
 }
 

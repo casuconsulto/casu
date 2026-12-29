@@ -55,7 +55,7 @@ test("doctor nag: legacy counted, new named warning, nag_start recorded, no bloc
   expect(mixed.legacy + mixed.new).toBe(2);
 });
 
-import { checkPythonSource, checkPythonSources } from "../src/doctor-ast.js";
+import { checkPythonSource, checkGoSource, checkGoSources, checkPythonSources } from "../src/doctor-ast.js";
 
 test("python empty-except flagged, handled except not", () => {
   expect(checkPythonSource("x.py", "try:\n a()\nexcept Exception:\n pass\n")[0].kind).toBe("empty-except");
@@ -78,4 +78,35 @@ test("python batch + unparsed named, never silent", () => {
     { file: "b.py", text: "def broken(:\n" }], "sample-repo");
   expect(f.map((x) => x.kind).sort()).toEqual(["empty-except", "python-unparsed"]);
   expect(f.every((x) => x.repo === "sample-repo")).toBe(true);
+});
+
+test("go adapter: empty-block + switch-over-kind, closed-set informational", () => {
+  const src = `package a
+func f(x S) {
+  if x.Kind == "a" {}
+  switch x.Kind {
+  case "a":
+    g()
+  case "b":
+    g()
+  }
+  // closed-set: wire enum, adjudicated
+  switch x.Type {
+  case "c":
+    g()
+  }
+  switch y {
+  case "d":
+    g()
+  }
+}`;
+  const f = checkGoSource("a.go", src, "sample");
+  const kinds = f.map((x) => `${x.kind}:${x.flagClass}`);
+  expect(kinds).toContain("empty-block:warning");
+  expect(kinds).toContain("switch-over-kind:warning");
+  expect(kinds).toContain("switch-over-kind:informational");
+  expect(f.filter((x) => x.kind === "switch-over-kind").length).toBe(2);
+  expect(checkGoSources([], "sample")).toEqual([]);
+  const bad = checkGoSource("bad.go", "package a func {", "sample");
+  expect(bad[0].kind).toBe("go-unparsed");
 });
