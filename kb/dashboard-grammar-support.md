@@ -95,7 +95,7 @@ it does not belong here.
 2. the fix is always a tenant action: grant the right class,
    extend, or re-grant, from the tenant's own session. support
    never widens a grant on a tenant's behalf.
-3. check `audit_list` with the tenant; refusals are logged too,
+3. check `list_audit` with the tenant; refusals are logged too,
    and a pattern of refusals the tenant does not recognize is a
    security conversation, not a support ticket.
 
@@ -162,7 +162,7 @@ or path; an error that does not is a bug, report it as one.
   not edit the number.
 - `validation-failed` — props or wiring do not match the unit's
   declared schema; error names the path. first check: unit docs
-  via `unit_list`.
+  via `list_units`.
 - `wiring-source-unknown` — wiring references a source kind or
   feed that does not exist for this tenant. first check: feed
   declared, tasks store provisioned.
@@ -183,7 +183,7 @@ or path; an error that does not is a bug, report it as one.
   corrupted export. never ask the tenant to send the content.
 - `import-rejected` — import validation failed; lists every
   unknown id, imports nothing. first check: the listed ids
-  against `unit_list` and the overlay definitions.
+  against `list_units` and the overlay definitions.
 - `feed-unreachable` — host cannot fetch a wired feed; last
   success time in diagnostics. first check: source url alive.
 - `audit-unavailable` — audit log cannot be written, so the
@@ -291,3 +291,138 @@ exact commands in the repo README.
   measurement. historical backfill tombstones sources with
   `entry_merges` audit; dashboard display merge mirrors semantics.
   empty PEMS fields never render label-only rows.
+
+## mcp usability (2026-12-29)
+
+the mcp endpoint (`POST /mcp`, json-rpc 2.0, bearer token scoped to one
+instance) is a building surface an agent can navigate unaided:
+`initialize` returns instructions with the mental map (instance / unit /
+component / provider+content-type / theme), token classes, the encryption
+boundary, and `grammarVersion` / `themeVersion` / `toolsetVersion`.
+`describe` (either class) with no args returns that map plus the tool
+index filtered to the caller's class; `describe {tool}` returns purpose,
+when/when-not, example call + result, and error codes. describe never
+advertises tools the caller's class cannot call, beyond naming that the
+other class exists and only the tenant grants it.
+
+tool surface (39): wiring — `list_components`, `list_templates`,
+`list_units`, `add_unit`, `remove_unit`, `reorder_unit`, `set_binding`,
+`set_settings`, `apply_template`, `save_template`, `export_dashboard`,
+`import_dashboard`, `list_overlay`, `add_overlay_component`,
+`remove_overlay_component`, `list_providers`, `describe_provider`,
+`list_revisions`, `rollback`, and the theme tools below. task —
+`task_create`, `task_list`, `task_update`, `task_filter`. either —
+`describe`, `docs_search`, `docs_read`, `diagnostics`, `list_audit`,
+`support_propose`.
+
+dry-run + revisions: every mutating wiring tool accepts `dryRun: true` —
+it validates against the current doc and returns `diff` (units
+added/removed/moved, binding/settings/theme/overlay changes), `warnings`,
+the resulting `revision`/`hash`, and a preview fragment rendered with
+metadata-only task rows; it applies nothing. apply is the same call
+without `dryRun` (`preview: true` on apply also returns the fragment).
+every applied mutation bumps the doc revision (monotonic int + sha-256
+content hash over doc+overlay) and returns both with `diff`/`warnings`.
+`list_revisions` (newest first, retention 50) + `rollback {revision}`
+restore doc+overlay as a new audited revision; rollback never touches
+tasks, tokens, or keys. unit ids are generated at apply unless `id` is
+passed to `add_unit` to pin the same id across dry-run and apply.
+
+catalogue enrichment: `list_components` entries carry purpose, dataShape,
+settingsSchema, example binding + example unit; `list_templates` carry
+purpose + unit summary; `list_units` carry component, pane, binding,
+content type, and provider state. `describe_provider` returns produces,
+params schema, auth class, scope, ttl, failure mode, this instance's
+state (unconfigured/needs-credentials/ready/degraded/revoked), credential
+ref kind only, and the setup step. binding to a non-ready provider fails
+loud naming provider + state + setup; no tool accepts usernames,
+passwords, or raw secrets — credential setup is a tenant-session
+ceremony in the builder (providers).
+
+errors teach: every mcp error is structured
+`{code, message, path?, hint, docsRef?}`; the hint states the fix in one
+line and `docsRef` is searchable here via `docs_search`. bare string
+errors are a bug; an error code not in this catalog is a catalog gap —
+propose it via `support_propose`.
+
+audit: every `tools/call` (success, refusal, dry-run marked as dry-run)
+appends an `mcp.call` entry to the tenant's audit log: token id/class,
+tool, args summary (ids/paths/keys/counts, never content or secrets),
+revision before/after, result code, timestamp. `list_audit` (either
+class, own instance, paged newest first with limit/offset) reads it; the
+`list_audit` call itself is appended after it returns. `diagnostics`
+(own instance only) returns units, provider states, token scopes,
+revision/hash, versions, and recent error codes — no content.
+
+encryption boundary, in-band: on an encrypted instance task tools return
+ciphertext + plaintext metadata (status/priority/due/group/timestamps);
+title/body/notes decrypt caller-side only with the agent key copy if
+held. the server never decrypts for token callers: token alone =
+ciphertext, token + key = content, wiring token alone reads no task
+content. plaintext content from a token is refused (`key-required`);
+send `contentCipher`. a passkey session is keyLocked until passcode
+login; a forgotten passcode with no key copy means content is
+unrecoverable — the host holds no key.
+
+versioning: tool additions are minor, removals/renames/arg-breaking
+changes major with a deprecation window. doc/theme export carries
+versions; import of a newer grammar/theme major fails loud naming both
+versions; older migrates or fails loud, never silent partial.
+
+demo trial readiness (host-side): `bun src/server.js demo-trial
+[--ttl-days 3] [--reset-only]` with the unit stopped resets the host demo
+tenant to a blank doc (synthetic only, tasks cleared, provider state
+cleared, public view off), revokes prior trial tokens, and mints expiring
+trial wiring+task tokens printed once for out-of-band relay. it refuses
+every username except `demo`; real tenants grant their own tokens.
+
+## theme tools over mcp (2026-12-29)
+
+wiring class, same validation and warnings as the builder theme editor
+(one implementation, `src/theme.js`): `get_theme`, `set_theme`
+(built-in name or definition), `list_theme_tokens` (base + custom tokens
+with resolved values, token types, primitive types, component slots),
+`define_token_type`, `set_token`, `remove_token`,
+`set_component_binding`, `export_theme`, `import_theme`,
+`preview_theme`. custom tokens/types are tenant-namespaced
+(`<username>:<name>`); editing one token on a built-in materializes it as
+the tenant's own named look (`<username>-look`) with a warning. unknown
+token/type fails loud, or resolves through a declared fallback with a
+warning — never silent. injection (`url()`, braces, semicolons, markup)
+is rejected per type; arbitrary css/js never reaches a stylesheet. all
+mutating theme tools accept `dryRun`.
+
+## error catalog additions (2026-12-29)
+
+- `invalid-request` / `unknown-method` / `unknown-tool` /
+  `invalid-argument` — protocol/argument shape; first check:
+  `describe {}` for your class's index, `describe {tool}` for the shape.
+- `provider-not-ready` — binding needs a provider whose state is not
+  ready/degraded; error names provider + state + setup. first check:
+  `describe_provider`; setup is a tenant-session ceremony.
+- `unknown-provider` — first check: `list_providers`.
+- `unknown-unit` / `unknown-pane` / `unknown-template` — first check:
+  `list_units` / `list_templates`.
+- `overlay-conflict` / `overlay-in-use` / `unknown-overlay-component` —
+  first check: `list_overlay` + `list_units`.
+- `theme-validation-failed` / `unknown-theme` / `unknown-token` /
+  `unknown-token-type` / `unknown-component-slot` /
+  `theme-value-invalid` / `theme-version-unsupported` — theme definition
+  refused; error names token/type/path and expected form. first check:
+  `list_theme_tokens`; unknown only passes with a declared fallback, and
+  then a warning is returned.
+- `task-not-found` — first check: `task_list` / `task_filter`.
+- `revision-not-found` — rollback target outside retention (last 50).
+  first check: `list_revisions`.
+
+## changelog
+
+- toolset 1.1.0 (2026-12-29): describe + initialize mental map/versions,
+  structured teaching errors, dryRun+diff+preview on mutating wiring
+  tools, revisions/rollback (retention 50), theme tools (10),
+  describe_provider, catalogue enrichment, list_audit + per-call audit,
+  demo-trial reset/mint cli. existing 24 tools unchanged in name/class;
+  mutating responses gain revision/hash/warnings/diff.
+- toolset 1.0.0: 24 tools (wiring units/templates/overlay/providers,
+  task primitives, docs/diagnostics/support_propose), class-filtered
+  list + call enforcement.
