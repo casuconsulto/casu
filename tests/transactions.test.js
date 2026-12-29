@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-"));
-const { open, turn, doAction, close, abort, load, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory } = await import("../src/transactions.js");
+const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory } = await import("../src/transactions.js");
 
 function repo() {
   const d = mkdtempSync(join(tmpdir(), "casu-tx-repo-"));
@@ -137,4 +137,67 @@ test("bypass debt flags dirty repo without tx, informational", () => {
   expect(r.flags[0].flagClass).toBe("informational");
   const covered = bypassDebt({ roots: [d], store: process.env.CASU_TX_STORE });
   expect(Array.isArray(covered.bypassed)).toBe(true);
+});
+
+test("shared scope: common parent auto-created and reused", () => {
+  const d = repo();
+  const a = open({ title: "lane a", sharedScope: d });
+  const b = open({ title: "lane b", sharedScope: d });
+  expect(a.parent).toBeTruthy();
+  expect(b.parent).toBe(a.parent);
+  expect(scopeParentFor(d).id).toBe(a.parent);
+  expect(children(a.parent).map((t) => t.id).sort()).toEqual([a.id, b.id].sort());
+  abort(a.id, "cleanup"); abort(b.id, "cleanup"); abort(a.parent, "cleanup");
+});
+
+test("shared scope: parent close refuses open children, summary includes children", () => {
+  const d = mkdtempSync(join(tmpdir(), "casu-tx-shared-"));
+  writeFileSync(join(d, "a.txt"), "one\n");
+  const a = open({ title: "lane a", sharedScope: d });
+  const b = open({ title: "lane b", sharedScope: d });
+  turn(a.id, { ask: "x", decision: "a decided", action: "y" });
+  doAction(a.id, { command: "echo a > a.txt", provenance: "test", cwd: d });
+  doAction(b.id, { command: "echo b > a.txt && echo b > b.txt", provenance: "test", cwd: d });
+  expect(() => close(a.parent, { summaryPath: join(d, "s.md") })).toThrow("open subtransaction");
+  close(a.id, {}); close(b.id, {});
+  const rec = reconcile(a.parent);
+  expect(rec.children.length).toBe(2);
+  expect(rec.scopes[d].actions.length).toBe(2);
+  expect(rec.scopes[d].overlaps.some((o) => o.file === "a.txt")).toBe(true);
+  const closed = close(a.parent, { summaryPath: join(d, "s.md") });
+  expect(closed.summary.children.length).toBe(2);
+  expect(closed.summary.totals.actions).toBe(2);
+  expect(closed.reconciliation.children.length).toBe(2);
+  const text = require("node:fs").readFileSync(join(d, "s.md"), "utf8");
+  expect(text).toContain("lane a");
+  expect(text).toContain("child decision");
+  expect(summary(a.parent).totals.transactions).toBe(3);
+  expect(descendants(a.parent).length).toBe(2);
+});
+
+test("shared scope: child commit defers while sibling open, parent commits union", () => {
+  const d = repo();
+  const a = open({ title: "lane a", sharedScope: d });
+  const b = open({ title: "lane b", sharedScope: d });
+  doAction(a.id, { command: "echo a >> a.txt", provenance: "test", cwd: d });
+  doAction(b.id, { command: "echo b > b.txt", provenance: "test", cwd: d });
+  const closedA = close(a.id, { message: "should defer" });
+  expect(closedA.closeResults.some((r) => JSON.stringify(r).includes("deferred-shared-scope"))).toBe(true);
+  let log = spawnSync("git", ["log", "--oneline", "-1"], { cwd: d, encoding: "utf8" }).stdout;
+  expect(log).toContain("init");
+  close(b.id, { message: "b close" });
+  const dir = mkdtempSync(join(tmpdir(), "casu-tx-shared-sum-"));
+  const closedParent = close(a.parent, { message: "shared union", summaryPath: join(dir, "s.md") });
+  expect(closedParent.state).toBe("closed");
+  const status = spawnSync("git", ["status", "--porcelain"], { cwd: d, encoding: "utf8" }).stdout.trim();
+  expect(status).toBe("");
+  log = spawnSync("git", ["log", "--oneline", "-2"], { cwd: d, encoding: "utf8" }).stdout;
+  expect(log).toContain("shared union");
+});
+
+test("open under closed parent fails loud", () => {
+  const p = open({ kind: "session", title: "p" });
+  const dir = mkdtempSync(join(tmpdir(), "casu-tx-closed-parent-"));
+  close(p.id, { summaryPath: join(dir, "s.md") });
+  expect(() => open({ title: "orphan", parent: p.id })).toThrow("is closed");
 });

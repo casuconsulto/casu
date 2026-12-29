@@ -46,10 +46,34 @@ export function inferTypes(path = "", title = "") {
   return [...out];
 }
 
-export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null } = {}) {
+// shared scope (spec concurrency, oz 2026-12-28): parallel transactions
+// touching one scope nest under a common scope parent; attribution by
+// action record; parent close reconciles the union footprint.
+export function children(txId) { return list().filter((t) => t.parent === txId); }
+export function descendants(txId) {
+  const out = [];
+  const walk = (pid) => { for (const c of children(pid)) { out.push(c); walk(c.id); } };
+  walk(txId);
+  return out;
+}
+export function scopeParentFor(scope) {
+  const root = resolve(scope);
+  return list().find((t) => t.state === "open" && t.kind === "session" && t.sharedScope === root) || null;
+}
+
+export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null, sharedScope = null } = {}) {
   if (!title) throw new Error("transaction requires title");
   if (!["session", "task", "feature", "prototype"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature|prototype)`);
-  if (parent) load(parent);
+  if (sharedScope && !parent && kind !== "session") {
+    // nest under the common scope parent, creating it if none is open
+    const root = resolve(sharedScope);
+    parent = (scopeParentFor(root) || open({ kind: "session",
+      title: `shared scope: ${root}`, path: root, sharedScope: root })).id;
+  }
+  if (parent) {
+    const p = load(parent);
+    if (p.state !== "open") throw new Error(`parent transaction ${parent} is ${p.state}`);
+  }
   const inferredTypes = inferTypes(path || "", title || "");
   taskTypes = [...new Set([...taskTypes, ...inferredTypes])];
   let conventions = null;
@@ -59,7 +83,7 @@ export function open({ kind = "task", title, parent = null, chat = null, taskTyp
     conventions = { task_types: r.task_types, matched: r.matched, surfaced: r.surfaced,
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
-  return save({ id: id(), kind, title, parent, chat, path, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
+  return save({ id: id(), kind, title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
     opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [] });
 }
 
@@ -148,15 +172,91 @@ export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}
 
 export const repoRoots = (tx) => Object.entries(tx.footprint).filter(([, v]) => v.kind === "repo").map(([k]) => k);
 
+// union footprint over tx + descendants, attribution by action record.
+// directory overlaps = same file in >1 child's diff, named not merged away.
+export function reconcile(txId) {
+  const tx = load(txId);
+  const all = [tx, ...descendants(txId)];
+  const scopes = {};
+  for (const t of all) {
+    for (const [root, fp] of Object.entries(t.footprint || {})) {
+      const s = scopes[root] ||= { kind: fp.kind, txIds: [], actions: [], overlaps: [] };
+      if (!s.txIds.includes(t.id)) s.txIds.push(t.id);
+      for (const a of t.actions || [])
+        if (a.scope?.root === root || a.repo === root)
+          s.actions.push({ tx: t.id, command: a.command, exit: a.exit, at: a.at });
+      if (fp.kind === "directory") {
+        const diff = t.scopeDiffs?.[root] || diffDirectory(fp.files, snapshotDirectory(root));
+        s.diff ||= { added: {}, removed: {}, changed: {} };
+        for (const k of ["added", "removed", "changed"])
+          for (const f of diff[k]) (s.diff[k][f] ||= []).push(t.id);
+      }
+      if (fp.kind === "repo") {
+        s.heads ||= {}; s.heads[t.id] = fp.head;
+        s.dirtyNow = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" })
+          .stdout.split("\n").filter(Boolean);
+      }
+    }
+  }
+  for (const s of Object.values(scopes)) {
+    if (!s.diff) continue;
+    const seen = {};
+    for (const k of ["added", "removed", "changed"])
+      for (const [f, txs] of Object.entries(s.diff[k])) {
+        s.diff[k][f] = txs;
+        if (txs.length > 1) s.overlaps.push({ file: f, change: k, txIds: txs });
+        seen[f] = true;
+      }
+    for (const k of ["added", "removed", "changed"])
+      s.diff[k] = Object.fromEntries(Object.entries(s.diff[k]).sort());
+  }
+  return { tx: txId, sharedScope: tx.sharedScope || null,
+    children: all.slice(1).map((t) => ({ id: t.id, parent: t.parent, kind: t.kind,
+      title: t.title, state: t.state, turns: t.turns.length,
+      actions: t.actions.length, flags: t.flags.length })),
+    scopes };
+}
+
+export function summary(txId) {
+  const tx = load(txId);
+  const kids = descendants(txId);
+  return { id: tx.id, kind: tx.kind, title: tx.title, state: tx.state,
+    sharedScope: tx.sharedScope || null,
+    turns: tx.turns.length, actions: tx.actions.length, flags: tx.flags.length,
+    children: kids.map((t) => ({ id: t.id, parent: t.parent, kind: t.kind, title: t.title,
+      state: t.state, turns: t.turns.length, actions: t.actions.length, flags: t.flags.length })),
+    totals: { transactions: 1 + kids.length,
+      turns: tx.turns.length + kids.reduce((n, t) => n + t.turns.length, 0),
+      actions: tx.actions.length + kids.reduce((n, t) => n + t.actions.length, 0),
+      flags: tx.flags.length + kids.reduce((n, t) => n + t.flags.length, 0) } };
+}
+
+// open siblings (same parent) whose footprint touches root: committing now
+// would sweep their unsealed work, so child close defers to parent close.
+function openSiblingsSharing(tx, root) {
+  if (!tx.parent) return [];
+  const siblings = children(tx.parent).filter((s) => s.id !== tx.id && s.state === "open"
+    && root in (s.footprint || {}));
+  if (siblings.length) return siblings;
+  // under a scope parent, parent close always commits the union: even the
+  // last child committing would sweep siblings' sealed work into its commit
+  try { if (load(tx.parent).sharedScope) return [{ id: tx.parent }]; } catch {}
+  return [];
+}
+const unionRepoRoots = (tx) => [...new Set([tx, ...descendants(tx.id)].flatMap(repoRoots))];
+
 // close modules: dispatch table, scope+conditions+prerequisites declared.
 export const CLOSE_MODULES = {
   "git-commit": {
     scope: "repo", flagClass: "error",
-    prerequisites: (tx) => repoRoots(tx).length > 0,
-    condition: (tx) => tx.kind === "task" || tx.kind === "prototype",
+    prerequisites: (tx) => unionRepoRoots(tx).length > 0,
+    condition: (tx) => tx.kind === "task" || tx.kind === "prototype" || descendants(tx.id).length > 0,
     run(tx, { message }) {
       const results = [];
-      for (const root of repoRoots(tx)) {
+      for (const root of unionRepoRoots(tx)) {
+        const siblings = openSiblingsSharing(tx, root);
+        if (siblings.length) { results.push({ repo: root, result: "deferred-shared-scope",
+          parent: tx.parent, openSiblings: siblings.map((s) => s.id) }); continue; }
         const dirty = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).stdout.trim();
         if (!dirty) { results.push({ repo: root, result: "clean" }); continue; }
         if (!message) throw new Error(`close requires --message to commit ${root}`);
@@ -171,11 +271,14 @@ export const CLOSE_MODULES = {
   },
   "git-push": {
     scope: "repo", flagClass: "error",
-    prerequisites: (tx) => repoRoots(tx).length > 0,
+    prerequisites: (tx) => unionRepoRoots(tx).length > 0,
     condition: (tx) => tx.kind === "feature",
     run(tx) {
       const results = [];
-      for (const root of repoRoots(tx)) {
+      for (const root of unionRepoRoots(tx)) {
+        const siblings = openSiblingsSharing(tx, root);
+        if (siblings.length) { results.push({ repo: root, result: "deferred-shared-scope",
+          parent: tx.parent, openSiblings: siblings.map((s) => s.id) }); continue; }
         const p = spawnSync("git", ["push", "origin", "HEAD"], { cwd: root, encoding: "utf8" });
         if (p.status !== 0) throw new Error(`push failed in ${root}: ${(p.stderr || "").slice(0, 300)}`);
         results.push({ repo: root, result: "pushed" });
@@ -194,22 +297,32 @@ export const CLOSE_MODULES = {
       mkdirSync(join(summaryPath, ".."), { recursive: true });
       if (!existsSync(summaryPath))
         writeFileSync(summaryPath, "# session summaries\n\nappended by casu tx session close.\n");
+      const kids = descendants(tx.id);
       const lines = [`\n## ${now().slice(0, 10)} ${tx.title} (${tx.id})`, "",
         `- turns: ${tx.turns.length}, actions: ${tx.actions.length}, flags: ${tx.flags.length}`,
         ...decisions.map((d) => `- decision: ${d}`),
-        ...tx.actions.map((a) => `- action: ${a.command} (exit ${a.exit})`), ""];
+        ...tx.actions.map((a) => `- action: ${a.command} (exit ${a.exit})`),
+        ...kids.map((k) => `- child ${k.id} [${k.kind}/${k.state}] ${k.title}: turns ${k.turns.length}, actions ${k.actions.length}, flags ${k.flags.length}`),
+        ...kids.flatMap((k) => k.turns.map((t) => t.decision).filter(Boolean)
+          .map((d) => `- child decision (${k.id}): ${d}`)), ""];
       appendFileSync(summaryPath, lines.join("\n"));
-      return { turns: tx.turns.length, decisions, actions: tx.actions.length, summaryPath };
+      return { turns: tx.turns.length, decisions, actions: tx.actions.length,
+        children: kids.map((k) => k.id), summaryPath };
     },
   },
 };
 
 export function close(txId, opts = {}) {
   const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  const openKids = descendants(txId).filter((t) => t.state === "open");
+  if (openKids.length) throw new Error(
+    `close refused: ${openKids.length} open subtransaction(s) under ${txId}: ${openKids.map((t) => t.id).join(", ")} (close or abort them first; parent close reconciles)`);
   tx.scopeDiffs = {};
   for (const [root, fp] of Object.entries(tx.footprint))
     if (fp.kind === "directory") tx.scopeDiffs[root] = diffDirectory(fp.files, snapshotDirectory(root));
-  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  save(tx);
+  tx.reconciliation = reconcile(txId);
   for (const [name, mod] of Object.entries(CLOSE_MODULES)) {
     if (!mod.condition(tx)) continue;
     if (!mod.prerequisites(tx)) { tx.closeResults.push({ module: name, result: "inapplicable" }); continue; }
@@ -240,12 +353,19 @@ export function close(txId, opts = {}) {
     }
   }
   tx.state = "closed"; tx.closed = now();
+  save(tx);
+  tx.summary = summary(txId);
   return save(tx);
 }
 
 export function abort(txId, reason = "") {
   const tx = load(txId);
+  const openKids = descendants(txId).filter((t) => t.state === "open");
+  if (openKids.length) tx.flags.push({ class: "warning", kind: "abort-open-children",
+    detail: openKids.map((t) => t.id).join(", ") });
   tx.state = "aborted"; tx.closed = now(); tx.abortReason = reason;
+  save(tx);
+  tx.summary = summary(txId);
   return save(tx);
 }
 

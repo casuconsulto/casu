@@ -733,14 +733,17 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         const tx = await import("./transactions.js");
         const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
         if (verb === "shell") { await tx.shell(arg); return 0; }
-        else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat"), taskTypes: (flag("--types") || "").split(",").filter(Boolean), autonomous: args.includes("--autonomous"), origin: flag("--origin"), path: flag("--path") || process.cwd() });
+        else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat"), taskTypes: (flag("--types") || "").split(",").filter(Boolean), autonomous: args.includes("--autonomous"), origin: flag("--origin"), path: flag("--path") || process.cwd(), sharedScope: flag("--shared-scope") });
         else if (arg === "do") out = tx.doAction(flag("--tx"), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
         else if (arg === "turn") out = tx.turn(flag("--tx"), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
         else if (arg === "close") out = tx.close(flag("--tx"), { message: flag("--message") });
         else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
-        else if (arg === "list") out = tx.list().filter((t) => !args.includes("--autonomous") || t.autonomous).map((t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length }));
+        else if (arg === "list") out = tx.list().filter((t) => !args.includes("--autonomous") || t.autonomous).map((t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length, parent: t.parent || null, sharedScope: t.sharedScope || null }));
         else if (arg === "show") out = tx.load(flag("--tx"));
-        else out = { error: "usage: casu tx open|do|turn|close|abort|list|show; casu shell <tx-id>" };
+        else if (arg === "children") out = tx.children(flag("--tx"));
+        else if (arg === "reconcile") out = tx.reconcile(flag("--tx"));
+        else if (arg === "summary") out = tx.summary(flag("--tx"));
+        else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|close|abort|list|show|children|reconcile|summary; casu shell <tx-id>" };
       return out; };
 
 const errorsRun = async ({ arg, args }) => {
@@ -859,7 +862,7 @@ export const VERBS = [
   { name: "queue", usage: "casu queue add|list|event|state", run: queueRun },
   { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list [--surface S] [--kind K]", run: errorsRun },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
-  { name: "tx", usage: "casu tx open|do|turn|close|abort|list|show", run: txRun },
+  { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|close|abort|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
   { name: "explain", usage: "casu explain [topic]",
     run: async ({ verb, arg, args, json }) => { let out;
