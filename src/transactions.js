@@ -6,6 +6,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statS
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
+import { fire } from "./tx-lifecycle.js";
 
 export const STORE = process.env.CASU_TX_STORE || join(import.meta.dirname, "..", "snapshots", "transactions");
 const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
@@ -61,7 +62,7 @@ export function scopeParentFor(scope) {
   return list().find((t) => t.state === "open" && t.kind === "session" && t.sharedScope === root) || null;
 }
 
-export function open({ kind = "task", title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null, sharedScope = null } = {}) {
+export function open({ kind = "task", lifecycleType = null, title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null, sharedScope = null } = {}) {
   if (!title) throw new Error("transaction requires title");
   if (!["session", "task", "feature", "prototype"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature|prototype)`);
   if (sharedScope && !parent && kind !== "session") {
@@ -83,14 +84,17 @@ export function open({ kind = "task", title, parent = null, chat = null, taskTyp
     conventions = { task_types: r.task_types, matched: r.matched, surfaced: r.surfaced,
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
-  return save({ id: id(), kind, title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
-    opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [] });
+  const tx0 = { id: id(), kind, lifecycleType: lifecycleType || (kind === "feature" ? "feature" : null), title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
+    opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [], firings: [] };
+  tx0.firings.push(...fire("tx.open", { tx: tx0 }).firings);
+  return save(tx0);
 }
 
 export function turn(txId, { ask = "", decision = "", action = "" } = {}) {
   const tx = load(txId);
   if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
   tx.turns.push({ at: now(), ask, decision, action });
+  (tx.firings ||= []).push(...fire("tx.turn", { tx }).firings);
   return save(tx);
 }
 
@@ -466,7 +470,9 @@ export function close(txId, opts = {}) {
       if (!ok) tx.flags.push({ class: d.flagClass || "warning", kind: "property-close-module", detail: d.name });
     }
   }
+  (tx.firings ||= []).push(...fire("tx.close-requested", { tx, testsGreen: opts.testsGreen }).firings);
   tx.state = "closed"; tx.closed = now();
+  tx.firings.push(...fire("tx.sealed", { tx }).firings);
   save(tx);
   tx.summary = summary(txId);
   return save(tx);
@@ -477,6 +483,7 @@ export function abort(txId, reason = "") {
   const openKids = descendants(txId).filter((t) => t.state === "open");
   if (openKids.length) tx.flags.push({ class: "warning", kind: "abort-open-children",
     detail: openKids.map((t) => t.id).join(", ") });
+  (tx.firings ||= []).push(...fire("tx.abort", { tx }).firings);
   tx.state = "aborted"; tx.closed = now(); tx.abortReason = reason;
   save(tx);
   tx.summary = summary(txId);
@@ -528,4 +535,32 @@ export function bypassDebt({ roots = [], store = STORE } = {}) {
   return { bypassed, flags: bypassed.length ? [{ kind: "tx-bypass-dirty-repo",
     flagClass: "informational", count: bypassed.length,
     detail: `dirty repos with no tx record: ${bypassed.map((b) => b.root).join(", ")}` }] : [] };
+}
+
+// exec.post from casu-shell: git push discharges an open feature tx whose
+// footprint/path matches the repo, when git.pushed holds. seal-summary
+// action result recorded; tx sealed without re-running close modules.
+export function execPost({ cwd, command = "", exit = 0, class: cls = null } = {}) {
+  const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
+  const root = top.status === 0 ? top.stdout.trim() : cwd;
+  const discharged = [];
+  for (const tx of list().filter((t) => t.state === "open" && t.lifecycleType === "feature")) {
+    const roots = [...Object.keys(tx.footprint || {}), tx.path].filter(Boolean).map((r) => resolve(r));
+    if (roots.length && !roots.includes(resolve(root))) continue;
+    const r = fire("exec.post", { tx, cwd: root, command, exit, class: cls });
+    (tx.firings ||= []).push(...r.firings);
+    const seal = r.firings.find((f) => f.action === "seal-summary" && f.outcome === "ran");
+    if (seal) {
+      tx.state = "closed"; tx.closed = now(); tx.dischargedBy = command;
+      tx.sealSummary = seal.result.summary; discharged.push(tx.id);
+    }
+    save(tx);
+  }
+  return { discharged, root };
+}
+export function staleCheck({ maxAgeMs = 7 * 24 * 3600e3 } = {}) {
+  const stale = list().filter((t) => t.state === "open" &&
+    Date.now() - Date.parse(t.opened) > maxAgeMs);
+  for (const tx of stale) { (tx.firings ||= []).push(...fire("tx.stale", { tx }).firings); save(tx); }
+  return stale.map((t) => t.id);
 }
