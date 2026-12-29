@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "txlc-"));
@@ -377,4 +377,134 @@ test("top proposals: queue drain, endpoint/head, generated, secret, expiry tick"
   for(const id of ["lifecycle.jobs-drain","generated.regen","secret.scan",
     "deploy.verify-live"])
     assert.ok(reg.actionCatalog.some(a=>a.id===id),id);
+});
+
+test("inventory batch2: snapshot/spec/repo/rider/api/registry/readme/lang",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"batch2-"));
+  // snapshot.stale -> snapshot.refresh (injected runner, no real refresh)
+  const snapDir=join(dir,"snapshots"), regPath=join(dir,"registry.json");
+  mkdirSync(snapDir,{recursive:true});
+  writeFileSync(regPath,"{}");
+  writeFileSync(join(snapDir,"dns.json"),"{}");
+  const past=new Date(Date.now()-86400e3);
+  utimesSync(join(snapDir,"dns.json"),past,past);
+  const snapCtx={snapshotDir:snapDir,registryPath:regPath,
+    snapshotFiles:["dns.json","stores.json"]};
+  assert.equal(lc.CONDITIONS["snapshot.stale"].test(snapCtx),true);
+  assert.equal(lc.snapshotStale(snapCtx).files[1].reason,"missing");
+  const refreshed=lc.ACTIONS["snapshot.refresh"].run({...snapCtx,
+    snapshotRefresh:(s)=>({ok:true,stale:s.files.filter(f=>f.stale).length})});
+  assert.equal(refreshed.refreshed,true); assert.equal(refreshed.result.stale,2);
+  writeFileSync(join(snapDir,"stores.json"),"{}");
+  const future=new Date(Date.now()+1000);
+  utimesSync(join(snapDir,"dns.json"),future,future);
+  utimesSync(join(snapDir,"stores.json"),future,future);
+  assert.equal(lc.CONDITIONS["snapshot.stale"].test(snapCtx),false);
+
+  // spec.registered/provenance-twin -> spec.register creates both, then twin-only
+  const specs=join(dir,"specs"); mkdirSync(specs,{recursive:true});
+  assert.equal(lc.CONDITIONS["spec.registered"].test({specSlug:"demo",specsDir:specs}),false);
+  const reg1=lc.ACTIONS["spec.register"].run({specSlug:"demo",specsDir:specs});
+  assert.equal(reg1.registered,true); assert.equal(reg1.created,true);
+  assert.equal(lc.CONDITIONS["spec.registered"].test({specSlug:"demo",specsDir:specs}),true);
+  assert.equal(lc.CONDITIONS["spec.provenance-twin"].test({specSlug:"demo",specsDir:specs}),true);
+  writeFileSync(join(specs,"solo.md"),"# solo\n\nstatus: proposed, 2026-12-29.\n");
+  const reg2=lc.ACTIONS["spec.register"].run({specSlug:"solo",specsDir:specs});
+  assert.equal(reg2.twinCreated,true);
+  assert.ok(existsSync(join(specs,"provenance","solo.provenance.md")));
+
+  // repo.github-exists -> discord.feed-evaluate
+  const gitlog=join(dir,"gitlog"); mkdirSync(gitlog,{recursive:true});
+  writeFileSync(join(gitlog,"allowlist-seed.json"),JSON.stringify(["casuconsulto/casu"]));
+  writeFileSync(join(gitlog,"misc-repos.json"),JSON.stringify(["casuconsulto/toy"]));
+  assert.equal(lc.CONDITIONS["repo.github-exists"].test(
+    {repoSlug:"casuconsulto/casu",githubExists:true}),true);
+  assert.equal(lc.ACTIONS["discord.feed-evaluate"].run(
+    {repoSlug:"casuconsulto/casu",gitlogDir:gitlog}).feed,"#git-log");
+  assert.equal(lc.ACTIONS["discord.feed-evaluate"].run(
+    {repoSlug:"casuconsulto/toy",gitlogDir:gitlog}).feed,"#git-misc");
+  const owed=lc.ACTIONS["discord.feed-evaluate"].run(
+    {repoSlug:"casuconsulto/new",gitlogDir:gitlog});
+  assert.equal(owed.owed,true); assert.match(owed.surfaced,/discord feed owed/);
+  assert.equal(lc.ACTIONS["discord.feed-evaluate"].run(
+    {repoSlug:"casuconsulto/secret",gitlogDir:gitlog,visibility:"private"}).owed,false);
+
+  // publish.rider-present mirrors blog check_rider granularity
+  const body="x".repeat(200)+"\n## ai transparency rider\nwhat oz brought: a\nwhat tacitus brought: b\n";
+  assert.equal(lc.CONDITIONS["publish.rider-present"].test(
+    {publishText:body,author:"oz + tacitus"}),true);
+  assert.equal(lc.CONDITIONS["publish.rider-present"].test(
+    {publishText:"no rider",author:"oz + tacitus"}),false);
+  assert.equal(lc.evalCondition({id:"publish.rider-present",negate:true},
+    {publishText:"solo",author:"oz"}).verdict,false); // inapplicable, not failed
+  const riderDeny=lc.ACTIONS["publish.rider-check"].run(
+    {publishText:"no rider",author:"oz + tacitus"});
+  assert.equal(riderDeny.decision,"deny"); assert.match(riderDeny.reason,/rider/);
+
+  // api.casu-verb-or-exception -> api.verb-scaffold
+  assert.equal(lc.CONDITIONS["api.casu-verb-or-exception"].test(
+    {api:{property:"transit",verb:"transit"}}),true);
+  assert.equal(lc.CONDITIONS["api.casu-verb-or-exception"].test(
+    {api:{property:"newthing",verb:"newthing"},verbs:["transit"],
+     auditPath:join(dir,"no-audit.md")}),false);
+  assert.equal(lc.CONDITIONS["api.casu-verb-or-exception"].test(
+    {api:{property:"wordspace",exception:"named exception: no data endpoint"}}),true);
+  const scaffold=lc.ACTIONS["api.verb-scaffold"].run(
+    {api:{property:"newthing",verb:"newthing"},verbs:["transit"],
+     auditPath:join(dir,"no-audit.md")});
+  assert.equal(scaffold.ok,false); assert.match(scaffold.stub,/newthing/);
+  assert.ok(scaffold.queued);
+
+  // registry.manifest-valid -> registry.enroll-check
+  assert.equal(lc.CONDITIONS["registry.manifest-valid"].test({manifest:{
+    source_dir:"~/workspace/x",preview_mode:"generic",channels:["preview","service"],
+    canonical_host:"x.casuconsulto.click",verify_urls:["https://x.casuconsulto.click/"]}}),true);
+  const badManifest={preview_mode:"weird",channels:["prod"],build:"make all",
+    deploy_script:"x.sh",verify_urls:["not-a-url"]};
+  assert.equal(lc.CONDITIONS["registry.manifest-valid"].test({manifest:badManifest}),false);
+  const enroll=lc.ACTIONS["registry.enroll-check"].run({manifest:badManifest});
+  assert.equal(enroll.valid,false); assert.ok(enroll.errors.length>=5);
+
+  // readme.evaluated -> readme.lint
+  const proj=join(dir,"proj"); mkdirSync(proj,{recursive:true});
+  writeFileSync(join(proj,"README.md"),
+    "# proj\n\nproj does a useful thing for people who need it done.\n");
+  assert.equal(lc.CONDITIONS["readme.evaluated"].test({cwd:proj}),true);
+  const lint=lc.ACTIONS["readme.lint"].run({cwd:proj});
+  assert.equal(lint.evaluated,true);
+  const staleProj=join(dir,"stale-proj"); mkdirSync(staleProj,{recursive:true});
+  writeFileSync(join(staleProj,"README.md"),"# stale\n\nstale does things.\n");
+  const old=new Date(Date.now()-60*86400e3);
+  utimesSync(join(staleProj,"README.md"),old,old);
+  assert.equal(lc.CONDITIONS["readme.evaluated"].test({cwd:staleProj}),false);
+  assert.match(lc.ACTIONS["readme.lint"].run({cwd:staleProj}).surfaced,/readme owed/);
+
+  // lang.new-python-justified: declared, header, unjustified surface binding
+  const ev=lc.eventHandle({kind:"file.created",file:"tool.py",cwd:dir});
+  assert.equal(lc.CONDITIONS["lang.new-python-justified"].test({event:ev,cwd:dir}),false);
+  assert.equal(lc.CONDITIONS["lang.new-python-justified"].test(
+    {event:ev,cwd:dir,pythonJustification:"ecosystem-forced: discord.py gateway"}),true);
+  writeFileSync(join(dir,"tool.py"),"# python justified: oz-directed\nprint(1)\n");
+  assert.equal(lc.CONDITIONS["lang.new-python-justified"].test({event:ev,cwd:dir}),true);
+  const ev2=lc.eventHandle({kind:"file.created",file:"other.py",cwd:dir});
+  const post=lc.fire("exec.post",{event:ev2,cwd:dir,command:"touch other.py",exit:0});
+  const py=post.firings.find(f=>f.binding==="global.new-python-justify");
+  assert.equal(py.outcome,"ran"); assert.match(py.result.surfaced,/unjustified/);
+
+  // catalog + bindings registered
+  const reg=lc.registries();
+  for(const id of ["snapshot.stale","spec.registered","spec.provenance-twin",
+    "repo.github-exists","publish.rider-present","api.casu-verb-or-exception",
+    "registry.manifest-valid","readme.evaluated","lang.new-python-justified"])
+    assert.ok(reg.conditionCatalog.some(c=>c.id===id&&c.applicableHooks.length),id);
+  for(const id of ["snapshot.refresh","spec.register","discord.feed-evaluate",
+    "publish.rider-check","api.verb-scaffold","registry.enroll-check",
+    "readme.lint","lang.python-justify"])
+    assert.ok(reg.actionCatalog.some(a=>a.id===id),id);
+  for(const id of ["global.tick-snapshot-refresh","global.close-spec-register",
+    "global.sealed-discord-feed","global.close-publish-rider",
+    "global.close-api-verb","global.close-registry-manifest",
+    "global.new-python-justify"])
+    assert.ok(reg.globalBindings.includes(id),id);
+  assert.ok(reg.types.feature.bindings.includes("feature.close-readme"));
 });

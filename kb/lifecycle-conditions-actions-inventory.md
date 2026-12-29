@@ -26,6 +26,27 @@ exec.pre git-push refuse (pattern names only); `expiry.within` +
 `time.tick` hook → notify (`casu lifecycle tick [--days N]`, delegate
 baseline expiries by default).
 
+## implemented: batch2
+
+`snapshot.stale` → `snapshot.refresh` (time.tick + registry.json
+modified exec.post; daemon job, deduped per drain); `spec.registered`
++ `spec.provenance-twin` → `spec.register` close-requested (scaffolds
+spec+twin or twin-only, never overwrites body); `repo.github-exists`
+→ `discord.feed-evaluate` sealed (slug-declared only, private
+fail-closed, owed enrollment surfaced, registration stays manual);
+`publish.rider-present` → `publish.rider-check` close refuse
+(mirrors blog check_rider granularity, solo author inapplicable);
+`api.casu-verb-or-exception` → `api.verb-scaffold` close (verb table
+parsed from casu.js, named exception from this audit file, stub +
+kb-gap queued, no auto-edit); `registry.manifest-valid` →
+`registry.enroll-check` close (driver manifest rules: source_dir,
+preview_mode, channels, no *_script/shell build, verify urls, host);
+`readme.evaluated` → `readme.lint` feature close (freshness +
+lint, inapplicable without readme); `lang.new-python-justified` →
+`lang.python-justify` exec.post file.created *.py surface (declared,
+existing-python ecosystem, or file-header justification).
+catalog 42 conditions / 31 actions.
+
 ## ranked proposals
 
 1. **lifecycle.queue-depth → lifecycle.jobs-drain** — 72 queued

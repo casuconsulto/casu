@@ -4,8 +4,11 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { homedir } from "node:os";
 import { orientReceiptDone } from "./orient-receipt.js";
-import { scanSecrets } from "./spec.js";
+import { newSpec, parseSpec, scaffoldSpec, scanSecrets, specsDir } from "./spec.js";
+import { evaluateReadme, readmeFile } from "./readme-freshness.js";
+import { evaluateReadmeLint } from "./readme-lint.js";
 
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
 export const HOOKS = Object.fromEntries([
@@ -225,6 +228,224 @@ export function expiryWithin(c = {}, params = {}) {
   return { applicable: entries.length > 0, days,
     within: entries.filter((e) => e.within), entries };
 }
+// ---- inventory batch2 (kb/lifecycle-conditions-actions-inventory) ----
+const CASU_ROOT = join(import.meta.dirname, "..");
+export function snapshotStale(c = {}, params = {}) {
+  const dir = params.dir || c.snapshotDir || join(CASU_ROOT, "snapshots");
+  const registryPath = params.registry || c.registryPath ||
+    join(homedir(), "workspace/deploy-budget/registry.json");
+  let registryMtime = null;
+  try { registryMtime = statSync(registryPath).mtimeMs; } catch {}
+  const names = params.files || c.snapshotFiles ||
+    ["dns.json", "switches.json", "stores.json"];
+  const now = c.now ?? Date.now();
+  const maxAgeMs = (params.maxAgeDays ?? c.snapshotMaxAgeDays ?? 7) * 86400e3;
+  const files = names.map((name) => {
+    const path = join(dir, name);
+    let mtime = null; try { mtime = statSync(path).mtimeMs; } catch {}
+    const reason = mtime === null ? "missing"
+      : registryMtime !== null && mtime < registryMtime ? "older than registry.json"
+      : now - mtime > maxAgeMs ? "older than max age" : null;
+    return { file: name, path, mtime: mtime ? new Date(mtime).toISOString() : null,
+      ageDays: mtime ? Math.round((now - mtime) / 86400e3 * 10) / 10 : null,
+      stale: !!reason, reason };
+  });
+  return { applicable: registryMtime !== null || files.some((f) => f.mtime),
+    stale: files.some((f) => f.stale), dir, registryPath,
+    registryMtime: registryMtime ? new Date(registryMtime).toISOString() : null,
+    files };
+}
+export function specSlugOf(c = {}, params = {}) {
+  const declared = params.slug || c.specSlug || c.tx?.specSlug || c.spec?.slug;
+  if (declared) return declared;
+  for (const e of eventsOf(c)) {
+    const p = e.file?.path || e.path || "";
+    const m = p.match(/\/provenance\/([a-z0-9-]+)\.provenance\.md$/) ||
+      p.match(/\/specs\/([a-z0-9-]+)\.md$/);
+    if (m) return m[1];
+  }
+  return null;
+}
+export function specState(c = {}, params = {}) {
+  const slug = specSlugOf(c, params);
+  const dir = specsDir({ specsDir: params.specsDir || c.specsDir });
+  if (!slug) return { applicable: false, slug: null, dir,
+    registered: false, provenanceTwin: false };
+  const path = join(dir, `${slug}.md`);
+  const twinPath = join(dir, "provenance", `${slug}.provenance.md`);
+  let status = null;
+  if (existsSync(path)) { try { status = parseSpec(readFileSync(path, "utf8")).status; } catch {} }
+  return { applicable: true, slug, dir, path, twinPath, status,
+    registered: existsSync(path) && !!status,
+    provenanceTwin: existsSync(twinPath) };
+}
+export function repoSlugOf(c = {}, params = {}) {
+  const declared = params.slug || c.repoSlug || c.tx?.repoSlug || c.repo?.slug;
+  if (declared) return declared;
+  const cwd = c.cwd || c.tx?.path;
+  if (!cwd) return null;
+  const remote = git(cwd, ["remote", "get-url", "origin"]);
+  if (remote.status !== 0) return null;
+  return remote.stdout.trim()
+    .match(/github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/)?.[1] || null;
+}
+export function repoGithubExists(c = {}, params = {}) {
+  const slug = repoSlugOf(c, params);
+  if (!slug) return { applicable: false, slug: null, exists: false };
+  if (typeof c.githubExists === "boolean")
+    return { applicable: true, slug, exists: c.githubExists, source: "declared" };
+  if (c.repoExists) return { applicable: true, slug,
+    exists: !!c.repoExists(slug), source: "injected" };
+  const r = spawnSync("gh", ["api", `repos/${slug}`, "--jq", ".full_name"],
+    { encoding: "utf8", timeout: 10000 });
+  return { applicable: true, slug, exists: r.status === 0, source: "gh api" };
+}
+export function discordFeedEvaluate(c = {}, params = {}) {
+  const slug = repoSlugOf(c, params);
+  const dir = params.gitlogDir || c.gitlogDir ||
+    join(homedir(), "workspace/casu-gitlog");
+  const read = (f) => { try { const v = JSON.parse(readFileSync(join(dir, f), "utf8"));
+    return Array.isArray(v) ? new Set(v) : null; } catch { return null; } };
+  const registry = read("allowlist-seed.json"), misc = read("misc-repos.json");
+  if (!slug) return { evaluated: false, slug: null,
+    surfaced: "discord feed: no github slug in context; evaluation owed" };
+  if (c.visibility === "private" || c.repo?.visibility === "private")
+    return { evaluated: true, slug, feed: null, owed: false,
+      surfaced: `${slug} private: never hooked/named in public discord (fail-closed)` };
+  if (!registry && !misc) return { evaluated: false, slug, owed: true,
+    surfaced: `discord feed unverified for ${slug}: casu-gitlog sources unreadable in ${dir}` };
+  if (registry?.has(slug)) return { evaluated: true, slug, feed: "#git-log", owed: false,
+    surfaced: `${slug} enrolled #git-log` };
+  if (misc?.has(slug)) return { evaluated: true, slug, feed: "#git-misc", owed: false,
+    surfaced: `${slug} enrolled #git-misc` };
+  return { evaluated: true, slug, feed: null, owed: true,
+    surfaced: `discord feed owed for ${slug}: registry property -> #git-log allowlist, ` +
+      `public non-registry -> misc-repos.json #git-misc + #git-projects post; ` +
+      `register webhook via casu-gitlog deploy/register-webhooks.sh, verify commit appears` };
+}
+// mirrors blog/client.py check_rider: collaborative = author names
+// both oz and tacitus; rider at end, granular both sides.
+export function publishRider(c = {}, params = {}) {
+  const text = params.text ?? c.publishText ?? c.tx?.publishText ??
+    (params.path || c.publishPath ? contentOf(c, { path: params.path || c.publishPath }) : null);
+  const author = (params.author || c.author || c.tx?.author || "").toLowerCase();
+  if (text == null || !author.includes("oz") || !author.includes("tacitus"))
+    return { applicable: false, present: false, missing: [] };
+  const m = /ai (transparency|provenance) rider/i.exec(text);
+  if (!m) return { applicable: true, present: false,
+    missing: ["ai transparency rider heading", "what oz brought", "what tacitus brought"] };
+  const tail = text.slice(m.index).toLowerCase();
+  const missing = ["what oz brought", "what tacitus brought"]
+    .filter((s) => !tail.includes(s));
+  if (m.index < text.length * 0.5) missing.push("rider at end (not first half)");
+  return { applicable: true, present: missing.length === 0, missing };
+}
+let _verbNames = null;
+export function casuVerbNames(c = {}) {
+  if (c.verbs) return new Set(c.verbs);
+  if (_verbNames) return _verbNames;
+  try {
+    const src = readFileSync(join(CASU_ROOT, "src", "casu.js"), "utf8");
+    const table = src.slice(src.indexOf("export const VERBS"));
+    _verbNames = new Set([...table.matchAll(/\{\s*name:\s*"([\w-]+)"/g)]
+      .map((m) => m[1]));
+  } catch { _verbNames = new Set(); }
+  return _verbNames;
+}
+export function apiVerbOrException(c = {}, params = {}) {
+  const api = { ...(c.api || c.tx?.api || {}), ...params };
+  const verb = api.verb || null, property = api.property || c.property?.name || null;
+  if (!verb && !property && !api.exception)
+    return { applicable: false, verb, property, ok: false };
+  const hasVerb = !!verb && casuVerbNames(c).has(verb);
+  let exception = api.exception || null;
+  if (!exception && (property || verb)) {
+    try {
+      const audit = readFileSync(params.auditPath || c.auditPath ||
+        join(CASU_ROOT, "kb", "api-surface-audit.md"), "utf8");
+      const needle = (property || verb).toLowerCase();
+      const line = audit.split("\n").find((l) =>
+        l.toLowerCase().includes(needle) && /exception/i.test(l));
+      if (line) exception = line.trim().slice(0, 200);
+    } catch {}
+  }
+  return { applicable: true, verb, property, hasVerb,
+    exception: exception || null, ok: hasVerb || !!exception };
+}
+export function registryManifestValid(c = {}, params = {}) {
+  let manifest = params.manifest || c.manifest || null;
+  let name = params.name || c.propertyName || c.tx?.property || null;
+  if (!manifest && c.property && typeof c.property === "object" &&
+      (c.property.source_dir || c.property.preview_mode)) manifest = c.property;
+  if (!manifest && name) {
+    try {
+      const reg = JSON.parse(readFileSync(params.registry || c.registryPath ||
+        join(homedir(), "workspace/deploy-budget/registry.json"), "utf8"));
+      manifest = reg.projects?.[name] || null;
+    } catch {}
+  }
+  if (!manifest || typeof manifest !== "object")
+    return { applicable: !!name, name, valid: false,
+      errors: name ? [`no registry manifest for ${name}`] : [] };
+  const errors = [];
+  if (!manifest.source_dir || typeof manifest.source_dir !== "string")
+    errors.push("source_dir missing/not a string");
+  if (manifest.preview_mode &&
+      !["generic", "service", "manual"].includes(manifest.preview_mode))
+    errors.push(`preview_mode ${manifest.preview_mode} not generic|service|manual`);
+  for (const ch of asArray(manifest.channels))
+    if (!["preview", "service", "dev"].includes(ch))
+      errors.push(`channel ${ch} not preview|service|dev (prod retired)`);
+  for (const k of Object.keys(manifest))
+    if (k.endsWith("_script")) errors.push(`${k}: *_script keys refused by driver`);
+  if (typeof manifest.build === "string")
+    errors.push("build is a shell string; driver refuses shell-string build commands");
+  for (const k of ["verify_urls", "preview_verify_urls", "dev_verify_urls"])
+    for (const u of asArray(manifest[k]))
+      if (!/^https?:\/\//.test(u)) errors.push(`${k} entry not a url: ${u}`);
+  if (manifest.canonical_host &&
+      !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(manifest.canonical_host))
+    errors.push(`canonical_host not a hostname: ${manifest.canonical_host}`);
+  return { applicable: true, name, valid: errors.length === 0, errors };
+}
+export function readmeEvaluated(c = {}, params = {}) {
+  const dir = params.dir || c.readmeDir || c.cwd || c.tx?.path;
+  if (c.readmeEvaluation) return { applicable: true, dir,
+    evaluation: c.readmeEvaluation,
+    evaluated: ["fresh", "overridden"].includes(c.readmeEvaluation.status) };
+  if (!dir || !readmeFile(dir))
+    return { applicable: false, dir: dir || null, evaluated: false };
+  const evaluation = evaluateReadme({ name: params.name || c.propertyName ||
+    c.tx?.property || "project", sourceDir: dir, now: c.now,
+    intervalDays: params.intervalDays || c.readmeIntervalDays,
+    overrides: c.readmeOverrides || null });
+  return { applicable: true, dir, evaluation,
+    evaluated: ["fresh", "overridden"].includes(evaluation.status) };
+}
+export function newPythonFiles(c = {}, params = {}) {
+  const declared = params.files || c.newPythonFiles || c.tx?.newPythonFiles;
+  if (declared) return asArray(declared).filter((f) => f.endsWith(".py"));
+  return eventsOf(c).filter((e) => e.kind === "file.created")
+    .map((e) => e.file?.path || e.path).filter((p) => p?.endsWith(".py"));
+}
+export function langNewPythonJustified(c = {}, params = {}) {
+  const files = newPythonFiles(c, params);
+  if (!files.length) return { applicable: false, files, justified: false };
+  const declared = params.justification || c.pythonJustification ||
+    c.tx?.pythonJustification;
+  if (declared && String(declared).trim())
+    return { applicable: true, files, justified: true, source: "declared" };
+  const cwd = c.cwd || c.tx?.path;
+  if (c.existingPython || (cwd && ["pyproject.toml", "setup.py", "requirements.txt"]
+      .some((f) => existsSync(join(cwd, f)))))
+    return { applicable: true, files, justified: true, source: "existing-python-ecosystem" };
+  const header = files.some((f) => {
+    const t = fileHandle(f, cwd).read() || "";
+    return /python justified:|ecosystem-forced|oz-directed/i.test(t.slice(0, 2000));
+  });
+  return { applicable: true, files, justified: header,
+    source: header ? "file-header" : null };
+}
 export const gitApplicable = (c) => !!c.cwd &&
   git(c.cwd, ["rev-parse", "--show-toplevel"]).status === 0;
 export const CONDITIONS = {
@@ -357,6 +578,57 @@ Object.assign(CONDITIONS, {
     applicable:(c,p={})=> expiryEntries(c,p).length>0,
     test:(c,p={})=> expiryWithin(c,p).within.length>0 },
 });
+Object.assign(CONDITIONS, {
+  "snapshot.stale": { id:"snapshot.stale", namespace:"snapshot", cost:"shell-cheap",
+    reads:["snapshotDir","registryPath","snapshotFiles","snapshotMaxAgeDays","now"],
+    params:["dir","registry","files","maxAgeDays"],
+    applicable:(c,p={})=> snapshotStale(c,p).applicable,
+    test:(c,p={})=> snapshotStale(c,p).stale },
+  "spec.registered": { id:"spec.registered", namespace:"spec", cost:"shell-cheap",
+    reads:["specSlug","spec","tx","specsDir","event","events"],
+    params:["slug","specsDir"],
+    applicable:(c,p={})=> specState(c,p).applicable,
+    test:(c,p={})=> specState(c,p).registered },
+  "spec.provenance-twin": { id:"spec.provenance-twin", namespace:"spec",
+    cost:"shell-cheap", reads:["specSlug","spec","tx","specsDir","event","events"],
+    params:["slug","specsDir"],
+    applicable:(c,p={})=> specState(c,p).applicable,
+    test:(c,p={})=> specState(c,p).provenanceTwin },
+  "repo.github-exists": { id:"repo.github-exists", namespace:"repo",
+    cost:"daemon-async", reads:["repoSlug","repo","tx","cwd","githubExists","repoExists"],
+    params:["slug"],
+    applicable:(c,p={})=> repoGithubExists(c,p).applicable,
+    test:(c,p={})=> repoGithubExists(c,p).exists },
+  "publish.rider-present": { id:"publish.rider-present", namespace:"publish",
+    cost:"shell-cheap", reads:["publishText","publishPath","author","tx","cwd"],
+    params:["text","path","author"],
+    applicable:(c,p={})=> publishRider(c,p).applicable,
+    test:(c,p={})=> publishRider(c,p).present },
+  "api.casu-verb-or-exception": { id:"api.casu-verb-or-exception",
+    namespace:"api", cost:"shell-cheap",
+    reads:["api","tx","property","verbs","auditPath"],
+    params:["verb","property","exception","auditPath"],
+    applicable:(c,p={})=> apiVerbOrException(c,p).applicable,
+    test:(c,p={})=> apiVerbOrException(c,p).ok },
+  "registry.manifest-valid": { id:"registry.manifest-valid",
+    namespace:"registry", cost:"shell-cheap",
+    reads:["manifest","property","propertyName","tx","registryPath"],
+    params:["manifest","name","registry"],
+    applicable:(c,p={})=> registryManifestValid(c,p).applicable,
+    test:(c,p={})=> registryManifestValid(c,p).valid },
+  "readme.evaluated": { id:"readme.evaluated", namespace:"readme",
+    cost:"shell-cheap",
+    reads:["readmeDir","readmeEvaluation","readmeOverrides","readmeIntervalDays","cwd","tx","now","propertyName"],
+    params:["dir","name","intervalDays"],
+    applicable:(c,p={})=> readmeEvaluated(c,p).applicable,
+    test:(c,p={})=> readmeEvaluated(c,p).evaluated },
+  "lang.new-python-justified": { id:"lang.new-python-justified",
+    namespace:"lang", cost:"shell-cheap",
+    reads:["newPythonFiles","pythonJustification","existingPython","event","events","cwd","tx"],
+    params:["files","justification"],
+    applicable:(c,p={})=> langNewPythonJustified(c,p).applicable,
+    test:(c,p={})=> langNewPythonJustified(c,p).justified },
+});
 
 // realistic hook points per condition: a predicate can be declared at
 // any hook, but only makes sense where its context exists (file events
@@ -399,6 +671,15 @@ export const APPLICABLE_HOOKS = {
   "generated.stale": ["tx.turn","exec.post","tx.close-requested"],
   "secret.scan-clean": ["exec.pre","tx.close-requested"],
   "expiry.within": ["tx.open","tx.turn","time.tick"],
+  "snapshot.stale": ["tx.open","tx.turn","exec.post","tx.close-requested","time.tick"],
+  "spec.registered": ["tx.open","tx.turn","exec.post","tx.close-requested","tx.sealed"],
+  "spec.provenance-twin": ["tx.open","tx.turn","exec.post","tx.close-requested","tx.sealed"],
+  "repo.github-exists": ["tx.open","tx.turn","exec.post","tx.close-requested","tx.sealed"],
+  "publish.rider-present": ["exec.pre","tx.turn","tx.close-requested"],
+  "api.casu-verb-or-exception": ["tx.open","tx.turn","exec.post","tx.close-requested","tx.sealed"],
+  "registry.manifest-valid": ["tx.open","tx.turn","exec.pre","tx.close-requested"],
+  "readme.evaluated": ["tx.turn","exec.post","tx.close-requested","tx.sealed"],
+  "lang.new-python-justified": ["exec.post","tx.action","tx.close-requested"],
 };
 for (const [id, hooks] of Object.entries(APPLICABLE_HOOKS)) {
   if (!CONDITIONS[id]) throw new Error(`applicableHooks for unknown condition ${id}`);
@@ -453,14 +734,24 @@ const JOB_RUNNERS = {
       detail: /kb\/|\.md\b/.test(text) ? "kb/spec touched" : "no kb/spec touch in tx record" }; },
   "friction-review": async () => { const m = await import("./friction.js");
     return { ok: true, ...m.frictionSummary() }; },
+  "snapshot-refresh": async () => { const m = await import("./snapshots.js");
+    let registry = { projects: {} };
+    try { const d = JSON.parse(readFileSync(join(homedir(),
+      "workspace/deploy-budget/registry.json"), "utf8"));
+      registry = { projects: d.projects || {} }; } catch {}
+    const r = await m.snapshotAll({ which: "all", registry });
+    return { ok: r.ok, parts: Object.fromEntries(Object.entries(r.parts)
+      .map(([k, v]) => [k, v.ok === false ? { ok: false, error: v.error }
+        : { ok: true, changed: v.changed ?? null }])) }; },
 };
 export async function runJobs({ txs = [], runners = JOB_RUNNERS } = {}) {
   const done = [], seenKinds = new Set();
   for (const job of listJobs().filter((j) => j.state === "queued")) {
-    // one rag-reindex per drain covers every queued reindex request
-    if (job.kind === "rag-reindex" && seenKinds.has(job.kind)) {
+    // one rag-reindex/snapshot-refresh per drain covers every queued request
+    if (["rag-reindex", "snapshot-refresh"].includes(job.kind) &&
+        seenKinds.has(job.kind)) {
       const rec = { ...job, state: "done",
-        result: { ok: true, skipped: "duplicate rag-reindex in same drain" },
+        result: { ok: true, skipped: `duplicate ${job.kind} in same drain` },
         finishedAt: new Date().toISOString() };
       appendFileSync(JOBS_PATH(), JSON.stringify(rec) + "\n"); done.push(rec);
       continue;
@@ -624,6 +915,99 @@ Object.assign(ACTIONS, {
         surfaced:verify.ok && !drift.drift ? "deploy verified live"
           : "deploy live verification failed" }; } },
 });
+Object.assign(ACTIONS, {
+  "snapshot.refresh": { id:"snapshot.refresh", namespace:"snapshot",
+    cost:"daemon-async", surfaces:true,
+    run:(c)=>{ const stale=snapshotStale(c,c.actionParams||{});
+      if (!stale.stale) return { refreshed:false, stale:false, files:stale.files };
+      if (c.snapshotRefresh) return { refreshed:true, stale:true,
+        result:c.snapshotRefresh(stale), files:stale.files };
+      return { refreshed:false, queued:enqueueJob("snapshot-refresh",c).id,
+        stale:true, files:stale.files,
+        surfaced:"snapshot stale: " + stale.files.filter((f)=>f.stale)
+          .map((f)=>`${f.file} (${f.reason})`).join(", ") +
+          "; refresh queued (dns/caddy/switches)" }; } },
+  "spec.register": { id:"spec.register", namespace:"spec",
+    cost:"daemon-async", surfaces:true,
+    run:(c)=>{ const st=specState(c,c.actionParams||{});
+      if (!st.slug) return { registered:false,
+        surfaced:"spec.register: no spec slug in context; owed casu spec new <slug>" };
+      if (st.registered && st.provenanceTwin)
+        return { registered:true, slug:st.slug, already:true };
+      if (!existsSync(st.path)) {
+        const r=newSpec(st.slug,{ specsDir:st.dir,
+          title:c.actionParams?.title||c.specTitle||c.tx?.title });
+        return { registered:!!r.ok, slug:st.slug, created:!!r.ok,
+          path:r.path||null, provenance_path:r.provenance_path||null,
+          next:r.next||null, error:r.error||null,
+          surfaced:r.ok?`spec registered ${st.slug} + provenance twin; ${r.next}`
+            :`spec.register failed: ${r.error}` }; }
+      // spec exists, twin missing (or status missing): twin scaffold only,
+      // never overwrite the body
+      let twinCreated=false;
+      if (!st.provenanceTwin) {
+        mkdirSync(dirname(st.twinPath),{recursive:true});
+        writeFileSync(st.twinPath,scaffoldSpec({slug:st.slug}).twin);
+        twinCreated=true;
+      }
+      return { registered:st.registered, slug:st.slug, twinCreated,
+        status:st.status,
+        surfaced:twinCreated?`provenance twin created for ${st.slug}; commit specs repo`
+          :`spec ${st.slug} missing status: line; registration incomplete` }; } },
+  "discord.feed-evaluate": { id:"discord.feed-evaluate", namespace:"discord",
+    cost:"daemon-async", surfaces:true,
+    run:(c)=>discordFeedEvaluate(c,c.actionParams||{}) },
+  "publish.rider-check": { id:"publish.rider-check", namespace:"publish",
+    cost:"shell-cheap", surfaces:true,
+    run:(c)=>{ const r=publishRider(c,c.actionParams||{});
+      return r.present ? { present:true, missing:[] }
+        : { refused:true, decision:"deny", allow:false, present:false,
+            missing:r.missing,
+            reason:`ai provenance rider incomplete: missing ${r.missing.join(", ")}`,
+            remedy:"add '## ai transparency rider' at the end: what oz brought / what tacitus brought, granular",
+            doc:"kb/conventions-process.md" }; } },
+  "api.verb-scaffold": { id:"api.verb-scaffold", namespace:"api",
+    cost:"daemon-async", surfaces:true,
+    run:(c)=>{ const r=apiVerbOrException(c,c.actionParams||{});
+      if (r.ok) return { scaffolded:false, ok:true, verb:r.verb,
+        exception:r.exception };
+      const verb=r.verb||r.property||"property";
+      return { scaffolded:false, ok:false, verb, property:r.property,
+        queued:enqueueJob("kb-gap",c).id,
+        stub:`{ name: "${verb}", usage: "casu ${verb} ...", run: apiVerbRun("${verb}") }`,
+        surfaced:`api without casu verb or named exception: ${r.property||verb}; ` +
+          `scaffold casu ${verb} verb (api-verbs.js + VERBS table) or record ` +
+          `named exception in kb/api-surface-audit.md; kb-gap queued` }; } },
+  "registry.enroll-check": { id:"registry.enroll-check", namespace:"registry",
+    cost:"shell-cheap", surfaces:true,
+    run:(c)=>{ const r=registryManifestValid(c,c.actionParams||{});
+      return { valid:r.valid, name:r.name, errors:r.errors,
+        surfaced:r.valid?`registry manifest valid${r.name?` for ${r.name}`:""}`
+          :`registry manifest invalid${r.name?` for ${r.name}`:""}: ${r.errors.join("; ")}; ` +
+            `fix deploy-budget registry entry before promotion/enrollment` }; } },
+  "readme.lint": { id:"readme.lint", namespace:"readme",
+    cost:"daemon-async", surfaces:true,
+    run:(c)=>{ const dir=c.actionParams?.dir||c.readmeDir||c.cwd||c.tx?.path;
+      const lint=evaluateReadmeLint({ name:c.propertyName||c.tx?.property||"project",
+        sourceDir:dir, text:c.readmeText });
+      const fresh=readmeEvaluated(c,c.actionParams||{});
+      return { status:lint.status, flags:lint.flags.map((f)=>f.kind),
+        freshness:fresh.evaluation?.status||null, evaluated:fresh.evaluated,
+        surfaced:lint.flags.length||!fresh.evaluated
+          ? `readme owed: lint ${lint.flags.map((f)=>f.kind).join(",")||"clean"}, ` +
+            `freshness ${fresh.evaluation?.status||"missing"}; update readme or ` +
+            `record override (casu readme override)`
+          : "readme evaluated: fresh + lint clean" }; } },
+  "lang.python-justify": { id:"lang.python-justify", namespace:"lang",
+    cost:"shell-cheap", surfaces:true,
+    run:(c)=>{ const r=langNewPythonJustified(c,c.actionParams||{});
+      return { justified:r.justified, files:r.files, source:r.source,
+        surfaced:r.justified?`new python justified (${r.source}): ${r.files.join(", ")}`
+          :`new python unjustified: ${r.files.join(", ")}; javascript/bun default, ` +
+            `go where compiled binary is the point; state oz-directed or ` +
+            `ecosystem-forced justification in brief/tx turn or file header ` +
+            `('python justified: ...')` }; } },
+});
 ACTIONS["allow"] = { id:"allow", namespace:"core", cost:"shell-cheap", surfaces:false,
   run:()=>({ allowed:true, decision:"allow", allow:true }) };
 // action.noop: deliberate cancellation. does nothing itself; when its
@@ -705,6 +1089,30 @@ export const GLOBAL_BINDINGS=[
   B("global.tick-jobs-drain","time.tick",
     [{id:"lifecycle.queue-depth",params:{op:">",value:0}}],"lifecycle.jobs-drain"),
   B("global.tick-expiry","time.tick",["expiry.within"],"notify"),
+  // inventory batch2 bindings: declared-context gated, never fire on
+  // unrelated txs (inapplicable conditions do not satisfy negation).
+  B("global.tick-snapshot-refresh","time.tick",["snapshot.stale"],"snapshot.refresh"),
+  B("global.registry-snapshot-refresh","exec.post",
+    [{all:[{id:"file.modified",params:{glob:"**/registry.json"}},"snapshot.stale"]}],
+    "snapshot.refresh"),
+  B("global.close-spec-register","tx.close-requested",
+    [{any:[{id:"spec.registered",negate:true},
+      {id:"spec.provenance-twin",negate:true}]}],"spec.register",
+    {when:(c)=>!!specSlugOf(c)}),
+  B("global.sealed-discord-feed","tx.sealed",["repo.github-exists"],
+    "discord.feed-evaluate",{when:(c)=>!!(c.repoSlug||c.tx?.repoSlug)}),
+  B("global.close-publish-rider","tx.close-requested",
+    [{id:"publish.rider-present",negate:true}],"publish.rider-check",
+    {when:(c)=>!!(c.publishText||c.tx?.publishText||c.publishPath)}),
+  B("global.close-api-verb","tx.close-requested",
+    [{id:"api.casu-verb-or-exception",negate:true}],"api.verb-scaffold",
+    {when:(c)=>!!(c.api||c.tx?.api)}),
+  B("global.close-registry-manifest","tx.close-requested",
+    [{id:"registry.manifest-valid",negate:true}],"registry.enroll-check",
+    {when:(c)=>!!(c.manifest||c.propertyName||c.tx?.property)}),
+  B("global.new-python-justify","exec.post",
+    [{all:[{id:"file.created",params:{glob:"**/*.py"}},
+      {id:"lang.new-python-justified",negate:true}]}],"lang.python-justify"),
 ];
 export const TX_TYPES={
   feature:{ id:"feature", defaults:{conditions:["tests.green"]}, bindings:[
@@ -713,7 +1121,9 @@ export const TX_TYPES={
     B("feature.close-generated-regen","tx.close-requested",["generated.stale"],"generated.regen"),
     B("feature.close-auto-commit","tx.close-requested",[],"git.auto-commit"),
     B("feature.close-clean","tx.close-requested",["git.clean"],"record"),
-    B("feature.close-tests","tx.close-requested",["tests.green"],"record")]},
+    B("feature.close-tests","tx.close-requested",["tests.green"],"record"),
+    B("feature.close-readme","tx.close-requested",
+      [{id:"readme.evaluated",negate:true}],"readme.lint")]},
   deploy:{ id:"deploy", defaults:{conditions:["doctor.ok","orient.receipt"]}, bindings:[
     B("deploy.preflight","exec.pre",["doctor.ok","orient.receipt"],"record",
       {when:(c)=>c.class==="deploy"}),
