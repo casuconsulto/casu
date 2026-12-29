@@ -81,3 +81,7 @@ longer carries. nothing was dropped in the move.
 ### static-first judge/elicit/review surfaces
 
 - static-first judge/elicit/review surfaces (oz, Dec 22, 2026 21:45 cst, "can we just build it properly"): js-rendered-only surfaces handed to oz as files are broken by default in his ios in-app file viewer, which does not run the script (markus a/b judge.html rendered header-only, pairs invisible, no scroll). any judge/elicit/review surface ships static-first — all items in html markup, readable with no js — with js as enhancement only (verdict taps, on-device save, progress, export). prefer a real dev web surface via the driver over a loose file; in-chat widget is fallback, not the build. (elicit = the feedback system formerly ratify; oz renamed it dec 22, 2026 23:04 cst, "call it elicit".)
+
+### collapsible sections + pagination mandatory
+
+- oz, 2026-12-29 17:14 cst: "collapsible sections are probably one of the most important things that we should include in that because like I hate going through like a billion cards and not being able to collapse it. collapsing and pagination are really good."
