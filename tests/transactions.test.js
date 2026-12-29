@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-"));
-const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory } = await import("../src/transactions.js");
+const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory, touchScope, refreshScopes, diffRecords, RECORD_SCOPE_KINDS } = await import("../src/transactions.js");
 
 function repo() {
   const d = mkdtempSync(join(tmpdir(), "casu-tx-repo-"));
@@ -200,4 +200,36 @@ test("open under closed parent fails loud", () => {
   const dir = mkdtempSync(join(tmpdir(), "casu-tx-closed-parent-"));
   close(p.id, { summaryPath: join(dir, "s.md") });
   expect(() => open({ title: "orphan", parent: p.id })).toThrow("is closed");
+});
+
+test("record scope kinds: touch snapshot, refresh diffs side effects", async () => {
+  expect(RECORD_SCOPE_KINDS).toEqual(["service", "registry", "queue", "calendar"]);
+  const tx = open({ title: "scopes" });
+  let state = { a: { v: 1 }, b: { v: 2 } };
+  const provider = async () => state;
+  for (const kind of RECORD_SCOPE_KINDS) {
+    const r = await touchScope(tx.id, kind, "all", { provider });
+    expect(r.count).toBe(2);
+  }
+  state = { a: { v: 9 }, c: { v: 3 } };
+  const diffs = await refreshScopes(tx.id, { provider });
+  for (const kind of RECORD_SCOPE_KINDS)
+    expect(diffs[`${kind}:all`]).toEqual({ added: ["c"], removed: ["b"], changed: ["a"] });
+  const closed = close(tx.id, {});
+  expect(closed.scopeDiffs["queue:all"].changed).toEqual(["a"]);
+  await expect(touchScope(tx.id, "bogus")).rejects.toThrow("unknown record scope kind");
+  expect(diffRecords({ x: "1" }, { x: "1" })).toEqual({ added: [], removed: [], changed: [] });
+});
+
+test("queue scope provider reads local store", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-tx-queue-"));
+  const store = join(dir, "queue.json");
+  writeFileSync(store, JSON.stringify([{ id: "q-1", title: "t", state: "open" }]));
+  const tx = open({ title: "q" });
+  const r = await touchScope(tx.id, "queue", "all", { queueStore: store });
+  expect(r.count).toBe(1);
+  writeFileSync(store, JSON.stringify([{ id: "q-1", title: "t", state: "done" }, { id: "q-2", title: "u", state: "open" }]));
+  const diffs = await refreshScopes(tx.id, { queueStore: store });
+  expect(diffs["queue:all"]).toEqual({ added: ["q-2"], removed: [], changed: ["q-1"] });
+  abort(tx.id, "test");
 });

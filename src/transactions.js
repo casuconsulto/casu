@@ -146,6 +146,120 @@ export const SCOPE_ADAPTERS = {
   } },
 };
 
+// scope kinds beyond repos (spec footprint): service/registry/queue/
+// calendar. each adapter snapshots records {id: hash} lazily on first
+// touch; refresh at close diffs added/removed/changed, catching side
+// effects the action record missed. providers injectable for tests;
+// defaults read the live surfaces (queue local store, registry api,
+// agenda api, switch ledger + optional service health url).
+export const RECORD_SCOPE_KINDS = ["service", "registry", "queue", "calendar"];
+export function diffRecords(before = {}, after = {}) {
+  const added = [], removed = [], changed = [];
+  for (const k of Object.keys(after)) {
+    if (!(k in before)) added.push(k);
+    else if (before[k] !== after[k]) changed.push(k);
+  }
+  for (const k of Object.keys(before)) if (!(k in after)) removed.push(k);
+  return { added: added.sort(), removed: removed.sort(), changed: changed.sort() };
+}
+const recordHashes = (records) => Object.fromEntries(
+  Object.entries(records).map(([k, v]) => [k, hash(JSON.stringify(v))]));
+async function fetchJson(opts, url, headers = {}) {
+  const f = opts.fetch || fetch;
+  const r = await f(url, { headers: { accept: "application/json", ...headers } });
+  if (!r.ok) throw new Error(`GET ${url} -> ${r.status}`);
+  return r.json();
+}
+function tokenFile(rel) {
+  const p = join(process.env.HOME || "", ".config", rel);
+  return existsSync(p) ? readFileSync(p, "utf8").trim() || null : null;
+}
+export const SCOPE_PROVIDERS = {
+  queue: async (target, opts = {}) => {
+    const p = opts.queueStore || process.env.CASU_QUEUE_STORE
+      || join(import.meta.dirname, "..", "snapshots", "queue.json");
+    const items = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : [];
+    return Object.fromEntries(items.filter((i) => !target || target === "all" || i.id === target)
+      .map((i) => [i.id, i]));
+  },
+  registry: async (target, opts = {}) => {
+    const base = opts.base || process.env.CASU_API_URL || "https://api.casuconsulto.click";
+    const body = await fetchJson(opts, `${base}/registry/projects.json`);
+    const rows = Array.isArray(body) ? body : body.projects || [];
+    return Object.fromEntries(rows.filter((r) => !target || target === "all" || r.id === target)
+      .map((r) => [r.id, r]));
+  },
+  calendar: async (target, opts = {}) => {
+    const token = opts.token || process.env.CASU_AGENDA_TOKEN || tokenFile("agenda/read-token");
+    if (!token) throw new Error("calendar scope: agenda token missing (CASU_AGENDA_TOKEN or ~/.config/agenda/read-token)");
+    const base = opts.base || process.env.CASU_API_URL || "https://api.casuconsulto.click";
+    const body = await fetchJson(opts, `${base}/agenda/events.json`,
+      { authorization: `Bearer ${token}` });
+    return Object.fromEntries((body.events || [])
+      .filter((e) => !target || target === "all" || e.date === target)
+      .map((e, i) => [e.id || `${e.date}T${e.time || ""}:${e.title || i}`, e]));
+  },
+  service: async (target, opts = {}) => {
+    const records = {};
+    const p = opts.switchesPath || join(import.meta.dirname, "..", "snapshots", "switches.json");
+    if (existsSync(p)) {
+      const raw = JSON.parse(readFileSync(p, "utf8"));
+      const rows = Array.isArray(raw) ? raw : raw.switches || Object.entries(raw)
+        .map(([id, v]) => ({ id, ...(typeof v === "object" ? v : { value: v }) }));
+      for (const r of rows) {
+        const key = r.id || r.slug || r.name;
+        if (key && (!target || target === "all" || key === target)) records[key] = r;
+      }
+    }
+    if (target && /^https?:\/\//.test(target)) {
+      const f = opts.fetch || fetch;
+      try {
+        const r = await f(target);
+        records[target] = { status: r.status, bodyHash: hash(await r.text()) };
+      } catch (e) { records[target] = { unreachable: String(e.message || e) }; }
+    }
+    return records;
+  },
+};
+for (const kind of RECORD_SCOPE_KINDS)
+  SCOPE_ADAPTERS[kind] = { records: true, provider: SCOPE_PROVIDERS[kind], diff: diffRecords };
+
+/** lazy first-touch snapshot of a record scope into the footprint. */
+export async function touchScope(txId, kind, target = "all", opts = {}) {
+  if (!RECORD_SCOPE_KINDS.includes(kind))
+    throw new Error(`unknown record scope kind ${kind} (${RECORD_SCOPE_KINDS.join("|")})`);
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  const key = `${kind}:${target}`;
+  if (!tx.footprint[key]) {
+    const provider = opts.provider || SCOPE_PROVIDERS[kind];
+    const records = await provider(target, opts);
+    tx.footprint[key] = { kind, target, records: recordHashes(records),
+      count: Object.keys(records).length, at: now() };
+    save(tx);
+  }
+  return { scope: key, kind, target, count: tx.footprint[key].count };
+}
+
+/** re-snapshot every record scope in the footprint; diff vs first touch. */
+export async function refreshScopes(txId, opts = {}) {
+  const tx = load(txId);
+  tx.scopeDiffs ||= {};
+  for (const [key, fp] of Object.entries(tx.footprint)) {
+    if (!RECORD_SCOPE_KINDS.includes(fp.kind)) continue;
+    try {
+      const provider = opts.providers?.[fp.kind] || opts.provider || SCOPE_PROVIDERS[fp.kind];
+      const records = await provider(fp.target, opts);
+      tx.scopeDiffs[key] = diffRecords(fp.records, recordHashes(records));
+    } catch (e) {
+      tx.scopeDiffs[key] = { error: String(e.message || e) };
+      tx.flags.push({ class: "warning", kind: "scope-refresh", detail: `${key}: ${e.message}` });
+    }
+  }
+  save(tx);
+  return tx.scopeDiffs;
+}
+
 export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}) {
   if (!provenance) throw new Error("refused: action requires provenance");
   const tx = load(txId);
@@ -318,7 +432,7 @@ export function close(txId, opts = {}) {
   const openKids = descendants(txId).filter((t) => t.state === "open");
   if (openKids.length) throw new Error(
     `close refused: ${openKids.length} open subtransaction(s) under ${txId}: ${openKids.map((t) => t.id).join(", ")} (close or abort them first; parent close reconciles)`);
-  tx.scopeDiffs = {};
+  tx.scopeDiffs = { ...(tx.scopeDiffs || {}) };
   for (const [root, fp] of Object.entries(tx.footprint))
     if (fp.kind === "directory") tx.scopeDiffs[root] = diffDirectory(fp.files, snapshotDirectory(root));
   save(tx);
