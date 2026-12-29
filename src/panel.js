@@ -39,6 +39,7 @@ import { list as progressList } from "./progress.js";
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection } from "./errors.js";
 import { dashboardSummary, renderDashboardSection } from "./dashboard.js";
+import { renderEstateSection } from "./estate.js";
 export { createPanelSectionRegistry };
 export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
@@ -681,6 +682,8 @@ ${renderAuthSection()}
     render: (c) => unitSection("projects", "projects", `<!--casu-projects:start--><p>${c.data.doctor.items.length} projects</p><div class="project-filter"><input id="project-filter" type="search" aria-label="filter projects" placeholder="filter projects"><select id="project-host-filter" aria-label="hosting"><option value="">all hosts</option>${c.projectHosts.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("")}</select><select id="project-flag-filter" aria-label="flags"><option value="">all</option><option value="1">▲ flagged</option><option value="0">● clear</option></select></div>` + c.projectCatalog + `<!--casu-projects:end-->`) },
   { id: "problems", label: "▲ problems", order: 50, group: "state", auth: "authed", actions: [], search: "problems advisory assignments routes",
     render: (c) => unitSection("problems", "problems", `<!--casu-problems:start-->${renderProblems(c.data.problems)}<!--casu-problems:end-->`) },
+  { id: "estate", label: "◆ estate modules", order: 55, group: "infra", auth: "authed", actions: [], search: "estate modules enumeration bun router tenants paste isolation caps operations",
+    render: () => unitSection("estate", "estate modules", renderEstateSection(esc)) },
   { id: "dns", label: "▲ dns", order: 60, group: "infra", auth: "authed", actions: [], search: "dns porkbun records zone provisioned",
     render: (c) => unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(c.data.dns)}<!--casu-dns:end-->`) },
   { id: "server-ec2", label: "◆ server ec2", order: 70, group: "infra", auth: "authed", actions: [], search: "server ec2 host units process storage",

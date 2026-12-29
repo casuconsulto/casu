@@ -22,6 +22,7 @@ import { vaultDebt } from "./vault.js";
 import { goDebt } from "./go.js";
 import { fetchDebt, FETCH_USAGE } from "./fetch.js";
 import { triSurfaceDebt, TRI_SURFACE_USAGE } from "./tri-surface.js";
+import { estateDebt, ESTATE_USAGE } from "./estate.js";
 import { authDebt, authProbe } from "./auth.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
@@ -395,6 +396,13 @@ export function doctor(registry, opts = {}) {
     : triSurfaceDebt(registry, { root: opts.triSurfaceRoot });
   if (triSurface)
     for (const f of triSurface.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
+  // estate enumeration debt (slice 6): modules-enumeration.json
+  // present + rows complete + host_dispatch modules registered.
+  // tenant-code rules run in deploy-budget estate doctor.
+  const estate = opts.estate === false ? null
+    : estateDebt(registry, { path: opts.estatePath });
+  if (estate)
+    for (const f of estate.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   // mcp-candidate advisory (oz 2026-12-23): projects that might
   // benefit from an mcp connector, evidence attached, cached
   // scan. advisory only — never blocks deploy or doctor.
@@ -445,7 +453,7 @@ export function doctor(registry, opts = {}) {
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -1224,6 +1232,15 @@ export const VERBS = [
           extensions: out.extensions?.length ?? null,
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatTriSurface(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
+  { name: "estate", usage: ESTATE_USAGE,
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { estateCli, formatEstate } = await import("./estate.js");
+        out = estateCli(args.slice(1), { registry: loadRegistry() });
+        appendAudit({ verb: "estate", cmd: out.cmd, ok: !!out.ok,
+          modules: out.modules?.length ?? out.modules ?? null,
+          flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatEstate(out)); return out.ok === false ? 1 : 0; }
       return out; } },
   { name: "triage", usage: "casu triage box|services|logs <unit>|doctor [--host ec2|cloudzy|both] (kb triage)",
     run: async ({ verb, arg, args, json }) => { let out;
