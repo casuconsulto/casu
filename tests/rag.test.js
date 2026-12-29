@@ -678,7 +678,7 @@ describe("casu rag harness routing (oz 2026-12-22)", () => {
 
 describe("ranking fixtures (spec memory-retrieval-ranking slice 1)", () => {
   test("fixture set: superseded trap, expired label, canonical over fresh restatement", async () => {
-    const fx = JSON.parse(readFileSync(join(import.meta.dir, "fixtures/rag-ranking.json"), "utf8"));
+    const fx = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures/rag-ranking.json"), "utf8"));
     const nodes = fx.nodes.map((n) => normalizeNode(n));
     const index = { nodes, chunks: nodes.flatMap((n) => chunkNode(n)),
       meta: { indexed_at: fx.now, source_commits: {}, casu_root: "/nonexistent", wiki_dir: "/nonexistent" } };

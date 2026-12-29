@@ -7,7 +7,7 @@ import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
 
-export const STORE = process.env.CASU_TX_STORE || join(import.meta.dir, "..", "snapshots", "transactions");
+export const STORE = process.env.CASU_TX_STORE || join(import.meta.dirname, "..", "snapshots", "transactions");
 const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
 const now = () => new Date().toISOString();
 const hash = (s) => createHash("sha256").update(s).digest("hex");
@@ -190,7 +190,7 @@ export const CLOSE_MODULES = {
     run(tx, opts = {}) {
       const decisions = tx.turns.map((t) => t.decision).filter(Boolean);
       const summaryPath = opts.summaryPath || process.env.CASU_SESSION_SUMMARIES
-        || join(import.meta.dir, "..", "kb", "session-summaries.md");
+        || join(import.meta.dirname, "..", "kb", "session-summaries.md");
       mkdirSync(join(summaryPath, ".."), { recursive: true });
       if (!existsSync(summaryPath))
         writeFileSync(summaryPath, "# session summaries\n\nappended by casu tx session close.\n");

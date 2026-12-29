@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-export const STORE = process.env.CASU_PROGRESS_STORE || join(import.meta.dir, "..", "snapshots", "progress.json");
+export const STORE = process.env.CASU_PROGRESS_STORE || join(import.meta.dirname, "..", "snapshots", "progress.json");
 export const STALE_MS = 15 * 60 * 1000;
 
 function load() {

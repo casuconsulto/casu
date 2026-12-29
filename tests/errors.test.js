@@ -45,3 +45,11 @@ test("section renders grouped rows, empty state", () => {
   expect(html).not.toContain("<b>x</b>");
   expect(fingerprint("a", "k", "m 1")).toBe(fingerprint("a", "k", "m 2"));
 });
+
+test("module loads under node, not only bun (import.meta.dirname)", () => {
+  const { execFileSync } = require("node:child_process");
+  const out = execFileSync("node", ["-e",
+    "import('./src/errors.js').then(m=>{if(!m.STORE.endsWith('snapshots/errors.json'))process.exit(2);console.log('ok')})"],
+    { cwd: join(import.meta.dirname, ".."), encoding: "utf8" });
+  expect(out.trim()).toBe("ok");
+});

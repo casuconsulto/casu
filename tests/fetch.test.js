@@ -105,7 +105,7 @@ describe("fetch operations declaration (tri-surface)", () => {
   });
   test("committed manifest equals generated manifest", () => {
     const committed = JSON.parse(readFileSync(
-      join(import.meta.dir, "..", "manifests", "fetch-operations.json"),
+      join(import.meta.dirname, "..", "manifests", "fetch-operations.json"),
       "utf8"));
     expect(committed).toEqual(generateManifest());
   });

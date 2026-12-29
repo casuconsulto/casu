@@ -233,6 +233,6 @@ test('handler seam: routes, base, methods, token, audit run', async () => {
 
 test('no process env in tenant code', () => {
   const src = fs.readFileSync(
-    path.join(import.meta.dir, '..', 'src', 'server.js'), 'utf8');
+    path.join(import.meta.dirname, '..', 'src', 'server.js'), 'utf8');
   expect(src).not.toContain('process.env');
 });

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 
 export const QUEUE_STATES = ["open", "parked", "held", "done"];
-export const storePath = () => process.env.CASU_QUEUE_STORE || join(import.meta.dir, "..", "snapshots", "queue.json");
+export const storePath = () => process.env.CASU_QUEUE_STORE || join(import.meta.dirname, "..", "snapshots", "queue.json");
 const now = () => new Date().toISOString();
 const id = () => "q-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 10);
 

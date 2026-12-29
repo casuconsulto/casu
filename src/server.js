@@ -57,9 +57,9 @@ export function createCasuServer(vars = {}, opts = {}) {
     return raw ? raw.split(':').filter(Boolean) : ['/home/ubuntu'];
   };
   const auditStore = () => vars.CASU_AUDIT_STORE
-    || path.join(import.meta.dir, '..', 'audit-history.jsonl');
+    || path.join(import.meta.dirname, '..', 'audit-history.jsonl');
   const registryDoctorFile = () => vars.CASU_REGISTRY_DOCTOR_FILE
-    || path.join(import.meta.dir, '..', 'registry-doctor.json');
+    || path.join(import.meta.dirname, '..', 'registry-doctor.json');
   const REGISTRY_DOCTOR_STALE_S = 2 * 3600;
   const exec = opts.execFileSync || execFileSync;
   const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));

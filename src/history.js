@@ -7,7 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { join, basename } from "node:path";
 
-const ROOT = join(import.meta.dir, "..");
+const ROOT = join(import.meta.dirname, "..");
 
 /** source registry: label -> repo dir + optional pathspec. */
 export const HISTORY_SOURCES = [

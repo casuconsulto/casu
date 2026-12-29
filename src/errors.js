@@ -6,8 +6,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-export const STORE = process.env.CASU_ERRORS_STORE || join(import.meta.dir, "..", "snapshots", "errors.json");
-export const KNOWN_KINDS = process.env.CASU_ERRORS_KNOWN || join(import.meta.dir, "..", "snapshots", "errors-known-kinds.json");
+export const STORE = process.env.CASU_ERRORS_STORE || join(import.meta.dirname, "..", "snapshots", "errors.json");
+export const KNOWN_KINDS = process.env.CASU_ERRORS_KNOWN || join(import.meta.dirname, "..", "snapshots", "errors-known-kinds.json");
 export const SEVERITIES = ["error", "warning", "informational"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

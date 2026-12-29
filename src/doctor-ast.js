@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 
-export const BASELINE_PATH = join(import.meta.dir, "..", "snapshots", "doctor-ast-baseline.json");
+export const BASELINE_PATH = join(import.meta.dirname, "..", "snapshots", "doctor-ast-baseline.json");
 const hash = (s) => createHash("sha256").update(s.replace(/\s+/g, " ").replace(/\/\/[^\n]*/g, "")).digest("hex").slice(0, 16);
 
 export function checkSource(file, text, repo = "casu") {
@@ -148,7 +148,7 @@ export function businessDaysBetween(start, end) {
  * run one business week (5 business days from nag_start); until
  * then nothing blocks. informational (closed-set adjudicated)
  * findings stay visible, never counted as debt. */
-export function doctorAstDebt({ root = import.meta.dir, baselinePath = BASELINE_PATH,
+export function doctorAstDebt({ root = import.meta.dirname, baselinePath = BASELINE_PATH,
     today = new Date().toISOString().slice(0, 10), writeMeta = true } = {}) {
   const file = writeMeta ? ensureNagStart(baselinePath, today) : loadBaselineFile(baselinePath);
   const nagStart = file.meta.nag_start || today;
@@ -190,7 +190,7 @@ export function seedBaseline(root, path = BASELINE_PATH, repo = "casu") {
 }
 
 if (import.meta.main) {
-  const root = join(import.meta.dir);
+  const root = join(import.meta.dirname);
   if (process.argv.includes("--seed")) {
     const b = seedBaseline(root);
     console.log(`seeded ${b.length} baseline entries`);
