@@ -1,4 +1,4 @@
-# casu snapshot caddy-cloudzy fetched 2026-12-27T03:41:50Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-cloudzy fetched 2026-12-29T09:41:36Z source tacitus@cloud.casuconsulto.click:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # toys tier (dec 15 2026): on-demand tls for *.toys, gated by
 # toys-host /ask so only real toys mint certs.
 {
@@ -2457,4 +2457,11 @@ redline.preview.casuconsulto.click {
 
 gmp-spike.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8013
+}
+
+casu-shell.toys.casuconsulto.click {
+	tls {
+		on_demand
+	}
+	reverse_proxy 127.0.0.1:8029
 }
