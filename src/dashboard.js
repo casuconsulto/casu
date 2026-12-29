@@ -5,9 +5,10 @@ import { list as progressList } from "./progress.js";
 import { limitsDebt } from "./limits.js";
 import { errorsDebt } from "./errors.js";
 import { counts as queueCounts } from "./queue.js";
+import { frictionSummary } from "./friction.js";
 
 export function dashboardSummary({ doctorLedger = [], archiveEligible = null,
-  progress = null, limits = null, errors = null, queue = null } = {}) {
+  progress = null, limits = null, errors = null, queue = null, friction = null } = {}) {
   const prog = progress ?? progressList();
   const lim = limits ?? limitsDebt();
   const err = errors ?? errorsDebt();
@@ -23,6 +24,7 @@ export function dashboardSummary({ doctorLedger = [], archiveEligible = null,
       flags: doctorLedger.reduce((n, l) => n + (l.count || 0), 0),
       top: [...doctorLedger].sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 5)
         .map((l) => ({ kind: l.kind, count: l.count })) },
+    friction: friction ?? frictionSummary(),
     archive: { candidates: archiveEligible },
   };
 }
@@ -39,6 +41,8 @@ export function renderDashboardSection(summary) {
     card("◆ queue", Object.entries(s.queue).map(([k, v]) => `${esc(k)} ${v}`).join(" · ")) +
     card("▲ doctor debt", `${s.doctor.flags} flags / ${s.doctor.flagKinds} kinds` +
       (s.doctor.top.length ? `<br>${s.doctor.top.map((t) => `${esc(t.kind)} ${t.count}`).join("<br>")}` : "")) +
+    card("◆ friction", s.friction ? `${s.friction.open} open · ${s.friction.total} total` +
+      (s.friction.reviewDue ? `<br>▲ ${s.friction.reviewDue} review due (weekly)` : "") : "not scanned") +
     card("▸ archive", s.archive.candidates == null ? "not scanned" : `${s.archive.candidates} candidates`) +
     `</div>`;
 }

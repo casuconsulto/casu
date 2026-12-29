@@ -29,6 +29,7 @@ import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
 import { listLimits, limitsDebt, formatLimits } from "./limits.js";
 import { errorsDebt } from "./errors.js";
+import { frictionDebt } from "./friction.js";
 import { createRequire } from "node:module";
 // doctor-ast pulls typescript; load lazily so non-doctor verbs
 // don't pay for it (laziness default).
@@ -449,12 +450,16 @@ export function doctor(registry, opts = {}) {
   if (limits) for (const f of limits.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   // central errors (seed 4): new kinds informational, never debt.
   const errors = opts.errors === false ? null : errorsDebt({ store: opts.errorsStore, knownPath: opts.errorsKnownPath });
+  // casu-shell dogfood friction: counts + weekly review-due,
+  // informational only, never debt. kb/casu-shell-dogfood.
+  const friction = opts.friction === false ? null
+    : frictionDebt({ path: opts.frictionPath, now: opts.frictionNow });
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, friction, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -758,6 +763,11 @@ const errorsRun = async ({ arg, args }) => {
   return { error: "usage: casu errors report|list|acknowledge --kind K|prune [--days n] [--max n] [--apply]" };
 };
 
+const frictionRun = async ({ arg, args }) => {
+  const f = await import("./friction.js");
+  return f.frictionCmd(arg || "list", args.slice(1));
+};
+
 const progressRun = async ({ arg, args }) => {
   const progress = await import("./progress.js");
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -868,6 +878,7 @@ export const VERBS = [
   { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|mcp-tools", run: queueRun },
   { name: "shell-state", usage: "casu shell-state [--receipt] (casu-shell doctor/tx state, fast)", run: async ({args}) => { const m = await import("./shell-state.js"); const st = m.shellState(); return args.includes("--receipt") ? m.writeReceipt(st) : st; } },
   { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list|acknowledge --kind K|prune [--days n] [--apply]", run: errorsRun },
+  { name: "friction", usage: "casu friction list [--limit n]|count|review (casu-shell dogfood log)", run: frictionRun },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
   { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
