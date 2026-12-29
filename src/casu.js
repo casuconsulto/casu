@@ -1282,6 +1282,14 @@ export const VERBS = [
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatPaste(out)); return out.ok === false ? 1 : 0; }
       return out; } },
+  { name: "dashboard-grammar", usage: "casu dashboard-grammar health|doctor|list-components|diagnostics [--json] (preview demo read surface; list/diagnostics need wiring token)",
+    run: async ({ verb, arg, args, json }) => { let out;
+        const { dashboardGrammarCli, formatDashboardGrammar } = await import("./dashboard-grammar.js");
+        out = await dashboardGrammarCli(args.slice(1));
+        appendAudit({ verb: "dashboard-grammar", cmd: out.cmd, ok: !!out.ok,
+          count: out.count ?? null, flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatDashboardGrammar(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
   { name: "fetch", usage: FETCH_USAGE,
     run: async ({ verb, arg, args, json }) => { let out;
         const { fetchCli, formatFetch } = await import("./fetch.js");
