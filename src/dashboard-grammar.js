@@ -1,6 +1,7 @@
 /**
- * casu dashboard-grammar: read surface over the deployed dashboard
- * grammar preview (synthetic demo; canonical promotion is oz's call).
+ * casu dashboard-grammar: read surface over the canonical dashboard
+ * grammar (dashboard.casuconsulto.click since 2026-12-29; preview
+ * demo via CASU_DASHBOARD_GRAMMAR_URL override).
  * health/doctor are public probes; list-components/diagnostics ride
  * a wiring token (env CASU_DASHBOARD_GRAMMAR_TOKEN or
  * ~/.config/dashboard-grammar/wiring-token, never printed) through
@@ -11,9 +12,9 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 
 export const DASHBOARD_GRAMMAR_USAGE =
-  "casu dashboard-grammar health|doctor|list-components|diagnostics [--json] (preview demo read surface; list/diagnostics need wiring token)";
+  "casu dashboard-grammar health|doctor|list-components|diagnostics [--json] (canonical read surface; list/diagnostics need wiring token)";
 export const DEFAULT_DASHBOARD_GRAMMAR_URL =
-  "https://dashboard-grammar.preview.casuconsulto.click";
+  "https://dashboard.casuconsulto.click";
 
 export function dashboardGrammarBase(opts = {}) {
   return (opts.base || process.env.CASU_DASHBOARD_GRAMMAR_URL ||
@@ -78,7 +79,7 @@ export async function dashboardGrammarCli(args = [], opts = {}) {
       { name: "healthz ok", ok: healthz.ok && healthz.data?.service === "dashboard-grammar" },
       { name: "login page + og identity", ok: login.ok && login.text.includes("og:image") && login.text.includes("use passkey") },
       { name: "og.png served", ok: og.ok },
-      { name: "public view off by default", ok: view.status === 404 },
+      { name: "demo public view off (404)", ok: view.status === 404 },
       { name: "api requires login/token", ok: me.status === 401 },
     ];
     const flags = checks.filter((c) => !c.ok).map((c) => `▲ ${c.name}`);

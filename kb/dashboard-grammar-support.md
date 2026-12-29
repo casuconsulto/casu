@@ -228,3 +228,29 @@ additions; they do not write it directly.
 4. error catalog entries are proposed whenever an agent meets
    an error code not listed here; that gap is itself the bug
    report.
+
+## canonical surface (2026-12-29)
+
+dashboard.casuconsulto.click is the grammar app surface: `/` clean
+dashboard, `/builder` session-gated builder (providers, account,
+tokens, passkeys, audit), `/view/oz` public view (public-scope
+providers only; authed content is never fetched for it),
+`/view/demo` + `/view/joe` 404. `/api/dashboard/*`, `/assets/*`,
+and exact `/view` still serve from the existing dashboard api/shell
+(caddy path-split). login: existing dashboard passcode via auth
+bridge, local bootstrap verifier, or enrolled passkey (canonical
+rp). change passcode + bridge toggle live in the builder account
+section. dispatch forms on authed group items proxy to the tasks
+api, audited, status poll beside each form.
+
+providers: builder lists each provider + state. setup takes
+credential refs only (server-env name ready when present on host;
+oauth/vault/passkey ceremonies are stubs, needs-credentials). a
+unit whose provider is not ready fails loud at wiring time naming
+provider + state; degraded data renders stale-marked in words.
+
+store restore: stop the unit, copy
+`data/backups/store.json.<stamp>.bak` over `data/store.json`,
+start the unit. writes are atomic (tmp + fsync + rename).
+rollback of the canonical flip is a dated Caddyfile restore —
+exact commands in the repo README.

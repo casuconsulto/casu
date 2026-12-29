@@ -30,7 +30,7 @@ describe("casu dashboard-grammar", () => {
       }),
     });
     expect(out.ok).toBe(false);
-    expect(out.flags).toContain("▲ public view off by default");
+    expect(out.flags).toContain("▲ demo public view off (404)");
   });
 
   test("list-components needs a wiring token, then maps mcp result", async () => {
