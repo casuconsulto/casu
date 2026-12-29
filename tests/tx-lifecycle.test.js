@@ -70,3 +70,56 @@ test("slice2 stale proposals + latency + post-seal jobs",async()=>{
   assert.equal(lat["tx.sealed"].n,3);
   assert.match(lc.renderLifecycleSection((s)=>s,{txs:[],jobs:[]}),/open tx/);
 });
+
+test("conditions catalog: file/git/time/tx namespaces + handles + composition",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"cond-"));
+  writeFileSync(join(dir,"notes.md"),"hello casu\n");
+  const ev=lc.eventHandle({kind:"file.created",file:"notes.md",cwd:dir,actor:"agent",command:"touch notes.md",exit:0});
+  assert.equal(ev.file.exists,true); assert.ok(ev.file.sha256);
+  assert.equal(lc.CONDITIONS["file.created"].test({event:ev},{glob:"**/*.md"}),true);
+  assert.equal(lc.CONDITIONS["file.deleted"].test({event:ev}),false);
+  assert.equal(lc.CONDITIONS["file.contains"].test({cwd:dir},{path:"notes.md",text:"casu"}),true);
+  assert.equal(lc.CONDITIONS["file.matches"].test({cwd:dir},{path:"notes.md",pattern:"h.llo"}),true);
+  assert.equal(lc.CONDITIONS["file.matches"].test({event:ev},{target:"path",pattern:"notes"}),true);
+  const now=Date.parse("2026-12-29T12:00:00Z");
+  assert.equal(lc.CONDITIONS["time.after"].test({now},{at:"2026-12-29T11:00:00Z"}),true);
+  assert.equal(lc.CONDITIONS["time.before"].test({now},{at:"2026-12-29T11:00:00Z"}),false);
+  const tx={opened:new Date(now-3600e3).toISOString(),actions:[1,2,3]};
+  assert.equal(lc.CONDITIONS["tx.age"].test({tx,now},{op:">=",value:1800e3}),true);
+  assert.equal(lc.CONDITIONS["tx.actions-count"].test({tx},{min:2,max:5}),true);
+  assert.throws(()=>lc.validateBinding({hook:"exec.post",conditions:[{id:"tx.age"}],action:"record"}),/declared bound/);
+  const v=lc.evalCondition({any:[{id:"file.deleted"},{all:["file.created",{not:{id:"doctor.ok"}}]}]},
+    {event:ev,doctor:"red"});
+  assert.equal(v.verdict,true); assert.equal(v.children[1].op,"all");
+  git(dir,"init","-q","-b","main"); git(dir,"config","user.email","t@t"); git(dir,"config","user.name","t");
+  assert.equal(lc.CONDITIONS["git.branch"].test({cwd:dir},{name:"main"}),true);
+  assert.equal(lc.CONDITIONS["git.dirty-count"].test({cwd:dir},{op:">=",value:1}),true);
+});
+
+test("action.javascript fallback declared effects + promotion debt + catalog",()=>{
+  const b={id:"x.js",hook:"exec.post",
+    conditions:[{id:"condition.javascript",params:{source:"(ctx)=>ctx.exit===0",reads:["exit"]}}],
+    action:{id:"action.javascript",source:"return {surface:'hi '+ctx.command,record:{ok:true}}",
+      reads:["command"],effects:["surface","record"]}};
+  const r=lc.fire("exec.post",{exit:0,command:"ls"},{bindings:[b]});
+  assert.equal(r.firings[0].outcome,"ran");
+  assert.equal(r.firings[0].result.surfaced,"hi ls");
+  assert.equal(r.firings[0].promotionDebt.length,2);
+  assert.equal(lc.fallbackDebt([b]).length,2);
+  const bad={...b,id:"x.bad",conditions:[],
+    action:{id:"action.javascript",source:"return {notify:'x'}",reads:[],effects:["surface"]}};
+  const r2=lc.fire("exec.post",{},{bindings:[bad]});
+  assert.equal(r2.firings[0].outcome,"failed");
+  assert.match(r2.firings[0].result.error,/undeclared effect/);
+  assert.throws(()=>lc.validateBinding({...bad,action:{...bad.action,effects:["delete"]}}),/effect vocabulary/);
+  for(const a of ["record","surface","refuse","seal","reindex","notify","repair","inject-stdout"])
+    assert.ok(lc.ACTIONS[a],a);
+  assert.equal(lc.ACTIONS["repair"].run({verifiedDefect:true}).repaired,true);
+  assert.equal(lc.ACTIONS["repair"].run({}).repaired,false);
+  assert.equal(lc.CONDITIONS["orient.not-received"].test({orientReceipt:false}),
+    !lc.CONDITIONS["orient.receipt"].test({orientReceipt:false}));
+  const reg=lc.registries();
+  assert.ok(reg.conditionCatalog.some(c=>c.id==="file.created"&&c.namespace==="file"));
+  assert.ok(reg.globalBindings.includes("global.orient-inject"));
+  assert.ok(reg.globalBindings.includes("global.conventions-surface"));
+});

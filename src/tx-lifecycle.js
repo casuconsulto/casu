@@ -1,14 +1,67 @@
 // tx lifecycle slice1 (spec tx-lifecycle): three registries, dispatch
 // adapters, namespaces. hooks/conditions silent; actions may surface.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
 export const HOOKS = Object.fromEntries([
   "tx.open","tx.turn","tx.action","tx.close-requested","tx.sealed",
   "tx.abort","tx.stale","exec.pre","exec.post",
 ].map((id) => [id, hook(id, id === "exec.pre")]));
+
+
+// ---- context handles + condition helpers (spec: handles, params) ----
+export function fileHandle(path, cwd) {
+  const abs = isAbsolute(path) ? path : resolve(cwd || process.cwd(), path);
+  let st = null; try { st = statSync(abs); } catch {}
+  const read = () => { try { return readFileSync(abs, "utf8"); } catch { return null; } };
+  return { kind: "file", path: abs, exists: !!st, size: st?.size ?? null,
+    mtime: st ? st.mtime.toISOString() : null,
+    get sha256() { const t = read(); return t === null ? null :
+      createHash("sha256").update(t).digest("hex"); }, read };
+}
+export const eventHandle = ({ kind, file = null, actor = "agent", command = null, exit = null, cwd } = {}) =>
+  ({ kind, file: file ? (typeof file === "string" ? fileHandle(file, cwd) : file) : null,
+     actor, at: new Date().toISOString(), command, exit });
+const globMatch = (glob, path) => new RegExp("^" + glob.split("**").map((part) =>
+  part.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]"))
+  .join(".*") + "$").test(path);
+const pathOk = (params, path) => !params?.path && !params?.glob ? true :
+  path != null && (params.glob ? globMatch(params.glob, path) :
+    path === params.path || path.endsWith("/" + params.path.replace(/^\.\//, "")));
+const eventsOf = (c) => [...(c.event ? [c.event] : []), ...(c.events || [])];
+const fileEvent = (kind) => (c, params = {}) => eventsOf(c).some((e) =>
+  e.kind === kind && pathOk(params, e.file?.path ?? e.path));
+const contentOf = (c, params = {}) => {
+  const h = params.path ? fileHandle(params.path, c.cwd) :
+    eventsOf(c).find((e) => e.file)?.file;
+  return h?.read ? h.read() : null;
+};
+export function compare(value, params = {}) {
+  if (params.min !== undefined || params.max !== undefined)
+    return (params.min === undefined || value >= params.min) &&
+           (params.max === undefined || value <= params.max);
+  const v = params.value ?? params.ms ?? params.count;
+  if (v === undefined) return null;
+  const ops = { ">": value > v, ">=": value >= v, "<": value < v, "<=": value <= v,
+    "==": value === v, "=": value === v, "!=": value !== v };
+  return ops[params.op || ">="] ?? null;
+}
+const instant = (v) => typeof v === "number" ? v : Date.parse(v);
+const declaredCtx = (c, reads = []) => Object.freeze(Object.fromEntries(
+  reads.map((k) => [k, c[k]])));
+export function evalJavascript(source, ctx) {
+  const fn = /^(async\s*)?(function|\()/.test(source.trim())
+    ? new Function("ctx", "process", "require", "globalThis",
+        `"use strict"; return (${source})(ctx);`)
+    : new Function("ctx", "process", "require", "globalThis",
+        `"use strict"; ${source}`);
+  return fn(ctx, undefined, undefined, undefined);
+}
+export const hashSource = (source) =>
+  createHash("sha256").update(source || "").digest("hex");
 
 const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
 export const CONDITIONS = {
@@ -41,6 +94,59 @@ export const CONDITIONS = {
   "doctor.ok": { id:"doctor.ok", namespace:"core", cost:"shell-cheap", reads:["doctor"],
     test:(c)=> (c.doctor||"ok")==="ok" },
 };
+
+Object.assign(CONDITIONS, {
+  "file.created": { id:"file.created", namespace:"file", cost:"shell-cheap",
+    reads:["event","events"], params:["path","glob"], test:fileEvent("file.created") },
+  "file.modified": { id:"file.modified", namespace:"file", cost:"shell-cheap",
+    reads:["event","events"], params:["path","glob"], test:fileEvent("file.modified") },
+  "file.deleted": { id:"file.deleted", namespace:"file", cost:"shell-cheap",
+    reads:["event","events"], params:["path","glob"], test:fileEvent("file.deleted") },
+  "file.exists": { id:"file.exists", namespace:"file", cost:"shell-cheap",
+    reads:["cwd","event"], params:["path"],
+    test:(c,p={})=> p.path ? fileHandle(p.path,c.cwd).exists :
+      eventsOf(c).some((e)=>e.file?.exists) },
+  "file.contains": { id:"file.contains", namespace:"file", cost:"shell-cheap",
+    reads:["cwd","event"], params:["path","text"],
+    test:(c,p={})=>{ const t=contentOf(c,p); return t!==null && t.includes(p.text??p.contains??""); } },
+  "file.matches": { id:"file.matches", namespace:"file", cost:"shell-cheap",
+    reads:["cwd","event"], params:["path","pattern","target"],
+    test:(c,p={})=>{ const re=new RegExp(p.pattern??p.regex??"");
+      if(p.target==="path") return eventsOf(c).some((e)=>re.test(e.file?.path||"")) ||
+        (p.path ? re.test(p.path) : false);
+      const t=contentOf(c,p); return t!==null && re.test(t); } },
+  "git.branch": { id:"git.branch", namespace:"git", cost:"shell-cheap",
+    reads:["cwd"], params:["name","pattern"],
+    test:(c,p={})=>{ if(!c.cwd) return false;
+      const b=git(c.cwd,["branch","--show-current"]).stdout.trim();
+      return p.pattern ? new RegExp(p.pattern).test(b) : b===(p.name??p.branch); } },
+  "git.dirty-count": { id:"git.dirty-count", namespace:"git", cost:"shell-cheap",
+    reads:["cwd"], params:["op","value","min","max"], comparison:true,
+    test:(c,p={})=>{ if(!c.cwd) return false;
+      const n=git(c.cwd,["status","--porcelain"]).stdout.split("\n").filter(Boolean).length;
+      return compare(n,p) ?? n>0; } },
+  "time.after": { id:"time.after", namespace:"time", cost:"shell-cheap",
+    reads:["now"], params:["at"],
+    test:(c,p={})=> (c.now??Date.now()) > instant(p.at??p.time) },
+  "time.before": { id:"time.before", namespace:"time", cost:"shell-cheap",
+    reads:["now"], params:["at"],
+    test:(c,p={})=> (c.now??Date.now()) < instant(p.at??p.time) },
+  "tx.age": { id:"tx.age", namespace:"tx", cost:"shell-cheap",
+    reads:["tx","now"], params:["op","value","min","max"], comparison:true,
+    test:(c,p={})=>{ if(!c.tx?.opened) return false;
+      return compare((c.now??Date.now())-Date.parse(c.tx.opened),p) ?? false; } },
+  "tx.actions-count": { id:"tx.actions-count", namespace:"tx", cost:"shell-cheap",
+    reads:["tx"], params:["op","value","min","max"], comparison:true,
+    test:(c,p={})=> compare(c.tx?.actions?.length||0,p) ?? false },
+  "condition.javascript": { id:"condition.javascript", namespace:"core",
+    cost:"shell-cheap", reads:[], params:["source","reads"], fallback:true,
+    test:(c,p={})=> !!evalJavascript(p.source||"return false",
+      declaredCtx(c,p.reads||[])) },
+});
+CONDITIONS["orient.not-received"] = { id:"orient.not-received", namespace:"orient",
+  cost:"shell-cheap", reads:["orientReceipt"],
+  test:(c)=> !CONDITIONS["orient.receipt"].test(c) };
+CONDITIONS["test.green"] = { ...CONDITIONS["tests.green"], id:"test.green", namespace:"test" };
 
 export const ACTIONS = {
   "surface-conventions": { id:"surface-conventions", namespace:"core", cost:"shell-cheap", surfaces:true,
@@ -104,6 +210,42 @@ ACTIONS["propose-abort"] = { id: "propose-abort", namespace: "core",
   cost: "daemon-async", surfaces: true,
   run: (c) => ({ proposal: staleProposal(c.tx, c.now) }) };
 
+export const EFFECTS = ["record","surface","notify","enqueue","repair"];
+Object.assign(ACTIONS, {
+  "surface": { id:"surface", namespace:"core", cost:"shell-cheap", surfaces:true,
+    run:(c)=>({ surfaced:c.message||c.surface||"" }) },
+  "seal": { id:"seal", namespace:"core", cost:"daemon-async", surfaces:true,
+    run:(c)=>ACTIONS["seal-summary"].run(c) },
+  "reindex": { id:"reindex", namespace:"core", cost:"daemon-async", surfaces:false,
+    run:(c)=>({ queued: enqueueJob("rag-reindex", c).id }) },
+  "notify": { id:"notify", namespace:"core", cost:"daemon-async", surfaces:true,
+    run:(c)=>({ notified:true, message:c.message||c.notify||"",
+      hook:c.hook||null, event:c.event?.kind||null }) },
+  "repair": { id:"repair", namespace:"core", cost:"daemon-async", surfaces:true,
+    repair:true,
+    run:(c)=> c.verifiedDefect && !c.destructive && !c.external
+      ? { repaired:true, detail:c.detail||c.repair?.detail||null }
+      : { repaired:false, reason:"repair requires verified defect, never destructive/external" } },
+  "inject-stdout": { id:"inject-stdout", namespace:"core", cost:"shell-cheap",
+    surfaces:true,
+    run:(c)=>({ injectStdout: c.message ||
+      "casu-shell: to orient yourself to what you need to do, run: casu orient",
+      mode:"stdout-inject" }) },
+  "action.javascript": { id:"action.javascript", namespace:"core",
+    cost:"shell-cheap", surfaces:true, fallback:true,
+    run:(c)=>{ const spec=c.actionSpec||{};
+      const result=evalJavascript(spec.source||"return {}",
+        declaredCtx(c,spec.reads||[])) || {};
+      const undeclared=Object.keys(result).filter((k)=>!EFFECTS.includes(k) ||
+        !(spec.effects||[]).includes(k));
+      if(undeclared.length) return { failed:true,
+        error:`undeclared effect: ${undeclared.join(",")}`, effects:spec.effects||[] };
+      if(result.repair && !result.repair.verifiedDefect)
+        return { failed:true, error:"repair effect requires verifiedDefect" };
+      return { effects:result, surfaced:result.surface||undefined,
+        sourceHash:hashSource(spec.source) }; } },
+});
+
 const B=(id,hookId,conditions,action,extra={})=>({id,hook:hookId,conditions,action,...extra});
 export const GLOBAL_BINDINGS=[
   B("global.orient-receipt","exec.pre",[{id:"orient.receipt",negate:true}],"refuse",
@@ -111,6 +253,13 @@ export const GLOBAL_BINDINGS=[
   B("global.doctor-ok","exec.pre",[{id:"doctor.ok",negate:true}],"refuse",
     {nonLoosenable:true,when:(c)=>c.stateChanging,reason:"doctor red: state-changing refused"}),
   B("global.open-conventions","tx.open",[],"surface-conventions"),
+  // canonical example (spec tx-lifecycle): orient injection is a binding,
+  // not shell special-casing — exec.pre + orient.not-received + inject-stdout.
+  B("global.orient-inject","exec.pre",["orient.not-received"],"inject-stdout",
+    {when:(c)=>!c.trivial}),
+  // conventions surfacing, same pattern: state-changing exec.pre surfaces gates.
+  B("global.conventions-surface","exec.pre",[],"surface-conventions",
+    {when:(c)=>c.stateChanging}),
   B("global.exec-record","exec.post",[],"record"),
   B("global.sealed-rag","tx.sealed",[],"rag-reindex"),
   B("global.sealed-kb-gap","tx.sealed",[],"kb-gap"),
@@ -148,13 +297,66 @@ export function resolveBindings({type=null,property=[],instance=[]}={}){
   }
   return {bindings:[...byId.values()],loosened};
 }
+export function validateCondition(node){
+  if(Array.isArray(node)) { node.forEach(validateCondition); return node; }
+  if(node.all) { node.all.forEach(validateCondition); return node; }
+  if(node.any) { node.any.forEach(validateCondition); return node; }
+  if(node.not) { validateCondition(node.not); return node; }
+  const id=typeof node==="string"?node:node.id;
+  if(!CONDITIONS[id]) throw new Error(`unknown condition ${id}`);
+  const params=(typeof node==="object"&&node.params)||{};
+  if(CONDITIONS[id].comparison && compare(0,params)===null)
+    throw new Error(`condition ${id} requires declared bound {op,value}|{min,max}`);
+  if(id==="condition.javascript" && !params.source)
+    throw new Error("condition.javascript requires params.source + params.reads");
+  return node;
+}
+export function evalCondition(node,ctx){
+  if(Array.isArray(node)){ const kids=node.map((n)=>evalCondition(n,ctx));
+    return {op:"all",verdict:kids.every((k)=>k.verdict),children:kids}; }
+  if(node.all){ const kids=node.all.map((n)=>evalCondition(n,ctx));
+    return {op:"all",verdict:kids.every((k)=>k.verdict),children:kids}; }
+  if(node.any){ const kids=node.any.map((n)=>evalCondition(n,ctx));
+    return {op:"any",verdict:kids.some((k)=>k.verdict),children:kids}; }
+  if(node.not){ const kid=evalCondition(node.not,ctx);
+    return {op:"not",verdict:!kid.verdict,children:[kid]}; }
+  const id=typeof node==="string"?node:node.id;
+  const params=(typeof node==="object"&&node.params)||{};
+  const raw=!!CONDITIONS[id].test(ctx,params);
+  const verdict=(typeof node==="object"&&node.negate)?!raw:raw;
+  return {id,params,verdict,...(CONDITIONS[id].fallback
+    ?{promotionDebt:true,sourceHash:hashSource(params.source)}:{})};
+}
+const actionId=(a)=>typeof a==="string"?a:a.id;
 export function validateBinding(b){
   if(!HOOKS[b.hook]) throw new Error(`unknown hook ${b.hook}`);
-  if(!ACTIONS[b.action]) throw new Error(`unknown action ${b.action}`);
-  for(const c of b.conditions||[]){ const id=typeof c==="string"?c:c.id;
-    if(!CONDITIONS[id]) throw new Error(`unknown condition ${id}`); }
+  if(!ACTIONS[actionId(b.action)]) throw new Error(`unknown action ${actionId(b.action)}`);
+  if(typeof b.action==="object"){
+    if(b.action.id!=="action.javascript")
+      throw new Error("inline action object only for action.javascript");
+    if(!b.action.source) throw new Error("action.javascript requires source");
+    if(!Array.isArray(b.action.reads)) throw new Error("action.javascript requires declared reads[]");
+    const bad=(b.action.effects||[]).filter((e)=>!EFFECTS.includes(e));
+    if(bad.length) throw new Error(`undeclared effect vocabulary: ${bad.join(",")} (destructive/external require named adapter)`);
+    if(!(b.action.effects||[]).length) throw new Error("action.javascript requires declared effects[]");
+  }
+  validateCondition(b.conditions||[]);
   return b;
 }
+export const fallbackDebt=(bindings=[])=>bindings.flatMap((b)=>{
+  const debt=[];
+  const walk=(n)=>{ if(Array.isArray(n)) return n.forEach(walk);
+    if(n.all) return n.all.forEach(walk); if(n.any) return n.any.forEach(walk);
+    if(n.not) return walk(n.not);
+    if((typeof n==="object"&&n.id)==="condition.javascript")
+      debt.push({binding:b.id,kind:"condition.javascript",
+        sourceHash:hashSource(n.params?.source)}); };
+  walk(b.conditions||[]);
+  if(typeof b.action==="object"&&b.action.id==="action.javascript")
+    debt.push({binding:b.id,kind:"action.javascript",
+      sourceHash:hashSource(b.action.source),effects:b.action.effects});
+  return debt;
+});
 // silent hooks/conditions; verbose announces. returns firings+refusal.
 export function fire(hookId,ctx={},opts={}){
   if(!HOOKS[hookId]) throw new Error(`unknown hook ${hookId}`);
@@ -165,14 +367,16 @@ export function fire(hookId,ctx={},opts={}){
   for(const b of bindings.filter(x=>x.hook===hookId)){
     if(b.when && !b.when(ctx)) continue;
     const start=performance.now();
-    const verdicts=(b.conditions||[]).map(c=>{
-      const id=typeof c==="string"?c:c.id, negate=typeof c==="object"&&c.negate;
-      const raw=!!CONDITIONS[id].test(ctx); return {id,verdict:negate?!raw:raw}; });
-    const met=verdicts.every(v=>v.verdict);
-    const outcome=met?ACTIONS[b.action].run({...ctx,hook:hookId,condition:verdicts,reason:b.reason}):null;
+    const verdicts=evalCondition(b.conditions||[],ctx);
+    const met=verdicts.verdict;
+    const outcome=met?ACTIONS[actionId(b.action)].run({...ctx,hook:hookId,
+      condition:verdicts,reason:b.reason,
+      actionSpec:typeof b.action==="object"?b.action:null}):null;
     const ms=Math.round((performance.now()-start)*100)/100;
-    const firing={binding:b.id,hook:hookId,conditions:verdicts,action:b.action,
-      outcome:met?(outcome?.refused?"refused":"ran"):"inapplicable",
+    const debt=fallbackDebt([b]);
+    const firing={binding:b.id,hook:hookId,conditions:verdicts,action:actionId(b.action),
+      ...(debt.length?{promotionDebt:debt}:{}),
+      outcome:met?(outcome?.refused?"refused":outcome?.failed?"failed":"ran"):"inapplicable",
       result:outcome,ms,budgetMs:HOOKS[hookId].budgetMs,
       overBudget:HOOKS[hookId].sync&&ms>HOOKS[hookId].budgetMs,
       at:new Date().toISOString()};
@@ -184,7 +388,12 @@ export function fire(hookId,ctx={},opts={}){
   return {hook:hookId,firings,refusal,loosened};
 }
 export const registries=()=>({hooks:Object.keys(HOOKS),conditions:Object.keys(CONDITIONS),
-  actions:Object.keys(ACTIONS),types:Object.fromEntries(Object.entries(TX_TYPES)
+  actions:Object.keys(ACTIONS),
+  conditionCatalog:Object.values(CONDITIONS).map(({id,namespace,cost,reads,params,comparison,fallback})=>
+    ({id,namespace,cost,reads,params:params||[],comparison:!!comparison,fallback:!!fallback})),
+  actionCatalog:Object.values(ACTIONS).map(({id,namespace,cost,surfaces,repair,fallback})=>
+    ({id,namespace,cost,surfaces:!!surfaces,repair:!!repair,fallback:!!fallback})),
+  effects:EFFECTS,types:Object.fromEntries(Object.entries(TX_TYPES)
     .map(([k,v])=>[k,{defaults:v.defaults,bindings:v.bindings.map(b=>b.id)}])),
   globalBindings:GLOBAL_BINDINGS.map(b=>b.id)});
 

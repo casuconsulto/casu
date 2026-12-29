@@ -540,14 +540,15 @@ export function bypassDebt({ roots = [], store = STORE } = {}) {
 // exec.post from casu-shell: git push discharges an open feature tx whose
 // footprint/path matches the repo, when git.pushed holds. seal-summary
 // action result recorded; tx sealed without re-running close modules.
-export function execPost({ cwd, command = "", exit = 0, class: cls = null } = {}) {
+export function execPost({ cwd, command = "", exit = 0, class: cls = null, events = [] } = {}) {
   const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
   const root = top.status === 0 ? top.stdout.trim() : cwd;
   const discharged = [];
   for (const tx of list().filter((t) => t.state === "open" && t.lifecycleType === "feature")) {
     const roots = [...Object.keys(tx.footprint || {}), tx.path].filter(Boolean).map((r) => resolve(r));
     if (roots.length && !roots.includes(resolve(root))) continue;
-    const r = fire("exec.post", { tx, cwd: root, command, exit, class: cls });
+    const r = fire("exec.post", { tx, cwd: root, command, exit, class: cls,
+      events, event: events[0] || null, actor: "agent" });
     (tx.firings ||= []).push(...r.firings);
     const seal = r.firings.find((f) => f.action === "seal-summary" && f.outcome === "ran");
     if (seal) {
@@ -556,7 +557,7 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null } = {}
     }
     save(tx);
   }
-  return { discharged, root };
+  return { discharged, root, events: events.map((e) => e.kind) };
 }
 export function staleCheck({ now = Date.now(), applyAbortEmpty = false } = {}) {
   const proposals = staleProposals(list(), now);
