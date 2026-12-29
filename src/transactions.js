@@ -85,7 +85,7 @@ export function open({ kind = "task", lifecycleType = null, title, parent = null
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
   const tx0 = { id: id(), kind, lifecycleType: lifecycleType || (kind === "feature" ? "feature" : null), title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
-    opened: now(), closed: null, turns: [], actions: [], footprint: {}, closeResults: [], flags: [], firings: [] };
+    opened: now(), closed: null, turns: [], actions: [], touchedFiles: [], footprint: {}, closeResults: [], flags: [], firings: [] };
   tx0.firings.push(...fire("tx.open", { tx: tx0 }).firings);
   return save(tx0);
 }
@@ -436,6 +436,11 @@ export function close(txId, opts = {}) {
   const openKids = descendants(txId).filter((t) => t.state === "open");
   if (openKids.length) throw new Error(
     `close refused: ${openKids.length} open subtransaction(s) under ${txId}: ${openKids.map((t) => t.id).join(", ")} (close or abort them first; parent close reconciles)`);
+  // close-requested bindings first: git.auto-commit lands the commit
+  // before close modules (git-push) run.
+  (tx.firings ||= []).push(...fire("tx.close-requested",
+    { tx, testsGreen: opts.testsGreen, cwd: opts.cwd || tx.path,
+      message: opts.message }).firings);
   tx.scopeDiffs = { ...(tx.scopeDiffs || {}) };
   for (const [root, fp] of Object.entries(tx.footprint))
     if (fp.kind === "directory") tx.scopeDiffs[root] = diffDirectory(fp.files, snapshotDirectory(root));
@@ -470,7 +475,6 @@ export function close(txId, opts = {}) {
       if (!ok) tx.flags.push({ class: d.flagClass || "warning", kind: "property-close-module", detail: d.name });
     }
   }
-  (tx.firings ||= []).push(...fire("tx.close-requested", { tx, testsGreen: opts.testsGreen }).firings);
   tx.state = "closed"; tx.closed = now();
   tx.firings.push(...fire("tx.sealed", { tx }).firings);
   save(tx);
@@ -546,7 +550,15 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
   const discharged = [];
   for (const tx of list().filter((t) => t.state === "open" && t.lifecycleType === "feature")) {
     const roots = [...Object.keys(tx.footprint || {}), tx.path].filter(Boolean).map((r) => resolve(r));
-    if (roots.length && !roots.includes(resolve(root))) continue;
+    // containment either way: repo init'd inside tx path mid-session
+    // (or tx opened inside repo) still matches, no rebinding.
+    const rr = resolve(root);
+    if (roots.length && !roots.some((r) => r === rr ||
+      rr.startsWith(r + "/") || r.startsWith(rr + "/"))) continue;
+    // touched-file tracking: exec.post file events accumulate on the tx
+    // for git.auto-commit at close-requested.
+    tx.touchedFiles = [...new Set([...(tx.touchedFiles || []),
+      ...events.map((e) => e.file?.path || e.path).filter(Boolean)])];
     const r = fire("exec.post", { tx, cwd: root, command, exit, class: cls,
       events, event: events[0] || null, actor: "agent" });
     (tx.firings ||= []).push(...r.firings);

@@ -158,3 +158,47 @@ test("exec.pre veto: allow/deny+reason envelope, first deny wins",()=>{
   assert.equal(lc.isDeny({refused:true}),true);
   assert.equal(lc.isDeny({surfaced:"hi"}),false);
 });
+
+test("feature close auto-adds touched+pending, commits title, clean after",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"auto-")), bare=dir+"-bare.git";
+  git(dir,"init","-q","-b","main"); git(dir,"config","user.email","t@t"); git(dir,"config","user.name","t");
+  writeFileSync(join(dir,"a.txt"),"x"); git(dir,"add","."); git(dir,"commit","-qm","init");
+  execFileSync("git",["init","-q","--bare",bare]);
+  git(dir,"remote","add","origin",bare); git(dir,"push","-q","-u","origin","main");
+  const tx=txm.open({kind:"feature",title:"auto commit feature",path:dir});
+  writeFileSync(join(dir,"touched.txt"),"t");
+  txm.execPost({cwd:dir,command:"touch touched.txt",exit:0,class:"write",
+    events:[{kind:"file.created",file:{path:join(dir,"touched.txt")}}]});
+  assert.deepEqual(txm.load(tx.id).touchedFiles,[join(dir,"touched.txt")]);
+  writeFileSync(join(dir,"pending.txt"),"p");
+  const closed=txm.close(tx.id,{});
+  assert.equal(closed.state,"closed");
+  assert.equal(git(dir,"status","--porcelain").trim(),"");
+  assert.equal(git(dir,"log","-1","--format=%s").trim(),"auto commit feature");
+  assert.match(git(dir,"show","--name-only","--format=","HEAD"),/touched\.txt/);
+  assert.match(git(dir,"show","--name-only","--format=","HEAD"),/pending\.txt/);
+  const ac=closed.firings.find(f=>f.action==="git.auto-commit");
+  assert.equal(ac.outcome,"ran"); assert.equal(ac.result.clean,true);
+  assert.equal(ac.result.committed[0].files.length,2);
+  const clean=closed.firings.find(f=>f.binding==="feature.close-clean");
+  assert.equal(clean.conditions.verdict,true);
+});
+
+test("dynamic applicability: git init mid-session activates git conditions/bindings",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"dyn-"));
+  const before=lc.evalCondition(["git.clean"],{cwd:dir});
+  assert.equal(before.children[0].applicable,false);
+  assert.equal(before.verdict,false);
+  const tx=txm.open({kind:"feature",title:"dyn feature",path:dir});
+  writeFileSync(join(dir,"a.txt"),"x");
+  git(dir,"init","-q","-b","main"); git(dir,"config","user.email","t@t"); git(dir,"config","user.name","t");
+  const after=lc.evalCondition(["git.clean"],{cwd:dir});
+  assert.equal(after.children[0].applicable,true);
+  assert.equal(after.verdict,false); // dirty, but now applicable
+  txm.execPost({cwd:dir,command:"touch a.txt",exit:0,class:"write",
+    events:[{kind:"file.created",file:{path:join(dir,"a.txt")}}]});
+  const closed=txm.close(tx.id,{});
+  assert.equal(git(dir,"status","--porcelain").trim(),"");
+  assert.equal(git(dir,"log","-1","--format=%s").trim(),"dyn feature");
+  assert.ok(closed.firings.some(f=>f.action==="git.auto-commit"&&f.outcome==="ran"));
+});

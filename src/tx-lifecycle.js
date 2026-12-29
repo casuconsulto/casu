@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { orientReceiptDone } from "./orient-receipt.js";
 
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
@@ -65,10 +65,12 @@ export const hashSource = (source) =>
   createHash("sha256").update(source || "").digest("hex");
 
 const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8" });
+export const gitApplicable = (c) => !!c.cwd &&
+  git(c.cwd, ["rev-parse", "--show-toplevel"]).status === 0;
 export const CONDITIONS = {
-  "git.clean": { id:"git.clean", namespace:"core", cost:"shell-cheap", reads:["cwd"],
+  "git.clean": { id:"git.clean", applicable:gitApplicable, namespace:"core", cost:"shell-cheap", reads:["cwd"],
     test:(c)=> c.cwd && git(c.cwd,["status","--porcelain"]).stdout.trim()==="" },
-  "git.pushed": { id:"git.pushed", namespace:"core", cost:"shell-cheap", reads:["cwd","exit"],
+  "git.pushed": { id:"git.pushed", applicable:gitApplicable, namespace:"core", cost:"shell-cheap", reads:["cwd","exit"],
     test:(c)=>{ if(c.exit!==undefined && c.exit!==0) return false; if(!c.cwd) return false;
       const up=git(c.cwd,["rev-parse","--abbrev-ref","--symbolic-full-name","@{u}"]);
       if(up.status!==0) return false;
@@ -118,12 +120,12 @@ Object.assign(CONDITIONS, {
       if(p.target==="path") return eventsOf(c).some((e)=>re.test(e.file?.path||"")) ||
         (p.path ? re.test(p.path) : false);
       const t=contentOf(c,p); return t!==null && re.test(t); } },
-  "git.branch": { id:"git.branch", namespace:"git", cost:"shell-cheap",
+  "git.branch": { id:"git.branch", applicable:gitApplicable, namespace:"git", cost:"shell-cheap",
     reads:["cwd"], params:["name","pattern"],
     test:(c,p={})=>{ if(!c.cwd) return false;
       const b=git(c.cwd,["branch","--show-current"]).stdout.trim();
       return p.pattern ? new RegExp(p.pattern).test(b) : b===(p.name??p.branch); } },
-  "git.dirty-count": { id:"git.dirty-count", namespace:"git", cost:"shell-cheap",
+  "git.dirty-count": { id:"git.dirty-count", applicable:gitApplicable, namespace:"git", cost:"shell-cheap",
     reads:["cwd"], params:["op","value","min","max"], comparison:true,
     test:(c,p={})=>{ if(!c.cwd) return false;
       const n=git(c.cwd,["status","--porcelain"]).stdout.split("\n").filter(Boolean).length;
@@ -251,6 +253,62 @@ Object.assign(ACTIONS, {
         sourceHash:hashSource(spec.source) }; } },
 });
 
+// git.auto-commit: close-requested action. adds tracked (exec.post
+// touched) + pending files in repo scope, commits title/summary.
+// scope: tx.path subtree when inside repo; files dirty at open are
+// excluded unless touched (shared-tree lanes are not swept).
+export function gitAutoCommit(c = {}) {
+  const tx = c.tx || {};
+  const roots = [...new Set([...Object.keys(tx.footprint || {}),
+    tx.path, c.cwd,
+    ...(tx.touchedFiles || []).map((f) => dirname(resolve(f)))]
+    .filter(Boolean).map((r) => resolve(r)))];
+  const repos = [];
+  for (const start of roots) {
+    const top = git(start, ["rev-parse", "--show-toplevel"]);
+    if (top.status !== 0) continue;
+    const root = top.stdout.trim();
+    if (repos.some((r) => r.repo === root)) continue;
+    const scopePath = tx.path && resolve(tx.path).startsWith(root + "/")
+      ? relative(root, resolve(tx.path)) : "";
+    const dirtyAtOpen = new Set((tx.footprint?.[root]?.dirtyAtOpen || [])
+      .map((l) => l.slice(3).split(" -> ").at(-1)));
+    const touched = new Set((tx.touchedFiles || [])
+      .map((f) => isAbsolute(f) ? relative(root, f) : f)
+      .filter((f) => !f.startsWith("..")));
+    const pending = git(root, ["status", "--porcelain"]).stdout
+      .split("\n").filter(Boolean)
+      .map((l) => l.slice(3).split(" -> ").at(-1).replace(/^"|"$/g, ""));
+    const files = pending.filter((f) =>
+      (!scopePath || f === scopePath || f.startsWith(scopePath + "/")) &&
+      (touched.has(f) || !dirtyAtOpen.has(f)));
+    if (!files.length) { repos.push({ repo: root, result: "clean",
+      clean: pending.length === 0, pending }); continue; }
+    const add = git(root, ["add", "--", ...files]);
+    if (add.status !== 0) { repos.push({ repo: root, result: "failed",
+      detail: (add.stderr || "").slice(0, 300), files }); continue; }
+    const staged = git(root, ["diff", "--cached", "--name-only"]).stdout
+      .split("\n").filter(Boolean);
+    if (!staged.length) { repos.push({ repo: root, result: "clean",
+      clean: git(root, ["status", "--porcelain"]).stdout.trim() === "" }); continue; }
+    const subject = c.message || tx.title || "tx auto-commit";
+    const body = [tx.id ? `tx: ${tx.id}` : null,
+      ...(tx.turns || []).map((t) => t.decision).filter(Boolean).slice(-3),
+      `files: ${staged.join(", ")}`].filter(Boolean).join("\n");
+    const commit = git(root, ["commit", "-m", subject, "-m", body]);
+    if (commit.status !== 0) { repos.push({ repo: root, result: "failed",
+      detail: (commit.stderr || commit.stdout || "").slice(0, 300), files: staged }); continue; }
+    repos.push({ repo: root, result: "committed", files: staged,
+      head: git(root, ["rev-parse", "--short", "HEAD"]).stdout.trim(),
+      clean: git(root, ["status", "--porcelain"]).stdout.trim() === "" });
+  }
+  return { autoCommit: repos,
+    committed: repos.filter((r) => r.result === "committed"),
+    clean: repos.every((r) => r.clean !== false) };
+}
+ACTIONS["git.auto-commit"] = { id: "git.auto-commit", namespace: "git",
+  cost: "daemon-async", surfaces: true, run: (c) => gitAutoCommit(c) };
+
 const B=(id,hookId,conditions,action,extra={})=>({id,hook:hookId,conditions,action,...extra});
 export const GLOBAL_BINDINGS=[
   B("global.orient-receipt","exec.pre",[{id:"orient.receipt",negate:true}],"refuse",
@@ -285,6 +343,8 @@ export const TX_TYPES={
   feature:{ id:"feature", defaults:{conditions:["tests.green"]}, bindings:[
     B("feature.push-discharges","exec.post",["git.pushed"],"seal-summary",
       {when:(c)=>c.class==="git-push"||/\bgit\b.*\bpush\b/.test(c.command||"")}),
+    B("feature.close-auto-commit","tx.close-requested",[],"git.auto-commit"),
+    B("feature.close-clean","tx.close-requested",["git.clean"],"record"),
     B("feature.close-tests","tx.close-requested",["tests.green"],"record")]},
   deploy:{ id:"deploy", defaults:{conditions:["doctor.ok","orient.receipt"]}, bindings:[
     B("deploy.preflight","exec.pre",["doctor.ok","orient.receipt"],"record",
@@ -340,9 +400,14 @@ export function evalCondition(node,ctx){
     return {op:"not",verdict:!kid.verdict,children:[kid]}; }
   const id=typeof node==="string"?node:node.id;
   const params=(typeof node==="object"&&node.params)||{};
-  const raw=!!CONDITIONS[id].test(ctx,params);
+  // dynamic applicability: evaluated fresh at every firing, never
+  // bound at tx open. git.* inapplicable until a repo exists in
+  // context; `git init` mid-session activates them with no rebinding.
+  const applicable = CONDITIONS[id].applicable
+    ? !!CONDITIONS[id].applicable(ctx,params) : true;
+  const raw=applicable && !!CONDITIONS[id].test(ctx,params);
   const verdict=(typeof node==="object"&&node.negate)?!raw:raw;
-  return {id,params,verdict,...(CONDITIONS[id].fallback
+  return {id,params,applicable,verdict,...(CONDITIONS[id].fallback
     ?{promotionDebt:true,sourceHash:hashSource(params.source)}:{})};
 }
 const actionId=(a)=>typeof a==="string"?a:a.id;
