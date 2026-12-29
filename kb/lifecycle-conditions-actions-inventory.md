@@ -70,3 +70,20 @@ scheduled; canonical flips, dns writes, passkey enrollment, prod
 approval, divergence acknowledgement human-gated — lifecycle role
 refuse/surface at right moment only. stores backup-unknown after
 snapshot refresh makes data trustworthy.
+
+## kb/specs/conventions scan additions
+
+312 markdown files, 166 convention entries. ranked additions:
+deploy.head-drift/channel-mismatch → deploy.verify-live; secret.scan-clean
+→ secret.scan exec.pre push/publish refuse; spec.registered/provenance-twin
+→ spec.register close; repo.github-exists → discord-feed-evaluate sealed;
+approval.scope-matches-shown/visibility-proven refuse; publish.rider-present;
+api.casu-verb-or-exception → verb-scaffold/kb-gap close; registry.manifest-valid/
+tier-declared → enroll-check promotion; embed.identity-valid-live deploy gate;
+readme.evaluated-this-change → lint close; code.no-empty-catch/no-switch-over-open-set
+→ ast-lint; lang.new-python-justified file.created *.py; ui.no-autocomplete-off/
+no-mockup-wording/phone-width-clean; static.fallback-fresh → regenerate;
+queue.progress-moving/aging; cron.next-run-set → repair-reschedule;
+calendar.commitment-linked close; archive.hash-tombstone-restore-drilled refuse;
+limits.documented/live-matches-registry drift-check. just outside:
+dns.record-resolves, auth.rp-per-host, snapshot.zombie-writer, egress.polling-metered.
