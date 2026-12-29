@@ -61,7 +61,21 @@ export function docsState(sourceDir) {
  * bun test when tests/*.test.js, python unittest when
  * tests/test_*.py. returns {ran, pass, fail, suites[]}. */
 export function runTests(sourceDir, opts = {}) {
-  const dir = expandHome(sourceDir || "");
+  let dir = expandHome(sourceDir || "");
+  // source_dir is often a build-output subdir (site/) with the test
+  // battery at the repo root one level up (tacitus, dec 29 2026:
+  // missing-tests blocker while 37 tests sat in ../tests, and an
+  // empty site/tests/ shadowed them). first candidate whose tests/
+  // actually holds test files wins.
+  const hasBattery = (d) => {
+    try {
+      return readdirSync(join(d, "tests"))
+        .some((f) => f.endsWith(".test.js") || /^test_.*\.py$/.test(f));
+    } catch { return false; }
+  };
+  if (dir && !hasBattery(dir) && hasBattery(join(dir, ".."))) {
+    dir = join(dir, "..");
+  }
   const suites = [];
   const run = opts.spawn || ((cmd, args) =>
     spawnSync(cmd, args, { cwd: dir, encoding: "utf8", timeout: 180000 }));
@@ -124,8 +138,16 @@ export function gateEvaluation({ env, entry, flags = [], tests, docs, embed = nu
     }
     nags.push(...problems.map((p) => ({ ...p, severity: "nag" })));
   } else if (env === "preview") {
+    // standing approval in the manifest (oz dec 29 2026, tacitus
+    // corner: "casu deploy tacitus should not require my approval"):
+    // entry.deploy_standing_approval {envs, by, date, words} is the
+    // recorded grant; per-deploy --approved still wins when passed.
+    const standing = entry?.deploy_standing_approval;
+    if (!approved && standing && (standing.envs || []).includes(env)) {
+      approved = `standing approval (${standing.by} ${standing.date}: ${standing.words})`;
+    }
     if (!approved) {
-      blockers.push({ kind: "oz-approval-required", detail: "dev->preview promotion is oz-approved; pass --approved \"<oz words/date>\"" });
+      blockers.push({ kind: "oz-approval-required", detail: "dev->preview promotion is oz-approved; pass --approved \"<oz words/date>\" or record deploy_standing_approval in the manifest" });
     }
     deadlineFlags.push(...problems.map((p) => ({ ...p, severity: "flag", deadline })));
   } else if (env === "prod") {
@@ -289,7 +311,7 @@ export async function deployProject(registry, project, env, opts = {}) {
     `docs index=${evaluation.docs.index} stale=${evaluation.docs.stale}, ` +
     `embed applicable=${evaluation.embed.applicable} problems=${evaluation.embed.problems.length}, ` +
     `nags=${evaluation.nags.length} flags=${evaluation.flags.length}` +
-    (opts.approved ? `, oz approval: ${opts.approved}` : "");
+    (evaluation.approved ? `, oz approval: ${evaluation.approved}` : "");
   const driverArgs = [project, "--channel", env,
     "--what", what,
     "--why-prod", opts.why || `${env} route through casu deploy module; canonical not touched`,
@@ -360,7 +382,7 @@ export async function deployProject(registry, project, env, opts = {}) {
     health_ok: healthProven, tests: evaluation.tests,
     nags: evaluation.nags.map((n) => n.kind),
     flags: evaluation.flags.map((f) => f.kind),
-    approved: opts.approved || null, verdict: result.verdict });
+    approved: evaluation.approved || opts.approved || null, verdict: result.verdict });
   return result;
 }
 

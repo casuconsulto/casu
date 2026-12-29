@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { hostFor, docsState, gateEvaluation, evaluateDeploy, deployProject, rollbackProject } from "../src/deploy.js";
+import { hostFor, docsState, gateEvaluation, evaluateDeploy, deployProject, rollbackProject, runTests } from "../src/deploy.js";
 
 const entry = { label: "infra", channels: ["dev", "preview"], source_dir: "~/workspace/casu",
   canonical_host: "infra.casuconsulto.click", preview_host: "infra.preview.casuconsulto.click",
@@ -34,6 +34,27 @@ test("preview requires oz approval, flags generous deadline", () => {
   const approved = gateEvaluation({ env: "preview", entry, flags: [], tests: red, docs: docsBad, approved: "oz 2026-12-19" });
   expect(approved.blockers).toEqual([]);
   expect(approved.flags[0].deadline).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+test("preview standing approval in manifest needs no per-deploy approval", () => {
+  const standing = { ...entry, deploy_standing_approval: {
+    envs: ["preview", "prod"], by: "oz", date: "2026-12-29",
+    words: "casu deploy tacitus should not require my approval" } };
+  const g = gateEvaluation({ env: "preview", entry: standing, flags: [], tests: green, docs: docsOk });
+  expect(g.blockers).toEqual([]);
+  expect(g.approved).toContain("standing approval (oz 2026-12-29");
+  const wrongEnv = gateEvaluation({ env: "preview",
+    entry: { ...entry, deploy_standing_approval: { envs: ["prod"], by: "oz", date: "2026-12-29", words: "x" } },
+    flags: [], tests: green, docs: docsOk });
+  expect(wrongEnv.blockers[0].kind).toBe("oz-approval-required");
+});
+test("runTests finds battery one level up from source subdir", () => {
+  const root = mkdtempSync(join(tmpdir(), "casu-tests-"));
+  mkdirSync(join(root, "site")); mkdirSync(join(root, "site", "tests")); mkdirSync(join(root, "tests"));
+  writeFileSync(join(root, "tests/test_x.py"), "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): self.assertTrue(True)\n");
+  const r = runTests(join(root, "site"));
+  expect(r.ran).toBe(true);
+  expect(r.pass).toBe(1);
+  expect(r.fail).toBe(0);
 });
 test("prod strict block failing tests + missing/stale docs", () => {
   const g = gateEvaluation({ env: "prod", entry, flags: [], tests: red, docs: docsBad });
