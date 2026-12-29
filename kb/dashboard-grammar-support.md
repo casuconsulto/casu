@@ -254,3 +254,30 @@ store restore: stop the unit, copy
 start the unit. writes are atomic (tmp + fsync + rename).
 rollback of the canonical flip is a dated Caddyfile restore —
 exact commands in the repo README.
+
+## visual style / themes (2026-12-29)
+
+- a tenant's look lives in their grammar doc at `shell.theme`:
+  built-in `default` or `hub`, or an inline versioned definition
+  with tenant-namespaced custom tokens/types. templates/demo are
+  default; nobody inherits oz's hub styling by default.
+- "dashboard looks generic / lost its style": check diagnostics
+  theme field and `GET /api/theme` (wiring class). oz prod should
+  read `hub`. restore with the builder theme editor, `PUT
+  /api/theme`, or host-side `bun src/server.js set-theme <user>
+  hub` with the unit stopped.
+- theme save refused: the error names the token/type and the
+  expected form (bare unknown names must be namespaced, e.g.
+  `joe:glow`). unknown token/type only passes with a declared
+  fallback, and then a warning is returned — never silent.
+- token edits seem to do nothing on oz's dashboard: while the
+  casu catalogue selector is on, catalogue picks override token
+  colours. turn `chrome.selector` off in the editor to make
+  tokens govern; editor preview already forces it off.
+- pet missing: pet renders only when `chrome.pet` is on (hub
+  default), served from `/pet.js` by the grammar server. public
+  view has the pet but deliberately no selector; login is always
+  default style. that is the contract, not a bug.
+- style-only rollback: set theme `default` (editor/api/cli,
+  unit stopped for cli). content, providers, and auth untouched.
+  full rollback (old stack) is the caddy backup route in README.
