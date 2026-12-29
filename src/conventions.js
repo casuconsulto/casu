@@ -285,6 +285,9 @@ export const TASK_TYPES = {
   // playbook delivery slots: ratified content only until adjudication.
   code: ["dispatch-tables-open-sets", "module-owns-domain", "core-adapter-boundary", "laziness-default-backend", "tdd-oz-test-is-spec", "contract-tests-cross-seam", "adapter-loss-never-silent", "retry-budgets-right-failure", "scale-cliffs-design-inputs", "quota-shape-first", "snapshots-lie-zombie-writers", "health-green-not-alive", "mislabeled-failure-is-bug", "special-cases-pick-sides", "keep-partial-progress", "cache-what-you-need", "browser-host-evaluation", "dom-reuse-at-scale", "egress-design-input", "programmatic-first", "capability-behind-adapters", "kv-to-sqlite"],
   direction: ["one-business-week", "seq-sequenced", "consult-casu", "discussion-first", "spec-means-build", "approval-means-go", "proposal-evaluation", "fact-check-oz", "verify-before-problem", "fix-verified-unprompted", "invented-caps-labeled", "gibberish-translate-collect", "briefing-not-conclusion", "eyeballs-never-block"],
+  // destructive ops (rm class in casu-shell): verify + consult gates,
+  // fix-verified-unprompted explicitly excludes destructive actions.
+  destructive: ["verify-first", "consult-casu", "fix-verified-unprompted", "verify-before-problem"],
 };
 for (const e of GENERATED_ENTRIES)
   if (!HAND_IDS.has(e.id) && !TASK_TYPES[e.task].includes(e.id))
@@ -294,6 +297,7 @@ export const ALIASES = {
   ship: ["deploy", "git"], build: ["code", "ui"], docs: ["readme"],
   passkey: ["auth"], deck: ["pet"], research: ["briefing"],
   message: ["send"], loop: ["cron"], playbook: ["code", "direction"],
+  delete: ["destructive"], rm: ["destructive"],
 };
 
 const STRENGTH_RANK = { gate: 0, rule: 1, preference: 2 };

@@ -172,3 +172,15 @@ describe("seed 5 sync-report", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("destructive task-type (casu-shell rm class)", () => {
+  test("rm/delete alias to destructive, gates first, not direction", () => {
+    expect(resolveTaskTypes(["rm"]).task_types).toEqual(["destructive"]);
+    expect(resolveTaskTypes(["delete"]).task_types).toEqual(["destructive"]);
+    const r = surface(["destructive"], { minimal: true });
+    expect(r.ok).toBe(true);
+    expect(r.entries[0].id).toBe("verify-first");
+    expect(r.entries.map((e) => e.id)).toContain("fix-verified-unprompted");
+    expect(r.entries.map((e) => e.id)).not.toContain("seq-sequenced");
+  });
+});
