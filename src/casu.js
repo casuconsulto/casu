@@ -828,6 +828,7 @@ const apiVerbRun = (verb) => async ({ arg, args }) => {
   else if (verb === "health") { out = await m.healthCmd(arg && !arg.startsWith("--") ? arg : null); out.text = m.formatHealth(out); }
   else if (verb === "search") { out = await m.searchCmd(arg, args.slice(2).filter((a) => a !== "--limit" && a !== flag("--limit")).join(" "), { limit: Number(flag("--limit")) || 10 }); out.text = m.formatSearch(out); }
   else if (verb === "games") { out = await m.gamesCmd(arg || "list"); out.text = m.formatGames(out); }
+  else if (verb === "cads") { out = await m.cadsCmd(arg, args.slice(2)); out.text = m.formatCads(out); }
   else if (verb === "registry") {
     let record = null;
     if (arg === "put" && args[3]) record = JSON.parse(readFileSync(args[3], "utf8"));
@@ -851,6 +852,7 @@ export const VERBS = [
   { name: "health", usage: "casu health [property] (registry host + healthz.json)", run: apiVerbRun("health") },
   { name: "search", usage: "casu search suno|lyrics|wordspace <query> [--limit n]", run: apiVerbRun("search") },
   { name: "games", usage: "casu games list|status (host reachability)", run: apiVerbRun("games") },
+  { name: "cads", usage: "casu cads log c=<0-10> [a= d= s=] [note=...]|latest (local cli only; values stdout only, never audit)", run: apiVerbRun("cads") },
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all] | ship <path> --name <slug> [--apply] | restore <slug> [--out path]", run: archiveRun },

@@ -146,3 +146,17 @@ test("games host reachability, no-save-api note", async () => {
   expect(out.games[2].error).toContain("no canonical host");
   expect(out.note).toContain("no state/save");
 });
+
+import { cadsCmd, parseCadsLog } from "../src/api-verbs.js";
+test("cads log parses indicators, rejects bare/out-of-range/empty", async () => {
+  expect(parseCadsLog(["c=3", "a=0", "note=x"])).toEqual({ c: 3, a: 0, note: "x" });
+  expect(() => parseCadsLog(["3"])).toThrow("unknown cads token");
+  expect(() => parseCadsLog(["c=11"])).toThrow("0-10");
+  expect(() => parseCadsLog([])).toThrow("usage");
+  const seen = [];
+  const runner = async (tool, args) => { seen.push([tool, args]); return { structuredContent: { ok: true } }; };
+  expect((await cadsCmd("log", ["d=4"], { runner })).tool).toBe("cads_record");
+  expect(seen[0][1]).toEqual({ d: 4 });
+  expect((await cadsCmd("latest", [], { runner })).tool).toBe("cads_latest");
+  expect(cadsCmd("recent", [], { runner })).rejects.toThrow("log|latest");
+});

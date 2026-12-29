@@ -1,6 +1,5 @@
 // api-surface verb gaps (kb/api-surface-audit.md #2 #3 #4): dashboard
-// travel/today, registry writes, blog read/list. cads skipped (privacy,
-// oz call). tokens: env first, then ~/.config/<svc>/ files, never printed.
+// travel/today, registry writes, blog read/list. cads at end (privacy bounded, oz ruling 2026-12-28). tokens: env first, then ~/.config/<svc>/ files, never printed.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
@@ -402,3 +401,45 @@ export const formatSearch = (o) => o.hits
   : `▲ ${o.error}`;
 export const formatGames = (o) => [...o.games.map((g) =>
   `${g.ok ? "●" : "▲"} ${g.property} ${g.host || ""} ${g.status ?? g.error ?? ""}`), o.note].join("\n");
+
+// cads (audit #1, oz ruling 2026-12-28): log|latest mirroring
+// casu-mcp cads tools via connector helper. privacy bounded: local
+// cli only; values go to stdout on explicit log/latest and nowhere
+// else — never audit, never logs, never reports.
+export function parseCadsLog(tokens = []) {
+  const entry = {};
+  for (const t of tokens) {
+    const m = /^([cads])=(\d{1,2})$/.exec(t);
+    if (m) { const v = Number(m[2]);
+      if (v > 10) throw new Error(`${m[1]} must be 0-10`);
+      entry[m[1]] = v; continue; }
+    const kv = /^(note|process)=(.+)$/.exec(t);
+    if (kv) { entry[kv[1]] = kv[2]; continue; }
+    throw new Error(`unknown cads token ${t} (c= a= d= s= 0-10, note=, process=)`);
+  }
+  if (!["c", "a", "d", "s"].some((k) => k in entry) && !entry.note && !entry.process)
+    throw new Error("usage: casu cads log c=<0-10> [a= d= s=] [note=...] — every score carries its indicator");
+  return entry;
+}
+export async function cadsCmd(cmd, tokens = [], opts = {}) {
+  const tool = { log: "cads_record", latest: "cads_latest" }[cmd];
+  if (!tool) throw new Error(`unknown cads command ${cmd} (log|latest)`);
+  const args = cmd === "log" ? parseCadsLog(tokens) : {};
+  const run = opts.runner || ((toolName, a) => new Promise((resolve, reject) => {
+    const helper = opts.helper || join(homedir(), "workspace/custom-connectors/custom.casu-mcp/bin/cads.py");
+    const tmp = join(process.env.TMPDIR || "/tmp", `casu-cads-${process.pid}.json`);
+    import("node:fs").then(({ writeFileSync, unlinkSync, chmodSync }) => {
+      writeFileSync(tmp, JSON.stringify(a), { mode: 0o600 }); chmodSync(tmp, 0o600);
+      execFile("python3", [helper, "call-tool", "--name", toolName, "--arguments-file", tmp],
+        { timeout: opts.timeoutMs || 30000 }, (err, stdout, stderr) => {
+          try { unlinkSync(tmp); } catch { /* gone */ }
+          if (err) reject(new Error(`cads helper failed: ${(stderr || err.message).trim().slice(0, 300)}`));
+          else { try { resolve(JSON.parse(stdout)); } catch { resolve({ raw: stdout.trim() }); } }
+        });
+    });
+  }));
+  const result = await run(tool, args);
+  if (result?.isError) throw new Error("cads api rejected the entry (upstream error, values not logged)");
+  return { ok: true, cmd, tool, result };
+}
+export const formatCads = (o) => JSON.stringify(o.result?.structuredContent ?? o.result, null, 2);
