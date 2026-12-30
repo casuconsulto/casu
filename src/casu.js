@@ -947,7 +947,17 @@ const apiVerbRun = (verb) => async ({ arg, args }) => {
   return out;
 };
 
+const tasksRun = async ({ arg, args }) => {
+  const tr = await import("/home/hatch/workspace/wake-trigger/task-runner/task-runner.mjs");
+  const sub = arg || "status";
+  if (sub === "status") return tr.status();
+  if (sub === "list") return { tasks: [...tr.loadTasks().tasks.keys()] };
+  if (sub === "history") return { history: JSON.parse(JSON.stringify(tr.status().tasks)) };
+  if (sub === "run") return await tr.runOne(args[1], { manual: true });
+  return { error: "usage: casu tasks status|list|run <name>|history" };
+};
 export const VERBS = [
+  { name: "tasks", usage: "casu tasks status|list|run <name> (task-directory runner, ~/tasks.d)", run: tasksRun },
   { name: "today", usage: "casu today [--date YYYY-MM-DD] (calendar read)", run: apiVerbRun("today") },
   { name: "travel", usage: "casu travel [destination] (dashboard chains + calendar)", run: apiVerbRun("travel") },
   { name: "registry", usage: "casu registry get|list|put <id> <file.json>|delete <id> [--apply] (dry-run default)", run: apiVerbRun("registry") },
