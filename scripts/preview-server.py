@@ -85,7 +85,7 @@ HOST_BASES = {"ec2": BASE, "cloudzy": CLOUDZY_BASE}
 # client maps them onto reference.
 TAB_SLUGS = {"overview", "dashboard", "estate", "admin", "datastore",
              "doctor", "git-discord",
-             "projects", "problems", "server-ec2", "server-cloudzy",
+             "projects", "problems", "server-ec2", "aws", "server-cloudzy",
              "migration", "host-audit", "actions", "settings", "dns",
              "rag", "audit", "progress", "limits", "errors", "logs", "queue", "lifecycle", "reference",
              "environments", "workpaths", "kb"}
@@ -1011,6 +1011,23 @@ def inject_registry_doctor(page, rd, snapshot_generated_at=None):
 
 def inject_audit(page, audit):
     return _replace_marker(page, "audit", audit_data_html(audit))
+
+def inject_aws(page, root):
+    """aws budget embed from the file published beside this panel
+    instance (vm daily collect + publish; login-gated page only,
+    no public endpoint — credit balances stay off public routes).
+    missing/unreadable keeps the build-snapshot embed, age labeled
+    by the renderer."""
+    try:
+        f = Path(os.environ.get("CASU_AWS_BUDGET_FILE") or (root / "aws-budget.json"))
+        data = json.loads(f.read_text())
+    except Exception:
+        return page
+    payload = json.dumps(data).replace("<", "\\u003c")
+    embed = ('<div id="aws-live">'
+             f'<script type="application/json" id="aws-data">{payload}</script>'
+             '<p class="muted">◆ loading…</p></div>')
+    return _replace_marker(page, "aws", embed)
 
 def merge_panel_json(snapshot, bundle, bundles=None):
     out = dict(snapshot)
@@ -2935,9 +2952,9 @@ def make_handler(root, token, auth=None, dns_transport=None,
                 snap = (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(snap_file.stat().st_mtime))
                         if snap_file.is_file() else None)
                 page = inject_environment(
-                    inject_audit(inject_registry_doctor(
+                    inject_aws(inject_audit(inject_registry_doctor(
                         inject_problems_banner(inject_live_html(index.read_text(), bundle, bundles), bundle, bundles),
-                        bundles.get("registry_doctor"), snap), bundles.get("audit")),
+                        bundles.get("registry_doctor"), snap), bundles.get("audit")), root),
                     auth.environment)
                 return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
             return self.send_bytes(404, b"not found\n", "text/plain", head)

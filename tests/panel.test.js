@@ -228,7 +228,7 @@ test("unit sections, env/gates split, global search only", () => {
   // tab layout: nav buttons + panels, overview visible, others hidden
   expect(html).toContain('id="nav-toggle"');
   expect(html).toContain('data-tab="host-audit"');
-  expect((html.match(/data-tab-panel=/g) || []).length).toBe(23);
+  expect((html.match(/data-tab-panel=/g) || []).length).toBe(26);
   expect(html).toContain('id="tab-panel-overview" role="tabpanel"');
   expect(html).toContain("pushState");
   expect(html).toContain("popstate");

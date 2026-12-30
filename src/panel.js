@@ -47,6 +47,7 @@ import { renderLifecycleSection } from "./tx-lifecycle.js";
 import { list as txList } from "./transactions.js";
 import { dashboardSummary, renderDashboardSection } from "./dashboard.js";
 import { renderEstateSection, renderAdminMountSection } from "./estate.js";
+import { AWS_PANEL_JS, renderAwsSection } from "./aws-panel.js";
 export { createPanelSectionRegistry };
 export { esc, searchAttrs, unitSection, unitTabs, catalogReader };
 
@@ -221,6 +222,9 @@ export function collectPanelData(opts = {}) {
     actions: PANEL_ACTIONS.map((a) => a.id),
     hostAudit: opts.hostAudit || null,
     registryDoctor: opts.registryDoctor || null,
+    aws: opts.aws ?? (() => { // build fallback; hosted panel fetches live at request time
+      try { return JSON.parse(readFileSync(opts.awsBudgetFile || process.env.CASU_AWS_BUDGET_FILE || join(homedir(), ".cache/casu/aws-budget.json"), "utf8")); }
+      catch { return null; } })(),
     server: opts.server || null,
     server_cloudzy: opts.serverCloudzy || null,
     migration: migrationPlan(registry, { ec2: opts.server || null, cloudzy: opts.serverCloudzy || null }),
@@ -699,6 +703,8 @@ ${renderAuthSection()}
     render: (c) => unitSection("dns", "dns", `<!--casu-dns:start-->${renderDns(c.data.dns)}<!--casu-dns:end-->`) },
   { id: "server-ec2", label: "◆ server ec2", order: 70, group: "infra", auth: "authed", actions: [], search: "server ec2 host units process storage",
     render: (c) => unitSection("server-ec2", "server ec2", `<!--casu-live-server:start-->${renderLiveServer(c.data.server, "ec2")}<!--casu-live-server:end-->`) },
+  { id: "aws", label: "◆ aws", order: 75, group: "infra", auth: "authed", actions: [], search: "aws budget credits runway egress spot on-demand spend free plan",
+    render: (c) => unitSection("aws", "aws", renderAwsSection(c.data.aws)) },
   { id: "server-cloudzy", label: "◆ server cloudzy", order: 80, group: "infra", auth: "authed", actions: [], search: "server cloudzy host units process storage",
     render: (c) => unitSection("server-cloudzy", "server cloudzy", `<!--casu-live-cloudzy:start-->${renderLiveServer(c.data.server_cloudzy, "cloudzy")}<!--casu-live-cloudzy:end-->`) },
   { id: "migration", label: "◆ migration", order: 90, group: "infra", auth: "authed", actions: [], search: "migration waves guardrails tripwires",
@@ -912,6 +918,8 @@ input{min-width:0}
 .stat-strip{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0}
 .stat-strip .stat b{font-size:22px;display:block;line-height:1.15}
 .stat-strip .stat span{font-size:12px;opacity:.75}
+.aws-bar{height:10px;border:1px solid currentColor;border-radius:5px;overflow:hidden;margin:8px 0;max-width:560px}
+.aws-bar span{display:block;height:100%;background:repeating-linear-gradient(45deg,currentColor 0 6px,transparent 6px 12px)}
 .compact-rows{display:grid;gap:0;border-top:1px solid #444}
 .compact-row{border:0;border-bottom:1px solid #333;border-radius:0;padding:0;margin:0;background:transparent}
 .compact-row>summary{min-height:44px;padding:7px 2px;font-size:14px;font-weight:400;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
@@ -1052,6 +1060,7 @@ ${PANEL_SECTIONS.renderAll(ctx, opts.role || "admin")}
 <footer class="muted">${opts.preview ? "preview" : "canonical"} · generated ${esc(localTimeLabel(data.generated_at))}</footer>
 </div></main><script>
 ${AUDIT_VIEWER_JS}
+${AWS_PANEL_JS}
 const globalSearch=document.querySelector('#global-search');
 const panelSections=[...document.querySelectorAll('[data-panel-section]')];
 const tabPanels=[...document.querySelectorAll('[data-tab-panel]')];

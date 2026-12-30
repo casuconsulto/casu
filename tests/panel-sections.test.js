@@ -1,9 +1,9 @@
 import { test, expect } from "bun:test";
 import { PANEL_SECTIONS, PANEL_TABS, PANEL_TAB_IDS, getPanelSection, panelSearchIndex, createPanelSectionRegistry } from "../src/panel.js";
 
-test("25 sections: ids, order, labels", () => {
-  expect(PANEL_TAB_IDS).toEqual(["overview", "dashboard", "doctor", "git-discord", "projects", "problems", "estate", "admin", "datastore", "dns", "server-ec2", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "logs", "queue", "lifecycle", "reference"]);
-  expect(PANEL_TABS.map((t) => t.label)).toEqual(["■ overview", "■ dashboard", "▲ doctor", "◆ git / discord", "■ projects", "▲ problems", "◆ estate modules", "◆ admin", "◆ datastore", "▲ dns", "◆ server ec2", "◆ server cloudzy", "◆ migration", "◆ host audit", "◆ actions", "◆ settings", "◆ rag", "■ audit log", "■ progress", "◆ limits", "▲ errors", "▲ logs", "◆ queue", "◆ lifecycle", "▸ reference"]);
+test("26 sections: ids, order, labels", () => {
+  expect(PANEL_TAB_IDS).toEqual(["overview", "dashboard", "doctor", "git-discord", "projects", "problems", "estate", "admin", "datastore", "dns", "server-ec2", "aws", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "logs", "queue", "lifecycle", "reference"]);
+  expect(PANEL_TABS.map((t) => t.label)).toEqual(["■ overview", "■ dashboard", "▲ doctor", "◆ git / discord", "■ projects", "▲ problems", "◆ estate modules", "◆ admin", "◆ datastore", "▲ dns", "◆ server ec2", "◆ aws", "◆ server cloudzy", "◆ migration", "◆ host audit", "◆ actions", "◆ settings", "◆ rag", "■ audit log", "■ progress", "◆ limits", "▲ errors", "▲ logs", "◆ queue", "◆ lifecycle", "▸ reference"]);
   for (const s of PANEL_SECTIONS.sections) {
     expect(typeof s.order).toBe("number");
     expect(s.group).toBeTruthy();
@@ -39,7 +39,7 @@ test("auth visibility: authed role excludes admin sections everywhere", () => {
   expect(PANEL_SECTIONS.visible("authed").map((s) => s.id)).not.toContain("settings");
   expect(PANEL_SECTIONS.menu("authed")).not.toContain('data-tab="actions"');
   expect(panelSearchIndex("authed").map((s) => s.id)).not.toContain("settings");
-  expect(panelSearchIndex()).toHaveLength(25);
+  expect(panelSearchIndex()).toHaveLength(26);
   for (const id of ["admin", "datastore"]) {
     const sec = getPanelSection(id);
     expect(sec.group).toBe("infra");
