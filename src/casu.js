@@ -956,7 +956,21 @@ const tasksRun = async ({ arg, args }) => {
   if (sub === "run") return await tr.runOne(args[1], { manual: true });
   return { error: "usage: casu tasks status|list|run <name>|history" };
 };
+const essayRun = async ({ arg, args }) => {
+  const eb = await import("/home/hatch/workspace/essay-builder/src/driver.js");
+  const sub = arg || "lint";
+  const dir = args[2];
+  if (!dir) return { error: "usage: casu essay lint|render|review <piece-dir> [--venue V]" };
+  const vi = args.indexOf("--venue");
+  const venue = vi === -1 ? undefined : args[vi + 1];
+  if (sub === "lint") return eb.lint(dir);
+  if (sub === "render") return eb.renderPiece(dir, { venue });
+  if (sub === "review") return eb.review(dir);
+  if (sub === "publish") return eb.publish(dir, { venue, go: args.includes("--go") });
+  return { error: "usage: casu essay lint|render|review|publish <piece-dir> [--venue V] [--go]" };
+};
 export const VERBS = [
+  { name: "essay", usage: "casu essay lint|render|review|publish <piece-dir> [--venue V] [--go] (essay builder, ~/workspace/essay-builder)", run: essayRun },
   { name: "tasks", usage: "casu tasks status|list|run <name> (task-directory runner, ~/tasks.d)", run: tasksRun },
   { name: "today", usage: "casu today [--date YYYY-MM-DD] (calendar read)", run: apiVerbRun("today") },
   { name: "travel", usage: "casu travel [destination] (dashboard chains + calendar)", run: apiVerbRun("travel") },
