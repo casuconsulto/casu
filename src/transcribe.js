@@ -187,7 +187,9 @@ export async function fetchRouteTranscript(id, { lang = "en", kind = "youtube-tr
   const url = `https://www.youtube.com/watch?v=${id}`;
   if (kind === "media") {
     return whisperTransientMedia(async (dir) => {
-      const res = await run({ kind: "media", url, format: "audio" }, dir);
+      // stream delivery: delegate stores, uplink is the destination,
+      // bytes land in transient dir, ack removes delegate copy
+      const res = await run({ kind: "media", url, format: "audio", delivery: "stream" }, dir);
       return res.path;
     }, { lang, ...opts });
   }

@@ -84,6 +84,18 @@ describe("transcribe", () => {
     expect(existsSync(mediaPath)).toBe(false);
     const local = join(mkdtempSync(join(tmpdir(), "casu-local-")), "keep.wav");
     writeFileSync(local, "x");
+    // media route consumes delegate stream delivery
+    let mediaParams;
+    const mediaImpl = async (params, dir) => {
+      mediaParams = params;
+      const path = join(dir, "audio.wav"); writeFileSync(path, "x");
+      return { path, metadata: {} };
+    };
+    const { fetchRouteTranscript } = await import("../src/transcribe.js");
+    const mr = await fetchRouteTranscript("ABCDEFGHIJK",
+      { kind: "media", fetchJobImpl: mediaImpl, execImpl });
+    expect(mediaParams.delivery).toBe("stream");
+    expect(mr.segments[0].text).toBe("whispered");
     const lr = await transcribe(local, { execImpl });
     expect(lr.adapter).toBe("local-whisper");
     expect(existsSync(local)).toBe(true);

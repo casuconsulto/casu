@@ -14,7 +14,7 @@
  * writing. tailscale presence is the auth; no token here.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
   FETCH_EXTENSION, FETCH_KINDS, FETCH_USAGE, fetchOperations,
@@ -149,7 +149,8 @@ export async function submitFetchJob(params, opts = {}) {
   if (params.format) payload.format = params.format;
   if (params.lang) payload.lang = params.lang;
   const view = await apiJson(opts.fetchImpl || fetch, `${url}/jobs`,
-    { method: "POST", body: { kind: params.kind, payload, origin: "oz" } });
+    { method: "POST", body: { kind: params.kind, payload, origin: "oz",
+      ...(params.delivery ? { delivery: params.delivery } : {}) } });
   if (!params.wait) return { ...view, instance_url: url };
   const final = await waitFetchJob(view.job_id, { ...opts, params });
   return { ...final, instance_url: url, waited: true };
@@ -199,7 +200,12 @@ export async function waitFetchJob(jobId, opts = {}) {
   throw new Error(`fetch event stream ended before job ${jobId} completed`);
 }
 
-/** download + sha256-verify + write one artifact of a done job. */
+/** stream one artifact of a done job into place: chunked range
+ * pulls from the delegate store (store destination = uplink),
+ * resume from offset when the connection dies, sha256-verify the
+ * assembled file, then ack — delegate removes its copy after
+ * successful forward, both delivery modes. mismatch deletes the
+ * local file and never acks. */
 export async function resultFetchJob(params, opts = {}) {
   const url = resolveFetchUrl({ params, ...opts });
   const fetchImpl = opts.fetchImpl || fetch;
@@ -218,29 +224,70 @@ export async function resultFetchJob(params, opts = {}) {
     return { ok: false, cmd: "result", job_id: view.job_id,
       status: view.status, instance_url: url,
       error: params.name ? `no artifact named ${params.name}` : "job has no artifacts" };
-  let res;
-  try {
-    res = await fetchImpl(
-      `${url}/jobs/${encodeURIComponent(params.job_id)}/artifacts/${encodeURIComponent(meta.name)}`,
-      { signal: AbortSignal.timeout(opts.artifactTimeoutMs || 120000) });
-  } catch (e) {
-    throw new Error(`fetch artifact unreachable at ${url}: ${e.cause?.message || e.message || e}`);
+  if (meta.removed)
+    return { ok: false, cmd: "result", job_id: view.job_id,
+      status: view.status, instance_url: url,
+      error: `artifact ${meta.name} already removed after successful forward (acked)` };
+  const out = resolve(opts.outDir || process.cwd(), params.out || meta.name);
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, "");
+  const artifactUrl = `${url}/jobs/${encodeURIComponent(params.job_id)}/artifacts/${encodeURIComponent(meta.name)}`;
+  let offset = 0, resumes = 0, headerSha = null;
+  const maxResumes = opts.maxResumes ?? 8;
+  while (offset < meta.bytes) {
+    let res;
+    try {
+      res = await fetchImpl(artifactUrl,
+        { headers: offset ? { range: `bytes=${offset}-` } : {},
+          signal: AbortSignal.timeout(opts.artifactTimeoutMs || 120000) });
+    } catch (e) {
+      if (++resumes > maxResumes)
+        throw new Error(`fetch artifact stream unreachable at ${url} (offset ${offset}/${meta.bytes}, resumed ${resumes - 1}x): ${e.cause?.message || e.message || e}`);
+      continue;
+    }
+    if (!res.ok && res.status !== 206)
+      throw new Error(`fetch artifact ${meta.name} -> ${res.status}`);
+    if (offset && res.status !== 206)
+      throw new Error(`fetch artifact ${meta.name}: instance ignored range resume at offset ${offset} (http ${res.status})`);
+    headerSha = res.headers?.get?.("x-artifact-sha256") || headerSha;
+    try {
+      for await (const chunk of res.body) {
+        const buf = Buffer.from(chunk);
+        appendFileSync(out, buf);
+        offset += buf.length;
+        if (offset > meta.bytes) break;
+      }
+    } catch (e) {
+      if (offset >= meta.bytes) break;
+      if (++resumes > maxResumes)
+        throw new Error(`fetch artifact stream died at offset ${offset}/${meta.bytes}: ${e.message || e}`);
+    }
+    if (offset < meta.bytes && ++resumes > maxResumes)
+      throw new Error(`fetch artifact stream ended early at offset ${offset}/${meta.bytes}`);
   }
-  if (!res.ok) throw new Error(`fetch artifact ${meta.name} -> ${res.status}`);
-  const bytes = Buffer.from(await res.arrayBuffer());
+  const bytes = readFileSync(out);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const headerSha = res.headers?.get?.("x-artifact-sha256") || null;
-  if (sha256 !== meta.sha256 || (headerSha && sha256 !== headerSha))
+  if (bytes.length !== meta.bytes || sha256 !== meta.sha256
+      || (headerSha && sha256 !== headerSha)) {
+    rmSync(out, { force: true });
     return { ok: false, cmd: "result", job_id: view.job_id,
       status: view.status, instance_url: url, verified: false,
       error: `artifact ${meta.name} sha256 mismatch: got ${sha256}, job record ${meta.sha256}` };
-  const out = resolve(opts.outDir || process.cwd(), params.out || meta.name);
-  mkdirSync(dirname(out), { recursive: true });
-  (opts.writeFile || writeFileSync)(out, bytes);
+  }
+  // successful forward: ack, delegate removes its stored copy
+  let acked = false;
+  try {
+    await apiJson(fetchImpl, `${artifactUrl}/ack`,
+      { method: "POST", body: { sha256, bytes: bytes.length } });
+    acked = true;
+  } catch (e) {
+    if (opts.requireAck) throw e;
+  }
   return { ok: true, cmd: "result", job_id: view.job_id, status: view.status,
     kind: view.kind, fetched_by: view.fetched_by || view.result?.fetched_by || null,
     artifact: meta.name, path: out, sha256, bytes: bytes.length,
-    verified: true, metadata: view.result?.metadata || null,
+    verified: true, acked, delivery: view.delivery || "store", resumes,
+    metadata: view.result?.metadata || null,
     instance_url: url };
 }
 

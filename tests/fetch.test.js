@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   fetchDebt, fetchCli, formatFetch, probeFetchInstance,
@@ -197,34 +197,65 @@ describe("casu fetch trigger surface (fake service)", () => {
     expect(formatFetch(out)).toContain("permanent: no captions");
   });
 
-  test("result downloads, verifies sha256, writes --out", async () => {
-    const written = [];
-    const fetchImpl = async (url) => url.includes("/artifacts/")
-      ? new Response(artifact, { headers: { "x-artifact-sha256": sha } })
-      : jsonRes(doneView);
+  test("result streams, verifies sha256, writes --out, acks removal", async () => {
+    const acks = [];
+    const fetchImpl = async (url, init) => url.endsWith("/ack")
+      ? (acks.push(JSON.parse(init.body)), jsonRes({ removed: true }))
+      : url.includes("/artifacts/")
+        ? new Response(artifact, { headers: { "x-artifact-sha256": sha } })
+        : jsonRes(doneView);
     const out = await fetchCli(
       ["result", "fetch_abc", "--out", "sub/transcript.md"],
-      { registry: reg(ENTRY), fetchImpl, outDir: "/tmp/casu-fetch-test",
-        writeFile: (path, bytes) => written.push([path, bytes]) });
+      { registry: reg(ENTRY), fetchImpl, outDir: "/tmp/casu-fetch-test" });
     expect(out.ok).toBe(true);
     expect(out.verified).toBe(true);
+    expect(out.acked).toBe(true);
     expect(out.sha256).toBe(sha);
     expect(out.path).toBe("/tmp/casu-fetch-test/sub/transcript.md");
-    expect(written[0][1].equals(artifact)).toBe(true);
+    expect(readFileSync(out.path).equals(artifact)).toBe(true);
+    expect(acks).toEqual([{ sha256: sha, bytes: artifact.length }]);
     expect(formatFetch(out)).toContain("verified=true");
   });
 
-  test("result sha mismatch refuses to write", async () => {
-    let writes = 0;
-    const fetchImpl = async (url) => url.includes("/artifacts/")
-      ? new Response(Buffer.from("tampered"))
-      : jsonRes(doneView);
+  test("result stream resumes from offset after connection dies", async () => {
+    const ranges = [];
+    let calls = 0;
+    const fetchImpl = async (url, init) => {
+      if (url.endsWith("/ack")) return jsonRes({ removed: true });
+      if (!url.includes("/artifacts/")) return jsonRes(doneView);
+      calls++;
+      ranges.push(init.headers?.range || null);
+      if (calls === 1) {
+        let sent = false;
+        return new Response(new ReadableStream({ pull(c) {
+          if (!sent) { sent = true; c.enqueue(artifact.subarray(0, 5)); }
+          else c.error(new Error("connection reset"));
+        } }), { headers: { "x-artifact-sha256": sha } });
+      }
+      return new Response(artifact.subarray(5), { status: 206,
+        headers: { "x-artifact-sha256": sha } });
+    };
     const out = await fetchCli(["result", "fetch_abc"],
-      { registry: reg(ENTRY), fetchImpl, writeFile: () => writes++ });
+      { registry: reg(ENTRY), fetchImpl, outDir: "/tmp/casu-fetch-test" });
+    expect(out.ok).toBe(true);
+    expect(ranges).toEqual([null, "bytes=5-"]);
+    expect(readFileSync(out.path).equals(artifact)).toBe(true);
+  });
+
+  test("result sha mismatch deletes local file, never acks", async () => {
+    let acks = 0;
+    const fetchImpl = async (url) => url.endsWith("/ack")
+      ? (acks++, jsonRes({ removed: true }))
+      : url.includes("/artifacts/")
+        ? new Response(Buffer.from("tampered--pad-pad!!"))
+        : jsonRes(doneView);
+    const out = await fetchCli(["result", "fetch_abc"],
+      { registry: reg(ENTRY), fetchImpl, outDir: "/tmp/casu-fetch-test" });
     expect(out.ok).toBe(false);
     expect(out.verified).toBe(false);
     expect(out.error).toContain("sha256 mismatch");
-    expect(writes).toBe(0);
+    expect(acks).toBe(0);
+    expect(existsSync("/tmp/casu-fetch-test/transcript-x.md")).toBe(false);
   });
 
   test("result of unfinished job named, unreachable instance named", async () => {
