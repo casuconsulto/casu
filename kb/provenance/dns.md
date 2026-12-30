@@ -14,3 +14,5 @@ lesson: built-unprovisioned = standing debt, and doctor must surface it without 
 
 - `(measured 2026-12-22)` — two queries/host at doctor scale throttled through vm egress into all-unchecked
 
+
+- intentional-no-record (oz 2026-12-30): five canonical NXDOMAIN classified in casu chat — gmp/gmp-spike/pentest stranded, records created via ensure-host --apply and DoH-verified; noctis-remix (flip oz's call) + wanderlust (private) declared dns_intentional_no_record in registry so doctor stops flagging honest absence.

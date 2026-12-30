@@ -50,3 +50,7 @@ lesson: built-unprovisioned = standing debt, and doctor must surface it without 
 - prod deploy gate (`casu deploy <project> prod`) checks canonical dns before flip: missing record blocks with exact `name A value ttl` record; DoH down = named unchecked flag, not a blocker.
 - panel read/report slice: dns tab + host-audit dns tenant, zone vs registry expected, missing/conflict by name, unprovisioned state. mutations stay cli/driver-gated (`ensure-host --apply`); no panel dns writes.
 - provisioning itself (porkbun key creation + blind secret install) is parent/browser route, not module work. until then this debt stays on the ledger on purpose.
+
+## intentional no record
+
+a registry project may declare `dns_intentional_no_record: "<reason>"` beside `canonical_host`: the canonical host is deliberately recordless (flip-gated, private). deriveDns excludes it from expected records and lists it under `intentional_no_record` with project + reason; doctor/debt/report/snapshot never flag it NXDOMAIN or missing, and the prod gate returns `intentional-no-record` (named flag, no blocker). removing the declaration restores the expectation and the flag immediately. first declarations: noctis-remix + wanderlust.

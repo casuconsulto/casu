@@ -191,6 +191,7 @@ function cnameChain(zoneRecords, exp) {
 export async function dnsDoctor({ projects = {}, provider = null,
     zone = DEFAULT_ZONE, observe = null } = {}) {
   const expected = expectedFromRegistry(projects, { zone });
+  const { intentional_no_record } = deriveDns(projects);
   const checks = [];
   let live = null;
   if (provider) {
@@ -235,7 +236,8 @@ export async function dnsDoctor({ projects = {}, provider = null,
     detail: unobserved.length ? `unobserved: ${unobserved.join(", ")}`
       : "all expected names resolve" });
   return { ok: checks.every((c) => c.ok), zone, provider: provider?.name ?? null,
-    expected: expected.length, checks, missing, mismatched, unobserved };
+    expected: expected.length, checks, missing, mismatched, unobserved,
+    intentional_no_record };
 }
 
 /* ---------------- standing-debt surfacing (oz 2026-12-22) ----------------
@@ -341,7 +343,7 @@ export async function dnsDebt({ projects = {}, env, envFile, zone = DEFAULT_ZONE
     observe, deadlineMs = 15000, concurrency = 8 } = {}) {
   const prov = dnsProvisioning({ env, envFile });
   const flags = prov.provisioned ? [] : [unprovisionedFlag(prov)];
-  const { records, covered } = deriveDns(projects);
+  const { records, covered, intentional_no_record } = deriveDns(projects);
   const canonical = records.filter((r) => !r.wildcard && r.name.endsWith(zone));
   const wildcards = records.filter((r) => r.wildcard);
   const obs = cachedObserve(observe);
@@ -386,6 +388,7 @@ export async function dnsDebt({ projects = {}, env, envFile, zone = DEFAULT_ZONE
       detail: `${unchecked} registry host(s) dns-unchecked (DoH failure or doctor deadline ${deadlineMs}ms); resolution unknown, not claimed ok — casu dns doctor re-checks` });
   return { ...prov, zone, checked, unchecked,
     canonical_hosts: canonical.length, covered_hosts: covered.length,
+    intentional_no_record,
     canonical_nxdomain: canonicalNxdomain.sort(),
     wildcard_missing: wildcardMissing.sort(),
     covered_nxdomain: coveredNxdomain.sort(), flags };
@@ -402,6 +405,11 @@ export async function canonicalDnsGate(host, { projects = {}, observe,
   const obs = observe
     || ((h) => dohObserve(h, fetch, { timeoutMs: 4000, attempts: 2 }));
   const required = requiredRecord(host, projects, { zone });
+  const intentional = deriveDns(projects).intentional_no_record
+    .find((r) => r.name === host);
+  if (intentional) return { host, status: "intentional-no-record", required,
+    intentional,
+    detail: `${host} intentionally has no dns record (registry dns_intentional_no_record of ${intentional.project}: ${intentional.reason}); not a blocker, remove the declaration to restore the expectation` };
   const got = await obs(host);
   if (!got) return { host, status: "unchecked", required,
     detail: `${host} dns unchecked (DoH unreachable); record existence unknown — verify before flip: ${required.detail}` };
@@ -426,7 +434,7 @@ export async function dnsReport({ projects = {}, provider = null,
     env, envFile, zone = DEFAULT_ZONE, observe, deadlineMs = 8000 } = {}) {
   const prov = dnsProvisioning({ env, envFile });
   const expected = expectedFromRegistry(projects, { zone });
-  const { covered } = deriveDns(projects);
+  const { covered, intentional_no_record } = deriveDns(projects);
   let zoneRecords = null, providerError = null;
   if (provider) {
     try {
@@ -480,13 +488,14 @@ export async function dnsReport({ projects = {}, provider = null,
     conflict: rows.filter((r) => r.status === "conflict").length,
     unchecked: rows.filter((r) => r.status === "unchecked").length,
     wildcard_covered: covered.length,
+    intentional_no_record: intentional_no_record.length,
     zone_records: zoneRecords?.length ?? null,
     extra: extra?.length ?? null };
   return { zone, ...prov, provider: provider?.name ?? null,
     provider_error: providerError,
     source: zoneRecords ? "provider zone truth vs registry expected"
       : "registry expected vs cloudflare DoH; zone truth unchecked (unprovisioned or provider error)",
-    counts, rows, extra,
+    counts, rows, extra, intentional_no_record,
     flags: prov.provisioned ? [] : [unprovisionedFlag(prov)] };
 }
 
@@ -496,16 +505,18 @@ export function dnsSummarySync({ projects = {}, env, envFile,
     zone = DEFAULT_ZONE } = {}) {
   const prov = dnsProvisioning({ env, envFile });
   const expected = expectedFromRegistry(projects, { zone });
-  const { covered } = deriveDns(projects);
+  const { covered, intentional_no_record } = deriveDns(projects);
   return { zone, ...prov, provider: null, provider_error: null,
     source: "registry expected only; zone/resolution not checked in this render — casu doctor / casu dns doctor checks live",
     counts: { expected: expected.length, present: null, missing: null,
       conflict: null, unchecked: expected.length,
-      wildcard_covered: covered.length, zone_records: null, extra: null },
+      wildcard_covered: covered.length,
+      intentional_no_record: intentional_no_record.length,
+      zone_records: null, extra: null },
     rows: expected.map((e) => ({ name: fqdn(e), type: e.type,
       expected: e.value, ttl: e.ttl, status: "unchecked", actual: [],
       provenance: e.provenance || null })),
-    extra: null,
+    extra: null, intentional_no_record,
     flags: prov.provisioned ? [] : [unprovisionedFlag(prov)] };
 }
 

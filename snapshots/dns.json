@@ -2,24 +2,19 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-29T09:41:35Z",
+  "generated_at": "2026-12-30T21:32:10Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 62,
+    "records": 60,
     "wildcard_covered": 77,
-    "observed_mismatch": 5,
+    "intentional_no_record": 2,
+    "observed_mismatch": 0,
     "unobserved": 0
   },
-  "observed_mismatches": [
-    "gmp-spike.casuconsulto.click",
-    "gmp.casuconsulto.click",
-    "noctis-remix.casuconsulto.click",
-    "pentest.casuconsulto.click",
-    "wanderlust.casuconsulto.click"
-  ],
+  "observed_mismatches": [],
   "unobserved": [],
   "records": [
     {
@@ -402,10 +397,12 @@
       "box": "cloudzy",
       "provenance": "registry canonical_host of gmp-spike; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
       "observed": {
-        "a": [],
+        "a": [
+          "172.86.85.253"
+        ],
         "cname": []
       },
-      "observed_matches_derived": false
+      "observed_matches_derived": true
     },
     {
       "name": "gmp.casuconsulto.click",
@@ -414,10 +411,12 @@
       "box": "ec2",
       "provenance": "registry canonical_host of gmp; manifest service ssh_host is ec2",
       "observed": {
-        "a": [],
+        "a": [
+          "54.204.96.124"
+        ],
         "cname": []
       },
-      "observed_matches_derived": false
+      "observed_matches_derived": true
     },
     {
       "name": "go.casuconsulto.click",
@@ -602,18 +601,6 @@
       "observed_matches_derived": true
     },
     {
-      "name": "noctis-remix.casuconsulto.click",
-      "type_derived": "A",
-      "target": "54.204.96.124",
-      "box": "ec2",
-      "provenance": "registry canonical_host of noctis-remix; manifest service ssh_host is ec2",
-      "observed": {
-        "a": [],
-        "cname": []
-      },
-      "observed_matches_derived": false
-    },
-    {
       "name": "orchestration.casuconsulto.click",
       "type_derived": "A",
       "target": "172.86.85.253",
@@ -650,10 +637,12 @@
       "box": "cloudzy",
       "provenance": "registry canonical_host of pentest; manifest service ssh_host is cloudzy",
       "observed": {
-        "a": [],
+        "a": [
+          "172.86.85.253"
+        ],
         "cname": []
       },
-      "observed_matches_derived": false
+      "observed_matches_derived": true
     },
     {
       "name": "plates.casuconsulto.click",
@@ -914,18 +903,6 @@
         "cname": []
       },
       "observed_matches_derived": true
-    },
-    {
-      "name": "wanderlust.casuconsulto.click",
-      "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of wanderlust; manifest service ssh_host is cloudzy",
-      "observed": {
-        "a": [],
-        "cname": []
-      },
-      "observed_matches_derived": false
     },
     {
       "name": "wiki.casuconsulto.click",
@@ -1345,6 +1322,20 @@
       "name": "wordspace.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry preview_host of wordspace"
+    }
+  ],
+  "intentional_no_record": [
+    {
+      "name": "noctis-remix.casuconsulto.click",
+      "project": "noctis-remix",
+      "reason": "canonical flip is oz's call; preview only, no canonical dns until flip (oz 2026-12-30)",
+      "provenance": "registry dns_intentional_no_record of noctis-remix"
+    },
+    {
+      "name": "wanderlust.casuconsulto.click",
+      "project": "wanderlust",
+      "reason": "private; preview only, canonical flip is a separate oz decision, no canonical dns until then (oz 2026-12-30)",
+      "provenance": "registry dns_intentional_no_record of wanderlust"
     }
   ]
 }

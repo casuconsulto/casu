@@ -287,6 +287,8 @@ export async function deployProject(registry, project, env, opts = {}) {
         fix: `create record ${dns.required.name} A ${dns.required.value} ttl ${dns.required.ttl} in ${dns.required.zone}, verify resolution, then casu deploy ${project} prod again` });
     if (dns.status === "unchecked" || dns.status === "skipped")
       evaluation.flags.push({ kind: "dns-unchecked", detail: dns.detail, severity: "flag" });
+    if (dns.status === "intentional-no-record")
+      evaluation.flags.push({ kind: "dns-intentional-no-record", detail: dns.detail, severity: "flag" });
     evaluation.blocked = evaluation.blockers.length > 0;
     const result = {
       ok: false, deployed: false, ...evaluation, dns,

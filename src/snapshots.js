@@ -82,7 +82,13 @@ function canonicalBox(p) {
 }
 
 /** derive the dns snapshot from registry projects. pure.
- * preview/dev hosts are listed as wildcard-covered, not records. */
+ * preview/dev hosts are listed as wildcard-covered, not records.
+ * a project may declare dns_intentional_no_record: "<reason>"
+ * (oz 2026-12-30: noctis-remix flip-gated, wanderlust private) —
+ * its canonical_host is then deliberately recordless: excluded
+ * from expected records, listed in intentional_no_record with
+ * the reason, never flagged NXDOMAIN/missing. removing the
+ * declaration restores the expectation (and the flag) at once. */
 export function deriveDns(projects) {
   const records = new Map();
   const add = (r) => { if (!records.has(r.name)) records.set(r.name, r); };
@@ -90,8 +96,13 @@ export function deriveDns(projects) {
     add({ name: k.name, type_derived: "A", target: BOX_IPS[k.box], box: k.box,
       ...(k.wildcard ? { wildcard: true } : {}), provenance: k.provenance });
   const covered = [];
+  const intentional_no_record = [];
   for (const [name, p] of Object.entries(projects)) {
-    if (p.canonical_host) {
+    if (p.canonical_host && p.dns_intentional_no_record) {
+      intentional_no_record.push({ name: p.canonical_host, project: name,
+        reason: String(p.dns_intentional_no_record),
+        provenance: `registry dns_intentional_no_record of ${name}` });
+    } else if (p.canonical_host) {
       const { box, how } = canonicalBox(p);
       const prev = records.get(p.canonical_host);
       if (prev) prev.provenance += `; also registry canonical_host of ${name}`;
@@ -106,7 +117,9 @@ export function deriveDns(projects) {
         provenance: `registry dev_host of ${name}` });
   }
   return { records: [...records.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    covered: covered.sort((a, b) => a.name.localeCompare(b.name)) };
+    covered: covered.sort((a, b) => a.name.localeCompare(b.name)),
+    intentional_no_record: intentional_no_record
+      .sort((a, b) => a.name.localeCompare(b.name)) };
 }
 
 /** live observation via cloudflare DoH (canonical.js precedent;
@@ -154,7 +167,7 @@ export async function observeDns(records, { fetchFn = fetch, concurrency = 4 } =
 
 export async function snapshotDns({ registry, outDir = SNAPSHOT_DIR,
     resolve = true, fetchFn = fetch } = {}) {
-  const { records, covered } = deriveDns(registry.projects);
+  const { records, covered, intentional_no_record } = deriveDns(registry.projects);
   if (resolve) await observeDns(records, { fetchFn });
   const mismatches = records.filter((r) => r.observed_matches_derived === false)
     .map((r) => r.name);
@@ -166,9 +179,10 @@ export async function snapshotDns({ registry, outDir = SNAPSHOT_DIR,
     registry: registry.path, manifest_version: registry.meta?.manifest_version ?? null,
     residual: DNS_RESIDUAL,
     counts: { records: records.length, wildcard_covered: covered.length,
+      intentional_no_record: intentional_no_record.length,
       observed_mismatch: mismatches.length, unobserved: unobserved.length },
     observed_mismatches: mismatches, unobserved,
-    records, wildcard_covered: covered,
+    records, wildcard_covered: covered, intentional_no_record,
   };
   const { file, changed } = writeIfChanged(join(outDir, "dns.json"),
     JSON.stringify(payload, null, 2) + "\n", JSON_VOLATILE);

@@ -68,6 +68,29 @@ describe("dnsDebt", () => {
     expect(r.flags.filter((f) => f.kind === "dns-wildcard-missing")).toHaveLength(2);
     expect(r.flags.some((f) => f.kind === "dns-covered-nxdomain")).toBe(false);
   });
+  test("dns_intentional_no_record: excluded from expected, listed with reason, never flagged", async () => {
+    const marked = { ...projects,
+      flipGated: { canonical_host: "flip.casuconsulto.click",
+        dns_intentional_no_record: "canonical flip oz-gated; preview only" } };
+    const nxAll = async (host) => host === "flip.casuconsulto.click"
+      || host === "elicit.casuconsulto.click"
+      ? { a: [], cname: [] } : { a: ["172.86.85.253"], cname: [] };
+    const r = await dnsDebt({ projects: marked, ...noCreds, observe: nxAll });
+    expect(r.canonical_nxdomain).toEqual(["elicit.casuconsulto.click"]);
+    expect(r.flags.some((f) => f.host === "flip.casuconsulto.click")).toBe(false);
+    expect(r.intentional_no_record).toEqual([
+      { name: "flip.casuconsulto.click", project: "flipGated",
+        reason: "canonical flip oz-gated; preview only",
+        provenance: "registry dns_intentional_no_record of flipGated" }]);
+    const report = await dnsReport({ projects: marked, ...noCreds, observe: nxAll });
+    expect(report.rows.some((x) => x.name === "flip.casuconsulto.click")).toBe(false);
+    expect(report.counts.intentional_no_record).toBe(1);
+    const gate = await canonicalDnsGate("flip.casuconsulto.click",
+      { projects: marked, observe: nxAll });
+    expect(gate.status).toBe("intentional-no-record");
+    expect(gate.blocker).toBeUndefined();
+    expect(gate.detail).toContain("canonical flip oz-gated");
+  });
   test("resolver failure = unchecked named, never NXDOMAIN", async () => {
     const r = await dnsDebt({ projects, ...noCreds, observe: async () => null });
     expect(r.canonical_nxdomain).toEqual([]);
