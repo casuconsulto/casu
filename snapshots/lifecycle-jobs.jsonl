@@ -502,3 +502,111 @@
 {"id":"job-myaldszk-byh8vz","kind":"rag-reindex","tx":"tx-98b00928638a","hook":"tx.sealed","state":"done","at":"2026-12-30T20:33:07.328Z","result":{"ok":true,"tail":": 5737,\n    \"primary_chunks\": 4090,\n    \"casu\": 468,\n    \"wiki\": 680,\n    \"docs\": 68,\n    \"docs_primary\": 34,\n    \"docs_public\": 34,\n    \"docs_internal\": 0,\n    \"casu_primary\": 234,\n    \"wiki_primary\": 565,\n    \"registry_projects\": 102\n  },\n  \"index_path\": \"/home/hatch/.cache/casu/rag-index.json\"\n}\n"},"finishedAt":"2026-12-30T20:33:08.308Z"}
 {"id":"job-myaldszk-julr51","kind":"kb-gap","tx":"tx-98b00928638a","hook":"tx.sealed","state":"done","at":"2026-12-30T20:33:07.328Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T20:33:08.308Z"}
 {"id":"job-myaldszk-xstmcd","kind":"friction-review","tx":"tx-98b00928638a","hook":"tx.sealed","state":"done","at":"2026-12-30T20:33:07.328Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T20:33:08.309Z"}
+{"id":"job-myas5d4m-w3d3bs","kind":"rag-reindex","tx":"tx-39ccdd5a9b59","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:30.838Z"}
+{"id":"job-myas5d4n-4sr1g7","kind":"kb-gap","tx":"tx-39ccdd5a9b59","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:30.839Z"}
+{"id":"job-myas5d4n-qt89ke","kind":"friction-review","tx":"tx-39ccdd5a9b59","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:30.839Z"}
+{"id":"job-myas5d4m-w3d3bs","kind":"rag-reindex","tx":"tx-39ccdd5a9b59","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:30.838Z","result":{"ok":true,"tail":": 5750,\n    \"primary_chunks\": 4097,\n    \"casu\": 474,\n    \"wiki\": 680,\n    \"docs\": 68,\n    \"docs_primary\": 34,\n    \"docs_public\": 34,\n    \"docs_internal\": 0,\n    \"casu_primary\": 237,\n    \"wiki_primary\": 565,\n    \"registry_projects\": 103\n  },\n  \"index_path\": \"/home/hatch/.cache/casu/rag-index.json\"\n}\n"},"finishedAt":"2026-12-30T23:42:32.834Z"}
+{"id":"job-myas5d4n-4sr1g7","kind":"kb-gap","tx":"tx-39ccdd5a9b59","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:30.839Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:32.834Z"}
+{"id":"job-myas5fb4-o4uaar","kind":"rag-reindex","tx":"tx-52714439ad21","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.664Z"}
+{"id":"job-myas5fb4-73zsp0","kind":"kb-gap","tx":"tx-52714439ad21","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.664Z"}
+{"id":"job-myas5fb4-yeu3td","kind":"friction-review","tx":"tx-52714439ad21","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.664Z"}
+{"id":"job-myas5fbs-t4plze","kind":"rag-reindex","tx":"tx-b12fcb1037eb","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.688Z"}
+{"id":"job-myas5fbs-b8xk1u","kind":"kb-gap","tx":"tx-b12fcb1037eb","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.688Z"}
+{"id":"job-myas5fbs-q4bm3y","kind":"friction-review","tx":"tx-b12fcb1037eb","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.688Z"}
+{"id":"job-myas5fbx-hsi653","kind":"rag-reindex","tx":"tx-c814679da21e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.693Z"}
+{"id":"job-myas5fbx-y81o8f","kind":"kb-gap","tx":"tx-c814679da21e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.693Z"}
+{"id":"job-myas5fbx-xevnl5","kind":"friction-review","tx":"tx-c814679da21e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:33.693Z"}
+{"id":"job-myas5fmd-y5zsg6","kind":"rag-reindex","tx":"tx-4e09e389344b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.069Z"}
+{"id":"job-myas5fmd-w1wo35","kind":"kb-gap","tx":"tx-4e09e389344b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.069Z"}
+{"id":"job-myas5fmd-cqpl8p","kind":"friction-review","tx":"tx-4e09e389344b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.069Z"}
+{"id":"job-myas5fmg-sh1pua","kind":"rag-reindex","tx":"tx-1195fd0ce0a1","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.072Z"}
+{"id":"job-myas5fmg-pjsmqc","kind":"kb-gap","tx":"tx-1195fd0ce0a1","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.072Z"}
+{"id":"job-myas5fmg-ex5pk8","kind":"friction-review","tx":"tx-1195fd0ce0a1","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.072Z"}
+{"id":"job-myas5fmr-epx3z5","kind":"rag-reindex","tx":"tx-448e6458949b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.083Z"}
+{"id":"job-myas5fmr-wkxnlo","kind":"kb-gap","tx":"tx-448e6458949b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.083Z"}
+{"id":"job-myas5fms-ekoqtr","kind":"friction-review","tx":"tx-448e6458949b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.084Z"}
+{"id":"job-myas5fw1-ewdj64","kind":"rag-reindex","tx":"tx-cdd61e166be7","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.417Z"}
+{"id":"job-myas5fw1-exv8f6","kind":"kb-gap","tx":"tx-cdd61e166be7","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.417Z"}
+{"id":"job-myas5fw1-l6zt3k","kind":"friction-review","tx":"tx-cdd61e166be7","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.417Z"}
+{"id":"job-myas5fxs-5a0zad","kind":"rag-reindex","tx":"tx-2cdd4f10bc07","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.480Z"}
+{"id":"job-myas5fxt-lb2nmf","kind":"kb-gap","tx":"tx-2cdd4f10bc07","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.481Z"}
+{"id":"job-myas5fxt-1awjuv","kind":"friction-review","tx":"tx-2cdd4f10bc07","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.481Z"}
+{"id":"job-myas5g3c-j32wu0","kind":"rag-reindex","tx":"tx-fd46da452657","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.680Z"}
+{"id":"job-myas5g3c-0lrkzp","kind":"kb-gap","tx":"tx-fd46da452657","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.680Z"}
+{"id":"job-myas5g3c-wz4una","kind":"friction-review","tx":"tx-fd46da452657","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.680Z"}
+{"id":"job-myas5g4z-zv1wha","kind":"rag-reindex","tx":"tx-724311510b86","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.739Z"}
+{"id":"job-myas5g4z-574gau","kind":"kb-gap","tx":"tx-724311510b86","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.739Z"}
+{"id":"job-myas5g4z-kq4ryh","kind":"friction-review","tx":"tx-724311510b86","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.739Z"}
+{"id":"job-myas5g58-tlw489","kind":"rag-reindex","tx":"tx-cc8fd1a3a79e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.748Z"}
+{"id":"job-myas5g58-148m8k","kind":"kb-gap","tx":"tx-cc8fd1a3a79e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.748Z"}
+{"id":"job-myas5g58-4vnyrp","kind":"friction-review","tx":"tx-cc8fd1a3a79e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:34.748Z"}
+{"id":"job-myas5d4n-qt89ke","kind":"friction-review","tx":"tx-39ccdd5a9b59","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:30.839Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:34.769Z"}
+{"id":"job-myas5fb4-o4uaar","kind":"rag-reindex","tx":"tx-52714439ad21","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.664Z","result":{"ok":true,"tail":": 5750,\n    \"primary_chunks\": 4097,\n    \"casu\": 474,\n    \"wiki\": 680,\n    \"docs\": 68,\n    \"docs_primary\": 34,\n    \"docs_public\": 34,\n    \"docs_internal\": 0,\n    \"casu_primary\": 237,\n    \"wiki_primary\": 565,\n    \"registry_projects\": 103\n  },\n  \"index_path\": \"/home/hatch/.cache/casu/rag-index.json\"\n}\n"},"finishedAt":"2026-12-30T23:42:39.314Z"}
+{"id":"job-myas5fb4-73zsp0","kind":"kb-gap","tx":"tx-52714439ad21","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.664Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:39.315Z"}
+{"id":"job-myas5um3-3oqxmt","kind":"rag-reindex","tx":"tx-b8ff53e82c8d","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:53.499Z"}
+{"id":"job-myas5um3-7oh9mp","kind":"kb-gap","tx":"tx-b8ff53e82c8d","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:53.499Z"}
+{"id":"job-myas5um3-5xquxi","kind":"friction-review","tx":"tx-b8ff53e82c8d","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:53.499Z"}
+{"id":"job-myas5vfj-xq9lq8","kind":"rag-reindex","tx":"tx-f942a62f491a","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.559Z"}
+{"id":"job-myas5vfj-nwj8hs","kind":"kb-gap","tx":"tx-f942a62f491a","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.559Z"}
+{"id":"job-myas5vfj-phcuoa","kind":"friction-review","tx":"tx-f942a62f491a","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.559Z"}
+{"id":"job-myas5vhm-la7tu9","kind":"rag-reindex","tx":"tx-21b5483a489d","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.634Z"}
+{"id":"job-myas5vhm-hafkc6","kind":"kb-gap","tx":"tx-21b5483a489d","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.634Z"}
+{"id":"job-myas5vhm-lj7fc5","kind":"friction-review","tx":"tx-21b5483a489d","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.634Z"}
+{"id":"job-myas5vht-4dalua","kind":"rag-reindex","tx":"tx-d0223ef77a7b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.641Z"}
+{"id":"job-myas5vht-rzij98","kind":"kb-gap","tx":"tx-d0223ef77a7b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.641Z"}
+{"id":"job-myas5vht-h6cft2","kind":"friction-review","tx":"tx-d0223ef77a7b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:54.641Z"}
+{"id":"job-myas5w87-wleejn","kind":"rag-reindex","tx":"tx-aa6ce137b5a4","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.591Z"}
+{"id":"job-myas5w87-udtgvq","kind":"kb-gap","tx":"tx-aa6ce137b5a4","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.591Z"}
+{"id":"job-myas5w87-8npfkj","kind":"friction-review","tx":"tx-aa6ce137b5a4","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.591Z"}
+{"id":"job-myas5w8a-7vhbm5","kind":"rag-reindex","tx":"tx-33a2ddb1a13b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.594Z"}
+{"id":"job-myas5w8a-px08rc","kind":"kb-gap","tx":"tx-33a2ddb1a13b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.594Z"}
+{"id":"job-myas5w8a-qsu3om","kind":"friction-review","tx":"tx-33a2ddb1a13b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.594Z"}
+{"id":"job-myas5w8m-sj0qy7","kind":"rag-reindex","tx":"tx-748153ac26b7","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.606Z"}
+{"id":"job-myas5w8m-u650xv","kind":"kb-gap","tx":"tx-748153ac26b7","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.606Z"}
+{"id":"job-myas5w8m-f37zfk","kind":"friction-review","tx":"tx-748153ac26b7","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:55.606Z"}
+{"id":"job-myas5wmx-u7ncbr","kind":"rag-reindex","tx":"tx-8300ec0dfd7e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.121Z"}
+{"id":"job-myas5wmy-2evxvm","kind":"kb-gap","tx":"tx-8300ec0dfd7e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.122Z"}
+{"id":"job-myas5wmy-tvh6li","kind":"friction-review","tx":"tx-8300ec0dfd7e","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.122Z"}
+{"id":"job-myas5wp2-v4iio5","kind":"rag-reindex","tx":"tx-1f2980ba2fab","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.198Z"}
+{"id":"job-myas5wp2-c364fi","kind":"kb-gap","tx":"tx-1f2980ba2fab","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.198Z"}
+{"id":"job-myas5wp2-d8ttjd","kind":"friction-review","tx":"tx-1f2980ba2fab","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.198Z"}
+{"id":"job-myas5wxy-51ic9n","kind":"rag-reindex","tx":"tx-a42e8fcfb5e6","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.518Z"}
+{"id":"job-myas5wxy-hksw03","kind":"kb-gap","tx":"tx-a42e8fcfb5e6","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.518Z"}
+{"id":"job-myas5wxy-lmcazi","kind":"friction-review","tx":"tx-a42e8fcfb5e6","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.518Z"}
+{"id":"job-myas5wzv-8z5xv3","kind":"rag-reindex","tx":"tx-357024d5193b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.587Z"}
+{"id":"job-myas5wzv-rwobqv","kind":"kb-gap","tx":"tx-357024d5193b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.587Z"}
+{"id":"job-myas5wzv-2cozq1","kind":"friction-review","tx":"tx-357024d5193b","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.587Z"}
+{"id":"job-myas5x02-2l18kc","kind":"rag-reindex","tx":"tx-2d37d033c4f9","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.594Z"}
+{"id":"job-myas5x02-2yz8p9","kind":"kb-gap","tx":"tx-2d37d033c4f9","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.594Z"}
+{"id":"job-myas5x02-96y18t","kind":"friction-review","tx":"tx-2d37d033c4f9","hook":"tx.sealed","state":"queued","at":"2026-12-30T23:42:56.594Z"}
+{"id":"job-myas5fb4-yeu3td","kind":"friction-review","tx":"tx-52714439ad21","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.664Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:56.615Z"}
+{"id":"job-myas5fbs-t4plze","kind":"rag-reindex","tx":"tx-b12fcb1037eb","hook":"tx.sealed","state":"failed","at":"2026-12-30T23:42:33.688Z","result":{"ok":false,"tail":""},"finishedAt":"2026-12-30T23:42:57.758Z"}
+{"id":"job-myas5fbs-b8xk1u","kind":"kb-gap","tx":"tx-b12fcb1037eb","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.688Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.758Z"}
+{"id":"job-myas5fbs-q4bm3y","kind":"friction-review","tx":"tx-b12fcb1037eb","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.688Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.758Z"}
+{"id":"job-myas5fbx-hsi653","kind":"rag-reindex","tx":"tx-c814679da21e","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.693Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.758Z"}
+{"id":"job-myas5fbx-y81o8f","kind":"kb-gap","tx":"tx-c814679da21e","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.693Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.758Z"}
+{"id":"job-myas5fbx-xevnl5","kind":"friction-review","tx":"tx-c814679da21e","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:33.693Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmd-y5zsg6","kind":"rag-reindex","tx":"tx-4e09e389344b","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.069Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmd-w1wo35","kind":"kb-gap","tx":"tx-4e09e389344b","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.069Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmd-cqpl8p","kind":"friction-review","tx":"tx-4e09e389344b","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.069Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmg-sh1pua","kind":"rag-reindex","tx":"tx-1195fd0ce0a1","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.072Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmg-pjsmqc","kind":"kb-gap","tx":"tx-1195fd0ce0a1","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.072Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmg-ex5pk8","kind":"friction-review","tx":"tx-1195fd0ce0a1","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.072Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmr-epx3z5","kind":"rag-reindex","tx":"tx-448e6458949b","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.083Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fmr-wkxnlo","kind":"kb-gap","tx":"tx-448e6458949b","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.083Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fms-ekoqtr","kind":"friction-review","tx":"tx-448e6458949b","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.084Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fw1-ewdj64","kind":"rag-reindex","tx":"tx-cdd61e166be7","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.417Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fw1-exv8f6","kind":"kb-gap","tx":"tx-cdd61e166be7","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.417Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.759Z"}
+{"id":"job-myas5fw1-l6zt3k","kind":"friction-review","tx":"tx-cdd61e166be7","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.417Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5fxs-5a0zad","kind":"rag-reindex","tx":"tx-2cdd4f10bc07","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.480Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5fxt-lb2nmf","kind":"kb-gap","tx":"tx-2cdd4f10bc07","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.481Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5fxt-1awjuv","kind":"friction-review","tx":"tx-2cdd4f10bc07","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.481Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5g3c-j32wu0","kind":"rag-reindex","tx":"tx-fd46da452657","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.680Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5g3c-0lrkzp","kind":"kb-gap","tx":"tx-fd46da452657","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.680Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5g3c-wz4una","kind":"friction-review","tx":"tx-fd46da452657","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.680Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5g4z-zv1wha","kind":"rag-reindex","tx":"tx-724311510b86","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.739Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5g4z-574gau","kind":"kb-gap","tx":"tx-724311510b86","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.739Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.760Z"}
+{"id":"job-myas5g4z-kq4ryh","kind":"friction-review","tx":"tx-724311510b86","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.739Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.761Z"}
+{"id":"job-myas5g58-tlw489","kind":"rag-reindex","tx":"tx-cc8fd1a3a79e","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.748Z","result":{"ok":true,"skipped":"duplicate rag-reindex in same drain"},"finishedAt":"2026-12-30T23:42:57.761Z"}
+{"id":"job-myas5g58-148m8k","kind":"kb-gap","tx":"tx-cc8fd1a3a79e","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.748Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-30T23:42:57.761Z"}
+{"id":"job-myas5g58-4vnyrp","kind":"friction-review","tx":"tx-cc8fd1a3a79e","hook":"tx.sealed","state":"done","at":"2026-12-30T23:42:34.748Z","result":{"ok":true,"total":13,"open":11,"fixed":2,"reviewDue":0,"oldestOpen":"2026-12-29T08:28:28Z","path":"/home/hatch/workspace/casu-shell/DOGFOOD.md"},"finishedAt":"2026-12-30T23:42:57.761Z"}
