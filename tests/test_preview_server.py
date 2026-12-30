@@ -94,7 +94,8 @@ class ActionsV2Test(unittest.TestCase):
             return e.code, _json.loads(e.read() or b"{}"), e.headers.get("set-cookie")
 
     def test_catalog_mirrors_panel_js(self):
-        panel_js = (Path(__file__).parent.parent / "src" / "panel.js").read_text()
+        root = Path(__file__).parent.parent
+        panel_js = (root / "src" / "panel.js").read_text() + (root / "src" / "panel-actions.js").read_text()
         for aid in mod.ACTION_IDS:
             self.assertIn(f'id: "{aid}"', panel_js)
         self.assertEqual(mod.ACTION_IDS,
