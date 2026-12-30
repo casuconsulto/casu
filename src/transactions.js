@@ -85,15 +85,15 @@ export function open({ kind = "task", lifecycleType = null, title, parent = null
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
   const tx0 = { id: id(), kind, lifecycleType: lifecycleType || (kind === "feature" ? "feature" : null), title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
-    opened: now(), closed: null, turns: [], actions: [], progress: [], touchedFiles: [], footprint: {}, closeResults: [], flags: [], firings: [] };
+    opened: now(), closed: null, turns: [], actions: [], progress: [], witnesses: [], touchedFiles: [], footprint: {}, closeResults: [], flags: [], firings: [] };
   tx0.firings.push(...fire("tx.open", { tx: tx0 }).firings);
   return save(tx0);
 }
 
 // progress surface (oz 2026-12-30): delegates/tasks emit structured
 // progress events on their tx; "update?" queries status, never liveness.
-// slice 2 (designed, not built): witness poller diffs declared surfaces
-// (logs, results dirs, process tables) and emits these same events.
+// slice 2: witness poller diffs declared surfaces (logs, results dirs,
+// process tables, report files) and emits these same events on change.
 export const PROGRESS_STATES = ["running", "blocked", "failed", "done"];
 export function progress(txId, { phase, done = null, total = null, note = "", state = "running", next = null } = {}) {
   if (!phase) throw new Error("progress requires --phase");
@@ -154,6 +154,232 @@ export function formatStatus(rows) {
     return lines.join("\n");
   };
   return (Array.isArray(rows) ? rows : [rows]).map(one).join("\n") || "(no open transactions)";
+}
+
+// witness poller (slice 2, oz 2026-12-30): for work that cannot or will
+// not report itself. a tx declares surfaces; poll snapshots them, diffs
+// against the snapshot persisted on the tx, and emits progress events
+// only on change. dumb supervisor: the poller holds no state of its own,
+// restart resumes from the persisted snapshot with no duplicate events.
+// surface spec: <kind>:<target>[?phase=P&total=N&pattern=R&field=a.b&
+// label=L&next=N&state=S] — cli flags override query params.
+// kinds: dir (file set+sizes, count is the meter), file (exists/size/
+// mtime), log (regex match count + last match), json (field value;
+// number or key-count is the meter), proc (cmdline substring presence),
+// cmd (probe command exit + expected-pattern match).
+export const WITNESS_KINDS = ["dir", "file", "log", "json", "proc", "cmd"];
+export function parseSurface(spec, defaults = {}) {
+  if (!spec || typeof spec !== "string") throw new Error("witness requires --surface <kind>:<target>");
+  const ci = spec.indexOf(":");
+  if (ci < 1) throw new Error(`bad witness surface ${spec} (want <kind>:<target>, kinds ${WITNESS_KINDS.join("|")})`);
+  const kind = spec.slice(0, ci);
+  if (!WITNESS_KINDS.includes(kind))
+    throw new Error(`unknown witness surface kind ${kind} (${WITNESS_KINDS.join("|")})`);
+  let target = spec.slice(ci + 1);
+  const params = {};
+  const qi = target.indexOf("?");
+  if (qi >= 0) {
+    for (const [k, v] of new URLSearchParams(target.slice(qi + 1))) params[k] = v;
+    target = target.slice(0, qi);
+  }
+  if (!target) throw new Error(`witness surface ${spec} has empty target`);
+  const get = (k) => defaults[k] ?? params[k] ?? null;
+  const totalRaw = get("total");
+  const total = totalRaw === null ? null : Number(totalRaw);
+  if (total !== null && (!Number.isInteger(total) || total <= 0))
+    throw new Error(`witness --total must be a positive integer, got ${totalRaw}`);
+  const pattern = get("pattern");
+  if (pattern) { try { new RegExp(pattern); } catch (e) { throw new Error(`bad witness --pattern: ${e.message}`); } }
+  if (kind === "log" && !pattern) throw new Error("witness log surface requires --pattern");
+  const state = get("state") || "running";
+  if (!PROGRESS_STATES.includes(state))
+    throw new Error(`unknown witness --state ${state} (${PROGRESS_STATES.join("|")})`);
+  return { kind, target, phase: get("phase") || kind, total, pattern,
+    field: get("field"), label: get("label") || `${kind}:${target}`,
+    next: get("next"), state,
+    completeAtTotal: !(defaults.completeAtTotal === false || params.complete === "0") };
+}
+
+export function witnessAdd(txId, specs, defaults = {}) {
+  const list = (Array.isArray(specs) ? specs : [specs]).filter(Boolean);
+  if (!list.length) throw new Error("witness add requires at least one --surface");
+  const parsed = list.map((s) => parseSurface(s, defaults));
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  tx.witnesses ||= [];
+  const added = parsed.map((p) => {
+    const w = { id: "wit-" + hash(txId + p.kind + p.target + now() + Math.random()).slice(0, 8),
+      ...p, addedAt: now(), snapshot: null, lastPolledAt: null, lastChangeAt: null };
+    tx.witnesses.push(w);
+    return w;
+  });
+  save(tx);
+  return { tx: txId, added: added.map(({ snapshot, ...w }) => w) };
+}
+export function witnessList(txId) {
+  const tx = load(txId);
+  return { tx: txId, witnesses: (tx.witnesses || []).map((w) => ({
+    id: w.id, kind: w.kind, target: w.target, phase: w.phase, total: w.total,
+    pattern: w.pattern, field: w.field, label: w.label,
+    addedAt: w.addedAt, lastPolledAt: w.lastPolledAt, lastChangeAt: w.lastChangeAt,
+    snapshot: w.snapshot })) };
+}
+export function witnessRemove(txId, ref) {
+  if (!ref) throw new Error("witness remove requires a witness id or --surface <spec>");
+  const tx = load(txId);
+  const before = (tx.witnesses || []).length;
+  tx.witnesses = (tx.witnesses || []).filter((w) =>
+    w.id !== ref && `${w.kind}:${w.target}` !== ref);
+  if (tx.witnesses.length === before) throw new Error(`unknown witness ${ref} on ${txId}`);
+  save(tx);
+  return { tx: txId, removed: before - tx.witnesses.length, remaining: tx.witnesses.length };
+}
+
+function snapshotSurface(w) {
+  try {
+    if (w.kind === "dir") {
+      if (!existsSync(w.target)) return { exists: false, files: {} };
+      const files = {};
+      for (const name of readdirSync(w.target).sort()) {
+        try { const st = statSync(join(w.target, name)); if (st.isFile()) files[name] = st.size; } catch {}
+      }
+      return { exists: true, files };
+    }
+    if (w.kind === "file") {
+      if (!existsSync(w.target)) return { exists: false };
+      const st = statSync(w.target);
+      return { exists: true, size: st.size, mtimeMs: Math.round(st.mtimeMs) };
+    }
+    if (w.kind === "log") {
+      if (!existsSync(w.target)) return { exists: false, matches: 0, last: null };
+      const re = new RegExp(w.pattern, "g");
+      const lines = readFileSync(w.target, "utf8").split("\n");
+      let matches = 0, last = null;
+      for (const line of lines) { const m = line.match(re); if (m) { matches += m.length; last = line.trim().slice(0, 200); } }
+      return { exists: true, matches, last };
+    }
+    if (w.kind === "json") {
+      if (!existsSync(w.target)) return { exists: false, value: null };
+      let v = JSON.parse(readFileSync(w.target, "utf8"));
+      if (w.field) for (const k of w.field.split(".")) v = v?.[k];
+      return { exists: true, value: v === undefined ? null : v };
+    }
+    if (w.kind === "proc") {
+      const r = spawnSync("ps", ["-eo", "args="], { encoding: "utf8", timeout: 10000 });
+      if (r.status !== 0) return { error: `ps exit ${r.status}` };
+      const hits = r.stdout.split("\n").map((s) => s.trim()).filter((s) =>
+        s && s.includes(w.target) && !s.includes("tx witness") && !s.startsWith("ps "));
+      return { present: hits.length > 0, count: hits.length,
+        cmds: [...new Set(hits.map((h) => hash(h).slice(0, 12)))].sort() };
+    }
+    if (w.kind === "cmd") {
+      const r = spawnSync(w.target, { shell: true, encoding: "utf8", timeout: 30000 });
+      const out = ((r.stdout || "") + (r.stderr || "")).slice(-2000);
+      return { exit: r.status, matched: w.pattern ? new RegExp(w.pattern).test(out) : null,
+        tail: out.trim().split("\n").at(-1)?.slice(0, 200) || "" };
+    }
+  } catch (e) { return { error: String(e.message || e).slice(0, 300) }; }
+  throw new Error(`unknown witness surface kind ${w.kind}`);
+}
+
+// meter reading for a snapshot, or null when the surface is not countable
+function witnessMeter(w, snap) {
+  if (!snap || snap.error) return null;
+  if (w.kind === "dir") return Object.keys(snap.files || {}).length;
+  if (w.kind === "log") return snap.matches;
+  if (w.kind === "json") {
+    if (typeof snap.value === "number") return snap.value;
+    if (snap.value && typeof snap.value === "object") return Object.keys(snap.value).length;
+  }
+  return null;
+}
+function witnessNote(w, prev, snap) {
+  const base = w.label;
+  if (snap.error) return `${base}: probe error ${snap.error}`;
+  if (prev === null) { // baseline
+    const m = witnessMeter(w, snap);
+    return `${base}: witness baseline` + (m !== null ? ` ${m}${w.total ? "/" + w.total : ""}` : "") +
+      (snap.exists === false ? " (absent)" : "") +
+      (w.kind === "proc" ? (snap.present ? ` present x${snap.count}` : " absent") : "") +
+      (w.kind === "cmd" ? ` exit=${snap.exit}` + (snap.matched !== null ? ` matched=${snap.matched}` : "") : "");
+  }
+  if (w.kind === "dir") {
+    const a = prev.files || {}, b = snap.files || {};
+    const added = Object.keys(b).filter((f) => !(f in a));
+    const removed = Object.keys(a).filter((f) => !(f in b));
+    const changed = Object.keys(b).filter((f) => f in a && a[f] !== b[f]);
+    return `${base}: ${Object.keys(b).length}${w.total ? "/" + w.total : ""} files` +
+      (added.length ? ` +${added.join(",")}` : "") +
+      (removed.length ? ` -${removed.join(",")}` : "") +
+      (changed.length ? ` ~${changed.join(",")}` : "");
+  }
+  if (w.kind === "file") return snap.exists
+    ? `${base}: ${prev.exists ? "changed" : "appeared"} size=${snap.size}`
+    : `${base}: disappeared`;
+  if (w.kind === "log") return `${base}: ${snap.matches} match(es) of /${w.pattern}/` +
+    (snap.last ? ` last: ${snap.last}` : "");
+  if (w.kind === "json") return `${base}: ${w.field || "value"}=${JSON.stringify(snap.value)?.slice(0, 200)}`;
+  if (w.kind === "proc") return snap.present
+    ? `${base}: present x${snap.count}` : `${base}: gone`;
+  if (w.kind === "cmd") return `${base}: exit=${snap.exit}` +
+    (snap.matched !== null ? ` matched=${snap.matched}` : "") +
+    (snap.tail ? ` ${snap.tail}` : "");
+  return `${base}: changed`;
+}
+
+export function witnessPoll(txId, { atMs = Date.now() } = {}) {
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  const witnesses = tx.witnesses || [];
+  if (!witnesses.length) throw new Error(`transaction ${txId} has no witnesses (casu tx witness add ${txId} --surface <kind>:<target>)`);
+  const changed = [];
+  let unchanged = 0;
+  for (const w of witnesses) {
+    const snap = snapshotSurface(w);
+    const prev = w.snapshot;
+    w.lastPolledAt = now();
+    if (prev !== null && JSON.stringify(prev) === JSON.stringify(snap)) { unchanged++; continue; }
+    const meter = witnessMeter(w, snap);
+    const done = meter === null ? null : (w.total ? Math.min(meter, w.total) : meter);
+    let state = snap.error ? "blocked" : w.state;
+    if (w.completeAtTotal && w.total && meter !== null && meter >= w.total) state = "done";
+    if (w.kind === "proc" && prev?.present && !snap.present && state === "running") state = "done";
+    const rec = { at: now(), phase: w.phase, done, total: w.total,
+      note: witnessNote(w, prev, snap), state, next: w.next, witness: w.id };
+    (tx.progress ||= []).push(rec);
+    w.snapshot = snap;
+    w.lastChangeAt = rec.at;
+    changed.push(rec);
+  }
+  save(tx);
+  const last = (tx.progress || []).at(-1) || null;
+  return { tx: txId, polledAt: now(), changed, unchanged,
+    events: (tx.progress || []).length,
+    lastEventAt: last?.at || null,
+    lastEventAgeSeconds: last ? ageSeconds(last.at, atMs) : null };
+}
+export function formatWitnessPoll(r) {
+  if (!r.changed.length)
+    return `${r.tx}: no change (${r.unchanged} surface(s) unchanged, last event ${r.lastEventAgeSeconds === null ? "never" : fmtAge(r.lastEventAgeSeconds) + " ago"})`;
+  return r.changed.map((e) =>
+    `${r.tx} [${e.phase}]${e.total ? ` ${e.done}/${e.total}` : ""} state=${e.state} ${e.note}`).join("\n");
+}
+
+// foreground loop; background use is the caller backgrounding this.
+// holds no state beyond the tx record, so killing/restarting is safe.
+export async function witnessRun(txId, { intervalSeconds = 30, maxPolls = Infinity,
+  sleep = (ms) => new Promise((res) => setTimeout(res, ms)),
+  onPoll = null, shouldStop = () => false } = {}) {
+  if (!(intervalSeconds > 0)) throw new Error("witness run --interval must be > 0 seconds");
+  let polls = 0, changes = 0;
+  while (polls < maxPolls && !shouldStop()) {
+    const r = witnessPoll(txId);
+    polls++; changes += r.changed.length;
+    if (onPoll) onPoll(r);
+    if (polls >= maxPolls || shouldStop()) break;
+    await sleep(intervalSeconds * 1000);
+  }
+  return { tx: txId, polls, changes };
 }
 
 export function turn(txId, { ask = "", decision = "", action = "" } = {}) {

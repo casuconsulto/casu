@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-"));
-const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory, touchScope, refreshScopes, diffRecords, RECORD_SCOPE_KINDS, progress, status, statusOpen, formatStatus } = await import("../src/transactions.js");
+const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory, touchScope, refreshScopes, diffRecords, RECORD_SCOPE_KINDS, progress, status, statusOpen, formatStatus, parseSurface, witnessAdd, witnessList, witnessRemove, witnessPoll, witnessRun, formatWitnessPoll, WITNESS_KINDS } = await import("../src/transactions.js");
 
 function repo() {
   const d = mkdtempSync(join(tmpdir(), "casu-tx-repo-"));
@@ -272,4 +272,92 @@ test("status staleness by last progress event age; status --open lists open only
   expect(statusOpen().some((r) => r.id === tx.id)).toBe(true);
   abort(tx.id);
   expect(statusOpen().some((r) => r.id === tx.id)).toBe(false);
+});
+
+test("witness: results dir 0/5 -> 5/5 emits on change only, restart no duplicates", () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-tx-witness-results-"));
+  const tx = open({ title: "bake-off", autonomous: true });
+  witnessAdd(tx.id, [`dir:${dir}?phase=bake-off&total=5&label=results`]);
+  let r = witnessPoll(tx.id); // baseline 0/5
+  expect(r.changed.length).toBe(1);
+  expect(r.changed[0]).toMatchObject({ phase: "bake-off", done: 0, total: 5, state: "running" });
+  r = witnessPoll(tx.id); // unchanged: no event
+  expect(r.changed.length).toBe(0);
+  expect(r.unchanged).toBe(1);
+  expect(formatWitnessPoll(r)).toContain("no change");
+  for (let i = 1; i <= 5; i++) {
+    writeFileSync(join(dir, `model-${i}.json`), "{}");
+    r = witnessPoll(tx.id);
+    expect(r.changed.length).toBe(1);
+    expect(r.changed[0].done).toBe(i);
+    expect(r.changed[0].note).toContain(`+model-${i}.json`);
+  }
+  expect(r.changed[0].state).toBe("done"); // meter reached total
+  expect(status(tx.id).meter).toEqual({ done: 5, total: 5, percent: 100 });
+  // restart = fresh poll from persisted snapshot: no duplicate events
+  r = witnessPoll(tx.id);
+  expect(r.changed.length).toBe(0);
+  expect(load(tx.id).progress.length).toBe(6);
+  abort(tx.id);
+});
+
+test("witness: log matches, json field meter, cmd probe, proc presence", () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-tx-witness-mixed-"));
+  const log = join(dir, "install.log");
+  const report = join(dir, "install-report.json");
+  writeFileSync(log, "start\n");
+  writeFileSync(report, JSON.stringify({ sections: { whisperx: "ok" } }));
+  const tx = open({ title: "install" });
+  witnessAdd(tx.id, [
+    `log:${log}?phase=install&label=install-log`,
+    `json:${report}?phase=install&total=5&field=sections&label=install-report`,
+  ], { pattern: "FAILED|ok:" });
+  witnessAdd(tx.id, [`cmd:echo ready?phase=probe&pattern=ready`]);
+  let r = witnessPoll(tx.id);
+  expect(r.changed.length).toBe(3);
+  const jsonEvent = r.changed.find((e) => e.note.includes("install-report"));
+  expect(jsonEvent.done).toBe(1); // one section key
+  writeFileSync(log, "start\nok: qwen3\nFAILED ctc\n");
+  writeFileSync(report, JSON.stringify({ sections: { whisperx: "ok", qwen3: "ok", ctc: "failed" } }));
+  r = witnessPoll(tx.id);
+  expect(r.changed.length).toBe(2); // cmd probe unchanged
+  expect(r.changed.find((e) => e.note.includes("install-log")).done).toBe(2);
+  expect(r.changed.find((e) => e.note.includes("install-report")).done).toBe(3);
+  // proc: match this test process's own runtime name via a marker cmdline
+  const tx2 = open({ title: "proc watch" });
+  witnessAdd(tx2.id, ["proc:casu-witness-marker-absent?phase=render"]);
+  r = witnessPoll(tx2.id);
+  expect(r.changed[0].note).toContain("absent");
+  abort(tx.id); abort(tx2.id);
+});
+
+test("witness validation fails loud; list/remove", () => {
+  const tx = open({ title: "t" });
+  expect(WITNESS_KINDS).toEqual(["dir", "file", "log", "json", "proc", "cmd"]);
+  expect(() => parseSurface("bogus:/tmp")).toThrow("unknown witness surface kind");
+  expect(() => parseSurface("dir:")).toThrow("empty target");
+  expect(() => parseSurface("log:/tmp/x.log")).toThrow("requires --pattern");
+  expect(() => parseSurface("dir:/tmp?total=0")).toThrow("positive integer");
+  expect(() => parseSurface("log:/tmp/x?pattern=[")).toThrow("bad witness --pattern");
+  expect(() => witnessAdd("tx-unknown", ["dir:/tmp"])).toThrow("unknown transaction");
+  expect(() => witnessPoll(tx.id)).toThrow("has no witnesses");
+  const { added } = witnessAdd(tx.id, ["file:/tmp/casu-witness-nope?phase=render"]);
+  expect(witnessList(tx.id).witnesses.length).toBe(1);
+  expect(() => witnessRemove(tx.id, "wit-nope")).toThrow("unknown witness");
+  expect(witnessRemove(tx.id, added[0].id).remaining).toBe(0);
+  abort(tx.id);
+  expect(() => witnessAdd(tx.id, ["dir:/tmp"])).toThrow("aborted");
+  expect(() => witnessPoll(tx.id)).toThrow("aborted");
+});
+
+test("witness run loop: bounded polls, change counting, no state of its own", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-tx-witness-run-"));
+  const tx = open({ title: "render" });
+  witnessAdd(tx.id, [`dir:${dir}?phase=frames&total=2`]);
+  let n = 0;
+  const r = await witnessRun(tx.id, { intervalSeconds: 0.001, maxPolls: 3,
+    sleep: async () => { n++; if (n === 1) writeFileSync(join(dir, "f1.png"), "x"); } });
+  expect(r).toEqual({ tx: tx.id, polls: 3, changes: 2 }); // baseline + 1 file
+  await expect(witnessRun(tx.id, { intervalSeconds: 0 })).rejects.toThrow("--interval");
+  abort(tx.id);
 });

@@ -766,7 +766,30 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
           out = args.includes("--open") ? tx.statusOpen(opts)
             : tx.status(flag("--tx") || (args[2] && !args[2].startsWith("--") ? args[2] : null), opts);
           if (!json) { console.log(tx.formatStatus(out)); return 0; } }
-        else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state running|blocked|failed|done] [--next N]|status [<tx-id>|--open] [--stale-after minutes]|scope|close|abort|list|show|children|reconcile|summary; casu shell <tx-id>" };
+        else if (arg === "witness") { const sub = args[2];
+          const wid = flag("--tx") || (args[3] && !args[3].startsWith("--") ? args[3] : null);
+          const surfaces = args.flatMap((a, i) => a === "--surface" ? [args[i + 1]] : []);
+          if (sub === "add") out = tx.witnessAdd(wid, surfaces,
+            { phase: flag("--phase"), total: flag("--total"), pattern: flag("--pattern"),
+              field: flag("--field"), label: flag("--label"), next: flag("--next"),
+              state: flag("--state"), completeAtTotal: !args.includes("--no-complete") });
+          else if (sub === "list") out = tx.witnessList(wid);
+          else if (sub === "remove") out = tx.witnessRemove(wid, flag("--witness") || surfaces[0] ||
+            (args[4] && !args[4].startsWith("--") ? args[4] : null));
+          else if (sub === "poll") { out = tx.witnessPoll(wid);
+            if (!json) { console.log(tx.formatWitnessPoll(out)); return 0; } }
+          else if (sub === "run") { let stop = false;
+            const onSig = () => { stop = true; };
+            process.on("SIGINT", onSig);
+            try { out = await tx.witnessRun(wid,
+              { intervalSeconds: Number(flag("--interval")) || 30,
+                maxPolls: flag("--max-polls") ? Number(flag("--max-polls")) : Infinity,
+                shouldStop: () => stop,
+                onPoll: (r) => console.log(json ? JSON.stringify(r) : tx.formatWitnessPoll(r)) }); }
+            finally { process.off("SIGINT", onSig); }
+            if (!json) { console.log(`${wid}: witness stopped after ${out.polls} poll(s), ${out.changes} change(s)`); return 0; } }
+          else out = { error: "usage: casu tx witness add <tx-id> --surface <kind>:<target>[?phase=P&total=N&pattern=R&field=a.b] [--phase P] [--total N] [--pattern R] [--field F] [--label L] [--next N] [--state S] [--no-complete]|list <tx-id>|poll <tx-id>|run <tx-id> [--interval seconds] [--max-polls N]|remove <tx-id> <witness-id>|--surface <kind>:<target>; kinds dir|file|log|json|proc|cmd" }; }
+        else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state running|blocked|failed|done] [--next N]|status [<tx-id>|--open] [--stale-after minutes]|witness add|list|poll|run|remove|scope|close|abort|list|show|children|reconcile|summary; casu shell <tx-id>" };
       return out; };
 
 /** central logs aggregate for consumers (errors/queue/problems):
@@ -1035,7 +1058,7 @@ export const VERBS = [
   { name: "orient", usage: "casu orient [--task ...] [--path dir] (doctor/tx/conventions/kb/friction/next actions; casu-shell first-step prompt target)", run: async ({ args }) => { const m = await import("./orient.js"); const ti = args.indexOf("--task"); const pi = args.indexOf("--path"); const task = ti >= 0 ? args.slice(ti + 1).filter((a) => a !== "--path" && a !== args[pi + 1]).join(" ") : args.slice(1).filter((a) => !a.startsWith("--")).join(" "); return m.orient({ task, path: pi >= 0 ? args[pi + 1] : process.cwd(), writeReceipt: true }); } },
   { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post"); } },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
-  { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state S] [--next N]|status [<tx-id>|--open]|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
+  { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state S] [--next N]|status [<tx-id>|--open]|witness add <tx-id> --surface <kind>:<target> [--phase P] [--total N]|witness list|poll|run|remove|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
   { name: "explain", usage: "casu explain [topic]",
     run: async ({ verb, arg, args, json }) => { let out;
