@@ -758,7 +758,15 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         else if (arg === "children") out = tx.children(flag("--tx"));
         else if (arg === "reconcile") out = tx.reconcile(flag("--tx"));
         else if (arg === "summary") out = tx.summary(flag("--tx"));
-        else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|scope|close|abort|list|show|children|reconcile|summary; casu shell <tx-id>" };
+        else if (arg === "progress") { const num = (n) => flag(n) === null ? null : Number(flag(n));
+          out = tx.progress(flag("--tx") || (args[2] && !args[2].startsWith("--") ? args[2] : null),
+            { phase: flag("--phase"), done: num("--done"), total: num("--total"),
+              note: flag("--note") || "", state: flag("--state") || "running", next: flag("--next") }); }
+        else if (arg === "status") { const opts = { staleAfterSeconds: (Number(flag("--stale-after")) || 30) * 60 };
+          out = args.includes("--open") ? tx.statusOpen(opts)
+            : tx.status(flag("--tx") || (args[2] && !args[2].startsWith("--") ? args[2] : null), opts);
+          if (!json) { console.log(tx.formatStatus(out)); return 0; } }
+        else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state running|blocked|failed|done] [--next N]|status [<tx-id>|--open] [--stale-after minutes]|scope|close|abort|list|show|children|reconcile|summary; casu shell <tx-id>" };
       return out; };
 
 /** central logs aggregate for consumers (errors/queue/problems):
@@ -1027,7 +1035,7 @@ export const VERBS = [
   { name: "orient", usage: "casu orient [--task ...] [--path dir] (doctor/tx/conventions/kb/friction/next actions; casu-shell first-step prompt target)", run: async ({ args }) => { const m = await import("./orient.js"); const ti = args.indexOf("--task"); const pi = args.indexOf("--path"); const task = ti >= 0 ? args.slice(ti + 1).filter((a) => a !== "--path" && a !== args[pi + 1]).join(" ") : args.slice(1).filter((a) => !a.startsWith("--")).join(" "); return m.orient({ task, path: pi >= 0 ? args[pi + 1] : process.cwd(), writeReceipt: true }); } },
   { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post"); } },
   { name: "progress", usage: "casu progress report|list", run: progressRun },
-  { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
+  { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state S] [--next N]|status [<tx-id>|--open]|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
   { name: "explain", usage: "casu explain [topic]",
     run: async ({ verb, arg, args, json }) => { let out;

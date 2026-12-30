@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-"));
-const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory, touchScope, refreshScopes, diffRecords, RECORD_SCOPE_KINDS } = await import("../src/transactions.js");
+const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory, touchScope, refreshScopes, diffRecords, RECORD_SCOPE_KINDS, progress, status, statusOpen, formatStatus } = await import("../src/transactions.js");
 
 function repo() {
   const d = mkdtempSync(join(tmpdir(), "casu-tx-repo-"));
@@ -232,4 +232,44 @@ test("queue scope provider reads local store", async () => {
   const diffs = await refreshScopes(tx.id, { queueStore: store });
   expect(diffs["queue:all"]).toEqual({ added: ["q-2"], removed: [], changed: ["q-1"] });
   abort(tx.id, "test");
+});
+
+test("progress events + status meter, problems, next", () => {
+  const tx = open({ title: "delegate job", autonomous: true });
+  progress(tx.id, { phase: "install", done: 2, total: 5, note: "whisperx in", next: "qwen3" });
+  progress(tx.id, { phase: "install", done: 2, total: 5, state: "failed", note: "ctc failed both routes" });
+  const s = status(tx.id);
+  expect(s.phase).toBe("install");
+  expect(s.meter).toEqual({ done: 2, total: 5, percent: 40 });
+  expect(s.progressState).toBe("failed");
+  expect(s.problems.length).toBe(1);
+  expect(s.problems[0].note).toContain("ctc");
+  expect(s.next).toBe("qwen3");
+  expect(s.events).toBe(2);
+  expect(s.stale).toBe(false);
+  expect(formatStatus(s)).toContain("2/5 (40%)");
+  expect(formatStatus(s)).toContain("failed: [install] ctc failed both routes");
+  abort(tx.id, "test done");
+});
+
+test("progress validation fails loud", () => {
+  const tx = open({ title: "t" });
+  expect(() => progress(tx.id, {})).toThrow("--phase");
+  expect(() => progress(tx.id, { phase: "x", state: "nope" })).toThrow("unknown progress state");
+  expect(() => progress(tx.id, { phase: "x", done: 6, total: 5 })).toThrow("exceeds");
+  expect(() => progress("tx-unknown", { phase: "x" })).toThrow("unknown transaction");
+  abort(tx.id);
+  expect(() => progress(tx.id, { phase: "x" })).toThrow("aborted");
+});
+
+test("status staleness by last progress event age; status --open lists open only", () => {
+  const tx = open({ title: "quiet job" });
+  progress(tx.id, { phase: "render" });
+  const later = Date.now() + 31 * 60 * 1000;
+  expect(status(tx.id, { atMs: later }).stale).toBe(true);
+  expect(status(tx.id, { atMs: later, staleAfterSeconds: 3600 }).stale).toBe(false);
+  expect(formatStatus(status(tx.id, { atMs: later }))).toContain("STALE");
+  expect(statusOpen().some((r) => r.id === tx.id)).toBe(true);
+  abort(tx.id);
+  expect(statusOpen().some((r) => r.id === tx.id)).toBe(false);
 });

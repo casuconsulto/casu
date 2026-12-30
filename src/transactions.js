@@ -85,9 +85,75 @@ export function open({ kind = "task", lifecycleType = null, title, parent = null
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
   const tx0 = { id: id(), kind, lifecycleType: lifecycleType || (kind === "feature" ? "feature" : null), title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
-    opened: now(), closed: null, turns: [], actions: [], touchedFiles: [], footprint: {}, closeResults: [], flags: [], firings: [] };
+    opened: now(), closed: null, turns: [], actions: [], progress: [], touchedFiles: [], footprint: {}, closeResults: [], flags: [], firings: [] };
   tx0.firings.push(...fire("tx.open", { tx: tx0 }).firings);
   return save(tx0);
+}
+
+// progress surface (oz 2026-12-30): delegates/tasks emit structured
+// progress events on their tx; "update?" queries status, never liveness.
+// slice 2 (designed, not built): witness poller diffs declared surfaces
+// (logs, results dirs, process tables) and emits these same events.
+export const PROGRESS_STATES = ["running", "blocked", "failed", "done"];
+export function progress(txId, { phase, done = null, total = null, note = "", state = "running", next = null } = {}) {
+  if (!phase) throw new Error("progress requires --phase");
+  if (!PROGRESS_STATES.includes(state))
+    throw new Error(`unknown progress state ${state} (${PROGRESS_STATES.join("|")})`);
+  for (const [k, v] of [["done", done], ["total", total]])
+    if (v !== null && (!Number.isFinite(v) || v < 0))
+      throw new Error(`progress --${k} must be a non-negative number`);
+  if (total !== null && total === 0) throw new Error("progress --total must be > 0");
+  if (done !== null && total !== null && done > total)
+    throw new Error(`progress --done ${done} exceeds --total ${total}`);
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  const rec = { at: now(), phase, done, total, note, state, next };
+  (tx.progress ||= []).push(rec);
+  return { tx: txId, ...save(tx).progress.at(-1) };
+}
+
+const ageSeconds = (iso, atMs) => Math.max(0, Math.round((atMs - Date.parse(iso)) / 1000));
+export function status(txId, { atMs = Date.now(), staleAfterSeconds = 1800 } = {}) {
+  const tx = load(txId);
+  const events = tx.progress || [];
+  const last = events.at(-1) || null;
+  const age = last ? ageSeconds(last.at, atMs) : ageSeconds(tx.opened, atMs);
+  return { id: tx.id, kind: tx.kind, title: tx.title, state: tx.state,
+    autonomous: !!tx.autonomous, parent: tx.parent || null,
+    phase: last?.phase || null, progressState: last?.state || null,
+    meter: last && last.total !== null
+      ? { done: last.done, total: last.total,
+          percent: last.done === null ? null : Math.round((last.done / last.total) * 100) }
+      : null,
+    note: last?.note || null,
+    next: [...events].reverse().find((e) => e.next)?.next || null,
+    problems: events.filter((e) => e.state === "failed" || e.state === "blocked")
+      .map((e) => ({ at: e.at, phase: e.phase, state: e.state, note: e.note })),
+    events: events.length, lastEventAt: last?.at || null,
+    lastEventAgeSeconds: age,
+    stale: tx.state === "open" && age > staleAfterSeconds,
+    staleAfterSeconds };
+}
+export function statusOpen(opts = {}) {
+  return list().filter((t) => t.state === "open").map((t) => status(t.id, opts));
+}
+const fmtAge = (s) => s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)}m`
+  : s < 172800 ? `${(s / 3600).toFixed(1)}h` : `${(s / 86400).toFixed(1)}d`;
+export function formatStatus(rows) {
+  const one = (r) => {
+    const meter = r.meter ? ` ${r.meter.done ?? "?"}/${r.meter.total}` +
+      (r.meter.percent !== null ? ` (${r.meter.percent}%)` : "") : "";
+    const lines = [`${r.id} [${r.kind}/${r.state}] ${r.title}`,
+      `  phase: ${r.phase || "(none reported)"}${meter}` +
+      (r.progressState ? ` state=${r.progressState}` : "") +
+      ` last-event ${fmtAge(r.lastEventAgeSeconds)} ago` +
+      (r.stale ? ` STALE (>${fmtAge(r.staleAfterSeconds)} without progress)` : "")];
+    if (r.note) lines.push(`  note: ${r.note}`);
+    for (const p of r.problems) lines.push(`  ${p.state}: [${p.phase}] ${p.note}`);
+    if (r.next) lines.push(`  next: ${r.next}`);
+    return lines.join("\n");
+  };
+  return (Array.isArray(rows) ? rows : [rows]).map(one).join("\n") || "(no open transactions)";
 }
 
 export function turn(txId, { ask = "", decision = "", action = "" } = {}) {
