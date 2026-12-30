@@ -60,6 +60,7 @@ export const KIND_WEIGHTS = {
   "dns-canonical-nxdomain": 30, "dns-wildcard-missing": 28,
   "dns-unprovisioned": 24, "dns-covered-nxdomain": 16, "dns-unchecked": 6,
   "discord-git-logging-missing": 8, "git-unpushed": 8,
+  "log-problem": 34, "log-warning": 18,
   "mcp-candidate": 2,
   "vercel-residue": 6, "discord-git-logging-unverified": 4,
   "git-remote-mismatch": 10,
@@ -109,6 +110,8 @@ export const FIX_WORKPATHS = {
   "dns-covered-nxdomain": "inspect zone for explicit record shadowing the wildcard (casu dns list once provisioned)",
   "dns-unchecked": "re-run casu doctor / casu dns doctor when DoH reachable; resolution unknown until then",
   "mcp-candidate": "advisory only, never blocks: casu mcp scan shows evidence; build a connector stub (casu new mcp-connector) or dismiss with reason: casu mcp dismiss <project> --reason <text> (kb mcp)",
+  "log-problem": "central logs aggregate: open cited lines first (casu logs <property> --fingerprint F), mark cause PROVED/GUESS, fix, re-consult count stops rising (kb log-consult-practice)",
+  "log-warning": "central logs aggregate (warning): open cited lines (casu logs <property> --fingerprint F), decide fix vs acknowledge kind (casu logs acknowledge --kind K)",
 };
 
 /** portable decision rules as data: they travel, adapters stay local. */
@@ -491,6 +494,37 @@ export function liveProblems(bundle, opts = {}) {
   return out;
 }
 
+/**
+ * central logs aggregate -> ranked problems (spec central-logging
+ * slice 2). aggregate shape = logs.problems() output. error-level
+ * fingerprints on canonical properties rank as prod debt;
+ * warning-only rank lower. detail cites fingerprint + count +
+ * first/last so advisory briefs open lines, not paraphrases.
+ */
+export function logProblems(aggregate, registry = { projects: {} }, opts = {}) {
+  const out = [];
+  for (const p of aggregate?.problems || []) {
+    const entry = registry.projects?.[p.property] || {};
+    const isError = (p.levels || []).includes("error");
+    const kind = isError ? "log-problem" : "log-warning";
+    out.push(problemRecord({
+      project: p.property, kind,
+      detail: `${p.property}/${p.kind} ×${p.count} first ${String(p.first).slice(0, 10)} last ${String(p.last).slice(0, 10)} fp ${p.fingerprint}: ${p.sample || ""} — consult: casu logs ${p.property} --fingerprint ${p.fingerprint}`,
+      source: "central-logs-aggregate",
+      sources: ["casu logs problems aggregate", "registry"],
+      input: {
+        project: p.property, kind, type: "service",
+        tier: entry.canonical_host ? "personal-canonical" : "personal",
+        env: entry.canonical_host ? "prod" : "dev",
+        debt: { kind, blockers: 0 },
+        history: { recurring: p.count > 1,
+          ...(opts.history?.[`${p.property}:${kind}`] || {}) },
+      },
+    }));
+  }
+  return out;
+}
+
 /** fetch the existing server casu endpoints. read-only GET, timeout. */
 export async function fetchServerBundle(base = SERVER_BASE, fetchFn = fetch) {
   try {
@@ -523,13 +557,14 @@ export function rankProblems(problems) {
  * live bundle injectable; pass live:false to skip the adapter
  * (labeled in sources, never pretended checked).
  */
-export function collectProblems({ doctorResult, registry, serverBundle, serverBundles, live = true, ...opts } = {}) {
+export function collectProblems({ doctorResult, registry, serverBundle, serverBundles, live = true, logAggregate = null, ...opts } = {}) {
   const debt = doctorProblems(doctorResult, registry, opts);
   const bundles = serverBundles || (serverBundle ? [serverBundle] : []);
   const liveList = live
     ? (bundles.length ? bundles.flatMap((b) => liveProblems(b, opts)) : liveProblems(null, opts))
     : [];
-  const ranked = rankProblems([...liveList, ...debt]);
+  const logList = logAggregate ? logProblems(logAggregate, registry, opts) : [];
+  const ranked = rankProblems([...liveList, ...logList, ...debt]);
   const byBand = {}, byKind = {};
   for (const p of ranked) {
     byBand[p.band_name] = (byBand[p.band_name] || 0) + 1;
@@ -541,11 +576,14 @@ export function collectProblems({ doctorResult, registry, serverBundle, serverBu
     rules_version: RULES_VERSION,
     sources: {
       doctor_debt: "doctor ledger (registry + disk + git/gh facts)",
+      logs: logAggregate
+        ? `central logs problems aggregate since ${logAggregate.since} (${logList.length} fingerprint(s))`
+        : "central logs aggregate not supplied; log problems not checked, not claimed",
       live: live
         ? bundles.map((b) => `${b.label || b.status?.host_label || "ec2"} server casu ${b.endpoint || SERVER_BASE + "/status.json"} inventory only, fetched_at=${b.fetched_at || "injected"} live=${b.live ?? "injected"}`).join("; ") || "server casu bundle missing"
         : "skipped by caller (--no-live); live state not checked, not claimed",
     },
-    counts: { total: ranked.length, doctor_debt: debt.length, live: liveList.length, by_band: byBand, by_kind: byKind },
+    counts: { total: ranked.length, doctor_debt: debt.length, live: liveList.length, log_problems: logList.length, by_band: byBand, by_kind: byKind },
     problems: ranked,
   };
 }

@@ -29,6 +29,7 @@ import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
 import { listLimits, limitsDebt, formatLimits } from "./limits.js";
 import { errorsDebt } from "./errors.js";
+import { logsDebt } from "./logs.js";
 import { frictionDebt } from "./friction.js";
 import { shellBypassDebt } from "./shell-bypass.js";
 import { createRequire } from "node:module";
@@ -451,6 +452,8 @@ export function doctor(registry, opts = {}) {
   if (limits) for (const f of limits.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   // central errors (seed 4): new kinds informational, never debt.
   const errors = opts.errors === false ? null : errorsDebt({ store: opts.errorsStore, knownPath: opts.errorsKnownPath });
+  // central logs (slice 2): new kinds informational, never debt.
+  const logs = opts.logs === false ? null : logsDebt({ store: opts.logsStore, knownPath: opts.logsKnownPath });
   // casu-shell dogfood friction: counts + weekly review-due,
   // informational only, never debt. kb/casu-shell-dogfood.
   const friction = opts.friction === false ? null
@@ -464,7 +467,7 @@ export function doctor(registry, opts = {}) {
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, friction, shell_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, logs, friction, shell_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -758,11 +761,32 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|scope|close|abort|list|show|children|reconcile|summary; casu shell <tx-id>" };
       return out; };
 
+/** central logs aggregate for consumers (errors/queue/problems):
+ * remote when CASU_LOGS_URL+READ_TOKEN set, else local store.
+ * failure is labeled in the result, never silently empty. */
+const fetchLogAggregate = async (since = "30d") => {
+  const logs = await import("./logs.js");
+  if (process.env.CASU_LOGS_URL && process.env.CASU_LOGS_READ_TOKEN) {
+    try {
+      const res = await fetch(`${process.env.CASU_LOGS_URL.replace(/\/$/, "")}/logs/problems.json?since=${encodeURIComponent(since)}`,
+        { headers: { authorization: `Bearer ${process.env.CASU_LOGS_READ_TOKEN}` } });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.ok === false) throw new Error(body.error || `logs consult ${res.status}`);
+      return body.result;
+    } catch (e) {
+      return { since: null, problems: [], unavailable: String(e?.message || e) };
+    }
+  }
+  return logs.problems({ since });
+};
+
 const errorsRun = async ({ arg, args }) => {
   const errors = await import("./errors.js");
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
   if (arg === "report") return errors.report({ surface: flag("--surface"), kind: flag("--kind"), message: flag("--message"), severity: flag("--severity") || "error" });
-  if (arg === "list") return errors.list({ surface: flag("--surface"), kind: flag("--kind") });
+  if (arg === "list") return errors.listWithLogs({
+    logAggregate: args.includes("--no-logs") ? null : await fetchLogAggregate(flag("--since") || "30d"),
+    surface: flag("--surface"), kind: flag("--kind") });
   if (arg === "acknowledge") return errors.acknowledge({ kind: flag("--kind") || args[2] });
   if (arg === "prune") return errors.retention({ days: Number(flag("--days")) || undefined, max: Number(flag("--max")) || undefined, apply: args.includes("--apply") });
   return { error: "usage: casu errors report|list|acknowledge --kind K|prune [--days n] [--max n] [--apply]" };
@@ -789,6 +813,18 @@ const logsRun = async ({ arg, args }) => {
     return out;
   }
   if (arg === "rotate") return logs.rotate({ apply: args.includes("--apply") });
+  if (arg === "kinds") return logs.kinds({});
+  if (arg === "acknowledge") return logs.acknowledgeKind({ kind: flag("--kind") || args[2] });
+  if (arg === "enroll") {
+    const slugs = flag("--property") ? [flag("--property")]
+      : logs.topProperties(loadRegistry());
+    const out = logs.enrollProperties({ slugs,
+      tokensFile: flag("--tokens-file") || process.env.CASU_LOGS_TOKENS_FILE || undefined,
+      apply: args.includes("--apply") });
+    appendAudit({ verb: "logs", cmd: "enroll", applied: out.applied,
+      enrolled_count: out.enrolled_count, added: out.added });
+    return out;
+  }
   if (arg === "ingest") return logs.ingest({ property: flag("--property"),
     level: flag("--level") || "info", kind: flag("--kind"),
     msg: flag("--msg"), trace: flag("--trace") || undefined });
@@ -829,8 +865,18 @@ const queueRun = async ({ arg, args }) => {
   if (arg === "event") return q.event(pos[0], { note: flag("--note") || pos.slice(1).join(" ") });
   if (arg === "state") return q.setState(pos[0], pos[1], { note: flag("--note") || "" });
   if (arg === "aging") return q.aging({ staleDays: Number(flag("--stale-days")) || undefined });
+  if (arg === "sync-logs") {
+    const aggregate = await fetchLogAggregate(flag("--since") || "30d");
+    if (aggregate.unavailable)
+      return { error: `logs aggregate unavailable: ${aggregate.unavailable}` };
+    const out = q.syncLogProblems(aggregate,
+      { minWarning: Number(flag("--min-warning")) || 3 });
+    appendAudit({ verb: "queue", cmd: "sync-logs",
+      created: out.created, updated: out.updated });
+    return out;
+  }
   if (arg === "mcp-tools") return { tools: q.queueMcpTools() };
-  return { error: "usage: casu queue add|list|event|state|aging|mcp-tools" };
+  return { error: "usage: casu queue add|list|event|state|aging|sync-logs [--since Nd] [--min-warning n]|mcp-tools" };
 };
 
 const archiveRun = async ({ arg, args }) => {
@@ -919,10 +965,10 @@ export const VERBS = [
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all] | ship <path> --name <slug> [--apply] | restore <slug> [--out path]", run: archiveRun },
-  { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|mcp-tools", run: queueRun },
+  { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|sync-logs [--since Nd] [--min-warning n]|mcp-tools", run: queueRun },
   { name: "shell-state", usage: "casu shell-state [--receipt] (casu-shell doctor/tx state, fast)", run: async ({args}) => { const m = await import("./shell-state.js"); const st = m.shellState(); return args.includes("--receipt") ? m.writeReceipt(st) : st; } },
-  { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list|acknowledge --kind K|prune [--days n] [--apply]", run: errorsRun },
-  { name: "logs", usage: "casu logs <property> [--since iso|Nd] [--level L] [--kind K] [--fingerprint F] [--limit n] | logs problems [--since Nd] | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L] (central structured logging; CASU_LOGS_URL+READ_TOKEN = remote consult)", run: logsRun },
+  { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list [--no-logs]|acknowledge --kind K|prune [--days n] [--apply]", run: errorsRun },
+  { name: "logs", usage: "casu logs <property> [--since iso|Nd] [--level L] [--kind K] [--fingerprint F] [--limit n] | logs problems [--since Nd] | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L] | logs enroll [--property P] [--apply] | logs kinds | logs acknowledge --kind K (central structured logging; CASU_LOGS_URL+READ_TOKEN = remote consult)", run: logsRun },
   { name: "friction", usage: "casu friction list [--limit n]|count|review (casu-shell dogfood log)", run: frictionRun },
   { name: "orient", usage: "casu orient [--task ...] [--path dir] (doctor/tx/conventions/kb/friction/next actions; casu-shell first-step prompt target)", run: async ({ args }) => { const m = await import("./orient.js"); const ti = args.indexOf("--task"); const pi = args.indexOf("--path"); const task = ti >= 0 ? args.slice(ti + 1).filter((a) => a !== "--path" && a !== args[pi + 1]).join(" ") : args.slice(1).filter((a) => !a.startsWith("--")).join(" "); return m.orient({ task, path: pi >= 0 ? args[pi + 1] : process.cwd(), writeReceipt: true }); } },
   { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post"); } },
@@ -1019,7 +1065,7 @@ export const VERBS = [
         if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
         else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
       return out; } },
-  { name: "problems", aliases: ["advisory"], usage: "casu problems|advisory [--no-live] [--limit N] [--project X]",
+  { name: "problems", aliases: ["advisory"], usage: "casu problems|advisory [--no-live] [--no-logs] [--logs-since Nd] [--limit N] [--project X]",
     run: async ({ verb, arg, args, json }) => { let out;
         const { collectProblems, advisoryAssignments } = await import("./problems.js");
         const { fetchHostBundle } = await import("./migration.js");
@@ -1027,7 +1073,11 @@ export const VERBS = [
         const live = !args.includes("--no-live");
         const serverBundles = live ? await Promise.all([fetchHostBundle("ec2"), fetchHostBundle("cloudzy")]) : [];
         const registry = loadRegistry();
-        let result = collectProblems({ doctorResult: await doctorWithDns(registry, { dns: !args.includes("--no-dns") }), registry, serverBundles, live });
+        const logAggregate = args.includes("--no-logs") ? null
+          : await fetchLogAggregate(flag("--logs-since") || "30d");
+        let result = collectProblems({ doctorResult: await doctorWithDns(registry, { dns: !args.includes("--no-dns") }), registry, serverBundles, live, logAggregate });
+        if (logAggregate?.unavailable)
+          result.sources.logs = `central logs aggregate unavailable: ${logAggregate.unavailable}`;
         if (flag("--project")) result = { ...result, problems: result.problems.filter((p) => p.project === flag("--project")) };
         const limit = Number(flag("--limit") || (verb === "advisory" ? 25 : 50));
         if (verb === "advisory") {

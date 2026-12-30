@@ -21,3 +21,25 @@ test("aging stale + mcp tools declaration", () => {
   expect(q.QUEUE_HANDLERS["queue.list"]().counts).toBeDefined();
   expect(() => q.QUEUE_HANDLERS["queue.state"]({ id: "q-nope", state: "open" })).toThrow();
 });
+test("sync-logs: aggregate -> queue items, dedupe, threshold, growth event", () => {
+  const store = join(mkdtempSync(join(tmpdir(), "q-logs-")), "queue.json");
+  const agg = (count) => ({ since: "2026-11-29", problems: [
+    { property: "hub", kind: "fetch-fail", fingerprint: "fp123", count,
+      first: "2026-12-28", last: "2026-12-29", levels: ["error"], sample: "x" },
+    { property: "hub", kind: "slow", fingerprint: "fp456", count: 2,
+      first: "2026-12-28", last: "2026-12-29", levels: ["warning"], sample: "y" },
+  ] });
+  const first = q.syncLogProblems(agg(5), { store });
+  expect(first.created.length).toBe(1); // warning x2 below threshold 3
+  expect(first.skipped).toBe(1);
+  const again = q.syncLogProblems(agg(5), { store });
+  expect(again.created.length).toBe(0);
+  expect(again.updated.length).toBe(0);
+  const grown = q.syncLogProblems(agg(9), { store });
+  expect(grown.created.length).toBe(0);
+  expect(grown.updated.length).toBe(1);
+  const items = q.list({ store });
+  expect(items.length).toBe(1);
+  expect(items[0].title).toContain("[log fp fp123]");
+  expect(items[0].events.at(-1).log_count).toBe(9);
+});

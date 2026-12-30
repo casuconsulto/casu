@@ -146,3 +146,30 @@ test("doctor problems carry fix workpath + provenance per flag", () => {
     expect(p.provenance.sources).toContain("doctor-debt-ledger");
   }
 });
+
+test("central logs aggregate ranks into problems + advisory", () => {
+  const aggregate = { since: "2026-11-29T00:00:00Z", problems: [
+    { property: "hub", kind: "fetch-fail", fingerprint: "fp123",
+      count: 7, first: "2026-12-28T00:00:00Z", last: "2026-12-29T00:00:00Z",
+      levels: ["error"], sample: "upstream 500" },
+    { property: "hub", kind: "slow", fingerprint: "fp456",
+      count: 3, first: "2026-12-28T00:00:00Z", last: "2026-12-29T00:00:00Z",
+      levels: ["warning"], sample: "p95 high" },
+  ] };
+  const reg = { projects: { hub: { canonical_host: "hub.example" } } };
+  const r = collectProblems({ doctorResult: { items: [] }, registry: reg,
+    live: false, logAggregate: aggregate });
+  expect(r.counts.log_problems).toBe(2);
+  expect(r.sources.logs).toContain("aggregate");
+  const err = r.problems.find((p) => p.kind === "log-problem");
+  expect(err.band_name).toBe("prod/external-debt");
+  expect(err.detail).toContain("fp fp123");
+  expect(err.detail).toContain("casu logs hub --fingerprint fp123");
+  expect(r.problems.find((p) => p.kind === "log-warning")).toBeTruthy();
+  const adv = advisoryAssignments(r, { limit: 5 });
+  expect(adv.assignments[0].fix_workpath).toContain("PROVED/GUESS");
+  const bare = collectProblems({ doctorResult: { items: [] },
+    registry: reg, live: false });
+  expect(bare.counts.log_problems).toBe(0);
+  expect(bare.sources.logs).toContain("not checked");
+});

@@ -4,10 +4,11 @@
 // javascript/bun; bun:sqlite with node:sqlite fallback so the
 // cli verb loads under node too. fingerprint normalisation is
 // shared with errors.js so log lines and error records join.
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fingerprint, redact } from "./errors.js";
 
@@ -241,6 +242,107 @@ export function loadTokens(vars = {}, store = STORE) {
     } catch { return { tokens: {}, readToken: null }; }
   }
   return { tokens: {}, readToken: vars.CASU_LOGS_READ_TOKEN || null };
+}
+
+/** distinct kinds in the store with counts: doctor new-kind
+ * flags + panel section read this (slice 2). */
+export function kinds({ store = STORE } = {}) {
+  if (!existsSync(store)) return [];
+  const db = openDb(store);
+  try {
+    return db.prepare(`SELECT kind, COUNT(*) AS count,
+        COUNT(DISTINCT property) AS properties,
+        GROUP_CONCAT(DISTINCT level) AS levels, MAX(ts) AS last
+      FROM events GROUP BY kind ORDER BY count DESC, kind`).all()
+      .map((r) => ({ kind: r.kind, count: r.count,
+        properties: r.properties, levels: String(r.levels).split(","),
+        last: r.last }));
+  } finally { db.close(); }
+}
+
+export const KNOWN_KINDS = process.env.CASU_LOGS_KNOWN ||
+  join(import.meta.dirname, "..", "snapshots", "logs-known-kinds.json");
+
+/** doctor: new central log kinds informational, never debt —
+ * same shape as errorsDebt so doctor/panel treat them alike. */
+export function logsDebt({ store = STORE, knownPath = KNOWN_KINDS } = {}) {
+  const known = existsSync(knownPath)
+    ? new Set(JSON.parse(readFileSync(knownPath, "utf8"))) : new Set();
+  return { flags: kinds({ store }).filter((k) => !known.has(k.kind))
+    .map((k) => ({ kind: `log-kind-new-${k.kind}`,
+      flagClass: "informational", count: k.count,
+      detail: `new central log kind ${k.kind} ×${k.count} from ${k.properties} propert${k.properties === 1 ? "y" : "ies"}, last ${String(k.last).slice(0, 10)}; acknowledge: casu logs acknowledge --kind ${k.kind}` })) };
+}
+
+export function acknowledgeKind({ kind, knownPath = KNOWN_KINDS } = {}) {
+  if (!kind) throw new Error("logs acknowledge requires --kind");
+  const known = existsSync(knownPath)
+    ? JSON.parse(readFileSync(knownPath, "utf8")) : [];
+  const next = [...new Set([...known, kind])].sort();
+  mkdirSync(dirname(knownPath), { recursive: true });
+  writeFileSync(knownPath, JSON.stringify(next, null, 2));
+  return { acknowledged: kind, known: next };
+}
+
+/** top properties for enrollment: every registry property with a
+ * service channel + canonical host (can produce server logs),
+ * not retired. registry order preserved. */
+export function topProperties(registry) {
+  return Object.entries(registry?.projects || {})
+    .filter(([, p]) => !p.retired && p.canonical_host &&
+      (p.channels || []).includes("service"))
+    .map(([slug]) => slug);
+}
+
+export const DEFAULT_TOKENS_FILE = join(homedir(), ".config", "casu",
+  "logs-tokens.json");
+
+/** enroll properties: mint a per-property bearer for each slug
+ * not already in the token file; existing tokens untouched
+ * (rotation is a separate, named act). values never returned or
+ * printed — names/count only. file mode 600, outside git.
+ * dry-run default; apply writes. */
+export function enrollProperties({ slugs, tokensFile = DEFAULT_TOKENS_FILE,
+  apply = false, mint = () => randomBytes(24).toString("base64url") } = {}) {
+  if (!Array.isArray(slugs) || !slugs.length)
+    throw new Error("enroll requires property slugs");
+  const parsed = existsSync(tokensFile)
+    ? JSON.parse(readFileSync(tokensFile, "utf8")) : {};
+  const tokens = { ...(parsed.tokens || {}) };
+  const added = [], already = [];
+  for (const slug of slugs) {
+    if (tokens[slug]) already.push(slug);
+    else { tokens[slug] = mint(); added.push(slug); }
+  }
+  const readToken = parsed.read_token || mint();
+  if (apply && (added.length || !parsed.read_token)) {
+    mkdirSync(dirname(tokensFile), { recursive: true });
+    writeFileSync(tokensFile,
+      JSON.stringify({ tokens, read_token: readToken }, null, 2),
+      { mode: 0o600 });
+    chmodSync(tokensFile, 0o600);
+  }
+  return { applied: !!apply, tokens_file: tokensFile,
+    enrolled: Object.keys(tokens).sort(),
+    enrolled_count: Object.keys(tokens).length,
+    added, already, read_token_present: true };
+}
+
+/** panel section body: aggregate first, kinds, consult pointers.
+ * shape+label, never color alone. */
+export function renderLogsSection({ aggregate = null, kindRows = null,
+  store = STORE } = {}) {
+  const agg = aggregate || problems({ since: "30d", store });
+  const ks = kindRows || kinds({ store });
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  if (!agg.problems.length && !ks.length)
+    return "<p>● no central log lines yet — producers enroll with casu logs enroll, helper src/log-producer.js</p>";
+  const rows = agg.problems.slice(0, 25).map((p) =>
+    `<div><strong>${p.levels.includes("error") ? "▲ error" : "◆ warning"} ${esc(p.property)}/${esc(p.kind)}</strong> ×${p.count} · first ${esc(p.first.slice(0, 10))} · last ${esc(p.last.slice(0, 10))}<br><span class="muted">${esc(p.sample)} · fp ${esc(p.fingerprint)} · consult: casu logs ${esc(p.property)} --fingerprint ${esc(p.fingerprint)}</span></div>`).join("");
+  const kindLine = ks.length
+    ? `<p>${ks.length} kind(s): ${ks.slice(0, 20).map((k) => `${esc(k.kind)} ×${k.count}`).join(" · ")}</p>` : "";
+  return `<p>${agg.problems.length} error/warning fingerprint(s) since ${esc(String(agg.since).slice(0, 10))} · retention error/warning 180d info 30d</p>${kindLine}${rows}`;
 }
 
 const GLYPH = { error: "▲", warning: "◆", info: "▸" };

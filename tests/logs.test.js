@@ -98,3 +98,51 @@ test("module loads under node, not only bun", () => {
     { encoding: "utf8" });
   expect(out).toContain("node ok");
 });
+
+test("slice2: kinds, doctor new-kind flags, acknowledge", async () => {
+  const { kinds, logsDebt, acknowledgeKind, renderLogsSection } =
+    await import("../src/logs.js");
+  const s = store();
+  const known = join(mkdtempSync(join(tmpdir(), "casu-logs-known-")), "known.json");
+  ingest({ events: [
+    { property: "hub", level: "error", kind: "fetch-fail", msg: "x 500", ts: NOW },
+    { property: "hub", level: "warning", kind: "slow", msg: "y", ts: NOW },
+  ] }, { store: s, now: NOW });
+  expect(kinds({ store: s }).map((k) => k.kind).sort())
+    .toEqual(["fetch-fail", "slow"]);
+  let d = logsDebt({ store: s, knownPath: known });
+  expect(d.flags.length).toBe(2);
+  expect(d.flags[0].flagClass).toBe("informational");
+  acknowledgeKind({ kind: "fetch-fail", knownPath: known });
+  d = logsDebt({ store: s, knownPath: known });
+  expect(d.flags.map((f) => f.kind)).toEqual(["log-kind-new-slow"]);
+  const html = renderLogsSection({ store: s });
+  expect(html).toContain("hub/fetch-fail");
+  expect(html).toContain("casu logs hub --fingerprint");
+});
+
+test("slice2: enroll top properties, names only, idempotent", async () => {
+  const { topProperties, enrollProperties } = await import("../src/logs.js");
+  const { readFileSync, statSync } = await import("node:fs");
+  const registry = { projects: {
+    hub: { channels: ["service"], canonical_host: "hub.example" },
+    statik: { channels: ["prod"], canonical_host: "s.example" },
+    old: { channels: ["service"], canonical_host: "o.example", retired: true },
+    nocanon: { channels: ["service"] },
+  } };
+  expect(topProperties(registry)).toEqual(["hub"]);
+  const file = join(mkdtempSync(join(tmpdir(), "casu-enroll-")), "logs-tokens.json");
+  let n = 0;
+  const mint = () => `tok-${++n}`;
+  const dry = enrollProperties({ slugs: ["hub", "casu"], tokensFile: file, mint });
+  expect(dry.applied).toBe(false);
+  expect(dry.enrolled_count).toBe(2);
+  expect(JSON.stringify(dry)).not.toContain("tok-");
+  const applied = enrollProperties({ slugs: ["hub", "casu"], tokensFile: file, mint, apply: true });
+  expect(applied.added).toEqual(["hub", "casu"]);
+  expect(statSync(file).mode & 0o777).toBe(0o600);
+  const again = enrollProperties({ slugs: ["hub"], tokensFile: file, mint, apply: true });
+  expect(again.added).toEqual([]);
+  expect(again.already).toEqual(["hub"]);
+  expect(JSON.parse(readFileSync(file, "utf8")).read_token).toBeTruthy();
+});

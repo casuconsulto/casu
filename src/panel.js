@@ -38,6 +38,7 @@ import { listLimits } from "./limits.js";
 import { list as progressList } from "./progress.js";
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection, report as reportError } from "./errors.js";
+import { renderLogsSection } from "./logs.js";
 // unknown collector: loud notice + failover (oz 2026-12-28);
 // server side also lands in central errors store as warning.
 setUnknownCollectorSink((message) =>
@@ -720,6 +721,8 @@ ${renderAuthSection()}
   // section; every other tab is live state or an action surface.
   { id: "progress", label: "■ progress", order: 144, group: "operate", auth: "authed", actions: [], search: "progress reports active stale terminal loops queues",
     render: (c) => unitSection("progress", "progress", (c.data.progress?.length ? c.data.progress.map((r) => renderComponent("progress-viewer", { report: r })).join("") : "<p>■ no progress reports</p>")) },
+  { id: "logs", label: "▲ logs", order: 147, group: "operate", auth: "authed", actions: [], search: "logs central structured logging problems aggregate kinds fingerprint consult retention",
+    render: () => unitSection("logs", "logs", renderLogsSection()) },
   { id: "queue", label: "◆ queue", order: 148, group: "operate", auth: "authed", actions: [], search: "queue tracker open parked held done items waiting blocked",
     render: () => { const c = queueCounts(); const items = queueList(); const glyph = { open: "■ open", parked: "▸ parked (explicit not now)", held: "◆ held (blocked uncontrollable)", done: "● done" };
       return unitSection("queue", "queue", `<p>${Object.entries(c).map(([k,v]) => `${glyph[k]} ${v}`).join(" · ")}</p>` + ["open","held","parked","done"].map((st) => items.filter((i) => i.state === st).map((i) => `<div ${searchAttrs(`queue ${i.state} ${i.title}`)}><strong>${esc(i.id)}</strong> ${glyph[i.state]} ${esc(i.title)}${i.owner ? ` · ${esc(i.owner)}` : ""} · ${i.events.length} events</div>`).join("")).join("")); } },

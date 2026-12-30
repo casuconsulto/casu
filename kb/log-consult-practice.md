@@ -25,3 +25,10 @@ spec: central-logging (specs repo). apparatus: `casu logs <property>`, `casu log
 ## brief shape
 
 debugging brief: symptom (cited lines), cause marks (PROVED/GUESS per claim), control result if run, fix + economics, verification consult after. no verdict language on guesses.
+
+## producers + enrollment (slice 2)
+
+- helper: `src/log-producer.js`, dependency-free single file to vendor into a property. `createLogger({property, token})` / `loggerFromEnv(property)` (`CASU_LOGS_TOKEN`, `CASU_LOGS_URL` override). error/warning/info batched central; debug local sink only; send failures buffer bounded with dropped counted, never throw at the log site; producer redacts msg/fields before sending.
+- enrollment: `casu logs enroll [--property P] [--apply]` mints per-property bearers for top properties (service channel + canonical host, not retired) into the token file outside git (`~/.config/casu/logs-tokens.json` local, `logs-tokens.json` beside the store on the api host), mode 600, names/count only printed, existing tokens untouched. ship the file to the api host over ssh; verify with an ingest probe per property class, never print values.
+- consumers of the aggregate: `casu problems|advisory` ranks log fingerprints (error on canonical = prod debt, warning lower; `--no-logs` labels unchecked); `casu errors list` joins log fingerprints (max count, never summed); `casu queue sync-logs` opens one queue item per fingerprint over threshold (error ≥1, warning ≥3), deduped, growth events.
+- doctor: new central kinds informational (`log-kind-new-*`), acknowledge with `casu logs acknowledge --kind K`; panel logs section shows aggregate + kinds.

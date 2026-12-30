@@ -77,3 +77,26 @@ test("intake auth per-surface, closed when unconfigured", () => {
   expect(authorizeIntake("hub", "Bearer t1", {}).ok).toBe(false);
   expect(authorizeIntake("other", "Bearer t1", { hub: "t1" }).ok).toBe(false);
 });
+
+test("listWithLogs joins aggregate, max count never summed", async () => {
+  const { listWithLogs } = await import("../src/errors.js");
+  const s = store();
+  const rec = report({ surface: "hub", kind: "fetch-fail",
+    message: "upstream 500", store: s, now: "2026-12-28T00:00:00Z" });
+  const aggregate = { problems: [
+    { property: "hub", kind: "fetch-fail", fingerprint: rec.fingerprint,
+      count: 10, first: "2026-12-27T00:00:00Z", last: "2026-12-29T00:00:00Z",
+      levels: ["error"], sample: "upstream 500" },
+    { property: "blog", kind: "slow", fingerprint: "fplogonly",
+      count: 4, first: "2026-12-28T00:00:00Z", last: "2026-12-29T00:00:00Z",
+      levels: ["warning"], sample: "p95" },
+  ] };
+  const rows = listWithLogs({ logAggregate: aggregate, store: s });
+  expect(rows.length).toBe(2);
+  const joined = rows.find((r) => r.fingerprint === rec.fingerprint);
+  expect(joined.count).toBe(10);
+  expect(joined.sources).toEqual(["errors", "logs"]);
+  const logOnly = rows.find((r) => r.fingerprint === "fplogonly");
+  expect(logOnly.sources).toEqual(["logs"]);
+  expect(logOnly.severity).toBe("warning");
+});

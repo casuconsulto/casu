@@ -70,6 +70,36 @@ export function errorsDebt({ store = STORE, knownPath = KNOWN_KINDS } = {}) {
   return { flags: [...byKind.values()].map((f) => ({ ...f, surfaces: [...f.surfaces].sort() })) };
 }
 
+/** errors list consuming the central logs aggregate (spec
+ * central-logging slice 2): fingerprints join on the shared
+ * normalisation. a fingerprint in both stores is one failure —
+ * count is max, never summed (no double count); log-only
+ * fingerprints appear with source "logs". */
+export function listWithLogs({ logAggregate = null, surface = null,
+  kind = null, store = STORE } = {}) {
+  const rows = list({ surface, kind, store })
+    .map((r) => ({ ...r, sources: ["errors"] }));
+  const byFp = new Map(rows.map((r) => [r.fingerprint, r]));
+  for (const p of logAggregate?.problems || []) {
+    if (surface && p.property !== surface) continue;
+    if (kind && p.kind !== kind) continue;
+    const prev = byFp.get(p.fingerprint);
+    if (prev) {
+      prev.count = Math.max(prev.count, p.count);
+      prev.last = prev.last > p.last ? prev.last : p.last;
+      prev.sources = ["errors", "logs"];
+    } else {
+      const rec = { fingerprint: p.fingerprint, surface: p.property,
+        kind: p.kind, message: p.sample || "",
+        severity: (p.levels || []).includes("error") ? "error" : "warning",
+        first: p.first, last: p.last, count: p.count, sources: ["logs"] };
+      rows.push(rec); byFp.set(p.fingerprint, rec);
+    }
+  }
+  return rows.sort((a, b) =>
+    b.last.localeCompare(a.last) || b.count - a.count);
+}
+
 const GLYPH = { error: "▲", warning: "◆", informational: "▸" };
 export function renderErrorsSection(rows = list()) {
   if (!rows.length) return "<p>● no errors reported</p>";

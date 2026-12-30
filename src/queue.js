@@ -69,6 +69,48 @@ export function aging({ now = new Date().toISOString(), staleDays = QUEUE_AGING_
   return { stale_days: staleDays, counts: counts(store), stale, items };
 }
 
+/** queue consuming the central logs aggregate (spec
+ * central-logging slice 2): one open item per fingerprint at/over
+ * threshold (error >=1, warning >= minWarning), deduped by
+ * fingerprint marker in the title; a known fingerprint whose
+ * count grew gets an event, never a second item. done items are
+ * not reopened automatically — recurrence after done is a new
+ * item only when count exceeds the done item's recorded count. */
+export function syncLogProblems(aggregate, { store = null,
+  minWarning = 3 } = {}) {
+  const items = loadAll(store);
+  const created = [], updated = [], skipped = [];
+  for (const p of aggregate?.problems || []) {
+    const isError = (p.levels || []).includes("error");
+    if (!isError && p.count < minWarning) { skipped.push(p.fingerprint); continue; }
+    const marker = `[log fp ${p.fingerprint}]`;
+    const existing = items.filter((i) => i.title.includes(marker));
+    const open = existing.find((i) => i.state !== "done");
+    const recorded = Math.max(0, ...existing.flatMap((i) =>
+      i.events.map((e) => e.log_count || 0)));
+    if (open) {
+      if (p.count > recorded) {
+        open.events.push({ at: now(), kind: "log-count", log_count: p.count,
+          note: `${p.property}/${p.kind} now ×${p.count}, last ${p.last}` });
+        open.updated = now(); updated.push(open.id);
+      } else skipped.push(p.fingerprint);
+      continue;
+    }
+    if (existing.length && p.count <= recorded) {
+      skipped.push(p.fingerprint); continue;
+    }
+    const item = { id: id(), state: "open", owner: null,
+      title: `${isError ? "▲" : "◆"} log ${p.property}/${p.kind} ×${p.count} ${marker}`,
+      events: [{ at: now(), kind: "created", state: "open", log_count: p.count,
+        note: `central logs aggregate: first ${p.first} last ${p.last} sample: ${p.sample || ""} consult: casu logs ${p.property} --fingerprint ${p.fingerprint}` }],
+      created: now(), updated: now() };
+    items.push(item); created.push(item.id);
+  }
+  if (created.length || updated.length) saveAll(items, store);
+  return { created, updated, skipped: skipped.length,
+    counts: counts(store) };
+}
+
 /** tri-surface declaration (api + mcp + cli), fetch-operations
  * shape: declaration carries shape, handlers keyed by name. */
 export const QUEUE_EXTENSION = {
