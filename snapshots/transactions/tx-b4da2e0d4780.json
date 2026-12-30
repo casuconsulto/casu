@@ -1,0 +1,65 @@
+{
+  "id": "tx-b4da2e0d4780",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T00:06:27.182Z",
+  "closed": "2026-12-29T00:06:27.680Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T00:06:27.376Z",
+      "command": "true",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-repo-YCX0TV",
+      "repo": "/tmp/casu-tx-repo-YCX0TV",
+      "scope": {
+        "kind": "repo",
+        "root": "/tmp/casu-tx-repo-YCX0TV"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-repo-YCX0TV": {
+      "kind": "repo",
+      "head": "86a955fa1d2ca9061a4fef125d761801050f326e",
+      "dirtyAtOpen": [
+        "?? tx-modules.json"
+      ]
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": [
+        {
+          "repo": "/tmp/casu-tx-repo-YCX0TV",
+          "result": "committed",
+          "head": "47b1917"
+        }
+      ]
+    },
+    {
+      "module": "property:marker",
+      "repo": "/tmp/casu-tx-repo-YCX0TV",
+      "result": "ok",
+      "exit": 0,
+      "tail": ""
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {}
+}

@@ -1,0 +1,21 @@
+{
+  "id": "tx-7a782f18f3d4",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T00:01:13.182Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}

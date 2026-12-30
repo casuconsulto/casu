@@ -1,0 +1,101 @@
+{
+  "id": "tx-a245bab1bd9d",
+  "kind": "feature",
+  "lifecycleType": "feature",
+  "title": "proof feature",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/repo-B6n3yZ",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T23:16:05.247Z",
+  "closed": "2026-12-29T23:16:05.330Z",
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T23:16:05.247Z"
+    },
+    {
+      "binding": "global.exec-record",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "exec.post"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T23:16:05.277Z"
+    },
+    {
+      "binding": "feature.push-discharges",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "git.pushed",
+            "params": {},
+            "verdict": true
+          }
+        ]
+      },
+      "action": "seal-summary",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "summary": {
+          "tx": "tx-a245bab1bd9d",
+          "actions": 0,
+          "turns": 0,
+          "dischargedBy": "git push"
+        }
+      },
+      "ms": 52.67,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T23:16:05.330Z"
+    }
+  ],
+  "dischargedBy": "git push",
+  "sealSummary": {
+    "tx": "tx-a245bab1bd9d",
+    "actions": 0,
+    "turns": 0,
+    "dischargedBy": "git push"
+  }
+}

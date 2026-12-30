@@ -1,0 +1,21 @@
+{
+  "id": "tx-10ab7d5f2d0c",
+  "kind": "task",
+  "title": "seed 4 central error apparatus slice 1",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-28T23:52:02.794Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}

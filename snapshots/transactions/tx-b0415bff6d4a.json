@@ -1,0 +1,21 @@
+{
+  "id": "tx-b0415bff6d4a",
+  "kind": "prototype",
+  "title": "p",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": true,
+  "origin": "concept: test",
+  "state": "open",
+  "opened": "2026-12-29T00:01:14.940Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}

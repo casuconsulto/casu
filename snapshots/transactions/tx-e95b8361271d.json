@@ -1,0 +1,170 @@
+{
+  "id": "tx-e95b8361271d",
+  "kind": "task",
+  "title": "scopes",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T07:48:29.549Z",
+  "closed": "2026-12-29T07:48:29.555Z",
+  "turns": [],
+  "actions": [],
+  "footprint": {
+    "service:all": {
+      "kind": "service",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-29T07:48:29.549Z"
+    },
+    "registry:all": {
+      "kind": "registry",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-29T07:48:29.549Z"
+    },
+    "queue:all": {
+      "kind": "queue",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-29T07:48:29.549Z"
+    },
+    "calendar:all": {
+      "kind": "calendar",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-29T07:48:29.549Z"
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {
+    "service:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    },
+    "registry:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    },
+    "queue:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    },
+    "calendar:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    }
+  },
+  "reconciliation": {
+    "tx": "tx-e95b8361271d",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "service:all": {
+        "kind": "service",
+        "txIds": [
+          "tx-e95b8361271d"
+        ],
+        "actions": [],
+        "overlaps": []
+      },
+      "registry:all": {
+        "kind": "registry",
+        "txIds": [
+          "tx-e95b8361271d"
+        ],
+        "actions": [],
+        "overlaps": []
+      },
+      "queue:all": {
+        "kind": "queue",
+        "txIds": [
+          "tx-e95b8361271d"
+        ],
+        "actions": [],
+        "overlaps": []
+      },
+      "calendar:all": {
+        "kind": "calendar",
+        "txIds": [
+          "tx-e95b8361271d"
+        ],
+        "actions": [],
+        "overlaps": []
+      }
+    }
+  },
+  "summary": {
+    "id": "tx-e95b8361271d",
+    "kind": "task",
+    "title": "scopes",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

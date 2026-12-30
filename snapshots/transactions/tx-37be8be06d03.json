@@ -1,0 +1,123 @@
+{
+  "id": "tx-37be8be06d03",
+  "kind": "session",
+  "title": "dir",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T07:48:28.335Z",
+  "closed": "2026-12-29T07:48:28.356Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T07:48:28.350Z",
+      "command": "echo two > b.txt && echo changed > a.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-dir-ylsXHk",
+      "repo": null,
+      "scope": {
+        "kind": "directory",
+        "root": "/tmp/casu-tx-dir-ylsXHk"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-dir-ylsXHk": {
+      "kind": "directory",
+      "files": {
+        "a.txt": {
+          "size": 4,
+          "hash": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+        }
+      }
+    }
+  },
+  "closeResults": [
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 0,
+        "decisions": [],
+        "actions": 1,
+        "children": [],
+        "summaryPath": "/tmp/casu-tx-dir-ylsXHk/summaries.md"
+      }
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {
+    "/tmp/casu-tx-dir-ylsXHk": {
+      "added": [
+        "b.txt"
+      ],
+      "removed": [],
+      "changed": [
+        "a.txt"
+      ]
+    }
+  },
+  "reconciliation": {
+    "tx": "tx-37be8be06d03",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "/tmp/casu-tx-dir-ylsXHk": {
+        "kind": "directory",
+        "txIds": [
+          "tx-37be8be06d03"
+        ],
+        "actions": [
+          {
+            "tx": "tx-37be8be06d03",
+            "command": "echo two > b.txt && echo changed > a.txt",
+            "exit": 0,
+            "at": "2026-12-29T07:48:28.350Z"
+          }
+        ],
+        "overlaps": [],
+        "diff": {
+          "added": {
+            "b.txt": [
+              "tx-37be8be06d03"
+            ]
+          },
+          "removed": {},
+          "changed": {
+            "a.txt": [
+              "tx-37be8be06d03"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "id": "tx-37be8be06d03",
+    "kind": "session",
+    "title": "dir",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "id": "tx-ac4563eb7198",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-30T01:43:20.228Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-30T01:43:20.322Z",
+      "command": "echo hello",
+      "provenance": "test",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/casu"
+      },
+      "exit": 0,
+      "outputHash": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "outputSummary": "hello",
+      "outputTail": "hello\n",
+      "flags": []
+    }
+  ],
+  "touchedFiles": [],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "57ad4110d8f2c359cb665d9bead3d88e245ca339",
+      "dirtyAtOpen": [
+        " M affect/baseline.jsonl",
+        " M affect/capture-state.json",
+        " M affect/events.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/cloudzy-migration.md",
+        " M kb/fetch.md",
+        " M tests/casu.test.js",
+        "?? kb/cloudzy-wave0-backup-2026-12-23.md",
+        "?? kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+        "?? snapshots/errors-known-kinds.json",
+        "?? snapshots/errors.json",
+        "?? snapshots/lifecycle-jobs.jsonl",
+        "?? snapshots/progress.json",
+        "?? snapshots/queue.json",
+        "?? snapshots/transactions/"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T01:43:20.228Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.34,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T01:43:20.229Z"
+    }
+  ]
+}

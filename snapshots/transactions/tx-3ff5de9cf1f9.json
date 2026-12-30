@@ -1,0 +1,22 @@
+{
+  "id": "tx-3ff5de9cf1f9",
+  "kind": "task",
+  "title": "instagram adapter for downloader + yourlocalbreadman archive",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/delegate-fetch-js",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T05:19:03.996Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}

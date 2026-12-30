@@ -1,0 +1,161 @@
+{
+  "id": "tx-6bde614a9292",
+  "kind": "session",
+  "title": "shared scope: /tmp/casu-tx-shared-NEteoM",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/casu-tx-shared-NEteoM",
+  "sharedScope": "/tmp/casu-tx-shared-NEteoM",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T07:48:28.736Z",
+  "closed": "2026-12-29T07:48:28.822Z",
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    },
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 0,
+        "decisions": [],
+        "actions": 0,
+        "children": [
+          "tx-a5f5ff66dd20",
+          "tx-27bc73b2c852"
+        ],
+        "summaryPath": "/tmp/casu-tx-shared-NEteoM/s.md"
+      }
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-6bde614a9292",
+    "sharedScope": "/tmp/casu-tx-shared-NEteoM",
+    "children": [
+      {
+        "id": "tx-a5f5ff66dd20",
+        "parent": "tx-6bde614a9292",
+        "kind": "task",
+        "title": "lane a",
+        "state": "closed",
+        "turns": 1,
+        "actions": 1,
+        "flags": 0
+      },
+      {
+        "id": "tx-27bc73b2c852",
+        "parent": "tx-6bde614a9292",
+        "kind": "task",
+        "title": "lane b",
+        "state": "closed",
+        "turns": 0,
+        "actions": 1,
+        "flags": 0
+      }
+    ],
+    "scopes": {
+      "/tmp/casu-tx-shared-NEteoM": {
+        "kind": "directory",
+        "txIds": [
+          "tx-a5f5ff66dd20",
+          "tx-27bc73b2c852"
+        ],
+        "actions": [
+          {
+            "tx": "tx-a5f5ff66dd20",
+            "command": "echo a > a.txt",
+            "exit": 0,
+            "at": "2026-12-29T07:48:28.752Z"
+          },
+          {
+            "tx": "tx-27bc73b2c852",
+            "command": "echo b > a.txt && echo b > b.txt",
+            "exit": 0,
+            "at": "2026-12-29T07:48:28.767Z"
+          }
+        ],
+        "overlaps": [
+          {
+            "file": "b.txt",
+            "change": "added",
+            "txIds": [
+              "tx-a5f5ff66dd20",
+              "tx-27bc73b2c852"
+            ]
+          },
+          {
+            "file": "a.txt",
+            "change": "changed",
+            "txIds": [
+              "tx-a5f5ff66dd20",
+              "tx-27bc73b2c852"
+            ]
+          }
+        ],
+        "diff": {
+          "added": {
+            "b.txt": [
+              "tx-a5f5ff66dd20",
+              "tx-27bc73b2c852"
+            ]
+          },
+          "removed": {},
+          "changed": {
+            "a.txt": [
+              "tx-a5f5ff66dd20",
+              "tx-27bc73b2c852"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "id": "tx-6bde614a9292",
+    "kind": "session",
+    "title": "shared scope: /tmp/casu-tx-shared-NEteoM",
+    "state": "closed",
+    "sharedScope": "/tmp/casu-tx-shared-NEteoM",
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-a5f5ff66dd20",
+        "parent": "tx-6bde614a9292",
+        "kind": "task",
+        "title": "lane a",
+        "state": "closed",
+        "turns": 1,
+        "actions": 1,
+        "flags": 0
+      },
+      {
+        "id": "tx-27bc73b2c852",
+        "parent": "tx-6bde614a9292",
+        "kind": "task",
+        "title": "lane b",
+        "state": "closed",
+        "turns": 0,
+        "actions": 1,
+        "flags": 0
+      }
+    ],
+    "totals": {
+      "transactions": 3,
+      "turns": 1,
+      "actions": 2,
+      "flags": 0
+    }
+  }
+}

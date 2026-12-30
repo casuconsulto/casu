@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q-1d0ce61322",
+    "title": "smoke",
+    "state": "open",
+    "owner": "tacitus",
+    "events": [
+      {
+        "at": "2026-12-28T23:53:09.181Z",
+        "kind": "created",
+        "state": "open"
+      }
+    ],
+    "created": "2026-12-28T23:53:09.181Z",
+    "updated": "2026-12-28T23:53:09.181Z"
+  },
+  {
+    "id": "q-9a2032898e",
+    "title": "decision x",
+    "state": "parked",
+    "owner": "oz",
+    "events": [
+      {
+        "at": "2026-12-28T23:53:52.625Z",
+        "kind": "created",
+        "state": "open"
+      },
+      {
+        "at": "2026-12-28T23:53:52.626Z",
+        "kind": "state",
+        "state": "parked",
+        "note": "not now"
+      }
+    ],
+    "created": "2026-12-28T23:53:52.625Z",
+    "updated": "2026-12-28T23:53:52.626Z"
+  },
+  {
+    "id": "q-2fe88bc9d3",
+    "title": "blocked y",
+    "state": "held",
+    "owner": null,
+    "events": [
+      {
+        "at": "2026-12-28T23:53:52.625Z",
+        "kind": "created",
+        "state": "held"
+      },
+      {
+        "at": "2026-12-28T23:53:52.626Z",
+        "kind": "note",
+        "note": "still blocked"
+      }
+    ],
+    "created": "2026-12-28T23:53:52.625Z",
+    "updated": "2026-12-28T23:53:52.626Z"
+  },
+  {
+    "id": "q-68610dcc81",
+    "title": "decision x",
+    "state": "parked",
+    "owner": "oz",
+    "events": [
+      {
+        "at": "2026-12-28T23:54:00.826Z",
+        "kind": "created",
+        "state": "open"
+      },
+      {
+        "at": "2026-12-28T23:54:00.830Z",
+        "kind": "state",
+        "state": "parked",
+        "note": "not now"
+      }
+    ],
+    "created": "2026-12-28T23:54:00.826Z",
+    "updated": "2026-12-28T23:54:00.830Z"
+  },
+  {
+    "id": "q-1e6181e56d",
+    "title": "blocked y",
+    "state": "held",
+    "owner": null,
+    "events": [
+      {
+        "at": "2026-12-28T23:54:00.827Z",
+        "kind": "created",
+        "state": "held"
+      },
+      {
+        "at": "2026-12-28T23:54:00.830Z",
+        "kind": "note",
+        "note": "still blocked"
+      }
+    ],
+    "created": "2026-12-28T23:54:00.827Z",
+    "updated": "2026-12-28T23:54:00.830Z"
+  }
+]

@@ -1,0 +1,116 @@
+{
+  "id": "tx-6ac2f33bbfd6",
+  "kind": "session",
+  "lifecycleType": null,
+  "title": "p",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T22:00:51.693Z",
+  "closed": "2026-12-29T22:00:51.703Z",
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 0,
+        "decisions": [],
+        "actions": 0,
+        "children": [],
+        "summaryPath": "/tmp/casu-tx-closed-parent-Rt7AVk/s.md"
+      }
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": [],
+      "action": "surface-conventions",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:51.693Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": [],
+      "action": "rag-reindex",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-my992sc8-ysjw71"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:51.704Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": [],
+      "action": "kb-gap",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-my992sc8-r9znic"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:51.704Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": [],
+      "action": "friction-review",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-my992sc8-qr4kzv"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:51.704Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-6ac2f33bbfd6",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "summary": {
+    "id": "tx-6ac2f33bbfd6",
+    "kind": "session",
+    "title": "p",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

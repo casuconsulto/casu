@@ -1,0 +1,69 @@
+{
+  "id": "tx-45fc9e349361",
+  "kind": "session",
+  "title": "dir",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T00:01:15.377Z",
+  "closed": "2026-12-29T00:01:15.395Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T00:01:15.394Z",
+      "command": "echo two > b.txt && echo changed > a.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-dir-ioQvEy",
+      "repo": null,
+      "scope": {
+        "kind": "directory",
+        "root": "/tmp/casu-tx-dir-ioQvEy"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-dir-ioQvEy": {
+      "kind": "directory",
+      "files": {
+        "a.txt": {
+          "size": 4,
+          "hash": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"
+        }
+      }
+    }
+  },
+  "closeResults": [
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 0,
+        "decisions": [],
+        "actions": 1,
+        "summaryPath": "/tmp/casu-tx-dir-ioQvEy/summaries.md"
+      }
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {
+    "/tmp/casu-tx-dir-ioQvEy": {
+      "added": [
+        "b.txt"
+      ],
+      "removed": [],
+      "changed": [
+        "a.txt"
+      ]
+    }
+  }
+}

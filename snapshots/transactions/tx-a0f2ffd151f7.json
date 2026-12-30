@@ -1,0 +1,95 @@
+{
+  "id": "tx-a0f2ffd151f7",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "essay builder spec+build v1",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/essay-builder",
+  "sharedScope": null,
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 14,
+    "surfaced": 10,
+    "omitted": 4,
+    "entry_ids": [
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "collapsible-pagination",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads",
+      "theme-selector-everywhere",
+      "lowercase-typography"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-30T04:22:45.086Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ui"
+      },
+      "ms": 0.28,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T04:22:45.087Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 1.92,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T04:22:45.089Z"
+    }
+  ]
+}

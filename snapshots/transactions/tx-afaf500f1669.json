@@ -1,0 +1,64 @@
+{
+  "id": "tx-afaf500f1669",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T00:01:13.184Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T00:01:13.463Z",
+      "command": "echo hello",
+      "provenance": "test",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/casu"
+      },
+      "exit": 0,
+      "outputHash": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "outputSummary": "hello",
+      "outputTail": "hello\n",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "6c8d6731b8e822ce521ca704cf598c916c500c93",
+      "dirtyAtOpen": [
+        " M affect/capture-state.json",
+        " M affect/events.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/cloudzy-migration.md",
+        " M kb/fetch.md",
+        " M scripts/preview-server.py",
+        " M tests/casu.test.js",
+        " M tests/components.test.js",
+        " M tests/panel-sections.test.js",
+        "?? kb/cloudzy-wave0-backup-2026-12-23.md",
+        "?? kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+        "?? snapshots/progress.json",
+        "?? snapshots/queue.json",
+        "?? snapshots/transactions/",
+        "?? src/server-main.js",
+        "?? src/server.js",
+        "?? tests/server.test.js"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": []
+}

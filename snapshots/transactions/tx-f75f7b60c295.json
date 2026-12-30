@@ -1,0 +1,46 @@
+{
+  "id": "tx-f75f7b60c295",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T22:00:48.797Z",
+  "closed": null,
+  "turns": [
+    {
+      "at": "2026-12-29T22:00:48.798Z",
+      "ask": "a",
+      "decision": "d",
+      "action": "x"
+    }
+  ],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": [],
+      "action": "surface-conventions",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:48.797Z"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "a": {
+    "id": "a",
+    "owner": "test",
+    "label": "job a",
+    "done": 3,
+    "total": 10,
+    "started": "2026-12-28T23:49:33.493Z",
+    "updated": "2026-12-30T01:50:27.091Z",
+    "terminal": null
+  },
+  "b": {
+    "id": "b",
+    "owner": "test",
+    "label": "job b",
+    "done": 10,
+    "total": 10,
+    "started": "2026-12-28T23:49:33.494Z",
+    "updated": "2026-12-30T01:50:27.091Z",
+    "terminal": "done"
+  }
+}

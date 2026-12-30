@@ -1,0 +1,68 @@
+{
+  "id": "tx-eac93df2b9ae",
+  "kind": "task",
+  "title": "work transactions slice 1 dogfood",
+  "parent": null,
+  "chat": null,
+  "taskTypes": [],
+  "state": "aborted",
+  "opened": "2026-12-28T19:51:20.325Z",
+  "closed": "2026-12-28T19:51:20.508Z",
+  "turns": [
+    {
+      "at": "2026-12-28T19:51:20.467Z",
+      "ask": "go",
+      "decision": "build slice 1",
+      "action": "casu-shell + tx"
+    }
+  ],
+  "actions": [
+    {
+      "at": "2026-12-28T19:51:20.467Z",
+      "command": "echo shell-capture-ok",
+      "provenance": "casu-work-transactions.md slice 1",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "exit": 0,
+      "outputHash": "c59c6eb4894d5adf016ef4258155fee7cd59c295efd33b6f273274b7db588887",
+      "outputSummary": "shell-capture-ok",
+      "outputTail": "shell-capture-ok\n",
+      "flags": [
+        {
+          "class": "warning",
+          "kind": "dangling-provenance",
+          "detail": "casu-work-transactions.md"
+        }
+      ]
+    }
+  ],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "841fa7ee9ce2f310f0feee5cc8e62f16b690beea",
+      "dirtyAtOpen": [
+        " M affect/baseline.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/cloudzy-migration.md",
+        " M src/casu.js",
+        " M tests/casu.test.js",
+        "?? kb/cloudzy-wave0-backup-2026-12-23.md",
+        "?? kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+        "?? snapshots/transactions/",
+        "?? src/transactions.js",
+        "?? tests/transactions.test.js"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "dangling-provenance",
+      "detail": "casu-work-transactions.md"
+    }
+  ],
+  "abortReason": "dogfood complete, close-commit would sweep shared dirty tree"
+}

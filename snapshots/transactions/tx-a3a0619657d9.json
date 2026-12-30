@@ -1,0 +1,22 @@
+{
+  "id": "tx-a3a0619657d9",
+  "kind": "task",
+  "title": "relay watcher does delivery: sse fetch decrypt persist fsync ack wake-pointer",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/relay-mcp",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T06:11:33.972Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}

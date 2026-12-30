@@ -1,0 +1,78 @@
+{
+  "id": "tx-e4f6dedc84df",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "q",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-29T22:00:51.723Z",
+  "closed": "2026-12-29T22:00:51.726Z",
+  "turns": [],
+  "actions": [],
+  "footprint": {
+    "queue:all": {
+      "kind": "queue",
+      "target": "all",
+      "records": {
+        "q-1": "96c2d4546cbc8a8b02bc4e032f38ee6fc4b775dcd921f4bb31a75f78f8dda4aa"
+      },
+      "count": 1,
+      "at": "2026-12-29T22:00:51.724Z"
+    }
+  },
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": [],
+      "action": "surface-conventions",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:51.723Z"
+    }
+  ],
+  "scopeDiffs": {
+    "queue:all": {
+      "added": [
+        "q-2"
+      ],
+      "removed": [],
+      "changed": [
+        "q-1"
+      ]
+    }
+  },
+  "abortReason": "test",
+  "summary": {
+    "id": "tx-e4f6dedc84df",
+    "kind": "task",
+    "title": "q",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

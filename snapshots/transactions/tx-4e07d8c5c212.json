@@ -1,0 +1,41 @@
+{
+  "id": "tx-4e07d8c5c212",
+  "kind": "session",
+  "title": "sumtest",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T00:06:27.702Z",
+  "closed": "2026-12-29T00:06:27.703Z",
+  "turns": [
+    {
+      "at": "2026-12-29T00:06:27.703Z",
+      "ask": "a",
+      "decision": "ship it",
+      "action": "x"
+    }
+  ],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 1,
+        "decisions": [
+          "ship it"
+        ],
+        "actions": 0,
+        "summaryPath": "/tmp/casu-tx-sum-xwQB0N/kb/session-summaries.md"
+      }
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {}
+}

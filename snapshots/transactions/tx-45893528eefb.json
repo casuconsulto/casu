@@ -1,0 +1,61 @@
+{
+  "id": "tx-45893528eefb",
+  "kind": "session",
+  "title": "shared scope: /tmp/casu-tx-repo-fmf2Dr",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/casu-tx-repo-fmf2Dr",
+  "sharedScope": "/tmp/casu-tx-repo-fmf2Dr",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-29T07:48:28.716Z",
+  "closed": "2026-12-29T07:48:28.730Z",
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "abortReason": "cleanup",
+  "summary": {
+    "id": "tx-45893528eefb",
+    "kind": "session",
+    "title": "shared scope: /tmp/casu-tx-repo-fmf2Dr",
+    "state": "aborted",
+    "sharedScope": "/tmp/casu-tx-repo-fmf2Dr",
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-e04c8ad00746",
+        "parent": "tx-45893528eefb",
+        "kind": "task",
+        "title": "lane a",
+        "state": "aborted",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-20abcfccd32a",
+        "parent": "tx-45893528eefb",
+        "kind": "task",
+        "title": "lane b",
+        "state": "aborted",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "totals": {
+      "transactions": 3,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "tx-5950daa441e0",
+  "kind": "task",
+  "title": "panel work",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu/src/panel.js",
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 13,
+    "surfaced": 11,
+    "omitted": 2,
+    "entry_ids": [
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads",
+      "theme-selector-everywhere",
+      "lowercase-typography",
+      "static-first-surfaces",
+      "subdirectory-absolute-assets"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T00:06:27.681Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}

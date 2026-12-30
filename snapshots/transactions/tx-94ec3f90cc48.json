@@ -1,0 +1,72 @@
+{
+  "id": "tx-94ec3f90cc48",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T07:48:26.849Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T07:48:26.948Z",
+      "command": "true",
+      "provenance": "specs/nope-missing.md",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/casu"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": [
+        {
+          "class": "warning",
+          "kind": "dangling-provenance",
+          "detail": "specs/nope-missing.md"
+        }
+      ]
+    }
+  ],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "0644fa68775bf362bb16ee777c5af8988cf14af5",
+      "dirtyAtOpen": [
+        " M affect/capture-state.json",
+        " M affect/events.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/cloudzy-migration.md",
+        " M kb/fetch.md",
+        " M tests/casu.test.js",
+        "?? kb/cloudzy-wave0-backup-2026-12-23.md",
+        "?? kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+        "?? kb/provenance/dashboard-grammar-support.md",
+        "?? snapshots/progress.json",
+        "?? snapshots/queue.json",
+        "?? snapshots/transactions/"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "dangling-provenance",
+      "detail": "specs/nope-missing.md"
+    }
+  ]
+}

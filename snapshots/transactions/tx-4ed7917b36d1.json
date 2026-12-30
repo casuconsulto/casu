@@ -1,0 +1,39 @@
+{
+  "id": "tx-4ed7917b36d1",
+  "kind": "task",
+  "title": "slice2 dogfood",
+  "parent": null,
+  "chat": null,
+  "taskTypes": [
+    "code"
+  ],
+  "conventions": {
+    "task_types": [
+      "code"
+    ],
+    "matched": 22,
+    "surfaced": 10,
+    "omitted": 12,
+    "entry_ids": [
+      "dispatch-tables-open-sets",
+      "module-owns-domain",
+      "core-adapter-boundary",
+      "laziness-default-backend",
+      "tdd-oz-test-is-spec",
+      "contract-tests-cross-seam",
+      "adapter-loss-never-silent",
+      "retry-budgets-right-failure",
+      "scale-cliffs-design-inputs",
+      "quota-shape-first"
+    ]
+  },
+  "state": "aborted",
+  "opened": "2026-12-28T20:00:13.597Z",
+  "closed": "2026-12-28T20:00:18.785Z",
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "abortReason": "slice2 dogfood complete"
+}

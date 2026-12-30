@@ -1,0 +1,106 @@
+{
+  "id": "tx-8ea122c6c474",
+  "kind": "task",
+  "title": "lane a",
+  "parent": "tx-630af651bce9",
+  "chat": null,
+  "path": null,
+  "sharedScope": "/tmp/casu-tx-repo-YXuCmw",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T07:48:29.015Z",
+  "closed": "2026-12-29T07:48:29.205Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T07:48:29.092Z",
+      "command": "echo a >> a.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-repo-YXuCmw",
+      "repo": "/tmp/casu-tx-repo-YXuCmw",
+      "scope": {
+        "kind": "repo",
+        "root": "/tmp/casu-tx-repo-YXuCmw"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-repo-YXuCmw": {
+      "kind": "repo",
+      "head": "e4c18f0ce56a04df7ac9bfc656ba98aa45fb17a8",
+      "dirtyAtOpen": []
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": [
+        {
+          "repo": "/tmp/casu-tx-repo-YXuCmw",
+          "result": "deferred-shared-scope",
+          "parent": "tx-630af651bce9",
+          "openSiblings": [
+            "tx-5bb9a996593b"
+          ]
+        }
+      ]
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-8ea122c6c474",
+    "sharedScope": "/tmp/casu-tx-repo-YXuCmw",
+    "children": [],
+    "scopes": {
+      "/tmp/casu-tx-repo-YXuCmw": {
+        "kind": "repo",
+        "txIds": [
+          "tx-8ea122c6c474"
+        ],
+        "actions": [
+          {
+            "tx": "tx-8ea122c6c474",
+            "command": "echo a >> a.txt",
+            "exit": 0,
+            "at": "2026-12-29T07:48:29.092Z"
+          }
+        ],
+        "overlaps": [],
+        "heads": {
+          "tx-8ea122c6c474": "e4c18f0ce56a04df7ac9bfc656ba98aa45fb17a8"
+        },
+        "dirtyNow": [
+          " M a.txt",
+          "?? b.txt"
+        ]
+      }
+    }
+  },
+  "summary": {
+    "id": "tx-8ea122c6c474",
+    "kind": "task",
+    "title": "lane a",
+    "state": "closed",
+    "sharedScope": "/tmp/casu-tx-repo-YXuCmw",
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}

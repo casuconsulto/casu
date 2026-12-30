@@ -1,0 +1,52 @@
+{
+  "id": "tx-55b9fb2a61ab",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-29T00:06:26.579Z",
+  "closed": "2026-12-29T00:06:26.880Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T00:06:26.799Z",
+      "command": "echo two >> a.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-repo-kZ9wEO",
+      "repo": "/tmp/casu-tx-repo-kZ9wEO",
+      "scope": {
+        "kind": "repo",
+        "root": "/tmp/casu-tx-repo-kZ9wEO"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-repo-kZ9wEO": {
+      "kind": "repo",
+      "head": "3002ca553d10b4ff703d07f981565a8b8fd81f84",
+      "dirtyAtOpen": []
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "failed",
+      "detail": "close requires --message to commit /tmp/casu-tx-repo-kZ9wEO"
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {},
+  "abortReason": "test cleanup"
+}

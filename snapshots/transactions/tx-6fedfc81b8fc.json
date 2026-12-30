@@ -1,0 +1,111 @@
+{
+  "id": "tx-6fedfc81b8fc",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T07:48:28.066Z",
+  "closed": "2026-12-29T07:48:28.333Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T07:48:28.148Z",
+      "command": "true",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-repo-RWO0U6",
+      "repo": "/tmp/casu-tx-repo-RWO0U6",
+      "scope": {
+        "kind": "repo",
+        "root": "/tmp/casu-tx-repo-RWO0U6"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-repo-RWO0U6": {
+      "kind": "repo",
+      "head": "e4c18f0ce56a04df7ac9bfc656ba98aa45fb17a8",
+      "dirtyAtOpen": [
+        "?? tx-modules.json"
+      ]
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": [
+        {
+          "repo": "/tmp/casu-tx-repo-RWO0U6",
+          "result": "committed",
+          "head": "a93cabe"
+        }
+      ]
+    },
+    {
+      "module": "property:marker",
+      "repo": "/tmp/casu-tx-repo-RWO0U6",
+      "result": "ok",
+      "exit": 0,
+      "tail": ""
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-6fedfc81b8fc",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "/tmp/casu-tx-repo-RWO0U6": {
+        "kind": "repo",
+        "txIds": [
+          "tx-6fedfc81b8fc"
+        ],
+        "actions": [
+          {
+            "tx": "tx-6fedfc81b8fc",
+            "command": "true",
+            "exit": 0,
+            "at": "2026-12-29T07:48:28.148Z"
+          }
+        ],
+        "overlaps": [],
+        "heads": {
+          "tx-6fedfc81b8fc": "e4c18f0ce56a04df7ac9bfc656ba98aa45fb17a8"
+        },
+        "dirtyNow": [
+          "?? tx-modules.json"
+        ]
+      }
+    }
+  },
+  "summary": {
+    "id": "tx-6fedfc81b8fc",
+    "kind": "task",
+    "title": "t",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}

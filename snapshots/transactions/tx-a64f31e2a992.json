@@ -1,0 +1,66 @@
+{
+  "id": "tx-a64f31e2a992",
+  "kind": "session",
+  "title": "sumtest",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T07:48:28.358Z",
+  "closed": "2026-12-29T07:48:28.364Z",
+  "turns": [
+    {
+      "at": "2026-12-29T07:48:28.358Z",
+      "ask": "a",
+      "decision": "ship it",
+      "action": "x"
+    }
+  ],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 1,
+        "decisions": [
+          "ship it"
+        ],
+        "actions": 0,
+        "children": [],
+        "summaryPath": "/tmp/casu-tx-sum-vNzduU/kb/session-summaries.md"
+      }
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-a64f31e2a992",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "summary": {
+    "id": "tx-a64f31e2a992",
+    "kind": "session",
+    "title": "sumtest",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 1,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 1,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

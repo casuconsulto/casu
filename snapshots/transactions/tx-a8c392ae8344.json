@@ -1,0 +1,102 @@
+{
+  "id": "tx-a8c392ae8344",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-29T07:48:27.181Z",
+  "closed": "2026-12-29T07:48:27.440Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T07:48:27.264Z",
+      "command": "echo two >> a.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-repo-U67Rug",
+      "repo": "/tmp/casu-tx-repo-U67Rug",
+      "scope": {
+        "kind": "repo",
+        "root": "/tmp/casu-tx-repo-U67Rug"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-repo-U67Rug": {
+      "kind": "repo",
+      "head": "dbf6b1824fb0dfedec735307273c51c485078b69",
+      "dirtyAtOpen": []
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": [
+        {
+          "repo": "/tmp/casu-tx-repo-U67Rug",
+          "result": "committed",
+          "head": "bd1a3a5"
+        }
+      ]
+    }
+  ],
+  "flags": [],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-a8c392ae8344",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "/tmp/casu-tx-repo-U67Rug": {
+        "kind": "repo",
+        "txIds": [
+          "tx-a8c392ae8344"
+        ],
+        "actions": [
+          {
+            "tx": "tx-a8c392ae8344",
+            "command": "echo two >> a.txt",
+            "exit": 0,
+            "at": "2026-12-29T07:48:27.264Z"
+          }
+        ],
+        "overlaps": [],
+        "heads": {
+          "tx-a8c392ae8344": "dbf6b1824fb0dfedec735307273c51c485078b69"
+        },
+        "dirtyNow": [
+          " M a.txt"
+        ]
+      }
+    }
+  },
+  "summary": {
+    "id": "tx-a8c392ae8344",
+    "kind": "task",
+    "title": "t",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}

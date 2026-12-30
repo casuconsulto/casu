@@ -1,0 +1,63 @@
+{
+  "id": "tx-1cb376643044",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "panel work",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu/src/panel.js",
+  "sharedScope": null,
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 13,
+    "surfaced": 11,
+    "omitted": 2,
+    "entry_ids": [
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads",
+      "theme-selector-everywhere",
+      "lowercase-typography",
+      "static-first-surfaces",
+      "subdirectory-absolute-assets"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T22:00:50.147Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": [],
+      "action": "surface-conventions",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ui"
+      },
+      "ms": 0,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:50.147Z"
+    }
+  ]
+}

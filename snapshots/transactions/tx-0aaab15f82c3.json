@@ -1,0 +1,90 @@
+{
+  "id": "tx-0aaab15f82c3",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "lane b",
+  "parent": "tx-08e519fb0a88",
+  "chat": null,
+  "path": null,
+  "sharedScope": "/tmp/casu-tx-repo-ui3C9l",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-30T01:43:26.293Z",
+  "closed": "2026-12-30T01:43:26.310Z",
+  "turns": [],
+  "actions": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T01:43:26.293Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.29,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T01:43:26.294Z"
+    }
+  ],
+  "abortReason": "cleanup",
+  "summary": {
+    "id": "tx-0aaab15f82c3",
+    "kind": "task",
+    "title": "lane b",
+    "state": "aborted",
+    "sharedScope": "/tmp/casu-tx-repo-ui3C9l",
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

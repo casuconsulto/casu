@@ -1,0 +1,93 @@
+{
+  "id": "tx-e79915f7b081",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T00:06:24.533Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T00:06:24.704Z",
+      "command": "true",
+      "provenance": "specs/nope-missing.md",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/casu"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": [
+        {
+          "class": "warning",
+          "kind": "dangling-provenance",
+          "detail": "specs/nope-missing.md"
+        }
+      ]
+    }
+  ],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "6c8d6731b8e822ce521ca704cf598c916c500c93",
+      "dirtyAtOpen": [
+        " M affect/capture-state.json",
+        " M affect/events.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/cloudzy-migration.md",
+        " M kb/fetch.md",
+        " M scripts/preview-server.py",
+        " M server/README.md",
+        "D  server/app.py",
+        " M server/casu-audit.service",
+        " M server/casu-cloudzy.service",
+        " M server/casu-preview.service",
+        " M server/casu.service",
+        " M server/index.md",
+        " M src/audit-viewers.js",
+        " M src/audit.js",
+        " M src/components.js",
+        " M src/errors.js",
+        " M src/index.md",
+        " M src/migration.js",
+        " M src/panel.js",
+        " M tests/casu.test.js",
+        " M tests/components.test.js",
+        " M tests/index.md",
+        " M tests/panel-sections.test.js",
+        " M tests/panel.test.js",
+        "D  tests/test_server.py",
+        "?? kb/cloudzy-wave0-backup-2026-12-23.md",
+        "?? kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+        "?? snapshots/progress.json",
+        "?? snapshots/queue.json",
+        "?? snapshots/transactions/",
+        "?? src/server-main.js",
+        "?? src/server.js",
+        "?? tests/server.test.js"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "dangling-provenance",
+      "detail": "specs/nope-missing.md"
+    }
+  ]
+}

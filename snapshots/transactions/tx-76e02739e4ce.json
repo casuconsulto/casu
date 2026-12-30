@@ -1,0 +1,43 @@
+{
+  "id": "tx-76e02739e4ce",
+  "kind": "task",
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 15,
+    "surfaced": 11,
+    "omitted": 4,
+    "entry_ids": [
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface",
+      "static-fallback",
+      "cache-skew"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T00:01:14.939Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}

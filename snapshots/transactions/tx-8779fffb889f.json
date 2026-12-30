@@ -1,0 +1,115 @@
+{
+  "id": "tx-8779fffb889f",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-29T22:00:49.529Z",
+  "closed": "2026-12-29T22:00:49.679Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-29T22:00:49.613Z",
+      "command": "echo two >> a.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-repo-ohPSUf",
+      "repo": "/tmp/casu-tx-repo-ohPSUf",
+      "scope": {
+        "kind": "repo",
+        "root": "/tmp/casu-tx-repo-ohPSUf"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "footprint": {
+    "/tmp/casu-tx-repo-ohPSUf": {
+      "kind": "repo",
+      "head": "78c5e2ecea892e9f2d07723765e4998aeb35317b",
+      "dirtyAtOpen": []
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "failed",
+      "detail": "close requires --message to commit /tmp/casu-tx-repo-ohPSUf"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": [],
+      "action": "surface-conventions",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-29T22:00:49.529Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-8779fffb889f",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "/tmp/casu-tx-repo-ohPSUf": {
+        "kind": "repo",
+        "txIds": [
+          "tx-8779fffb889f"
+        ],
+        "actions": [
+          {
+            "tx": "tx-8779fffb889f",
+            "command": "echo two >> a.txt",
+            "exit": 0,
+            "at": "2026-12-29T22:00:49.613Z"
+          }
+        ],
+        "overlaps": [],
+        "heads": {
+          "tx-8779fffb889f": "78c5e2ecea892e9f2d07723765e4998aeb35317b"
+        },
+        "dirtyNow": [
+          " M a.txt"
+        ]
+      }
+    }
+  },
+  "abortReason": "test cleanup",
+  "summary": {
+    "id": "tx-8779fffb889f",
+    "kind": "task",
+    "title": "t",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}

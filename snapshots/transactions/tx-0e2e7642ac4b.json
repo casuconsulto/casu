@@ -1,0 +1,22 @@
+{
+  "id": "tx-0e2e7642ac4b",
+  "kind": "task",
+  "title": "promote dashboard grammar to prod canonical",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/dashboard-grammar",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-29T06:55:43.165Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": []
+}
