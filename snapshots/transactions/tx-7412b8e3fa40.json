@@ -1,0 +1,111 @@
+{
+  "id": "tx-7412b8e3fa40",
+  "kind": "session",
+  "lifecycleType": null,
+  "title": "shared scope: /tmp/casu-tx-repo-G2OHYy",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/casu-tx-repo-G2OHYy",
+  "sharedScope": "/tmp/casu-tx-repo-G2OHYy",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-30T20:33:01.349Z",
+  "closed": "2026-12-30T20:33:01.431Z",
+  "turns": [],
+  "actions": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T20:33:01.350Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-30T20:33:01.350Z"
+    }
+  ],
+  "abortReason": "cleanup",
+  "summary": {
+    "id": "tx-7412b8e3fa40",
+    "kind": "session",
+    "title": "shared scope: /tmp/casu-tx-repo-G2OHYy",
+    "state": "aborted",
+    "sharedScope": "/tmp/casu-tx-repo-G2OHYy",
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-b4a8f1f8771e",
+        "parent": "tx-7412b8e3fa40",
+        "kind": "task",
+        "title": "lane a",
+        "state": "aborted",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-4252385abc13",
+        "parent": "tx-7412b8e3fa40",
+        "kind": "task",
+        "title": "lane b",
+        "state": "aborted",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "totals": {
+      "transactions": 3,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}
