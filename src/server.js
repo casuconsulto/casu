@@ -26,6 +26,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { report as reportError, authorizeIntake, ERRORS_INTAKE_RATE_PER_MIN } from './errors.js';
 import { ingest as ingestLogs, query as queryLogs, problems as logProblems,
+  kinds as logKinds,
   authorizeIngest as authorizeLogIngest, authorizeRead as authorizeLogRead,
   loadTokens as loadLogTokens, INGEST_RATE_PER_MIN as LOGS_RATE_PER_MIN } from './logs.js';
 import { QUEUE_HANDLERS } from './queue.js';
@@ -874,7 +875,8 @@ export function createCasuServer(vars = {}, opts = {}) {
       return send(200, dumps({ ok: true, service: 'casu-server',
         host_label: hostLabel(), mode: 'read-only',
         env: vars.CASU_ENV ?? null, generated_at: nowIso() }));
-    if (rel === '/logs/events.json' || rel === '/logs/problems.json') {
+    if (rel === '/logs/events.json' || rel === '/logs/problems.json' ||
+        rel === '/logs/kinds.json') {
       const store = vars.CASU_LOGS_STORE || undefined;
       const { readToken } = loadLogTokens(vars, store);
       const auth = authorizeLogRead(req.headers.get('authorization'), readToken);
@@ -883,6 +885,8 @@ export function createCasuServer(vars = {}, opts = {}) {
         if (rel === '/logs/problems.json')
           return send(200, dumps({ ok: true, result: logProblems({
             since: url.searchParams.get('since') || '30d', store }) }));
+        if (rel === '/logs/kinds.json')
+          return send(200, dumps({ ok: true, result: logKinds({ store }) }));
         return send(200, dumps({ ok: true, result: queryLogs({
           property: url.searchParams.get('property') || null,
           since: url.searchParams.get('since') || null,

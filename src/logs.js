@@ -244,6 +244,31 @@ export function loadTokens(vars = {}, store = STORE) {
   return { tokens: {}, readToken: vars.CASU_LOGS_READ_TOKEN || null };
 }
 
+export const DEFAULT_LOGS_URL = "https://api.casuconsulto.click/casu";
+
+/** consult wiring: where a reader (cli verb, aggregate consumers)
+ * finds the central store. env wins; otherwise the read token
+ * already minted into the enrollment token file pairs with the
+ * canonical api url, so a plain `casu logs problems` consults
+ * polybius instead of silently reading a nonexistent local store
+ * (2026-12-30: every vm consult read empty that way). returns
+ * null when no read token is configured anywhere — callers must
+ * label that unavailable, never empty. token value never logged. */
+export function consultConfig({ env = process.env,
+  tokensFile = env.CASU_LOGS_TOKENS_FILE || DEFAULT_TOKENS_FILE } = {}) {
+  let readToken = env.CASU_LOGS_READ_TOKEN || null;
+  if (!readToken && existsSync(tokensFile)) {
+    try {
+      readToken = JSON.parse(readFileSync(tokensFile, "utf8")).read_token || null;
+    } catch { readToken = null; }
+  }
+  if (!readToken) return null;
+  return { url: (env.CASU_LOGS_URL || DEFAULT_LOGS_URL).replace(/\/$/, ""),
+    readToken };
+}
+
+export function storeExists(store = STORE) { return existsSync(store); }
+
 /** distinct kinds in the store with counts: doctor new-kind
  * flags + panel section read this (slice 2). */
 export function kinds({ store = STORE } = {}) {

@@ -4,6 +4,8 @@ provenance twin: kb/provenance/log-consult-practice.md — dates, attribution, a
 
 spec: central-logging (specs repo). apparatus: `casu logs <property>`, `casu logs problems`, ingest `POST /casu/logs/ingest` per-property bearer.
 
+consult wiring: readers default to central — env `CASU_LOGS_URL`+`CASU_LOGS_READ_TOKEN` wins, else the read token in `~/.config/casu/logs-tokens.json` pairs with `https://api.casuconsulto.click/casu` (`logs.consultConfig()`); `--local` forces the local store. no token + no local store = labeled unavailable, never silent-empty (2026-12-30: vm consults read a nonexistent local `snapshots/logs.db` and reported a healthy estate; central had the lines all along). `casu logs kinds` reads central `/logs/kinds.json` once the server side is deployed, labeled unavailable until then.
+
 ## logging regularly
 
 - log at the point of decision/failure, structured: property, level, kind, msg, fields, trace. kind is stable and namespaced; msg is for humans; fields carry the numbers.

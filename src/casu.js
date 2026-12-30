@@ -762,14 +762,16 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
       return out; };
 
 /** central logs aggregate for consumers (errors/queue/problems):
- * remote when CASU_LOGS_URL+READ_TOKEN set, else local store.
- * failure is labeled in the result, never silently empty. */
+ * remote via logs.consultConfig() (env, else enrollment token
+ * file + canonical url), else local store when one exists.
+ * failure/no-config is labeled unavailable, never silently empty. */
 const fetchLogAggregate = async (since = "30d") => {
   const logs = await import("./logs.js");
-  if (process.env.CASU_LOGS_URL && process.env.CASU_LOGS_READ_TOKEN) {
+  const cfg = logs.consultConfig();
+  if (cfg) {
     try {
-      const res = await fetch(`${process.env.CASU_LOGS_URL.replace(/\/$/, "")}/logs/problems.json?since=${encodeURIComponent(since)}`,
-        { headers: { authorization: `Bearer ${process.env.CASU_LOGS_READ_TOKEN}` } });
+      const res = await fetch(`${cfg.url}/logs/problems.json?since=${encodeURIComponent(since)}`,
+        { headers: { authorization: `Bearer ${cfg.readToken}` } });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || body.ok === false) throw new Error(body.error || `logs consult ${res.status}`);
       return body.result;
@@ -777,6 +779,9 @@ const fetchLogAggregate = async (since = "30d") => {
       return { since: null, problems: [], unavailable: String(e?.message || e) };
     }
   }
+  if (!logs.storeExists())
+    return { since: null, problems: [],
+      unavailable: "no logs read token configured and no local store" };
   return logs.problems({ since });
 };
 
@@ -795,10 +800,15 @@ const errorsRun = async ({ arg, args }) => {
 const logsRun = async ({ arg, args }) => {
   const logs = await import("./logs.js");
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
-  const remote = process.env.CASU_LOGS_URL && process.env.CASU_LOGS_READ_TOKEN;
+  const cfg = args.includes("--local") ? null : logs.consultConfig();
+  const remote = !!cfg;
+  const unavailable = args.includes("--local")
+    ? "central logs unavailable: --local forced and no local store exists"
+    : "central logs unavailable: no read token configured " +
+      "and no local store (enroll or set CASU_LOGS_READ_TOKEN)";
   const fetchRemote = async (path) => {
-    const res = await fetch(`${process.env.CASU_LOGS_URL.replace(/\/$/, "")}${path}`,
-      { headers: { authorization: `Bearer ${process.env.CASU_LOGS_READ_TOKEN}` } });
+    const res = await fetch(`${cfg.url}${path}`,
+      { headers: { authorization: `Bearer ${cfg.readToken}` } });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || body.ok === false)
       throw new Error(`logs consult ${res.status}: ${body.error || "failed"}`);
@@ -806,14 +816,28 @@ const logsRun = async ({ arg, args }) => {
   };
   if (arg === "problems") {
     const since = flag("--since") || "30d";
-    const out = remote && !args.includes("--local")
+    if (!remote && !logs.storeExists())
+      return { since: null, problems: [], unavailable,
+        text: `▲ ${unavailable}` };
+    const out = remote
       ? await fetchRemote(`/logs/problems.json?since=${encodeURIComponent(since)}`)
       : logs.problems({ since });
+    out.source = remote ? "central" : "local";
     out.text = logs.formatProblems(out);
     return out;
   }
   if (arg === "rotate") return logs.rotate({ apply: args.includes("--apply") });
-  if (arg === "kinds") return logs.kinds({});
+  if (arg === "kinds") {
+    if (remote) {
+      try { return await fetchRemote("/logs/kinds.json"); }
+      catch (e) {
+        return { unavailable: `central kinds unavailable (${e.message}); ` +
+          "server deploy may be owed", kinds: [] };
+      }
+    }
+    if (!logs.storeExists()) return { unavailable, kinds: [] };
+    return logs.kinds({});
+  }
   if (arg === "acknowledge") return logs.acknowledgeKind({ kind: flag("--kind") || args[2] });
   if (arg === "enroll") {
     const slugs = flag("--property") ? [flag("--property")]
@@ -834,13 +858,17 @@ const logsRun = async ({ arg, args }) => {
   const q = { property, since: flag("--since"), level: flag("--level"),
     kind: flag("--kind"), fingerprint: flag("--fingerprint"),
     limit: Number(flag("--limit")) || 100 };
+  if (!remote && !logs.storeExists())
+    return { property, count: 0, events: [], unavailable,
+      text: `▲ ${unavailable}` };
   let rows;
-  if (remote && !args.includes("--local")) {
+  if (remote) {
     const params = new URLSearchParams(Object.entries(q)
       .filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]));
     rows = await fetchRemote(`/logs/events.json?${params}`);
   } else rows = logs.query(q);
-  return { property, count: rows.length, events: rows, text: logs.formatLogs(rows) };
+  return { property, count: rows.length, events: rows,
+    source: remote ? "central" : "local", text: logs.formatLogs(rows) };
 };
 
 const frictionRun = async ({ arg, args }) => {

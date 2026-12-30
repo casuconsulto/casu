@@ -121,6 +121,20 @@ test("slice2: kinds, doctor new-kind flags, acknowledge", async () => {
   expect(html).toContain("casu logs hub --fingerprint");
 });
 
+test("consultConfig: token file pairs with canonical url, env wins, none is null", async () => {
+  const { consultConfig, DEFAULT_LOGS_URL } = await import("../src/logs.js");
+  const { writeFileSync } = await import("node:fs");
+  const file = join(mkdtempSync(join(tmpdir(), "casu-consult-")), "logs-tokens.json");
+  // no token anywhere -> null, so callers label unavailable not empty
+  expect(consultConfig({ env: {}, tokensFile: file })).toBeNull();
+  writeFileSync(file, JSON.stringify({ tokens: {}, read_token: "r-file" }));
+  expect(consultConfig({ env: {}, tokensFile: file }))
+    .toEqual({ url: DEFAULT_LOGS_URL, readToken: "r-file" });
+  expect(consultConfig({ env: { CASU_LOGS_URL: "https://x.example/casu/",
+    CASU_LOGS_READ_TOKEN: "r-env" }, tokensFile: file }))
+    .toEqual({ url: "https://x.example/casu", readToken: "r-env" });
+});
+
 test("slice2: enroll top properties, names only, idempotent", async () => {
   const { topProperties, enrollProperties } = await import("../src/logs.js");
   const { readFileSync, statSync } = await import("node:fs");
