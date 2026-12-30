@@ -124,6 +124,7 @@ provenance: moved verbatim from ~/AGENTS.md 2026-12-22 aggressive trim (oz appro
 
 ### discussion first
 - (oz, Dec 4)
+- sharpened oz 2026-12-30 ~01:25 cst, casu chat, after tacitus dispatched a build for the delegate stream-mode idea oz wanted to discuss first: default discuss even while builds running, build only explicit/formalized, oz pays tax saying "just build it", idea refinement first often.
 
 ### hacks/bodges
 - (oz, Dec 4)
