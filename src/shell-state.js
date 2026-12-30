@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { list as errorsList } from "./errors.js";
+import { statusReport } from "./doctor-service.js";
 
 const TX_DIR = process.env.CASU_TX_STORE || join(import.meta.dirname, "..", "snapshots", "transactions");
 
@@ -21,13 +22,18 @@ export function openTransactions(dir = TX_DIR) {
   return out;
 }
 
-export function shellState({ errors = null, txs = openTransactions() } = {}) {
+export function shellState({ errors = null, txs = openTransactions(), doctorStore = undefined } = {}) {
   const rows = errors ?? errorsList();
   const knownPath = join(import.meta.dirname, "..", "snapshots", "errors-known-kinds.json");
   const known = existsSync(knownPath) ? new Set(JSON.parse(readFileSync(knownPath, "utf8"))) : new Set();
   const red = rows.filter((k) => k.severity === "error" && !known.has(k.kind));
+  let svc = null;
+  try { svc = statusReport(doctorStore ? { storePath: doctorStore } : {}); } catch { svc = null; }
   return {
     doctor: red.length ? "red" : "ok",
+    doctor_pending: svc?.pending || [],
+    doctor_stale: svc?.stale || [],
+    doctor_last_good_at: svc ? Object.fromEntries(svc.checks.map((c) => [c.name, c.last_good_at])) : {},
     doctor_red_kinds: red.map((k) => `${k.surface}/${k.kind}`),
     tx: txs.length ? "open" : "none",
     tx_open: txs,
