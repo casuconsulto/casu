@@ -48,7 +48,7 @@ test('deny-default: empty store allows nothing, pending coalesces with context',
   expect(e2.context.reason).toBe('asset2');
 });
 
-test('grant lifecycle: expiry mandatory, expired matches nothing, revoke', () => {
+test('grant lifecycle: forever default, finite opt-in, expired matches nothing, revoke', () => {
   const store = emptyStore();
   const now = Date.now();
   expect(() => addGrant(store, { pattern: 'example.com',
@@ -62,6 +62,15 @@ test('grant lifecycle: expiry mandatory, expired matches nothing, revoke', () =>
   revokeGrant(store, g.id, now);
   expect(checkUrl(store, 'https://a.example.com/', now).allowed).toBe(false);
   expect(store.audit.map((a) => a.kind)).toContain('grant-revoked');
+  // always allowed means forever: no expiry given = never expires
+  const f = addGrant(store, { pattern: '*.example.com' }, now);
+  expect(f.expires_at).toBeNull();
+  expect(checkUrl(store, 'https://a.example.com/',
+    now + 100 * 365 * 86400000).allowed).toBe(true);
+  const f2 = addGrant(store, { pattern: 'other.com', days: 'forever' }, now);
+  expect(f2.expires_at).toBeNull();
+  expect(() => addGrant(store, { pattern: 'x.com', days: 'soon' }, now))
+    .toThrow('expiry');
 });
 
 test('approve/deny pending; denied reopens on re-request', () => {
@@ -145,6 +154,11 @@ test('web handler: closed unconfigured, login tap grants, batch, revoke', async 
   const page = await res.text();
   expect(page).toContain('pending queue (1)');
   expect(page).toContain('a.example.com');
+  // forever is the default expiry everywhere; no nested forms
+  // (nested form submit = outer batch form, action null bug)
+  expect(page).toContain('<option value="forever" selected>forever</option>');
+  expect(page).not.toContain('action="approve"');
+  expect(page).toContain(`name="single" value="approve:${deniedBody.pending_id}"`);
   // approve tap creates the only grant
   const approve = new FormData();
   approve.set('id', deniedBody.pending_id);
@@ -163,6 +177,24 @@ test('web handler: closed unconfigured, login tap grants, batch, revoke', async 
     body: JSON.stringify({ url: 'https://b.example.com/' }) }),
     '/egress/fetch', new URL(`${base}/egress/fetch`));
   expect(res.status).toBe(200);
+  // per-row approve button submits the batch form with single=…
+  res = await handle(new Request(`${base}/egress/fetch`, { method: 'POST',
+    headers: { authorization: 'Bearer client-token' },
+    body: JSON.stringify({ url: 'https://c.other.com/' }) }),
+    '/egress/fetch', new URL(`${base}/egress/fetch`));
+  const denied2 = await res.json();
+  const single = new FormData();
+  single.set('single', `approve:${denied2.pending_id}`);
+  single.set(`pattern:${denied2.pending_id}`, '*.other.com');
+  single.set(`days:${denied2.pending_id}`, 'forever');
+  res = await handle(new Request(`${base}/egress/batch`,
+    { method: 'POST', body: single, headers: { cookie } }),
+    '/egress/batch', new URL(`${base}/egress/batch`));
+  expect(res.status).toBe(200);
+  expect(await res.text()).toContain('granted *.other.com forever');
+  store = loadStore(storePath);
+  expect(store.grants.length).toBe(2);
+  expect(store.grants[1].expires_at).toBeNull();
   // batch revoke
   const batch = new FormData();
   batch.append('ids', store.grants[0].id);
@@ -172,7 +204,7 @@ test('web handler: closed unconfigured, login tap grants, batch, revoke', async 
     '/egress/batch', new URL(`${base}/egress/batch`));
   expect(res.status).toBe(200);
   store = loadStore(storePath);
-  expect(store.grants.length).toBe(0);
+  expect(store.grants.length).toBe(1); // forever grant remains
   // unconfigured auth closes web surface
   const closed = createEgressHandler({ CASU_EGRESS_STORE: storePath });
   res = await closed(new Request(`${base}/egress/`),

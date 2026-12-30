@@ -1,6 +1,7 @@
 // egress proxy (spec egress-proxy): deny-default outbound fetch
-// surface. grants match wildcard host patterns with mandatory
-// expiry; unmatched fetches queue as pending with context for
+// surface. grants match wildcard host patterns; expiry defaults
+// to forever (always allowed means forever, oz 2026-12-30), a
+// finite window is opt-in. unmatched fetches queue as pending for
 // oz's web tap. no seed grants: grant creation happens only in
 // the authenticated web interface (created_by "oz-web"); the cli
 // verb reads and requests, never grants.
@@ -118,8 +119,12 @@ function audit(store, kind, detail, now) {
 }
 
 export function activeGrants(store, now = Date.now()) {
-  return store.grants.filter((g) => Date.parse(g.expires_at) > now);
+  // expires_at null = forever grant, never expires
+  return store.grants.filter((g) => !g.expires_at ||
+    Date.parse(g.expires_at) > now);
 }
+export const expiryLabel = (grant) => grant.expires_at
+  ? `until ${grant.expires_at}` : 'forever';
 export function checkUrl(store, url, now = Date.now()) {
   const hard = hardDenyReason(url);
   if (hard) return { allowed: false, hard_denied: true, reason: hard };
@@ -161,10 +166,15 @@ export function enqueuePending(store, { url, method = 'GET', context = {} },
 }
 
 function resolveExpiry({ expires_at, days }, now) {
+  // default forever: no expiry given, or explicit "forever",
+  // stores expires_at null. finite windows are opt-in.
+  if (expires_at === 'forever' || days === 'forever' ||
+      (expires_at == null && (days == null || days === '')))
+    return null;
   const t = expires_at ? Date.parse(expires_at)
-    : now + (Number(days) || 30) * 86400000;
+    : now + Number(days) * 86400000;
   if (!t || Number.isNaN(t) || t <= now)
-    throw new Error('expiry must be a future instant (mandatory)');
+    throw new Error('expiry must be forever or a future instant');
   return new Date(t).toISOString();
 }
 
@@ -313,13 +323,20 @@ function renderPage(store, { authed, page = 1, flash = '' }) {
   const denied = store.pending.filter((p) => p.state === 'denied');
   const active = activeGrants(store, now);
   const expired = store.grants.filter(
-    (g) => Date.parse(g.expires_at) <= now);
+    (g) => g.expires_at && Date.parse(g.expires_at) <= now);
   const paginate = (rows) => rows.slice((page - 1) * PAGE_SIZE,
     page * PAGE_SIZE);
-  const expirySelect = `<label>expiry <select name="days">
+  const expirySelect = (name = 'days') =>
+    `<label>expiry <select name="${name}">
+    <option value="forever" selected>forever</option>
     <option value="1">1 day</option><option value="7">7 days</option>
-    <option value="30" selected>30 days</option>
+    <option value="30">30 days</option>
     <option value="90">90 days</option></select></label>`;
+  // no nested forms: rows live inside the batch form, per-row
+  // buttons dispatch via name="single" value="<verb>:<id>" and
+  // per-row fields are named pattern:<id> / days:<id>. nested
+  // forms are invalid html — browsers submit the outer form,
+  // which is how "unknown batch action null" happened.
   const pendingRows = paginate(pending).map((p) => `
     <li><label><input type="checkbox" name="ids" value="${p.id}">
     <strong>${esc(p.host)}</strong></label> ${esc(p.method)}
@@ -327,25 +344,22 @@ function renderPage(store, { authed, page = 1, flash = '' }) {
     <small>actor ${esc(p.context.actor || '—')} · task
     ${esc(p.context.task || '—')} · reason
     ${esc(p.context.reason || '—')}<br>first ${esc(p.first_seen)}
-    · last ${esc(p.last_seen)}</small>
-    <form method="post" action="approve">
-      <input type="hidden" name="id" value="${p.id}">
-      <label>pattern <input name="pattern" value="${esc(p.host)}"></label>
-      ${expirySelect}
-      <button type="submit">approve</button>
-    </form>
-    <form method="post" action="deny">
-      <input type="hidden" name="id" value="${p.id}">
-      <button type="submit">deny</button>
-    </form></li>`).join('');
+    · last ${esc(p.last_seen)}</small><br>
+    <label>pattern <input name="pattern:${p.id}"
+      value="${esc(p.host)}"></label>
+    ${expirySelect(`days:${p.id}`)}
+    <button name="single" value="approve:${p.id}" type="submit">
+      approve</button>
+    <button name="single" value="deny:${p.id}" type="submit">
+      deny</button></li>`).join('');
   const grantRows = (rows) => paginate(rows).map((g) => `
     <li><label><input type="checkbox" name="ids" value="${g.id}">
     <strong>${esc(g.pattern)}</strong></label><br>
-    <small>expires ${esc(g.expires_at)} · created ${esc(g.created_at)}
+    <small>expires ${esc(g.expires_at || 'forever')} ·
+    created ${esc(g.created_at)}
     by ${esc(g.created_by)}${g.note ? ` · ${esc(g.note)}` : ''}</small>
-    <form method="post" action="revoke">
-      <input type="hidden" name="id" value="${g.id}">
-      <button type="submit">revoke</button></form></li>`).join('');
+    <button name="single" value="revoke:${g.id}" type="submit">
+      revoke</button></li>`).join('');
   const auditRows = store.audit.slice(-30).reverse().map((a) =>
     `<li><small>${esc(a.at)} ${esc(a.kind)}
      ${esc(a.pattern || a.host || '')}</small></li>`).join('');
@@ -359,7 +373,7 @@ function renderPage(store, { authed, page = 1, flash = '' }) {
     <details open><summary>pending queue (${pending.length})</summary>
       <form method="post" action="batch">
         <ul>${pendingRows || '<li>empty</li>'}</ul>
-        ${expirySelect}
+        ${expirySelect()}
         <button name="action" value="approve" type="submit">
           approve selected</button>
         <button name="action" value="deny" type="submit">
@@ -372,7 +386,7 @@ function renderPage(store, { authed, page = 1, flash = '' }) {
       <form method="post" action="whitelist">
         <label>pattern <input name="pattern"
           placeholder="*.example.com"></label>
-        ${expirySelect}
+        ${expirySelect()}
         <label>note <input name="note"></label>
         <button type="submit">add grant</button>
       </form>
@@ -384,7 +398,8 @@ function renderPage(store, { authed, page = 1, flash = '' }) {
         <button name="action" value="revoke" type="submit">
           revoke selected</button>
       </form>
-      ${expired.length ? `<ul>${grantRows(expired)}</ul>` : ''}
+      ${expired.length ? `<form method="post" action="batch">
+        <ul>${grantRows(expired)}</ul></form>` : ''}
     </details>
     <details><summary>audit (${store.audit.length})</summary>
       <ul>${auditRows}</ul></details>
@@ -485,7 +500,7 @@ export function createEgressHandler(vars = {}, opts = {}) {
         '/egress/approve': () => {
           const { grant } = approvePending(store, form.get('id'),
             { pattern: form.get('pattern'), days: form.get('days') });
-          flash = `granted ${grant.pattern} until ${grant.expires_at}`;
+          flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
         },
         '/egress/deny': () => {
           denyPending(store, form.get('id')); flash = 'denied';
@@ -493,21 +508,38 @@ export function createEgressHandler(vars = {}, opts = {}) {
         '/egress/whitelist': () => {
           const grant = addGrant(store, { pattern: form.get('pattern'),
             days: form.get('days'), note: form.get('note') });
-          flash = `granted ${grant.pattern} until ${grant.expires_at}`;
+          flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
         },
         '/egress/revoke': () => {
           const g = revokeGrant(store, form.get('id'));
           flash = `revoked ${g.pattern}`;
         },
         '/egress/batch': () => {
+          // per-row button: single="<verb>:<id>", fields pattern:<id>
+          const single = form.get('single');
+          if (single) {
+            const [verb, id] = String(single).split(':');
+            if (verb === 'approve') {
+              const { grant } = approvePending(store, id, {
+                pattern: form.get(`pattern:${id}`),
+                days: form.get(`days:${id}`) });
+              flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
+            } else if (verb === 'deny') {
+              denyPending(store, id); flash = 'denied';
+            } else if (verb === 'revoke') {
+              flash = `revoked ${revokeGrant(store, id).pattern}`;
+            } else throw new Error(`unknown batch action ${verb}`);
+            return;
+          }
           const action = form.get('action');
+          if (!['approve', 'deny', 'revoke'].includes(action))
+            throw new Error(`unknown batch action ${action}`);
           if (!ids.length) throw new Error('nothing selected');
           for (const id of ids) {
             if (action === 'approve')
               approvePending(store, id, { days: form.get('days') });
             else if (action === 'deny') denyPending(store, id);
-            else if (action === 'revoke') revokeGrant(store, id);
-            else throw new Error(`unknown batch action ${action}`);
+            else revokeGrant(store, id);
           }
           flash = `${action} ×${ids.length} done`;
         },
