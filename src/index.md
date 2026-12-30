@@ -37,4 +37,5 @@ tips: read-only except audit append on doctor/deploy/problems/advisory/decide/ca
 - estate.js: one-process bun estate enumeration surface (slice 6): reads deploy-budget modules-enumeration.json (manifests are source), casu estate modules|doctor, doctor estate-* debt, infra panel estate section render.
 
 - `api-verbs.js — api-surface verbs gaps 2-14: today/travel/registry/blog/switch/discourse/bidipoqo/irc/playa/hub/health/search/games
+- transcribe.js — youtube transcript adapter (innertube ios client caption tracks, timedtext json3) + yt-dlp/whisper local fallback, sidecar manifest provenance, casu transcribe (spec casu-transcribe).
 - transit.js` — capmetro gtfs+gtfs-rt departures/stops (dashboard travel backend approach), live-vs-scheduled labeled, feed timestamp.
