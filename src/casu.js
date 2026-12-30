@@ -768,6 +768,45 @@ const errorsRun = async ({ arg, args }) => {
   return { error: "usage: casu errors report|list|acknowledge --kind K|prune [--days n] [--max n] [--apply]" };
 };
 
+const logsRun = async ({ arg, args }) => {
+  const logs = await import("./logs.js");
+  const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  const remote = process.env.CASU_LOGS_URL && process.env.CASU_LOGS_READ_TOKEN;
+  const fetchRemote = async (path) => {
+    const res = await fetch(`${process.env.CASU_LOGS_URL.replace(/\/$/, "")}${path}`,
+      { headers: { authorization: `Bearer ${process.env.CASU_LOGS_READ_TOKEN}` } });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body.ok === false)
+      throw new Error(`logs consult ${res.status}: ${body.error || "failed"}`);
+    return body.result;
+  };
+  if (arg === "problems") {
+    const since = flag("--since") || "30d";
+    const out = remote && !args.includes("--local")
+      ? await fetchRemote(`/logs/problems.json?since=${encodeURIComponent(since)}`)
+      : logs.problems({ since });
+    out.text = logs.formatProblems(out);
+    return out;
+  }
+  if (arg === "rotate") return logs.rotate({ apply: args.includes("--apply") });
+  if (arg === "ingest") return logs.ingest({ property: flag("--property"),
+    level: flag("--level") || "info", kind: flag("--kind"),
+    msg: flag("--msg"), trace: flag("--trace") || undefined });
+  const property = arg && !arg.startsWith("--") ? arg : flag("--property");
+  if (!property)
+    return { error: "usage: casu logs <property> [--since iso|Nd] [--level L] [--kind K] [--fingerprint F] [--limit n] | logs problems [--since Nd] | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L]" };
+  const q = { property, since: flag("--since"), level: flag("--level"),
+    kind: flag("--kind"), fingerprint: flag("--fingerprint"),
+    limit: Number(flag("--limit")) || 100 };
+  let rows;
+  if (remote && !args.includes("--local")) {
+    const params = new URLSearchParams(Object.entries(q)
+      .filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]));
+    rows = await fetchRemote(`/logs/events.json?${params}`);
+  } else rows = logs.query(q);
+  return { property, count: rows.length, events: rows, text: logs.formatLogs(rows) };
+};
+
 const frictionRun = async ({ arg, args }) => {
   const f = await import("./friction.js");
   return f.frictionCmd(arg || "list", args.slice(1));
@@ -883,6 +922,7 @@ export const VERBS = [
   { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|mcp-tools", run: queueRun },
   { name: "shell-state", usage: "casu shell-state [--receipt] (casu-shell doctor/tx state, fast)", run: async ({args}) => { const m = await import("./shell-state.js"); const st = m.shellState(); return args.includes("--receipt") ? m.writeReceipt(st) : st; } },
   { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list|acknowledge --kind K|prune [--days n] [--apply]", run: errorsRun },
+  { name: "logs", usage: "casu logs <property> [--since iso|Nd] [--level L] [--kind K] [--fingerprint F] [--limit n] | logs problems [--since Nd] | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L] (central structured logging; CASU_LOGS_URL+READ_TOKEN = remote consult)", run: logsRun },
   { name: "friction", usage: "casu friction list [--limit n]|count|review (casu-shell dogfood log)", run: frictionRun },
   { name: "orient", usage: "casu orient [--task ...] [--path dir] (doctor/tx/conventions/kb/friction/next actions; casu-shell first-step prompt target)", run: async ({ args }) => { const m = await import("./orient.js"); const ti = args.indexOf("--task"); const pi = args.indexOf("--path"); const task = ti >= 0 ? args.slice(ti + 1).filter((a) => a !== "--path" && a !== args[pi + 1]).join(" ") : args.slice(1).filter((a) => !a.startsWith("--")).join(" "); return m.orient({ task, path: pi >= 0 ? args[pi + 1] : process.cwd(), writeReceipt: true }); } },
   { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post"); } },

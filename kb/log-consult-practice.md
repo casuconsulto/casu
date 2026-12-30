@@ -1,0 +1,27 @@
+# log consult practice
+
+provenance twin: kb/provenance/log-consult-practice.md — dates, attribution, and source material live there; this file keeps the current rules only.
+
+spec: central-logging (specs repo). apparatus: `casu logs <property>`, `casu logs problems`, ingest `POST /casu/logs/ingest` per-property bearer.
+
+## logging regularly
+
+- log at the point of decision/failure, structured: property, level, kind, msg, fields, trace. kind is stable and namespaced; msg is for humans; fields carry the numbers.
+- error = something failed that someone may need to fix; warning = degraded/retrying/near a bound; info = state changes worth consulting later. debug stays local (la.logia / property-local), never central.
+- la.logia forwards error + warning up; info/debug stay local.
+- producer redacts secrets before sending; ingest redaction is a backstop, not the boundary.
+- retention: error/warning 180d, info 30d, rotation deletes as events age out (`casu logs rotate`).
+
+## consulting
+
+- start from the aggregate (`casu logs problems`), then open the lines (`casu logs <property> --fingerprint F`). aggregates rank; lines prove.
+- open every cited line before citing it. a citation is id + fingerprint + ts, not a paraphrase.
+- mark every claimed cause PROVED or GUESS. PROVED = a log line, test, or live check shows it. GUESS = inference, however confident. a debugging brief that cannot point at lines is a guess brief and says so at the top.
+- state fix economics: what the fix saves (time, failures, noise) vs what it stops (behavior, coverage, a lane). a fix that stops more than it saves needs oz's call.
+- before blaming a change, run the unchanged-version control where feasible: same day, same inputs, version without the change. if the failure reproduces there, the change is not the cause.
+- same-day evidence beats memory: consult today's lines before reconstructing from priors. memory is a pointer, never the check.
+- after a fix, consult again: the fingerprint count stops rising, or the fix did not land. verify the endpoint, not the catalog.
+
+## brief shape
+
+debugging brief: symptom (cited lines), cause marks (PROVED/GUESS per claim), control result if run, fix + economics, verification consult after. no verdict language on guesses.

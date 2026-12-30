@@ -255,3 +255,28 @@ test('errors intake + queue api: bearer gated, closed unset', async () => {
   expect((await closed.handle(new Request('http://x/casu/errors/report',
     { method: 'POST', body: JSON.stringify({ surface: 'hub', kind: 'k', message: 'm' }) }))).status).toBe(401);
 });
+
+test('logs ingest + consult: per-property bearer, read token separate, closed unset', async () => {
+  const s = make({ CASU_LOGS_TOKENS: JSON.stringify({ hub: 'lt1' }),
+    CASU_LOGS_READ_TOKEN: 'lr1',
+    CASU_LOGS_STORE: path.join(tmp, 'logs.db') });
+  const post = (body, tok) => s.handle(new Request('http://x/casu/logs/ingest',
+    { method: 'POST', headers: { authorization: `Bearer ${tok}` }, body: JSON.stringify(body) }));
+  const ev = { property: 'hub', level: 'error', kind: 'fetch-fail', msg: 'upstream 500' };
+  expect((await post(ev, 'bad')).status).toBe(401);
+  expect((await post({ ...ev, property: 'other' }, 'lt1')).status).toBe(401);
+  expect((await post({ ...ev, level: 'debug' }, 'lt1')).status).toBe(400);
+  const ok = await post(ev, 'lt1');
+  expect(ok.status).toBe(200); expect((await ok.json()).accepted).toBe(1);
+  const get = (p, tok) => s.handle(new Request(`http://x/casu${p}`,
+    { headers: { authorization: `Bearer ${tok}` } }));
+  expect((await get('/logs/events.json?property=hub', 'lt1')).status).toBe(401);
+  const rows = await (await get('/logs/events.json?property=hub', 'lr1')).json();
+  expect(rows.result.length).toBe(1);
+  expect(rows.result[0].kind).toBe('fetch-fail');
+  const probs = await (await get('/logs/problems.json?since=2020-01-01', 'lr1')).json();
+  expect(probs.result.problems[0].count).toBe(1);
+  const closed = make({ CASU_LOGS_STORE: path.join(tmp, 'logs2.db') });
+  expect((await closed.handle(new Request('http://x/casu/logs/ingest',
+    { method: 'POST', body: JSON.stringify(ev) }))).status).toBe(401);
+});

@@ -25,6 +25,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { report as reportError, authorizeIntake, ERRORS_INTAKE_RATE_PER_MIN } from './errors.js';
+import { ingest as ingestLogs, query as queryLogs, problems as logProblems,
+  authorizeIngest as authorizeLogIngest, authorizeRead as authorizeLogRead,
+  loadTokens as loadLogTokens, INGEST_RATE_PER_MIN as LOGS_RATE_PER_MIN } from './logs.js';
 import { QUEUE_HANDLERS } from './queue.js';
 
 const round = (x, n) => {
@@ -109,10 +112,10 @@ export function createCasuServer(vars = {}, opts = {}) {
     max_bytes: cacheMax() });
 
   const intakeHits = new Map(); // surface -> [epoch ms], rate bound
-  const intakeRateOk = (surface) => {
+  const intakeRateOk = (surface, cap = ERRORS_INTAKE_RATE_PER_MIN) => {
     const now = Date.now(), hits = (intakeHits.get(surface) || [])
       .filter((t) => now - t < 60000);
-    if (hits.length >= ERRORS_INTAKE_RATE_PER_MIN) return false;
+    if (hits.length >= cap) return false;
     hits.push(now); intakeHits.set(surface, hits); return true;
   };
   const safeStat = (p) => {
@@ -813,9 +816,28 @@ export function createCasuServer(vars = {}, opts = {}) {
     };
     const b0 = base();
     const rel0 = pathname.startsWith(b0 + '/') ? pathname.slice(b0.length) : pathname;
-    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0.startsWith('/queue/'))) {
+    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0.startsWith('/queue/'))) {
       let body = {};
       try { body = await req.json(); } catch { return send(400, dumps({ ok: false, error: 'json body required' })); }
+      if (rel0 === '/logs/ingest') {
+        // central structured logging (spec central-logging):
+        // per-property bearer, body property must match token's.
+        const store = vars.CASU_LOGS_STORE || undefined;
+        const { tokens } = loadLogTokens(vars, store);
+        const events = Array.isArray(body) ? body
+          : Array.isArray(body.events) ? body.events : [body];
+        const property = events[0]?.property;
+        if (!property || events.some((e) => e?.property !== property))
+          return send(400, dumps({ ok: false, error: 'one property per ingest, named on every event' }));
+        const auth = authorizeLogIngest(property, req.headers.get('authorization'), tokens);
+        if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+        if (!intakeRateOk(`logs:${property}`, LOGS_RATE_PER_MIN))
+          return send(429, dumps({ ok: false, error: 'ingest rate bound' }));
+        try {
+          const out = ingestLogs(body, { store });
+          return send(200, dumps({ ok: true, ...out }));
+        } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
+      }
       if (rel0 === '/errors/report') {
         let tokens = {};
         try { tokens = JSON.parse(vars.CASU_ERRORS_TOKENS || '{}'); } catch { /* closed below */ }
@@ -852,6 +874,24 @@ export function createCasuServer(vars = {}, opts = {}) {
       return send(200, dumps({ ok: true, service: 'casu-server',
         host_label: hostLabel(), mode: 'read-only',
         env: vars.CASU_ENV ?? null, generated_at: nowIso() }));
+    if (rel === '/logs/events.json' || rel === '/logs/problems.json') {
+      const store = vars.CASU_LOGS_STORE || undefined;
+      const { readToken } = loadLogTokens(vars, store);
+      const auth = authorizeLogRead(req.headers.get('authorization'), readToken);
+      if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+      try {
+        if (rel === '/logs/problems.json')
+          return send(200, dumps({ ok: true, result: logProblems({
+            since: url.searchParams.get('since') || '30d', store }) }));
+        return send(200, dumps({ ok: true, result: queryLogs({
+          property: url.searchParams.get('property') || null,
+          since: url.searchParams.get('since') || null,
+          level: url.searchParams.get('level') || null,
+          kind: url.searchParams.get('kind') || null,
+          fingerprint: url.searchParams.get('fingerprint') || null,
+          limit: Number(url.searchParams.get('limit')) || 100, store }) }));
+      } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
+    }
     if (rel === '/queue.json' || rel === '/queue/aging.json') {
       if (!vars.CASU_QUEUE_TOKEN ||
           req.headers.get('authorization') !== `Bearer ${vars.CASU_QUEUE_TOKEN}`)
