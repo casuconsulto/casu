@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseVideoId, pickTrack, parseJson3, transcribe } from "../src/transcribe.js";
+import { fallbackDefaults, parseVideoId, pickTrack, parseJson3, transcribe, whisperTransientMedia } from "../src/transcribe.js";
 
 const watchHtml = `<html><head><title>Test Vid - YouTube</title></head><body><script>var ytInitialPlayerResponse = {"videoDetails":{"title":"Test Vid"},"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"baseUrl":"https://www.youtube.com/api/timedtext?v=ABCDEFGHIJK&lang=en","languageCode":"en","kind":"asr"},{"baseUrl":"https://www.youtube.com/api/timedtext?v=ABCDEFGHIJK&lang=es","languageCode":"es"}]}}};</script></body></html>`;
 const json3 = JSON.stringify({ events: [
@@ -47,7 +47,7 @@ describe("transcribe", () => {
   });
   test("transcribe end-to-end fake fetch + sidecar", async () => {
     const out = mkdtempSync(join(tmpdir(), "casu-tr-"));
-    const r = await transcribe("https://www.youtube.com/shorts/ABCDEFGHIJK", { fetchImpl: fakeFetch, out });
+    const r = await transcribe("https://www.youtube.com/shorts/ABCDEFGHIJK", { fetchImpl: fakeFetch, fetchRoute: false, out });
     expect(r.adapter).toBe("youtube-transcript");
     expect(r.track_kind).toBe("asr");
     expect(r.title).toBe("Test Vid");
@@ -58,13 +58,44 @@ describe("transcribe", () => {
     expect(sidecar.manifest.video_id).toBe("ABCDEFGHIJK");
     expect(sidecar.segments).toHaveLength(2);
   });
+  test("fallback defaults point at existing estate tools", () => {
+    const d = fallbackDefaults({});
+    expect(d.ytdlp).toEndWith("workspace/tools/yt-dlp");
+    expect(d.whisperPython).toContain("whisper-venv/bin/python");
+    expect(d.whisperModel).toEndWith("workspace/models/whisper-base");
+    expect(d.whisperHelper).toEndWith("transcribe_chunks.py");
+  });
+  test("fetch route default + transient media deleted, local file kept", async () => {
+    const fetchJobImpl = async (params, dir) => {
+      const path = join(dir, "t.json");
+      writeFileSync(path, JSON.stringify({ language: "en", segments: [{ start: 0, end: 1, text: "via fetch" }] }));
+      return { path, metadata: { title: "F" } };
+    };
+    const r = await transcribe("ABCDEFGHIJK", { fetchJobImpl });
+    expect(r.adapter).toBe("fetch-youtube-transcript");
+    expect(r.transcript).toBe("via fetch");
+    let mediaPath;
+    const execImpl = async (bin, args) => ({ stdout: JSON.stringify({ language: "en",
+      segments: [{ start: 0, end: 1, text: "whispered" }] }) });
+    const w = await whisperTransientMedia(async (dir) => {
+      mediaPath = join(dir, "audio.wav"); writeFileSync(mediaPath, "x"); return mediaPath;
+    }, { execImpl });
+    expect(w.segments[0].text).toBe("whispered");
+    expect(existsSync(mediaPath)).toBe(false);
+    const local = join(mkdtempSync(join(tmpdir(), "casu-local-")), "keep.wav");
+    writeFileSync(local, "x");
+    const lr = await transcribe(local, { execImpl });
+    expect(lr.adapter).toBe("local-whisper");
+    expect(existsSync(local)).toBe(true);
+  });
   test("unknown adapter fails loud", async () => {
     await expect(transcribe("ABCDEFGHIJK", { adapter: "nope", fetchImpl: fakeFetch }))
       .rejects.toThrow("unknown adapter");
   });
   test("no captions + no fallback binaries fails loud naming both", async () => {
     const noCap = async () => ({ ok: true, status: 200, text: async () => "<html>no player</html>" });
-    await expect(transcribe("ABCDEFGHIJK", { fetchImpl: noCap, env: { PATH: "/nonexistent" } }))
-      .rejects.toThrow(/no caption track.*fallback failed:.*missing: yt-dlp.*whisper/s);
+    await expect(transcribe("ABCDEFGHIJK", { fetchImpl: noCap, fetchRoute: false,
+      env: { CASU_TRANSCRIBE_NO_DEFAULTS: "1", HOME: "/nonexistent" } }))
+      .rejects.toThrow(/all routes failed:.*no caption track.*yt-dlp-whisper:.*missing: yt-dlp/s);
   });
 });

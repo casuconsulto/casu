@@ -8,7 +8,10 @@
  */
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -108,61 +111,149 @@ export async function youtubeTranscript(id, { lang = "en", fetchImpl = fetch } =
     segments, warnings };
 }
 
-async function resolveBinary(name, envVar, env = process.env) {
-  if (env[envVar]) return env[envVar];
-  try { const { stdout } = await execFileP("which", [name]); return stdout.trim() || null; }
-  catch { return null; }
+
+/** fallback defaults (existing estate tools, env overrides win):
+ * yt-dlp ~/workspace/tools/yt-dlp, whisper venv python
+ * ~/workspace/suno/whisper-venv, model ~/workspace/models/whisper-base,
+ * chunk helper beside this module (ecosystem-forced python). */
+export function fallbackDefaults(env = process.env) {
+  const home = env.HOME || homedir();
+  const noDefaults = env.CASU_TRANSCRIBE_NO_DEFAULTS === "1";
+  const pick = (envVal, def) => envVal || (noDefaults ? null : (existsSync(def) ? def : null));
+  return {
+    ytdlp: pick(env.CASU_YTDLP, join(home, "workspace/tools/yt-dlp")),
+    whisperPython: pick(env.CASU_WHISPER_PYTHON, join(home, "workspace/suno/whisper-venv/bin/python")),
+    whisperHelper: pick(env.CASU_TRANSCRIBE_CHUNKS,
+      join(dirname(fileURLToPath(import.meta.url)), "transcribe_chunks.py")),
+    whisperModel: env.CASU_WHISPER_MODEL
+      || (noDefaults ? "base" : join(home, "workspace/models/whisper-base")),
+  };
 }
 
-export async function whisperTranscript(id, { lang = "en", env = process.env, execImpl = execFileP } = {}) {
-  const ytdlp = await resolveBinary("yt-dlp", "CASU_YTDLP", env);
-  const whisper = await resolveBinary("whisper", "CASU_WHISPER", env);
-  const missing = [!ytdlp && "yt-dlp (CASU_YTDLP or PATH)", !whisper && "whisper (CASU_WHISPER or PATH)"].filter(Boolean);
+export async function whisperLocalFile(file, { lang = "en", env = process.env, execImpl = execFileP } = {}) {
+  const d = fallbackDefaults(env);
+  const missing = [!d.whisperPython && "whisper venv python (CASU_WHISPER_PYTHON)",
+    !d.whisperHelper && "transcribe_chunks.py (CASU_TRANSCRIBE_CHUNKS)"].filter(Boolean);
   if (missing.length)
-    throw new Error(`transcribe: yt-dlp-whisper fallback unavailable, missing: ${missing.join(", ")}`);
-  const dir = mkdtempSync(join(tmpdir(), "casu-transcribe-"));
-  await execImpl(ytdlp, ["-x", "--audio-format", "wav", "-o", join(dir, "audio.%(ext)s"),
-    `https://www.youtube.com/watch?v=${id}`], { timeout: 600000 });
-  const audio = readdirSync(dir).find((f) => f.startsWith("audio."));
-  if (!audio) throw new Error(`transcribe: yt-dlp produced no audio for ${id}`);
-  await execImpl(whisper, [join(dir, audio), "--model", env.CASU_WHISPER_MODEL || "base",
-    "--language", lang, "--output_format", "json", "--output_dir", dir], { timeout: 1800000 });
-  const outFile = readdirSync(dir).find((f) => f.endsWith(".json"));
-  if (!outFile) throw new Error(`transcribe: whisper produced no json for ${id}`);
-  const data = JSON.parse(readFileSync(join(dir, outFile), "utf8"));
+    throw new Error(`transcribe: local whisper unavailable, missing: ${missing.join(", ")}`);
+  const { stdout } = await execImpl(d.whisperPython,
+    [d.whisperHelper, file, "--model", d.whisperModel, "--language", lang],
+    { timeout: 1800000, maxBuffer: 64 * 1024 * 1024 });
+  const data = JSON.parse(stdout.trim().split("\n").at(-1));
   const segments = (data.segments || []).map((s) => ({
     start_s: s.start, dur_s: Math.max(0, (s.end ?? s.start) - s.start), text: String(s.text || "").trim(),
   })).filter((s) => s.text);
-  if (!segments.length) throw new Error(`transcribe: whisper yielded zero segments for ${id}`);
+  if (!segments.length) throw new Error(`transcribe: whisper yielded zero segments for ${basename(file)}`);
   return { title: null, language: data.language || lang, track_kind: "whisper", segments, warnings: [] };
+}
+
+/** fetched media is transient: temp dir deleted on success AND
+ * failure. local files never pass through here. */
+export async function whisperTransientMedia(produce, opts = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "casu-transcribe-"));
+  try {
+    const file = await produce(dir);
+    if (!file || !existsSync(file)) throw new Error("transcribe: fetched media produced no file");
+    return await whisperLocalFile(file, opts);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+export async function whisperTranscript(id, { lang = "en", env = process.env, execImpl = execFileP } = {}) {
+  const d = fallbackDefaults(env);
+  if (!d.ytdlp)
+    throw new Error("transcribe: yt-dlp-whisper fallback unavailable, missing: yt-dlp (CASU_YTDLP or ~/workspace/tools/yt-dlp)");
+  return whisperTransientMedia(async (dir) => {
+    await execImpl(d.ytdlp, ["-x", "--audio-format", "wav", "-o", join(dir, "audio.%(ext)s"),
+      `https://www.youtube.com/watch?v=${id}`], { timeout: 600000 });
+    const audio = readdirSync(dir).find((f) => f.startsWith("audio."));
+    if (!audio) throw new Error(`transcribe: yt-dlp produced no audio for ${id}`);
+    return join(dir, audio);
+  }, { lang, env, execImpl });
+}
+
+/** route through casu fetch module (delegate-fetch adapters):
+ * kind youtube-transcript artifact, or kind media audio artifact
+ * post-processed by local whisper as transient media. */
+export async function fetchRouteTranscript(id, { lang = "en", kind = "youtube-transcript",
+    fetchJobImpl = null, ...opts } = {}) {
+  const run = fetchJobImpl || (async (params, dir) => {
+    const { submitFetchJob, resultFetchJob } = await import("./fetch.js");
+    const job = await submitFetchJob({ ...params, wait: true }, opts);
+    if (job.status !== "done") throw new Error(`fetch ${params.kind} job ${job.job_id} ${job.status}: ${job.error || ""}`);
+    const res = await resultFetchJob({ job_id: job.job_id }, { ...opts, outDir: dir });
+    if (!res.ok) throw new Error(`fetch result: ${res.error}`);
+    return res;
+  });
+  const url = `https://www.youtube.com/watch?v=${id}`;
+  if (kind === "media") {
+    return whisperTransientMedia(async (dir) => {
+      const res = await run({ kind: "media", url, format: "audio" }, dir);
+      return res.path;
+    }, { lang, ...opts });
+  }
+  const dir = mkdtempSync(join(tmpdir(), "casu-transcribe-"));
+  try {
+    const res = await run({ kind: "youtube-transcript", url, lang, format: "json" }, dir);
+    const raw = readFileSync(res.path, "utf8");
+    let segments = [], language = lang, title = res.metadata?.title || null;
+    try {
+      const data = JSON.parse(raw);
+      const list = data.segments || data.events || [];
+      segments = list.map((s) => s.text != null
+        ? { start_s: s.start_s ?? s.start ?? 0, dur_s: s.dur_s ?? Math.max(0, (s.end ?? 0) - (s.start ?? 0)), text: String(s.text).trim() }
+        : null).filter((s) => s?.text);
+      if (!segments.length && data.events) segments = parseJson3(data);
+      language = data.language || language; title = data.title || title;
+    } catch { segments = raw.split(/\n+/).map((t, i) => ({ start_s: i, dur_s: 0, text: t.trim() })).filter((s) => s.text); }
+    if (!segments.length) throw new Error(`transcribe: fetch youtube-transcript artifact empty for ${id}`);
+    return { title, language, track_kind: "fetch", segments, warnings: [] };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 export const ADAPTERS = {
   "youtube-transcript": youtubeTranscript,
   "yt-dlp-whisper": whisperTranscript,
+  "fetch-youtube-transcript": (id, o) => fetchRouteTranscript(id, { ...o, kind: "youtube-transcript" }),
+  "fetch-media-whisper": (id, o) => fetchRouteTranscript(id, { ...o, kind: "media" }),
 };
 
 export async function transcribe(input, { lang = "en", adapter = null, out = null, ...opts } = {}) {
-  const id = parseVideoId(input);
   if (adapter && !ADAPTERS[adapter])
     throw new Error(`transcribe: unknown adapter ${adapter} (known: ${Object.keys(ADAPTERS).join(", ")})`);
+  // local file: whisper post-process, file never deleted, transcript retained
+  if (typeof input === "string" && existsSync(input) && statSync(input).isFile()) {
+    const result = await whisperLocalFile(input, { lang, ...opts });
+    return finishTranscribe({ id: null, source: input, used: "local-whisper", result, out, fallbackReason: null });
+  }
+  const id = parseVideoId(input);
   let result, used = adapter, fallbackReason = null;
   if (adapter) {
     result = await ADAPTERS[adapter](id, { lang, ...opts });
   } else {
-    try {
-      used = "youtube-transcript";
-      result = await youtubeTranscript(id, { lang, ...opts });
-    } catch (e) {
-      fallbackReason = String(e.message || e);
-      used = "yt-dlp-whisper";
-      try { result = await whisperTranscript(id, { lang, ...opts }); }
-      catch (e2) { throw new Error(`${fallbackReason}; fallback failed: ${e2.message || e2}`); }
+    // verb decides route default: fetch youtube-transcript ->
+    // local captions -> fetch media + whisper -> local yt-dlp + whisper.
+    // fetched media transient (deleted success+failure); transcript retained.
+    const routes = [
+      ["fetch-youtube-transcript", () => fetchRouteTranscript(id, { lang, kind: "youtube-transcript", ...opts })],
+      ["youtube-transcript", () => youtubeTranscript(id, { lang, ...opts })],
+      ["fetch-media-whisper", () => fetchRouteTranscript(id, { lang, kind: "media", ...opts })],
+      ["yt-dlp-whisper", () => whisperTranscript(id, { lang, ...opts })],
+    ].filter(([name]) => opts.fetchRoute !== false || !name.startsWith("fetch-"));
+    const failures = [];
+    for (const [name, run] of routes) {
+      try { used = name; result = await run(); break; }
+      catch (e) { failures.push(`${name}: ${e.message || e}`); }
     }
+    if (!result) throw new Error(`transcribe: all routes failed: ${failures.join("; ")}`);
+    if (failures.length) fallbackReason = failures.join("; ");
   }
+  return finishTranscribe({ id, source: `https://www.youtube.com/watch?v=${id}`, used, result, out, fallbackReason });
+}
+
+function finishTranscribe({ id, source, used, result, out, fallbackReason }) {
   const transcript = result.segments.map((s) => s.text).join(" ");
   const manifest = {
-    source_url: `https://www.youtube.com/watch?v=${id}`,
+    source_url: source,
     video_id: id, title: result.title, adapter: used,
     language: result.language, track_kind: result.track_kind,
     fetched_at: new Date().toISOString(),
@@ -173,12 +264,12 @@ export async function transcribe(input, { lang = "en", adapter = null, out = nul
   const outObj = { ok: true, ...manifest, segments: result.segments, transcript, manifest };
   if (out) {
     mkdirSync(out, { recursive: true });
-    outObj.transcript_path = join(out, `${id}.txt`);
-    outObj.sidecar_path = join(out, `${id}.transcript.json`);
+    outObj.transcript_path = join(out, `${id || basename(source)}.txt`);
+    outObj.sidecar_path = join(out, `${id || basename(source)}.transcript.json`);
     writeFileSync(outObj.transcript_path, `${transcript}\n`);
     writeFileSync(outObj.sidecar_path, `${JSON.stringify({ manifest, segments: result.segments }, null, 2)}\n`);
   }
-  outObj.text = `casu transcribe ${id}: ${used} ${result.language}/${result.track_kind} ${result.segments.length} segments`
+  outObj.text = `casu transcribe ${id || source}: ${used} ${result.language}/${result.track_kind} ${result.segments.length} segments`
     + `${result.title ? ` "${result.title}"` : ""}${out ? ` -> ${outObj.transcript_path} + ${outObj.sidecar_path}` : ""}\n${transcript}`;
   return outObj;
 }

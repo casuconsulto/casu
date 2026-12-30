@@ -2,19 +2,21 @@
 
 provenance twin: kb/provenance/transcribe.md.
 
-`casu transcribe <youtube-url|id> [--lang l] [--out dir]
-[--adapter youtube-transcript|yt-dlp-whisper]` — transcript +
-sidecar manifest (`<id>.txt`, `<id>.transcript.json` with
-source/title/adapter/language/track_kind/fetched_at/sha256/
-warnings). spec: specs repo casu-transcribe.md.
+`casu transcribe <youtube-url|id|local-file> [--lang l] [--out dir]
+[--adapter a]` — transcript + sidecar manifest. wrapper around
+the casu fetch module; verb decides route default:
+fetch-youtube-transcript -> local youtube-transcript (innertube
+ios captions) -> fetch-media-whisper -> yt-dlp-whisper.
+`--adapter` forces one. spec: specs repo casu-transcribe.md.
 
-adapter order: youtube-transcript first (innertube ios-client
-player caption tracks -> timedtext json3; web watch-page
-timedtext urls return empty bodies, proof-of-origin wall,
-verified 2026-12-30), local yt-dlp+whisper fallback
-(`CASU_YTDLP`/`CASU_WHISPER` or PATH). missing binaries, no
-track, empty segments fail loud named. manual track preferred
-over asr; language/asr loss named in manifest.warnings.
-delegate-fetch youtube-transcript kind is the delegated route
-when an instance is reachable; this verb is local, no instance
-dependency.
+fetched media transient: temp deleted success+failure.
+transcript retained. local file never deleted.
+
+fallback defaults (env overrides win): yt-dlp
+`~/workspace/tools/yt-dlp`, whisper venv
+`~/workspace/suno/whisper-venv/bin/python` +
+`src/transcribe_chunks.py`, model
+`~/workspace/models/whisper-base`. forced-local proven
+2026-12-30 on 94s short: 36 segments, temp gone, transcript kept.
+missing tools / no track / empty segments fail loud named;
+route failures + language/asr loss in manifest.warnings.
