@@ -22,6 +22,7 @@
 - ../examples/*/tests/example.test.js: per-type signature behavior + manifest/plug-in (discovered by root bun test too).
 
 run bun test, read counts.
+- egress-proxy.test.js: patterns/wildcard/expiry, hard-deny, pending coalesce, proxy redirect re-check, web login tap grant/batch/revoke, cli read-only.
 - server.test.js: server structure/stores/logs no-content, status auth note, host audit collectors/cooldown/storage-audit budget/trends, registry-doctor stale labeling, env partition, handler seam (slice 5 port of test_server.py).
 - test_panel_action_runner.py: ed25519 rfc8032 vector + sign/verify/tamper, pubkey formats, expiry/allowlist/param/origin refusals, fixed argv mapping, ssh pinning, idempotency + delivery-retry + dry-run writes nothing, report compose whole percentages.
 - test_preview_server.py: live bundle render/inject/merge/health/fallback + problems banner + stage5 auth synthetic ES256 register/login/refusals, passcode/session/rate-limit, http gate flow, prod pill strip, live registry/doctor injection + stale fallback, audit render/advice/buttons.

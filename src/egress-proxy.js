@@ -1,0 +1,590 @@
+// egress proxy (spec egress-proxy): deny-default outbound fetch
+// surface. grants match wildcard host patterns with mandatory
+// expiry; unmatched fetches queue as pending with context for
+// oz's web tap. no seed grants: grant creation happens only in
+// the authenticated web interface (created_by "oz-web"); the cli
+// verb reads and requests, never grants.
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { createHash, createHmac, randomBytes, timingSafeEqual }
+  from 'node:crypto';
+
+export const BODY_CAP_BYTES = 2 * 1024 * 1024; // inference cap
+export const FETCH_TIMEOUT_MS = 30000; // inference cap
+export const AUDIT_CAP = 500;
+export const PAGE_SIZE = 20;
+
+const nowIso = (now = Date.now()) => new Date(now).toISOString();
+const newId = () => randomBytes(6).toString('hex');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+    "'": '&#39;' }[c]));
+
+// ---- pattern grammar: [scheme://]host-pattern[:port][/path] ----
+export function parsePattern(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) throw new Error('pattern required');
+  const m = s.match(/^(?:(https?):\/\/)?([^/:]+)(?::(\d+))?(\/.*)?$/);
+  if (!m) throw new Error(`unparseable pattern: ${raw}`);
+  const [, scheme, host, port, pathPrefix] = m;
+  if (host === '*')
+    throw new Error('bare * host refused: name a suffix, e.g. *.example.com');
+  const wild = host.startsWith('*.');
+  if (host.includes('*') && !wild)
+    throw new Error(`wildcard only as leading *. suffix: ${raw}`);
+  const bare = wild ? host.slice(2) : host;
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(bare))
+    throw new Error(`host pattern must be a dotted hostname: ${raw}`);
+  return { raw: s, scheme: scheme || null, host, wild,
+    suffix: wild ? bare : null, port: port ? Number(port) : null,
+    pathPrefix: pathPrefix || null };
+}
+
+export function matchPattern(pattern, url) {
+  const p = typeof pattern === 'string' ? parsePattern(pattern) : pattern;
+  const u = typeof url === 'string' ? new URL(url) : url;
+  if (p.scheme && p.scheme !== u.protocol.replace(':', '')) return false;
+  const host = u.hostname.toLowerCase();
+  if (p.wild) {
+    if (host === p.suffix || !host.endsWith('.' + p.suffix)) return false;
+  } else if (host !== p.host) return false;
+  if (p.port) {
+    const eff = u.port ? Number(u.port)
+      : u.protocol === 'https:' ? 443 : 80;
+    if (eff !== p.port) return false;
+  }
+  if (p.pathPrefix && !u.pathname.startsWith(p.pathPrefix)) return false;
+  return true;
+}
+
+// ---- hard deny: never queueable, never grantable ----
+export function hardDenyReason(url) {
+  let u;
+  try { u = typeof url === 'string' ? new URL(url) : url; }
+  catch { return 'unparseable url'; }
+  if (!['http:', 'https:'].includes(u.protocol))
+    return `scheme ${u.protocol} not http(s)`;
+  if (u.username || u.password) return 'credentials in url';
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.localhost') ||
+      host.endsWith('.local') || host.endsWith('.internal'))
+    return `local hostname ${host}`;
+  const v4 = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    if (a === 10 || a === 127 || a === 0 ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        (a === 169 && b === 254) || // link-local incl metadata
+        (a === 100 && b >= 64 && b <= 127))
+      return `private/reserved address ${host}`;
+    return null;
+  }
+  if (host.includes(':')) { // ipv6 literal
+    if (host === '::1' || host.startsWith('fe8') || host.startsWith('fe9') ||
+        host.startsWith('fea') || host.startsWith('feb') ||
+        host.startsWith('fc') || host.startsWith('fd'))
+      return `private/reserved address ${host}`;
+  }
+  return null;
+}
+
+// ---- store ----
+export function emptyStore() {
+  return { grants: [], pending: [], audit: [] };
+}
+export function loadStore(storePath) {
+  try {
+    const data = JSON.parse(fs.readFileSync(storePath, 'utf8'));
+    return { grants: data.grants || [], pending: data.pending || [],
+      audit: data.audit || [] };
+  } catch (e) {
+    if (e.code === 'ENOENT') return emptyStore();
+    throw new Error(`egress store unreadable: ${e.message}`);
+  }
+}
+export function saveStore(storePath, store) {
+  fs.mkdirSync(path.dirname(storePath), { recursive: true });
+  const tmp = `${storePath}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify(store, null, 1) + '\n',
+    { mode: 0o600 });
+  fs.renameSync(tmp, storePath);
+}
+function audit(store, kind, detail, now) {
+  store.audit.push({ at: nowIso(now), kind, ...detail });
+  if (store.audit.length > AUDIT_CAP)
+    store.audit = store.audit.slice(-AUDIT_CAP);
+}
+
+export function activeGrants(store, now = Date.now()) {
+  return store.grants.filter((g) => Date.parse(g.expires_at) > now);
+}
+export function checkUrl(store, url, now = Date.now()) {
+  const hard = hardDenyReason(url);
+  if (hard) return { allowed: false, hard_denied: true, reason: hard };
+  const u = new URL(url);
+  const grant = activeGrants(store, now)
+    .find((g) => matchPattern(g.pattern, u));
+  return grant
+    ? { allowed: true, grant_id: grant.id, pattern: grant.pattern }
+    : { allowed: false, hard_denied: false, host: u.hostname };
+}
+
+export function enqueuePending(store, { url, method = 'GET', context = {} },
+    now = Date.now()) {
+  const u = new URL(url);
+  const host = u.hostname.toLowerCase();
+  let entry = store.pending.find((p) => p.host === host &&
+    p.method === method && p.state !== 'approved');
+  if (entry) {
+    const reopened = entry.state === 'denied';
+    entry.state = 'pending';
+    entry.count += 1;
+    entry.last_seen = nowIso(now);
+    entry.url = url;
+    for (const k of ['actor', 'task', 'reason'])
+      if (context[k]) entry.context[k] = String(context[k]).slice(0, 500);
+    if (reopened) audit(store, 'pending-reopened',
+      { pending_id: entry.id, host }, now);
+    return entry;
+  }
+  entry = { id: newId(), url, host, method,
+    context: { actor: String(context.actor || '').slice(0, 500),
+      task: String(context.task || '').slice(0, 500),
+      reason: String(context.reason || '').slice(0, 500) },
+    count: 1, first_seen: nowIso(now), last_seen: nowIso(now),
+    state: 'pending' };
+  store.pending.push(entry);
+  audit(store, 'pending-queued', { pending_id: entry.id, host }, now);
+  return entry;
+}
+
+function resolveExpiry({ expires_at, days }, now) {
+  const t = expires_at ? Date.parse(expires_at)
+    : now + (Number(days) || 30) * 86400000;
+  if (!t || Number.isNaN(t) || t <= now)
+    throw new Error('expiry must be a future instant (mandatory)');
+  return new Date(t).toISOString();
+}
+
+// grant creation: web tap only. actor is fixed by the caller in
+// the web handler; nothing else in the system calls this.
+export function addGrant(store, { pattern, expires_at, days, note,
+    source_pending_id = null }, now = Date.now()) {
+  const p = parsePattern(pattern);
+  const grant = { id: newId(), pattern: p.raw,
+    created_at: nowIso(now),
+    expires_at: resolveExpiry({ expires_at, days }, now),
+    created_by: 'oz-web', source_pending_id,
+    note: String(note || '').slice(0, 500) };
+  store.grants.push(grant);
+  audit(store, 'grant-created', { grant_id: grant.id,
+    pattern: grant.pattern, expires_at: grant.expires_at,
+    actor: 'oz-web' }, now);
+  return grant;
+}
+
+export function approvePending(store, id, opts = {}, now = Date.now()) {
+  const entry = store.pending.find((p) => p.id === id);
+  if (!entry) throw new Error(`unknown pending id ${id}`);
+  if (entry.state === 'approved')
+    throw new Error(`pending ${id} already approved`);
+  const grant = addGrant(store, {
+    pattern: opts.pattern || entry.host, days: opts.days,
+    expires_at: opts.expires_at, note: opts.note,
+    source_pending_id: id }, now);
+  entry.state = 'approved';
+  entry.grant_id = grant.id;
+  audit(store, 'pending-approved',
+    { pending_id: id, grant_id: grant.id, actor: 'oz-web' }, now);
+  return { entry, grant };
+}
+
+export function denyPending(store, id, now = Date.now()) {
+  const entry = store.pending.find((p) => p.id === id);
+  if (!entry) throw new Error(`unknown pending id ${id}`);
+  entry.state = 'denied';
+  audit(store, 'pending-denied', { pending_id: id, actor: 'oz-web' }, now);
+  return entry;
+}
+
+export function revokeGrant(store, id, now = Date.now()) {
+  const i = store.grants.findIndex((g) => g.id === id);
+  if (i < 0) throw new Error(`unknown grant id ${id}`);
+  const [grant] = store.grants.splice(i, 1);
+  audit(store, 'grant-revoked', { grant_id: id,
+    pattern: grant.pattern, actor: 'oz-web' }, now);
+  return grant;
+}
+
+// ---- proxied fetch ----
+const STRIP_REQ = new Set(['host', 'connection', 'content-length',
+  'authorization', 'proxy-authorization']);
+const STRIP_RES = new Set(['connection', 'transfer-encoding',
+  'content-length', 'keep-alive']);
+
+export async function proxyFetch(store, req, opts = {}) {
+  const now = opts.now ?? Date.now();
+  const fetchImpl = opts.fetchImpl || fetch;
+  const method = (req.method || 'GET').toUpperCase();
+  let url = req.url;
+  for (let hop = 0; hop <= 5; hop++) {
+    const verdict = checkUrl(store, url, now);
+    if (!verdict.allowed) {
+      if (verdict.hard_denied)
+        return { ok: false, status: 403, error: 'hard-denied',
+          reason: verdict.reason, url };
+      const entry = enqueuePending(store, { url, method,
+        context: { ...(req.context || {}),
+          reason: [req.context?.reason,
+            hop ? `redirect hop ${hop} from ${req.url}` : '']
+            .filter(Boolean).join(' ') } }, now);
+      return { ok: false, status: 403, error: 'egress-denied',
+        pending_id: entry.id, host: entry.host, url,
+        queue_url: '/casu/egress/' };
+    }
+    const headers = {};
+    for (const [k, v] of Object.entries(req.headers || {}))
+      if (!STRIP_REQ.has(k.toLowerCase())) headers[k] = v;
+    const body = ['GET', 'HEAD'].includes(method) ? undefined
+      : req.body_encoding === 'base64' && req.body
+        ? Buffer.from(req.body, 'base64') : req.body;
+    let res;
+    try {
+      res = await fetchImpl(url, { method, headers, body,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    } catch (e) {
+      return { ok: false, status: 502, error: 'upstream-failed',
+        reason: e.message, url };
+    }
+    if ([301, 302, 303, 307, 308].includes(res.status) &&
+        res.headers.get('location')) {
+      url = new URL(res.headers.get('location'), url).href;
+      continue;
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > BODY_CAP_BYTES)
+      return { ok: false, status: 502, error: 'body-over-cap',
+        reason: `${buf.length} bytes over cap ${BODY_CAP_BYTES}`, url };
+    const outHeaders = {};
+    res.headers.forEach((v, k) => {
+      if (!STRIP_RES.has(k.toLowerCase())) outHeaders[k] = v;
+    });
+    return { ok: true, status: res.status, url,
+      grant_id: verdict.grant_id, headers: outHeaders,
+      body_base64: buf.toString('base64'), bytes: buf.length };
+  }
+  return { ok: false, status: 502, error: 'redirect-loop',
+    reason: 'over 5 hops', url };
+}
+
+// ---- web interface + api handler ----
+function sessionCookie(secret, now = Date.now()) {
+  const exp = now + 24 * 3600000;
+  const sig = createHmac('sha256', secret).update(String(exp))
+    .digest('hex');
+  return `${exp}.${sig}`;
+}
+function sessionOk(req, secret, now = Date.now()) {
+  if (!secret) return false;
+  const cookie = req.headers.get('cookie') || '';
+  const m = cookie.match(/egress_session=([^;]+)/);
+  if (!m) return false;
+  const [exp, sig] = m[1].split('.');
+  if (!exp || Number(exp) < now) return false;
+  const want = createHmac('sha256', secret).update(exp).digest('hex');
+  return sig?.length === want.length &&
+    timingSafeEqual(Buffer.from(sig), Buffer.from(want));
+}
+function passcodeOk(given, hashHex) {
+  if (!given || !hashHex) return false;
+  const digest = createHash('sha256').update(given).digest('hex');
+  return digest.length === hashHex.length &&
+    timingSafeEqual(Buffer.from(digest), Buffer.from(hashHex));
+}
+const bearerOk = (req, token) => !!token &&
+  req.headers.get('authorization') === `Bearer ${token}`;
+
+function renderPage(store, { authed, page = 1, flash = '' }) {
+  const now = Date.now();
+  const pending = store.pending.filter((p) => p.state === 'pending');
+  const denied = store.pending.filter((p) => p.state === 'denied');
+  const active = activeGrants(store, now);
+  const expired = store.grants.filter(
+    (g) => Date.parse(g.expires_at) <= now);
+  const paginate = (rows) => rows.slice((page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE);
+  const expirySelect = `<label>expiry <select name="days">
+    <option value="1">1 day</option><option value="7">7 days</option>
+    <option value="30" selected>30 days</option>
+    <option value="90">90 days</option></select></label>`;
+  const pendingRows = paginate(pending).map((p) => `
+    <li><label><input type="checkbox" name="ids" value="${p.id}">
+    <strong>${esc(p.host)}</strong></label> ${esc(p.method)}
+    ×${p.count}<br><small>${esc(p.url)}</small><br>
+    <small>actor ${esc(p.context.actor || '—')} · task
+    ${esc(p.context.task || '—')} · reason
+    ${esc(p.context.reason || '—')}<br>first ${esc(p.first_seen)}
+    · last ${esc(p.last_seen)}</small>
+    <form method="post" action="approve">
+      <input type="hidden" name="id" value="${p.id}">
+      <label>pattern <input name="pattern" value="${esc(p.host)}"></label>
+      ${expirySelect}
+      <button type="submit">approve</button>
+    </form>
+    <form method="post" action="deny">
+      <input type="hidden" name="id" value="${p.id}">
+      <button type="submit">deny</button>
+    </form></li>`).join('');
+  const grantRows = (rows) => paginate(rows).map((g) => `
+    <li><label><input type="checkbox" name="ids" value="${g.id}">
+    <strong>${esc(g.pattern)}</strong></label><br>
+    <small>expires ${esc(g.expires_at)} · created ${esc(g.created_at)}
+    by ${esc(g.created_by)}${g.note ? ` · ${esc(g.note)}` : ''}</small>
+    <form method="post" action="revoke">
+      <input type="hidden" name="id" value="${g.id}">
+      <button type="submit">revoke</button></form></li>`).join('');
+  const auditRows = store.audit.slice(-30).reverse().map((a) =>
+    `<li><small>${esc(a.at)} ${esc(a.kind)}
+     ${esc(a.pattern || a.host || '')}</small></li>`).join('');
+  const body = !authed ? `
+    <form method="post" action="login">
+      <label>passcode <input type="password" name="passcode"
+        autocomplete="current-password"></label>
+      <button type="submit">unlock</button>
+    </form>` : `
+    ${flash ? `<p role="status">${esc(flash)}</p>` : ''}
+    <details open><summary>pending queue (${pending.length})</summary>
+      <form method="post" action="batch">
+        <ul>${pendingRows || '<li>empty</li>'}</ul>
+        ${expirySelect}
+        <button name="action" value="approve" type="submit">
+          approve selected</button>
+        <button name="action" value="deny" type="submit">
+          deny selected</button>
+      </form>
+      ${denied.length ? `<p><small>denied: ${denied.map((p) =>
+        esc(p.host)).join(', ')}</small></p>` : ''}
+    </details>
+    <details><summary>whitelist</summary>
+      <form method="post" action="whitelist">
+        <label>pattern <input name="pattern"
+          placeholder="*.example.com"></label>
+        ${expirySelect}
+        <label>note <input name="note"></label>
+        <button type="submit">add grant</button>
+      </form>
+    </details>
+    <details><summary>grants (${active.length} active,
+      ${expired.length} expired)</summary>
+      <form method="post" action="batch">
+        <ul>${grantRows(active) || '<li>none active</li>'}</ul>
+        <button name="action" value="revoke" type="submit">
+          revoke selected</button>
+      </form>
+      ${expired.length ? `<ul>${grantRows(expired)}</ul>` : ''}
+    </details>
+    <details><summary>audit (${store.audit.length})</summary>
+      <ul>${auditRows}</ul></details>
+    <p><a href="?page=${page + 1}">next page</a> · page ${page}</p>
+    <form method="post" action="logout">
+      <button type="submit">log out</button></form>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>egress</title>
+<meta property="og:title" content="egress">
+<meta property="og:description" content="deny-default egress queue and whitelist">
+<style>body{font-family:system-ui;margin:1rem;max-width:44rem;
+line-height:1.45}button,input,select{font:inherit;padding:.5rem;
+margin:.25rem 0}button{width:100%}li{margin:.75rem 0}
+details{border-top:1px solid #888;padding:.5rem 0}</style>
+</head><body><h1>egress</h1>${body}</body></html>`;
+}
+
+export function createEgressHandler(vars = {}, opts = {}) {
+  const storePath = () => vars.CASU_EGRESS_STORE ||
+    path.join(os.homedir(), '.cache/casu/egress.json');
+  const json = (status, obj) => new Response(
+    JSON.stringify(obj, null, 1) + '\n',
+    { status, headers: { 'content-type': 'application/json',
+      'cache-control': 'no-store' } });
+  const html = (status, text, extra = {}) => new Response(text,
+    { status, headers: { 'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store', ...extra } });
+
+  return async function handleEgress(req, rel, url) {
+    const store = loadStore(storePath());
+    const save = () => saveStore(storePath(), store);
+    if (rel === '/egress/health')
+      return json(200, { ok: true, service: 'egress-proxy',
+        grants_active: activeGrants(store).length,
+        pending: store.pending.filter((p) => p.state === 'pending').length,
+        auth_configured: !!(vars.CASU_UI_PASSCODE_HASH &&
+          vars.CASU_UI_SECRET),
+        client_configured: !!vars.CASU_EGRESS_TOKEN });
+    // client api: bearer token, closed when unconfigured
+    if (['/egress/fetch', '/egress/check', '/egress/request',
+        '/egress/status.json', '/egress/pending.json'].includes(rel)) {
+      if (!bearerOk(req, vars.CASU_EGRESS_TOKEN))
+        return json(401, { ok: false, error: 'egress client bearer required' });
+      if (rel === '/egress/status.json')
+        return json(200, { ok: true,
+          grants_active: activeGrants(store).length,
+          grants_total: store.grants.length,
+          pending: store.pending.filter((p) => p.state === 'pending') });
+      if (rel === '/egress/pending.json')
+        return json(200, { ok: true, pending: store.pending });
+      let body = {};
+      try { body = await req.json(); }
+      catch { return json(400, { ok: false, error: 'json body required' }); }
+      if (!body.url) return json(400, { ok: false, error: 'url required' });
+      if (rel === '/egress/check')
+        return json(200, { ok: true, ...checkUrl(store, body.url) });
+      if (rel === '/egress/request') {
+        const hard = hardDenyReason(body.url);
+        if (hard) return json(403, { ok: false, error: 'hard-denied',
+          reason: hard });
+        const entry = enqueuePending(store, body);
+        save();
+        return json(200, { ok: true, pending_id: entry.id,
+          host: entry.host, count: entry.count });
+      }
+      const out = await proxyFetch(store, body,
+        { fetchImpl: opts.fetchImpl });
+      save();
+      return json(out.ok ? 200 : out.status, out);
+    }
+    // web interface: oz tap surface
+    if (!vars.CASU_UI_PASSCODE_HASH || !vars.CASU_UI_SECRET)
+      return html(503, '<h1>egress</h1><p>auth unconfigured, closed.</p>');
+    const authed = sessionOk(req, vars.CASU_UI_SECRET);
+    if (rel === '/egress/login' && req.method === 'POST') {
+      const form = await req.formData();
+      if (!passcodeOk(form.get('passcode'), vars.CASU_UI_PASSCODE_HASH))
+        return html(401, renderPage(store, { authed: false,
+          flash: 'wrong passcode' }));
+      const secure = url.protocol === 'https:' ? '; Secure' : '';
+      return html(200, renderPage(store, { authed: true }),
+        { 'set-cookie': `egress_session=${sessionCookie(vars.CASU_UI_SECRET)}; HttpOnly; SameSite=Strict; Path=/casu/egress${secure}` });
+    }
+    if (rel === '/egress/' || rel === '/egress') {
+      const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+      return html(authed ? 200 : 401,
+        renderPage(store, { authed, page }));
+    }
+    if (!authed) return json(401, { ok: false, error: 'login required' });
+    if (req.method !== 'POST')
+      return json(405, { ok: false, error: 'post only' });
+    const form = await req.formData();
+    const ids = form.getAll('ids').map(String);
+    try {
+      let flash = '';
+      const actions = {
+        '/egress/approve': () => {
+          const { grant } = approvePending(store, form.get('id'),
+            { pattern: form.get('pattern'), days: form.get('days') });
+          flash = `granted ${grant.pattern} until ${grant.expires_at}`;
+        },
+        '/egress/deny': () => {
+          denyPending(store, form.get('id')); flash = 'denied';
+        },
+        '/egress/whitelist': () => {
+          const grant = addGrant(store, { pattern: form.get('pattern'),
+            days: form.get('days'), note: form.get('note') });
+          flash = `granted ${grant.pattern} until ${grant.expires_at}`;
+        },
+        '/egress/revoke': () => {
+          const g = revokeGrant(store, form.get('id'));
+          flash = `revoked ${g.pattern}`;
+        },
+        '/egress/batch': () => {
+          const action = form.get('action');
+          if (!ids.length) throw new Error('nothing selected');
+          for (const id of ids) {
+            if (action === 'approve')
+              approvePending(store, id, { days: form.get('days') });
+            else if (action === 'deny') denyPending(store, id);
+            else if (action === 'revoke') revokeGrant(store, id);
+            else throw new Error(`unknown batch action ${action}`);
+          }
+          flash = `${action} ×${ids.length} done`;
+        },
+        '/egress/logout': () => { flash = 'logged out'; },
+      };
+      const fn = actions[rel];
+      if (!fn) return json(404, { ok: false, error: 'unknown egress route' });
+      fn();
+      save();
+      const extra = rel === '/egress/logout'
+        ? { 'set-cookie': 'egress_session=; HttpOnly; SameSite=Strict; Path=/casu/egress; Max-Age=0' }
+        : {};
+      return html(200, renderPage(store,
+        { authed: rel !== '/egress/logout', flash }), extra);
+    } catch (e) {
+      return html(400, renderPage(store,
+        { authed: true, flash: `error: ${e.message}` }));
+    }
+  };
+}
+
+// ---- cli verb: read + request only, never grants ----
+export async function egressRun({ arg, args }, env = process.env) {
+  const sub = arg || 'status';
+  const flag = (n) => { const i = args.indexOf(n);
+    return i >= 0 ? args[i + 1] : null; };
+  const remote = env.CASU_EGRESS_URL && env.CASU_EGRESS_TOKEN;
+  const call = async (route, body) => {
+    const res = await fetch(`${env.CASU_EGRESS_URL}${route}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}`,
+        'content-type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok && !out.error) throw new Error(`egress ${route} ${res.status}`);
+    return out;
+  };
+  if (sub === 'status') {
+    if (remote) return call('/status.json');
+    const store = loadStore(env.CASU_EGRESS_STORE ||
+      path.join(os.homedir(), '.cache/casu/egress.json'));
+    return { ok: true, source: 'local-store',
+      grants_active: activeGrants(store).length,
+      grants_total: store.grants.length,
+      pending: store.pending.filter((p) => p.state === 'pending') };
+  }
+  if (sub === 'pending') {
+    if (remote) return call('/pending.json');
+    const store = loadStore(env.CASU_EGRESS_STORE ||
+      path.join(os.homedir(), '.cache/casu/egress.json'));
+    return { ok: true, pending: store.pending };
+  }
+  const url = args[2] || args[1];
+  if (!url) throw new Error(
+    'usage: casu egress status|pending|check <url>|request <url>');
+  if (sub === 'check') {
+    if (remote) return call('/check', { url });
+    const store = loadStore(env.CASU_EGRESS_STORE ||
+      path.join(os.homedir(), '.cache/casu/egress.json'));
+    return { ok: true, ...checkUrl(store, url) };
+  }
+  if (sub === 'request') {
+    const context = { actor: flag('--actor') || 'casu-cli',
+      task: flag('--task') || '', reason: flag('--reason') || '' };
+    if (!remote) throw new Error(
+      'request needs CASU_EGRESS_URL + CASU_EGRESS_TOKEN (central queue)');
+    if (args.includes('--fetch')) {
+      const out = await call('/fetch', { url, context });
+      if (out.ok && flag('--out'))
+        fs.writeFileSync(flag('--out'),
+          Buffer.from(out.body_base64, 'base64'));
+      const { body_base64, ...rest } = out;
+      return { ...rest, body_bytes: out.bytes || 0,
+        written: out.ok && flag('--out') ? flag('--out') : null };
+    }
+    return call('/request', { url, context });
+  }
+  throw new Error(
+    'usage: casu egress status|pending|check <url>|request <url>');
+}

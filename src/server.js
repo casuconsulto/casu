@@ -30,6 +30,7 @@ import { ingest as ingestLogs, query as queryLogs, problems as logProblems,
   authorizeIngest as authorizeLogIngest, authorizeRead as authorizeLogRead,
   loadTokens as loadLogTokens, INGEST_RATE_PER_MIN as LOGS_RATE_PER_MIN } from './logs.js';
 import { QUEUE_HANDLERS } from './queue.js';
+import { createEgressHandler } from './egress-proxy.js';
 
 const round = (x, n) => {
   const f = 10 ** n;
@@ -354,7 +355,8 @@ export function createCasuServer(vars = {}, opts = {}) {
       endpoints: ['/health', '/status.json', '/structure.json',
         '/processes.json', '/stores.json', '/logs.json', '/units.json',
         '/manifest.json', '/audit.json', '/audit/run.json',
-        '/audit/history.json', '/registry-doctor.json']
+        '/audit/history.json', '/registry-doctor.json',
+        '/egress/', '/egress/health', '/egress/fetch']
         .map((e) => base() + e) };
   }
 
@@ -817,6 +819,12 @@ export function createCasuServer(vars = {}, opts = {}) {
     };
     const b0 = base();
     const rel0 = pathname.startsWith(b0 + '/') ? pathname.slice(b0.length) : pathname;
+    if (rel0 === '/egress' || rel0.startsWith('/egress/')) {
+      // egress proxy (spec egress-proxy): deny-default fetch +
+      // oz tap web interface; own auth inside the handler.
+      if (!handle.egress) handle.egress = createEgressHandler(vars, opts);
+      return handle.egress(req, rel0, url);
+    }
     if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0.startsWith('/queue/'))) {
       let body = {};
       try { body = await req.json(); } catch { return send(400, dumps({ ok: false, error: 'json body required' })); }
