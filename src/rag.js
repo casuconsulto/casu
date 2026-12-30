@@ -8,7 +8,7 @@
  * (gemini gemini-embedding-001 via scripts/embed-gemini.py surrogate or
  * GEMINI_API_KEY/CASU_EMBED_API_KEY direct). disposable json index,
  * incremental by content hash, staleness vs HEAD warned in results.
- * verbs: index|search|related|node|bootstrap|propose|doctor.
+ * verbs: index|search|related|node|bootstrap|propose|exclude|exclusions|doctor.
  * scope: default private (local cli/agent use); --scope public returns
  * zero private/internal nodes, no titles/counts of them.
  * provenance twins (oz 2026-12-20): rationale ranks, provenance labels.
@@ -1375,11 +1375,57 @@ export function routeCandidate(title, summary = "", source = "") {
 }
 
 /**
+ * recorded exclusions (oz 2026-12-29: "record exclusions so they
+ * don't repeat"): rejected candidates persisted in
+ * <casuRoot>/rag-exclusions.json, read by propose() so a reviewed
+ * rejection is never re-proposed. record via
+ * `casu rag exclude <proposed_id> --reason "..."`.
+ * opts: {casuRoot, exclusionsFile, exclusions (array override, tests)}
+ */
+export function exclusionsPath(opts = {}) {
+  if (opts.exclusionsFile) return resolve(expandHome(opts.exclusionsFile));
+  const root = resolve(expandHome(opts.casuRoot || process.env.CASU_ROOT ||
+    join(dirname(new URL(import.meta.url).pathname), "..")));
+  return join(root, "rag-exclusions.json");
+}
+export function loadExclusions(opts = {}) {
+  if (Array.isArray(opts.exclusions)) return opts.exclusions;
+  try {
+    const parsed = JSON.parse(readFileSync(exclusionsPath(opts), "utf8"));
+    const list = Array.isArray(parsed) ? parsed : parsed.exclusions;
+    return Array.isArray(list) ? list.filter((e) => e?.proposed_id) : [];
+  } catch { return []; }
+}
+export function recordExclusion(opts = {}, entry = {}) {
+  const proposed_id = String(entry.proposed_id || "").trim();
+  if (!proposed_id) return { error: "usage: casu rag exclude <proposed_id> [--reason \"...\"] [--by oz]" };
+  const file = exclusionsPath(opts);
+  let doc = { version: 1, exclusions: [] };
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    doc = Array.isArray(parsed) ? { version: 1, exclusions: parsed } : parsed;
+    if (!Array.isArray(doc.exclusions)) doc.exclusions = [];
+  } catch { /* first exclusion creates the file */ }
+  const existing = doc.exclusions.find((e) => e.proposed_id === proposed_id);
+  if (existing) return { recorded: false, already: true, exclusion: existing, file,
+    count: doc.exclusions.length };
+  const exclusion = { proposed_id,
+    reason: String(entry.reason || "excluded on review").trim(),
+    by: String(entry.by || "oz").trim(),
+    date: entry.date || new Date().toISOString().slice(0, 10) };
+  doc.exclusions.push(exclusion);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+  return { recorded: true, exclusion, file, count: doc.exclusions.length };
+}
+
+/**
  * propose: routed candidates from recent ~/memory daily files +
  * MEMORY.md headings not already nodes in either corpus. proposes
  * only; never writes either corpus. excluded headings recorded with
- * reasons. opts: {cadence, memoryDir, memoryFile, wikiDir, casuRoot,
- * nodes, write, outDir, now}
+ * reasons; recorded exclusions (rag-exclusions.json) never
+ * re-proposed. opts: {cadence, memoryDir, memoryFile, wikiDir,
+ * casuRoot, exclusionsFile, exclusions, nodes, write, outDir, now}
  */
 export function propose(opts = {}) {
   const cadence = ["daily", "weekly", "monthly"].includes(opts.cadence) ? opts.cadence : "daily";
@@ -1402,6 +1448,7 @@ export function propose(opts = {}) {
     }
   } catch { /* no memory dir: candidates from MEMORY.md only */ }
   if (existsSync(memoryFile)) sources.push(memoryFile);
+  const recorded = new Map(loadExclusions(opts).map((e) => [e.proposed_id, e]));
   const seen = new Set(); const candidates = []; const excluded = [];
   for (const file of sources) {
     let text; try { text = readFileSync(file, "utf8"); } catch { continue; }
@@ -1420,6 +1467,13 @@ export function propose(opts = {}) {
       }
       if (seen.has(route.proposed_id)) return; // merged candidates (blog daily + lessons pass -> one node)
       seen.add(route.proposed_id);
+      const rec = recorded.get(route.proposed_id);
+      if (rec) {
+        excluded.push({ title, source: file, proposed_id: route.proposed_id,
+          recommendation: "exclude", recorded: true,
+          justification: `recorded exclusion (${rec.by || "oz"} ${rec.date || ""}): ${rec.reason || "excluded on review"}`.trim() });
+        return;
+      }
       if (existing.has(s) || existing.has(slug(title)) ||
           existingNodes.some((n) => n.id === route.proposed_id)) return;
       candidates.push({ proposed_id: route.proposed_id, corpus: route.corpus, kind: route.kind,
@@ -1624,6 +1678,13 @@ export function formatRag(sub, out) {
     lines.push(`casu rag propose ${out.cadence} ${out.date}: ${out.count} candidate(s) from ${out.sources.join(", ")}; wiki not written${out.candidate_file ? ` -> ${out.candidate_file}` : ""}`);
     for (const c of out.candidates.slice(0, 30)) lines.push(`  ${c.proposed_id} [${c.corpus}/${c.recommendation}] — ${c.title} (${basename(c.provenance.source)}): ${c.justification}`);
     if (out.excluded?.length) lines.push(`  excluded ${out.excluded.length}: ${out.excluded.map((e) => e.title).join("; ")}`);
+  } else if (sub === "exclude") {
+    lines.push(out.already
+      ? `casu rag exclude: ${out.exclusion.proposed_id} already recorded (${out.exclusion.by} ${out.exclusion.date}: ${out.exclusion.reason})`
+      : `casu rag exclude: recorded ${out.exclusion.proposed_id} (${out.exclusion.by} ${out.exclusion.date}: ${out.exclusion.reason}) -> ${out.file}; propose will not re-surface it`);
+  } else if (sub === "exclusions") {
+    lines.push(`casu rag exclusions: ${out.count} recorded -> ${out.file}`);
+    for (const e of out.exclusions) lines.push(`  ${e.proposed_id} (${e.by || "oz"} ${e.date || ""}): ${e.reason || ""}`);
   } else if (sub === "doctor") {
     lines.push(`casu rag doctor: ${out.nodes} nodes indexed_at=${out.indexed_at} stale=${out.stale} flags=${JSON.stringify(out.counts)}`);
     for (const f of out.flags) lines.push(`  ${f.kind} ${f.node || ""}: ${f.detail} (${f.deadline})`);
@@ -1640,7 +1701,7 @@ export async function ragCli(args, opts = {}) {
   const flag = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : null; };
   const positional = [];
   for (let i = 0; i < rest.length; i++) {
-    if (["--corpus", "--scope", "--limit", "--topic", "--cadence", "--provenance"].includes(rest[i])) { i++; continue; }
+    if (["--corpus", "--scope", "--limit", "--topic", "--cadence", "--provenance", "--reason", "--by"].includes(rest[i])) { i++; continue; }
     if (rest[i].startsWith("--")) continue;
     positional.push(rest[i]);
   }
@@ -1661,6 +1722,12 @@ export async function ragCli(args, opts = {}) {
   }
   if (sub === "propose")
     return propose({ ...opts, cadence: flag("--cadence") || "daily", write: !opts.json });
+  if (sub === "exclude")
+    return recordExclusion(opts, { proposed_id: positional[0],
+      reason: flag("--reason") || undefined, by: flag("--by") || undefined });
+  if (sub === "exclusions")
+    return { exclusions: loadExclusions(opts), file: exclusionsPath(opts),
+      count: loadExclusions(opts).length };
   const index = loadIndex(opts) || await buildIndex({ ...opts, embed: false, write: false });
   const ephemeral = !loadIndex(opts);
   const note = ephemeral ? { index_note: "no index file; built in-memory BM25-only, run casu rag index" } : {};
@@ -1679,5 +1746,5 @@ export async function ragCli(args, opts = {}) {
   if (sub === "bootstrap")
     return { ...await bootstrap(index, { ...common, topic: flag("--topic") || undefined, task: positional }), ...note };
   if (sub === "doctor") return { ...await ragDoctor(index, common), ...note };
-  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | propose --cadence daily|weekly|monthly | doctor [--json]" };
+  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | propose --cadence daily|weekly|monthly | exclude <proposed_id> [--reason <text>] | exclusions | doctor [--json]" };
 }

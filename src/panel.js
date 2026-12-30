@@ -809,7 +809,7 @@ export function renderPanelHtml(data, opts = {}) {
     { id: "workpaths", label: "workpaths", body: `<!--casu-workpaths:start--><p>${data.workpaths.length} workpaths</p>` + workpaths + `<!--casu-workpaths:end-->` },
     { id: "kb", label: "kb", body: `<!--casu-kb:start--><p>${data.kb.length} topics</p>` + kb + `<!--casu-kb:end-->` },
     { id: "rag", label: "rag", body: `<ul>
-<li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|doctor</code></li>
+<li ${searchAttrs("rag search related node bootstrap propose doctor casu rag")}>◆ verbs: <code>casu rag index|search|related|node|bootstrap|propose|exclude|exclusions|doctor</code></li>
 <li ${searchAttrs("rag retrieval bm25 graph semantic")}>● retrieval: BM25 + graph, embeddings additive</li>
 </ul>` },
   ]));

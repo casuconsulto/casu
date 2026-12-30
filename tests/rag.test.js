@@ -5,7 +5,8 @@ import { join } from "node:path";
 process.env.CASU_RAG_CONFIG = "/nonexistent/casu-rag-test-config.json"; // isolate from standing ~/.config/casu/rag.json
 import { normalizeNode, normalizeWikiId, mapStatus, parseFrontmatter, chunkNode,
   buildIndex, search, related, getNode, propose, routeCandidate, candidateSlug, ragDoctor, bootstrap, hashText,
-  collectDocs, twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder, embedKeys, ragConfig, EMBED_SPACE } from "../src/rag.js";
+  collectDocs, twinIdFor, isUnratifiedInferred, provenanceLabel, ragCli, attachProvenanceTwins, defaultEmbedder, embedKeys, ragConfig, EMBED_SPACE,
+  loadExclusions, recordExclusion } from "../src/rag.js";
 
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "casu-rag-"));
@@ -482,6 +483,35 @@ describe("casu rag propose/doctor/bootstrap", () => {
     expect(out.candidates.every((c) => c.corpus && c.justification)).toBe(true);
     expect(out.excluded.map((e) => e.title)).toContain("people");
     expect(out.corpora_written).toBe(false);
+  });
+  test("recorded exclusions never re-propose (oz 2026-12-29)", async () => {
+    const { opts, memory, base } = fixture();
+    writeFileSync(join(memory, "2026-12-20.md"),
+      "# daily\n\n## accounts\n\nprivate container.\n\n## casu hourly maintenance\n\nrun log.\n\n## brand new pattern\n\nkeep me.\n");
+    const before = propose({ ...opts, cadence: "daily", memoryDir: memory,
+      memoryFile: join(base, "MEMORY.md"), now: "2026-12-20T12:00:00Z", write: false });
+    expect(before.candidates.map((c) => c.proposed_id)).toContain("wiki:topic/accounts");
+    const rec = recordExclusion(opts, { proposed_id: "wiki:topic/accounts",
+      reason: "private container heading", by: "oz", date: "2026-12-29" });
+    expect(rec.recorded).toBe(true);
+    expect(recordExclusion(opts, { proposed_id: "wiki:topic/accounts" }).already).toBe(true);
+    recordExclusion(opts, { proposed_id: "casu:kb/casu-hourly-maintenance",
+      reason: "run-log heading", by: "oz", date: "2026-12-29" });
+    expect(loadExclusions(opts).length).toBe(2);
+    const after = propose({ ...opts, cadence: "daily", memoryDir: memory,
+      memoryFile: join(base, "MEMORY.md"), now: "2026-12-20T12:00:00Z", write: false });
+    const ids = after.candidates.map((c) => c.proposed_id);
+    expect(ids).not.toContain("wiki:topic/accounts");
+    expect(ids).not.toContain("casu:kb/casu-hourly-maintenance");
+    expect(ids).toContain("wiki:topic/brand-new-pattern");
+    const recExcluded = after.excluded.filter((e) => e.recorded);
+    expect(recExcluded.map((e) => e.proposed_id).sort())
+      .toEqual(["casu:kb/casu-hourly-maintenance", "wiki:topic/accounts"]);
+    expect(recExcluded[0].justification).toContain("recorded exclusion");
+    const cli = await ragCli(["exclude", "wiki:topic/other", "--reason", "nope", "--by", "oz"], opts);
+    expect(cli.recorded).toBe(true);
+    const list = await ragCli(["exclusions"], opts);
+    expect(list.count).toBe(3);
   });
   test("doctor flags dangling, synthesized-without-source, private-reachable", async () => {
     const { opts, wiki } = fixture();

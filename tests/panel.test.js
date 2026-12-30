@@ -254,7 +254,7 @@ test("unit sections, env/gates split, global search only", () => {
   const sections = [...html.matchAll(/data-panel-section="([^"]+)"/g)].map((m) => m[1]);
   expect(sections).toEqual(["dashboard", "doctor", "git-discord", "projects", "problems", "estate", "admin", "datastore", "dns", "server-ec2", "aws", "server-cloudzy", "migration", "host-audit", "actions", "settings", "rag", "audit", "progress", "limits", "errors", "logs", "queue", "lifecycle", "reference"]);
   // rag section public-safe: casu counts/verbs only, no wiki titles/counts
-  expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|doctor");
+  expect(html).toContain("casu rag index|search|related|node|bootstrap|propose|exclude|exclusions|doctor");
   expect(html).not.toContain("mirror: MEMORY.md");
   expect(html).not.toContain("data-section-count");
   expect(html).not.toContain("data-section-filter");
