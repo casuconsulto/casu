@@ -146,21 +146,28 @@ export function desiredForHost(registry, host = "cloudzy") {
   for (const [name, p] of Object.entries(registry.projects || {})) {
     if (p.retired) continue; // retired entries keep rollback trees, not desired state
     const specs = [p.service, p.preview_service, p.dev_service].filter(Boolean);
+    const hostRe = host === "cloudzy"
+      ? /cloud\.casuconsulto\.click/ : /54\.204\.96\.124/;
     const ssh = specs.map((s) => s.ssh_host || "").join(" ");
-    const onHost = host === "cloudzy"
-      ? /cloud\.casuconsulto\.click/.test(ssh) || p.preview_mode === "generic"
-      : /54\.204\.96\.124/.test(ssh);
+    const onHost = hostRe.test(ssh)
+      || (host === "cloudzy" && p.preview_mode === "generic");
     if (!onHost) continue;
-    const svc = p.service || p.preview_service || {};
+    // unit/remote_dir come only from specs that live on this host: a
+    // generic-preview entry whose service migrated to the other host
+    // (elicit, wave3 2026-12-31) is a static preview here, not a unit
+    // expected active here.
+    const hostSpecs = specs.filter((s) => hostRe.test(s.ssh_host || ""));
+    const svc = [p.service, p.preview_service]
+      .find((s) => s && hostRe.test(s.ssh_host || "")) || {};
     // lazy-module tenants live inside their host unit (host-router
     // post bun flip); socket-activated services are idle-dead by
     // design, so the socket is the desired-active unit. both are
     // registry-declared, never guessed (2026-12-28 divergence fix).
-    const socketName = specs.map((s) => s.socket?.name).find(Boolean);
-    const unit = p.lazy?.host_unit
+    const socketName = hostSpecs.map((s) => s.socket?.name).find(Boolean);
+    const unit = (hostSpecs.length ? p.lazy?.host_unit : null)
       || (p.lazy?.mode === "socket-activated" && socketName
         ? `${socketName}.socket` : null)
-      || specs.map(unitForSpec).find(Boolean) || null;
+      || hostSpecs.map(unitForSpec).find(Boolean) || null;
     const previewLabel = p.preview_label || (p.preview_host || "").split(".")[0] || null;
     // migration reconcile (2026-12-31): registry may declare an entry
     // expected-inactive on a host (dir/unit absence is the desired
@@ -176,8 +183,12 @@ export function desiredForHost(registry, host = "cloudzy") {
     }
     entries.push({ name, channels: p.channels || [], unit,
       ...(expectedInactive ? { expected_inactive: expectedInactive } : {}),
+      // generic preview dir is only assumed when no service spec
+      // exists anywhere; specs on the other host mean the preview
+      // tree is not materialized here either (elicit wave3).
       remote_dir: svc.remote_dir || svc.dir ||
-        (p.preview_mode === "generic" && previewLabel ? `/srv/preview/${previewLabel}` : null),
+        (p.preview_mode === "generic" && previewLabel && !specs.length
+          ? `/srv/preview/${previewLabel}` : null),
       preview_host: p.preview_host || null, canonical_host: p.canonical_host || null,
       preview_mode: p.preview_mode || null, spot_urls: spotUrlsForEntry(p) });
   }

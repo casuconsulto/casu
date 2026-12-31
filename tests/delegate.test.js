@@ -55,6 +55,22 @@ describe("delegate schema v1", () => {
     expect(ec2.desired_hash).not.toBe(desired.desired_hash);
   });
 
+  test("desired: generic preview with service on other host expects no unit here", () => {
+    // elicit shape (wave3 2026-12-31): service migrated ec2, generic
+    // preview stays cloudzy — cloudzy entry is static, unit null.
+    const reg = { projects: { moved: { channels: ["dev", "service"],
+      preview_mode: "generic", preview_label: "moved",
+      preview_host: "moved.preview.example",
+      service: { ssh_host: "ubuntu@54.204.96.124", unit: "moved",
+        remote_dir: "/srv/projects/moved" } } } };
+    const cz = desiredForHost(reg, "cloudzy").entries[0];
+    expect(cz.unit).toBe(null);
+    expect(cz.remote_dir).toBe(null);
+    const ec2 = desiredForHost(reg, "ec2").entries[0];
+    expect(ec2.unit).toBe("moved");
+    expect(ec2.remote_dir).toBe("/srv/projects/moved");
+  });
+
   test("unitForSpec: unit field > unit_file > sync_sets, else null", () => {
     expect(unitForSpec({ unit: "a", unit_file: "b.service" })).toBe("a");
     expect(unitForSpec({ unit: { name: "a" } })).toBe("a");
