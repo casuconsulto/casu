@@ -9,6 +9,7 @@ import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { hostingFor } from "./migration.js";
+import { assertRegistryV2, envOf, hostOf, primaryComponent, projectEnvironments, resolveAddress, specsOf } from "./registry.js";
 import { evaluateEmbed } from "./embed.js";
 import { tabulaStale } from "./automation.js";
 import { evaluateReadme, loadReadmeOverrides, readmeSummary, readmeUpdatedAt, readmeFile, recordReadmeOverride, README_INTERVAL_DAYS } from "./readme-freshness.js";
@@ -53,7 +54,7 @@ export function expandHome(p) { return p?.startsWith("~/") ? join(homedir(), p.s
 /** load the existing deployment registry manifests. casu reads, never reinvents. */
 export function loadRegistry(path = process.env.CASU_REGISTRY || DEFAULT_REGISTRY) {
   const raw = readFileSync(path, "utf8");
-  const data = JSON.parse(raw);
+  const data = assertRegistryV2(JSON.parse(raw));
   return { path, meta: data._meta || {}, projects: data.projects || {} };
 }
 
@@ -93,15 +94,16 @@ export function inferType(name, p) {
   if (/journal|essays|wiki|docs|daily|blog/.test(name)) return "content";
   if (/agent|onboarding/.test(name)) return "agent";
   if (/themes|registry|deploy|casu/.test(name)) return "system";
-  if (p.service || p.preview_mode === "service") return "service";
-  if (p.deploy_set || p.preview_set) return "static";
+  const comp = primaryComponent(name, p);
+  if (envOf(name, p, "prod")?.service || envOf(name, p, "preview")?.mode === "service") return "service";
+  if (comp?.deploy_set || envOf(name, p, "preview")?.deploy_set) return "static";
   return "static";
 }
 
 /** infer policy tier from canonical/preview exposure. */
 export function inferTier(name, p) {
   if (p.tier) return p.tier;
-  if (!p.canonical_host) return "preview-only";
+  if (!hostOf(name, p, "prod")) return "preview-only";
   return "personal-canonical";
 }
 
@@ -217,7 +219,7 @@ export function flagProject(name, p, opts = {}) {
   // config the box shim consumes today (legacy filename, current
   // architecture; named exception, kb vercel-exit, doctor debt
   // batch 2026-12-20). missing/dead vercel files still flag.
-  const setFiles = [...(p.deploy_set || []), ...(p.preview_set || [])].filter((x) => /vercel/.test(x));
+  const setFiles = [...(primaryComponent(name, p)?.deploy_set || []), ...(envOf(name, p, "preview")?.deploy_set || [])].filter((x) => /vercel/.test(x));
   const deadVercel = setFiles.filter((x) => {
     if (!/(^|\/)vercel\.json$/.test(x) || !has(x)) return true;
     try {
@@ -226,7 +228,7 @@ export function flagProject(name, p, opts = {}) {
     } catch { return true; }
   });
   if (deadVercel.length) flags.push({ kind: "vercel-residue", detail: `dead vercel file in deploy/preview set: ${[...new Set(deadVercel)].join(", ")}` });
-  for (const host of [p.canonical_host, p.preview_host]) {
+  for (const host of [hostOf(name, p, "prod"), hostOf(name, p, "preview")]) {
     if (host && BACKEND_NAMES.some((b) => host.startsWith(b + "."))) flags.push({ kind: "backend-name-leak", detail: host });
   }
   if (!dir || !existsSync(dir)) flags.push({ kind: "source-missing", detail: p.source_dir || "no source_dir" });
@@ -267,7 +269,7 @@ export function flagProject(name, p, opts = {}) {
       if (!has("CONNECTOR.md")) flags.push({ kind: "mcp-connector-doc-missing", detail: "no CONNECTOR.md (kb mcp)" });
     }
     if (opts.embed !== false) {
-      const embed = evaluateEmbed({ name, type: inferType(name, p), tier: inferTier(name, p), sourceDir: dir, entry: p, canonicalHost: p.canonical_host });
+      const embed = evaluateEmbed({ name, type: inferType(name, p), tier: inferTier(name, p), sourceDir: dir, entry: p, canonicalHost: hostOf(name, p, "prod") });
       flags.push(...embed.flags);
     }
   }
@@ -301,7 +303,7 @@ export function status(registry) {
     byType[inferType(name, p)] = (byType[inferType(name, p)] || 0) + 1;
     byTier[inferTier(name, p)] = (byTier[inferTier(name, p)] || 0) + 1;
   }
-  return { registry: registry.path, manifest_version: registry.meta.manifest_version || null, projects: names.length, byType, byTier, gh: ghState() };
+  return { registry: registry.path, registry_version: registry.meta.version || null, projects: names.length, byType, byTier, gh: ghState() };
 }
 
 /** run doctor inventory and debt ledger. read-only except audit append when requested. */
@@ -323,7 +325,7 @@ export function doctor(registry, opts = {}) {
       counted.add(key);
       debt[f.kind] = (debt[f.kind] || 0) + 1;
     }
-    projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), hosting: hostingFor(name, p), canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, source_dir: p.source_dir || null, flags });
+    projects.push({ name, type: inferType(name, p), tier: inferTier(name, p), hosting: hostingFor(name, p), canonical_host: hostOf(name, p, "prod"), preview_host: hostOf(name, p, "preview"), components: (p.components || []).map((c) => c.name), addresses: projectEnvironments(name, p).map((e) => e.id), source_dir: p.source_dir || null, flags });
   }
   const tabula = opts.tabula === false ? { flags: [], registry_projects: Object.keys(registry.projects).length, doc_counts: [], env_classes: [], host_classes: [] }
     : tabulaStale(registry, { docText: opts.tabulaDoc, docPath: opts.tabulaDocPath });
@@ -509,9 +511,7 @@ export function harnessLedgerWiring(registry, opts = {}) {
   const infra = registry?.projects?.infra;
   const missing = [];
   if (!infra) missing.push("registry infra entry");
-  for (const ch of ["service", "preview_service", "dev_service"]) {
-    const spec = infra?.[ch];
-    if (!spec) continue;
+  for (const { environment: ch, spec } of specsOf("infra", infra)) {
     const vars = new Set((spec.env_files || []).map((e) => e.env_var));
     for (const v of ["CASU_HARNESS_URL", "CASU_HARNESS_TOKEN"])
       if (!vars.has(v)) missing.push(`${ch} env_files ${v}`);
@@ -538,9 +538,7 @@ export function elicitWiring(registry, opts = {}) {
   const infra = registry?.projects?.infra;
   const missing = [];
   if (!infra) missing.push("registry infra entry");
-  for (const ch of ["service", "preview_service", "dev_service"]) {
-    const spec = infra?.[ch];
-    if (!spec) continue;
+  for (const { environment: ch, spec } of specsOf("infra", infra)) {
     const vars = new Set((spec.env_files || []).map((e) => e.env_var));
     for (const v of ["CASU_ELICIT_URL", "CASU_ELICIT_TOKEN"])
       if (!vars.has(v)) missing.push(`${ch} env_files ${v}`);
@@ -567,9 +565,7 @@ export function vaultWiring(registry, opts = {}) {
   const infra = registry?.projects?.infra;
   const missing = [];
   if (!infra) missing.push("registry infra entry");
-  for (const ch of ["service", "preview_service", "dev_service"]) {
-    const spec = infra?.[ch];
-    if (!spec) continue;
+  for (const { environment: ch, spec } of specsOf("infra", infra)) {
     const vars = new Set((spec.env_files || []).map((e) => e.env_var));
     for (const v of ["CASU_VAULT_URL", "CASU_VAULT_TOKEN"])
       if (!vars.has(v)) missing.push(`${ch} env_files ${v}`);
@@ -597,9 +593,7 @@ export function goWiring(registry, opts = {}) {
   const infra = registry?.projects?.infra;
   const missing = [];
   if (!infra) missing.push("registry infra entry");
-  for (const ch of ["service", "preview_service", "dev_service"]) {
-    const spec = infra?.[ch];
-    if (!spec) continue;
+  for (const { environment: ch, spec } of specsOf("infra", infra)) {
     const vars = new Set((spec.env_files || []).map((e) => e.env_var));
     if (!vars.has("CASU_GO_URL"))
       missing.push(`${ch} env_files CASU_GO_URL`);
@@ -776,8 +770,17 @@ export function workpath(name) {
 /** where is a project/topic: registry facts + kb/workpath pointers. */
 export function where(registry, query) {
   if (!query) return { error: "usage: casu where <project|topic>" };
-  const p = registry.projects[query];
-  if (p) return { project: query, type: inferType(query, p), tier: inferTier(query, p), source_dir: p.source_dir, canonical_host: p.canonical_host || null, preview_host: p.preview_host || null, git: gitState(p.source_dir) };
+  const resolved = resolveAddress(registry, query);
+  if (resolved) { const p = resolved.projectEntry;
+    return { project: resolved.project, component: resolved.component,
+      environment: resolved.environment,
+      address: `${resolved.project}/${resolved.component}` +
+        (resolved.environment ? `@${resolved.environment}` : ""),
+      type: inferType(resolved.project, p), tier: inferTier(resolved.project, p),
+      source_dir: p.source_dir, canonical_host: hostOf(resolved.project, p, "prod"),
+      preview_host: hostOf(resolved.project, p, "preview"),
+      components: (p.components || []).map((c) => c.name),
+      git: gitState(p.source_dir) }; }
   if (kbTopics().includes(query)) return { topic: query, kb: `kb/${query}.md` };
   return { error: `not found: ${query}` };
 }
@@ -1316,6 +1319,7 @@ export const VERBS = [
   { name: "cads", usage: "casu cads log c=<0-10> [a= d= s=] [note=...]|latest (local cli only; values stdout only, never audit)", run: apiVerbRun("cads") },
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "transcribe", usage: "casu transcribe <youtube-url|id> [--lang l] [--out dir] [--adapter youtube-transcript|yt-dlp-whisper] (transcript + sidecar manifest; spec casu-transcribe)", run: async ({ arg, args }) => { const m = await import("./transcribe.js"); const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; }; const out = await m.transcribe(arg, { lang: flag("--lang") || "en", out: flag("--out"), adapter: flag("--adapter") }); appendAudit({ verb: "transcribe", video_id: out.video_id, adapter: out.adapter, segments: out.segment_count }); return out; } },
+  { name: "upload", usage: "casu upload <file> --to youtube --title <title> [--description D] [--tags a,b] [--privacy public|unlisted|private] [--dry-run] | casu upload adapters|status <adapter> (publish content to places, adapter registry, youtube first)", run: async ({ arg, args }) => { const m = await import("./upload.js"); const out = await m.uploadRun({ arg, args }); if (out.url) appendAudit({ verb: "upload", adapter: out.adapter, id: out.id, url: out.url, title: out.title, privacy: out.privacy }); return out; } },
   { name: "output", usage: "casu output [totals|projects|timeline] (december 2026 deduplicated output; explorer https://output.casuconsulto.click/)", run: async ({ arg }) => { const fs = await import("node:fs"); const d = JSON.parse(fs.readFileSync(process.env.HOME + "/workspace/output-explorer/public/data.json", "utf8")); if (arg === "projects") return d.projects; if (arg === "timeline") return d.timeline; return { totals: d.totals, raw: d.raw, projects: d.projects.length, explorer: "https://output.casuconsulto.click/", report: "~/workspace/your_files/output-report/report.md" }; } },
   { name: "egress", usage: "casu egress status|pending|check <url>|request <url>|tailnet-check <url>|bridge [--port N] [--actor A] [--task T] [--reason R] [--fetch] [--out file] (deny-default egress proxy; grants are oz web tap only, verb never grants; spec egress-proxy)", run: async ({ arg, args }) => { const m = await import("./egress-proxy.js"); return m.egressRun({ arg, args }); } },
   { name: "auth", usage: "casu auth status|sessions|grants (unified auth idp at auth.casuconsulto.click, read-only; sessions/grants need CASU_AUTH_READ_TOKEN minted on box or the web ui; grants mutate only from oz web tap; spec unified-auth)", run: async ({ arg, args }) => { const m = await import("./auth.js"); const out = await m.authRun({ arg, args }); appendAudit({ verb: "auth", cmd: out.cmd, ok: out.ok, flags: out.flags?.map((f) => f.kind) || null, count: out.count ?? null }); return out; } },
@@ -1892,7 +1896,7 @@ const FORMATTERS = {
   "discourse": (out) => { console.log(out.text); },
   "bidipoqo": (out) => { console.log(out.text); },
   "archive": (out) => { if (out.slug && out.restored_to) return console.log(`casu archive restore: ${out.slug} -> ${out.restored_to} ${out.size_bytes}b sha256 verified`); if (out.slug) return console.log(`casu archive ship${out.dry_run ? " (dry-run)" : ""}: ${out.slug} ${out.size_bytes}b sha256=${out.sha256} key=${out.key}${out.local_removed ? " local removed" : ""}`); console.log(`casu archive scan: ${out.scanned} scanned, ${out.eligible} eligible (windows ${JSON.stringify(out.windows)}); proposals only, nothing shipped`); for (const p of out.proposals) console.log(`  [${p.score}] ${p.name} (${p.kind}) ${p.untouched_days}d untouched / ${p.window_days}d window, ${p.size_mb}mb${p.dirty ? ", dirty" : ""}`); },
-  "status": (out) => { console.log(`casu status: ${out.projects} projects, manifest v${out.manifest_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
+  "status": (out) => { console.log(`casu status: ${out.projects} projects, registry v${out.registry_version}, types=${JSON.stringify(out.byType)}, tiers=${JSON.stringify(out.byTier)}, gh authed=${out.gh?.authed}`); },
 };
 
 export async function main(argv = process.argv.slice(2)) {
