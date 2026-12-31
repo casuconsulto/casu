@@ -113,6 +113,64 @@ export function ingest(input, { store = STORE, now = new Date().toISOString() } 
   } finally { db.close(); }
 }
 
+/** casu server self-logging vocabulary (spec polybius-log-viewer
+ * producer sweep, slice 3): the apparatus logs itself under
+ * property casu or its silence means nothing. kinds are a closed
+ * vocabulary — an unknown self kind is refused, never invented at
+ * a call site. deploy/doctor failure kinds are deliberately not
+ * here yet: that seam is cli-side and needs the remote producer
+ * path plus a gate-block-vs-failure distinction (held, named). */
+export const SELF_LOG_KINDS = {
+  "casu.ingest_rejected": "warning",
+  "casu.rotate": "info",
+  "casu.consult_unavailable": "warning",
+};
+export const SELF_LOG_THROTTLE_MS = 60000;
+const selfLogState = new Map(); // kind+reason -> {last, suppressed}
+export function resetSelfLogThrottle() { selfLogState.clear(); }
+
+/** write one self-log line straight into the store this process
+ * owns. never throws, never consults (logging a consult failure
+ * must not itself consult — no recursion), redaction rides the
+ * ingest validation path. rejection/consult lines are throttled
+ * per kind+reason so an unauthenticated flood cannot turn the
+ * log into a write amplifier; suppressed lines are counted and
+ * the count rides the next line that lands, never silent. */
+export function selfLog({ kind, msg, fields = null, store = STORE,
+  now = new Date().toISOString(),
+  throttleMs = SELF_LOG_THROTTLE_MS } = {}) {
+  try {
+    const level = SELF_LOG_KINDS[kind];
+    if (!level) return { logged: false, error: `unknown self-log kind ${kind}` };
+    // producer redaction boundary: scrub credential-shaped words
+    // here — ingest fields redaction is a backstop and its
+    // replacement can break the fields json when a value merely
+    // mentions a token (auth reasons do).
+    const scrub = (v) => String(v)
+      .replace(/\b(bearer|token|secret|password|api[_-]?key|authorization)\b/gi,
+        "[redacted]").slice(0, 200);
+    const cleanFields = {};
+    for (const [k, v] of Object.entries(fields || {}))
+      cleanFields[k] = typeof v === "string" ? scrub(v) : v;
+    const key = `${kind}:${cleanFields.reason || ""}`;
+    const prev = selfLogState.get(key);
+    const at = Date.parse(now);
+    if (throttleMs > 0 && prev && at - prev.last < throttleMs) {
+      prev.suppressed += 1;
+      return { logged: false, throttled: true, suppressed: prev.suppressed };
+    }
+    if (prev?.suppressed)
+      cleanFields.suppressed_since_last = prev.suppressed;
+    const out = ingest({ property: "casu", level, kind,
+      msg: scrub(msg || kind).slice(0, 300), fields: cleanFields,
+      ts: now }, { store, now });
+    selfLogState.set(key, { last: at, suppressed: 0 });
+    return { logged: true, id: out.ids[0], fingerprint: out.fingerprints[0] };
+  } catch (e) {
+    return { logged: false, error: String(e?.message || e) };
+  }
+}
+
 export function parseSince(since, now = Date.now()) {
   if (!since) return null;
   const m = /^(\d+(?:\.\d+)?)d$/.exec(String(since));
@@ -196,8 +254,19 @@ export function rotate({ store = STORE, now = new Date().toISOString(),
       }
     }
     if (apply) db.exec("VACUUM");
-    return { applied: !!apply, retention_days: RETENTION_DAYS, dropped,
-      total: Object.values(dropped).reduce((a, b) => a + b, 0) };
+    const total = Object.values(dropped).reduce((a, b) => a + b, 0);
+    const out = { applied: !!apply, retention_days: RETENTION_DAYS,
+      dropped, total };
+    // self-log after the deletes land (dry-run writes nothing,
+    // including no line). throttleMs 0: rotation is an operator
+    // act, every applied run is citable. never-throw via selfLog.
+    if (apply) out.self_log = selfLog({ kind: "casu.rotate", store, now,
+      throttleMs: 0,
+      msg: `retention rotation applied, dropped ${total} aged line(s)`,
+      fields: { dropped_error: dropped.error || 0,
+        dropped_warning: dropped.warning || 0,
+        dropped_info: dropped.info || 0, dropped_total: total } });
+    return out;
   } finally { db.close(); }
 }
 
@@ -279,13 +348,13 @@ export function storeExists(store = STORE) { return existsSync(store); }
  * enrollment message from an absent local store while central
  * held thousands of lines). token value never returned/logged. */
 export async function consultLogs({ since = "30d", kinds: wantKinds = true,
-  aggregate: wantAggregate = true,
+  aggregate: wantAggregate = true, properties: wantProperties = false,
   cfg = consultConfig(), fetchImpl = fetch, timeoutMs = 10000,
   now = () => new Date().toISOString() } = {}) {
   const fetched_at = now();
   if (!cfg)
     return { source: "unavailable", fetched_at, aggregate: null,
-      kindRows: null,
+      kindRows: null, propertyRows: null,
       unavailable: "no logs read token configured " +
         "(enroll or set CASU_LOGS_READ_TOKEN)" };
   const get = async (path) => {
@@ -303,10 +372,25 @@ export async function consultLogs({ since = "30d", kinds: wantKinds = true,
         ? get(`/logs/problems.json?since=${encodeURIComponent(since)}`)
         : Promise.resolve(null),
       wantKinds ? get("/logs/kinds.json") : Promise.resolve(null)]);
-    return { source: "central", fetched_at, aggregate, kindRows };
+    // per-property rows are opt-in (doctor silent-producer) and
+    // partial-failure labeled: a server without the route yet
+    // must not take the whole consult down, and the silent check
+    // reads unavailable, never silent-healthy.
+    let propertyRows = null, propertiesUnavailable = null;
+    if (wantProperties) {
+      try { propertyRows = await get("/logs/properties.json"); }
+      catch (e) {
+        propertiesUnavailable =
+          `central per-property consult failed: ${String(e?.message || e)}`;
+      }
+    }
+    return { source: "central", fetched_at, aggregate, kindRows,
+      propertyRows,
+      ...(propertiesUnavailable
+        ? { properties_unavailable: propertiesUnavailable } : {}) };
   } catch (e) {
     return { source: "unavailable", fetched_at, aggregate: null,
-      kindRows: null,
+      kindRows: null, propertyRows: null,
       unavailable: `central logs consult failed: ${String(e?.message || e)}` };
   }
 }
@@ -327,23 +411,134 @@ export function kinds({ store = STORE } = {}) {
   } finally { db.close(); }
 }
 
+/** per-property activity: doctor silent-producer reads this.
+ * last_non_enrollment excludes the logs.enrolled probe line —
+ * enrollment without a producer is a token, not coverage. */
+export function propertyRows({ store = STORE } = {}) {
+  if (!existsSync(store)) return [];
+  const db = openDb(store);
+  try {
+    return db.prepare(`SELECT property, COUNT(*) AS count,
+        MIN(ts) AS first, MAX(ts) AS last,
+        SUM(CASE WHEN kind != 'logs.enrolled' THEN 1 ELSE 0 END)
+          AS non_enrollment_count,
+        MAX(CASE WHEN kind != 'logs.enrolled' THEN ts END)
+          AS last_non_enrollment,
+        MIN(CASE WHEN kind = 'logs.enrolled' THEN ts END) AS enrolled_at
+      FROM events GROUP BY property ORDER BY property`).all()
+      .map((r) => ({ property: r.property, count: r.count,
+        first: r.first, last: r.last,
+        non_enrollment_count: r.non_enrollment_count,
+        last_non_enrollment: r.last_non_enrollment,
+        enrolled_at: r.enrolled_at }));
+  } finally { db.close(); }
+}
+
+/** enrolled property names from the token file (names only,
+ * values never read out). null = no readable token file, so the
+ * enrolled set is unknown — callers label unavailable. */
+export function enrolledProperties({ tokensFile = DEFAULT_TOKENS_FILE } = {}) {
+  if (!existsSync(tokensFile)) return null;
+  try {
+    const parsed = JSON.parse(readFileSync(tokensFile, "utf8"));
+    return Object.keys(parsed.tokens || {}).sort();
+  } catch { return null; }
+}
+
+/** casu's own producer token from the token file, for cli acts
+ * that write central as casu (rotate). value never printed. */
+export function selfToken({ tokensFile = DEFAULT_TOKENS_FILE } = {}) {
+  if (!existsSync(tokensFile)) return null;
+  try {
+    return JSON.parse(readFileSync(tokensFile, "utf8")).tokens?.casu || null;
+  } catch { return null; }
+}
+
+export const SILENT_PRODUCER_DAYS = 14;
+
+/** doctor silent-producer flags (spec polybius-log-viewer
+ * producer sweep; N=14d is inference, labeled): an enrolled
+ * property whose last non-enrollment line is older than the
+ * window is named, not assumed healthy. a recent enrollment is
+ * the baseline, so a just-enrolled property is not flagged
+ * before it has had the window to emit. zero lines at all
+ * (enrollment probe never landed) flags immediately. */
+export function silentProducerFlags({ enrolled, propertyRows: rows,
+  now = new Date().toISOString(), days = SILENT_PRODUCER_DAYS } = {}) {
+  const byProperty = new Map((rows || []).map((r) => [r.property, r]));
+  const cutoff = Date.parse(now) - days * 86400000;
+  const flags = [];
+  for (const property of enrolled || []) {
+    const r = byProperty.get(property);
+    const baseline = r?.last_non_enrollment || r?.enrolled_at || null;
+    if (baseline && Date.parse(baseline) >= cutoff) continue;
+    const detail = !r
+      ? `enrolled property ${property} has no central lines at all ` +
+        `(enrollment probe never landed); producer wiring owed`
+      : !r.last_non_enrollment
+        ? `enrolled property ${property} has only its logs.enrolled ` +
+          `line (${String(r.enrolled_at).slice(0, 10)}), no producer ` +
+          `line in ${days}d; enrollment is a token, not coverage`
+        : `enrolled property ${property} last emitted ` +
+          `${String(r.last_non_enrollment).slice(0, 10)}, no ` +
+          `non-enrollment line in ${days}d`;
+    flags.push({ kind: `log-silent-${property}`,
+      flagClass: "informational", property,
+      last_non_enrollment: r?.last_non_enrollment || null,
+      enrolled_at: r?.enrolled_at || null, detail });
+  }
+  return flags;
+}
+
 export const KNOWN_KINDS = process.env.CASU_LOGS_KNOWN ||
   join(import.meta.dirname, "..", "snapshots", "logs-known-kinds.json");
 
-/** doctor: new central log kinds informational, never debt —
- * same shape as errorsDebt so doctor/panel treat them alike. */
+/** doctor: new central log kinds + silent enrolled producers,
+ * informational, never debt — same shape as errorsDebt so
+ * doctor/panel treat them alike. the silent check is labeled
+ * unavailable whenever its inputs were not consulted (no
+ * per-property rows, no enrolled list, consult failure passed
+ * in) — never silent-healthy. */
 export function logsDebt({ store = STORE, knownPath = KNOWN_KINDS,
-  kindRows = null } = {}) {
+  kindRows = null, propertyRows: rows = null, enrolled = null,
+  propertiesUnavailable = null, now = undefined,
+  silentDays = SILENT_PRODUCER_DAYS } = {}) {
   const known = existsSync(knownPath)
     ? new Set(JSON.parse(readFileSync(knownPath, "utf8"))) : new Set();
   if (!kindRows && !existsSync(store))
     return { flags: [], source: "unavailable",
-      unavailable: "no local logs store; central kinds not consulted" };
-  return { source: kindRows ? "central" : "local",
-    flags: (kindRows || kinds({ store })).filter((k) => !known.has(k.kind))
+      unavailable: "no local logs store; central kinds not consulted",
+      silent: { source: "unavailable", days: silentDays,
+        unavailable: "silent-producer check unavailable: " +
+          "no local logs store; central not consulted" } };
+  const kindFlags = (kindRows || kinds({ store }))
+    .filter((k) => !known.has(k.kind))
     .map((k) => ({ kind: `log-kind-new-${k.kind}`,
       flagClass: "informational", count: k.count,
-      detail: `new central log kind ${k.kind} ×${k.count} from ${k.properties} propert${k.properties === 1 ? "y" : "ies"}, last ${String(k.last).slice(0, 10)}; acknowledge: casu logs acknowledge --kind ${k.kind}` })) };
+      detail: `new central log kind ${k.kind} ×${k.count} from ${k.properties} propert${k.properties === 1 ? "y" : "ies"}, last ${String(k.last).slice(0, 10)}; acknowledge: casu logs acknowledge --kind ${k.kind}` }));
+  const enrolledList = enrolled;
+  const propRows = rows || (kindRows ? null : propertyRows({ store }));
+  let silent, silentFlags = [];
+  if (propertiesUnavailable)
+    silent = { source: "unavailable", days: silentDays,
+      unavailable: `silent-producer check unavailable: ${propertiesUnavailable}` };
+  else if (!propRows)
+    silent = { source: "unavailable", days: silentDays,
+      unavailable: "silent-producer check unavailable: " +
+        "per-property rows not consulted" };
+  else if (!enrolledList)
+    silent = { source: "unavailable", days: silentDays,
+      unavailable: "silent-producer check unavailable: " +
+        "enrolled list unknown (no readable logs token file)" };
+  else {
+    silentFlags = silentProducerFlags({ enrolled: enrolledList,
+      propertyRows: propRows, now, days: silentDays });
+    silent = { source: kindRows ? "central" : "local", days: silentDays,
+      enrolled_count: enrolledList.length,
+      silent_count: silentFlags.length };
+  }
+  return { source: kindRows ? "central" : "local",
+    flags: [...kindFlags, ...silentFlags], silent };
 }
 
 export function acknowledgeKind({ kind, knownPath = KNOWN_KINDS } = {}) {

@@ -29,7 +29,9 @@ import { ingest as ingestLogs, query as queryLogs, problems as logProblems,
   kinds as logKinds, queryLogsComponent, getLogEventComponent,
   LOG_FILTER_KEYS,
   authorizeIngest as authorizeLogIngest, authorizeRead as authorizeLogRead,
-  loadTokens as loadLogTokens, INGEST_RATE_PER_MIN as LOGS_RATE_PER_MIN } from './logs.js';
+  loadTokens as loadLogTokens, INGEST_RATE_PER_MIN as LOGS_RATE_PER_MIN,
+  selfLog as casuSelfLog, propertyRows as logPropertyRows,
+  rotate as rotateLogs } from './logs.js';
 
 // polybius log viewer slice A routes (spec polybius-log-viewer):
 // POST /logs/query.json {filter, scope, mode, fields_cap} and
@@ -945,9 +947,16 @@ export function createCasuServer(vars = {}, opts = {}) {
         { ...opts, tunnel: egressTunnel });
       return handle.egress(req, rel0, url, ctx);
     }
-    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/logs/query.json' || rel0 === '/logs/event.json' || rel0 === '/logs/emit' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
+    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/logs/rotate' || rel0 === '/logs/query.json' || rel0 === '/logs/event.json' || rel0 === '/logs/emit' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
       let body = {};
-      try { body = await req.json(); } catch { return send(400, dumps({ ok: false, error: 'json body required' })); }
+      try { body = await req.json(); } catch {
+        if (rel0 === '/logs/ingest')
+          casuSelfLog({ kind: 'casu.ingest_rejected',
+            store: vars.CASU_LOGS_STORE || undefined,
+            msg: 'ingest rejected: bad json body',
+            fields: { reason: 'bad_json', status: 400 } });
+        return send(400, dumps({ ok: false, error: 'json body required' }));
+      }
       if (rel0 === '/logs/query.json' || rel0 === '/logs/event.json') {
         const store = vars.CASU_LOGS_STORE || undefined;
         const { readToken } = loadLogTokens(vars, store);
@@ -984,20 +993,49 @@ export function createCasuServer(vars = {}, opts = {}) {
       if (rel0 === '/logs/ingest') {
         // central structured logging (spec central-logging):
         // per-property bearer, body property must match token's.
+        // every rejection self-logs casu.ingest_rejected (warning,
+        // throttled in selfLog, claimed property capped, no msg
+        // content or credential material ever carried).
         const store = vars.CASU_LOGS_STORE || undefined;
         const { tokens } = loadLogTokens(vars, store);
         const events = Array.isArray(body) ? body
           : Array.isArray(body.events) ? body.events : [body];
         const property = events[0]?.property;
+        const rejected = (status, reason, error, detail = null) => {
+          casuSelfLog({ kind: 'casu.ingest_rejected', store,
+            msg: `ingest rejected: ${reason}`,
+            fields: { reason, status, events: events.length,
+              claimed_property: String(property || '').slice(0, 64) || null,
+              ...(detail ? { detail: String(detail).slice(0, 200) } : {}) } });
+          return send(status, dumps({ ok: false, error }));
+        };
         if (!property || events.some((e) => e?.property !== property))
-          return send(400, dumps({ ok: false, error: 'one property per ingest, named on every event' }));
+          return rejected(400, 'property_mismatch',
+            'one property per ingest, named on every event');
         const auth = authorizeLogIngest(property, req.headers.get('authorization'), tokens);
-        if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+        if (!auth.ok) return rejected(401, 'auth', auth.reason, auth.reason);
         if (!intakeRateOk(`logs:${property}`, LOGS_RATE_PER_MIN))
-          return send(429, dumps({ ok: false, error: 'ingest rate bound' }));
+          return rejected(429, 'rate_bound', 'ingest rate bound');
         try {
           const out = ingestLogs(body, { store });
           return send(200, dumps({ ok: true, ...out }));
+        } catch (e) {
+          return rejected(400, 'validation', e.message, e.message);
+        }
+      }
+      if (rel0 === '/logs/rotate') {
+        // retention rotation on the central store, casu producer
+        // bearer only (read token stays read-only). dry-run
+        // default; applied rotation self-logs casu.rotate inside
+        // rotate(). cli: casu logs rotate [--apply].
+        const store = vars.CASU_LOGS_STORE || undefined;
+        const { tokens } = loadLogTokens(vars, store);
+        const auth = authorizeLogIngest('casu',
+          req.headers.get('authorization'), tokens);
+        if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+        try {
+          return send(200, dumps({ ok: true, result:
+            rotateLogs({ store, apply: body.apply === true }) }));
         } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
       }
       if (rel0 === '/progress/report') {
@@ -1103,12 +1141,21 @@ export function createCasuServer(vars = {}, opts = {}) {
       } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
     }
     if (rel === '/logs/events.json' || rel === '/logs/problems.json' ||
-        rel === '/logs/kinds.json' || rel === '/logs/query.json' ||
+        rel === '/logs/kinds.json' || rel === '/logs/properties.json' ||
+        rel === '/logs/query.json' ||
         rel === '/logs/event.json') {
       const store = vars.CASU_LOGS_STORE || undefined;
       const { readToken } = loadLogTokens(vars, store);
       const auth = authorizeLogRead(req.headers.get('authorization'), readToken);
-      if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+      if (!auth.ok) {
+        // consult failure self-logs direct to store — never via
+        // a consult, so no recursion (casu.consult_unavailable).
+        casuSelfLog({ kind: 'casu.consult_unavailable', store,
+          msg: `log consult unavailable: read auth failed on ${rel}`,
+          fields: { reason: 'read_auth', route: rel, status: 401,
+            detail: auth.reason } });
+        return send(401, dumps({ ok: false, error: auth.reason }));
+      }
       try {
         if (rel === '/logs/query.json') {
           const q = parseLogsQueryParams(url.searchParams);
@@ -1131,6 +1178,9 @@ export function createCasuServer(vars = {}, opts = {}) {
             since: url.searchParams.get('since') || '30d', store }) }));
         if (rel === '/logs/kinds.json')
           return send(200, dumps({ ok: true, result: logKinds({ store }) }));
+        if (rel === '/logs/properties.json')
+          return send(200, dumps({ ok: true,
+            result: logPropertyRows({ store }) }));
         return send(200, dumps({ ok: true, result: queryLogs({
           property: url.searchParams.get('property') || null,
           since: url.searchParams.get('since') || null,
@@ -1139,6 +1189,11 @@ export function createCasuServer(vars = {}, opts = {}) {
           fingerprint: url.searchParams.get('fingerprint') || null,
           limit: Number(url.searchParams.get('limit')) || 100, store }) }));
       } catch (e) {
+        if (e.code !== 'bad_filter')
+          casuSelfLog({ kind: 'casu.consult_unavailable', store,
+            msg: `log consult unavailable: query failed on ${rel}`,
+            fields: { reason: 'query_error', route: rel, status: 400,
+              detail: String(e.message || e).slice(0, 200) } });
         return send(400, dumps({ ok: false, error: e.message,
           ...(e.code ? { code: e.code } : {}),
           ...(e.key ? { key: e.key } : {}) }));
