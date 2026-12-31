@@ -34,7 +34,17 @@
   "closed": null,
   "turns": [],
   "actions": [],
-  "progress": [],
+  "progress": [
+    {
+      "at": "2026-12-31T07:07:27.492Z",
+      "phase": "done",
+      "done": 5,
+      "total": 5,
+      "note": "all five python surfaces cut over, committed+pushed, not deployed",
+      "state": "running",
+      "next": null
+    }
+  ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},

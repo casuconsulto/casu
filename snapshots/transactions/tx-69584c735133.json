@@ -124,6 +124,15 @@
       "note": "oz expanded scope: first real client is every passcode surface",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2026-12-31T06:53:01.883Z",
+      "phase": "slice2-clusters",
+      "done": 3,
+      "total": 10,
+      "note": "admin/store+recovery live, 6 surface clusters building",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],

@@ -12,9 +12,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "aborted",
   "opened": "2026-12-29T22:00:48.797Z",
-  "closed": null,
+  "closed": "2026-12-31T07:30:23.872Z",
   "turns": [
     {
       "at": "2026-12-29T22:00:48.798Z",
@@ -42,5 +42,23 @@
       "overBudget": false,
       "at": "2026-12-29T22:00:48.797Z"
     }
-  ]
+  ],
+  "abortReason": "sweep 2026-12-31 oz-approved: test litter",
+  "summary": {
+    "id": "tx-f75f7b60c295",
+    "kind": "task",
+    "title": "t",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 1,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 1,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

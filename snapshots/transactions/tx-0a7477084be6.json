@@ -10,9 +10,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "aborted",
   "opened": "2026-12-29T00:01:13.463Z",
-  "closed": null,
+  "closed": "2026-12-31T07:30:17.198Z",
   "turns": [],
   "actions": [
     {
@@ -72,5 +72,24 @@
       "kind": "dangling-provenance",
       "detail": "specs/nope-missing.md"
     }
-  ]
+  ],
+  "firings": [],
+  "abortReason": "sweep 2026-12-31 oz-approved: test litter",
+  "summary": {
+    "id": "tx-0a7477084be6",
+    "kind": "task",
+    "title": "t",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 1,
+    "flags": 1,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 1
+    }
+  }
 }
