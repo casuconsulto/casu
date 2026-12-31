@@ -1,0 +1,123 @@
+{
+  "id": "tx-1fca0ab3de4f",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "delegate job",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": true,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:09:25.798Z",
+  "closed": "2026-12-31T09:09:25.851Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T09:09:25.801Z",
+      "phase": "install",
+      "done": 2,
+      "total": 5,
+      "note": "whisperx in",
+      "state": "running",
+      "next": "qwen3"
+    },
+    {
+      "at": "2026-12-31T09:09:25.803Z",
+      "phase": "install",
+      "done": 2,
+      "total": 5,
+      "note": "ctc failed both routes",
+      "state": "failed",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-1fca0ab3de4f already terminal (failed: ctc failed both routes), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:09:25.798Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 2.72,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:09:25.801Z"
+    }
+  ],
+  "abortReason": "test done",
+  "outcome": {
+    "state": "aborted",
+    "reason": "test done",
+    "at": "2026-12-31T09:09:25.851Z",
+    "via": "abort"
+  },
+  "summary": {
+    "id": "tx-1fca0ab3de4f",
+    "kind": "task",
+    "title": "delegate job",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

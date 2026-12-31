@@ -1,0 +1,229 @@
+{
+  "id": "tx-ce37c4e57a74",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "infra admin/datastore not found: coherent host callback cookie",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/deploy-budget",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 15,
+    "surfaced": 11,
+    "omitted": 4,
+    "entry_ids": [
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface",
+      "static-fallback",
+      "cache-skew"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T09:08:54.694Z",
+  "closed": "2026-12-31T09:10:57.854Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:08:54.696Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 4354.67,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:08:59.051Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcge9w-vxd8f8"
+      },
+      "ms": 1.35,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:57.860Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcge9w-eyinbn"
+      },
+      "ms": 0.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:57.861Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcge9x-yilvnh"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:57.861Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 8926.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:06.787Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-ce37c4e57a74",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "admin/datastore canonical api mount deployed token verified",
+    "at": "2026-12-31T09:10:57.854Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: admin/datastore canonical api mount deployed token verified",
+    "records": [
+      "tx:tx-ce37c4e57a74"
+    ]
+  },
+  "summary": {
+    "id": "tx-ce37c4e57a74",
+    "kind": "task",
+    "title": "infra admin/datastore not found: coherent host callback cookie",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

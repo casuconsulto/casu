@@ -1,0 +1,214 @@
+{
+  "id": "tx-153d83fa7868",
+  "kind": "feature",
+  "lifecycleType": "feature",
+  "title": "proof feature",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/repo-oNr8Dc",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T08:57:17.848Z",
+  "closed": "2026-12-31T08:57:18.247Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.06,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:57:17.848Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:57:17.848Z"
+    },
+    {
+      "binding": "global.exec-record",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "exec.post"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:57:18.024Z"
+    },
+    {
+      "binding": "global.registry-snapshot-refresh",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.modified",
+                "params": {
+                  "glob": "**/registry.json"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "snapshot.stale",
+                "params": {},
+                "applicable": true,
+                "verdict": true
+              }
+            ]
+          }
+        ]
+      },
+      "action": "snapshot.refresh",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.83,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:57:18.025Z"
+    },
+    {
+      "binding": "global.new-python-justify",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.created",
+                "params": {
+                  "glob": "**/*.py"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "lang.new-python-justified",
+                "params": {},
+                "applicable": false,
+                "verdict": false
+              }
+            ]
+          }
+        ]
+      },
+      "action": "lang.python-justify",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:57:18.025Z"
+    },
+    {
+      "binding": "feature.push-discharges",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "git.pushed",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "seal-summary",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "summary": {
+          "tx": "tx-153d83fa7868",
+          "actions": 0,
+          "turns": 0,
+          "dischargedBy": "git push"
+        }
+      },
+      "ms": 221.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:57:18.247Z"
+    }
+  ],
+  "dischargedBy": "git push",
+  "sealSummary": {
+    "tx": "tx-153d83fa7868",
+    "actions": 0,
+    "turns": 0,
+    "dischargedBy": "git push"
+  },
+  "progressFeed": {
+    "terminal": "done (tx sealed by exec.post)",
+    "records": [
+      "tx:tx-153d83fa7868"
+    ]
+  }
+}

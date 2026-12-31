@@ -1,0 +1,215 @@
+{
+  "id": "tx-45bbc9bdfcb4",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "outcome seal job",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T09:11:27.971Z",
+  "closed": "2026-12-31T09:11:33.352Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T09:11:33.052Z",
+      "phase": "build",
+      "done": 1,
+      "total": 2,
+      "note": "",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:27.972Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 6
+      },
+      "ms": 5079.95,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:33.052Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybch5nt-lyo6xz"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:33.353Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybch5nt-12kf0u"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:33.353Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybch5nt-dogufs"
+      },
+      "ms": 0.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:33.353Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 9
+      },
+      "ms": 17.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:33.370Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-45bbc9bdfcb4",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "landed clean",
+    "at": "2026-12-31T09:11:33.352Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: landed clean",
+    "records": [
+      "tx:tx-45bbc9bdfcb4"
+    ]
+  },
+  "summary": {
+    "id": "tx-45bbc9bdfcb4",
+    "kind": "task",
+    "title": "outcome seal job",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

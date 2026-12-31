@@ -1,0 +1,125 @@
+{
+  "id": "tx-d3c915f46e91",
+  "kind": "session",
+  "lifecycleType": null,
+  "title": "shared scope: /home/hatch/workspace/.tmp-tests/casu-tx-repo-EhZMw3",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-EhZMw3",
+  "sharedScope": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-EhZMw3",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:13:56.751Z",
+  "closed": "2026-12-31T09:13:57.851Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:13:56.752Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 2.8,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:13:56.755Z"
+    }
+  ],
+  "abortReason": "cleanup",
+  "outcome": {
+    "state": "aborted",
+    "reason": "cleanup",
+    "at": "2026-12-31T09:13:57.851Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: cleanup",
+    "records": [
+      "tx:tx-d3c915f46e91"
+    ]
+  },
+  "summary": {
+    "id": "tx-d3c915f46e91",
+    "kind": "session",
+    "title": "shared scope: /home/hatch/workspace/.tmp-tests/casu-tx-repo-EhZMw3",
+    "state": "aborted",
+    "sharedScope": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-EhZMw3",
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-c7ecf511742c",
+        "parent": "tx-d3c915f46e91",
+        "kind": "task",
+        "title": "lane a",
+        "state": "aborted",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-6784a57d59bc",
+        "parent": "tx-d3c915f46e91",
+        "kind": "task",
+        "title": "lane b",
+        "state": "aborted",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "totals": {
+      "transactions": 3,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

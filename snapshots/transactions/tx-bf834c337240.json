@@ -1,0 +1,137 @@
+{
+  "id": "tx-bf834c337240",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "proc watch",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:12:46.087Z",
+  "closed": "2026-12-31T09:12:46.274Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T09:12:46.155Z",
+      "phase": "render",
+      "done": null,
+      "total": null,
+      "note": "proc:casu-witness-marker-absent: witness baseline absent",
+      "state": "running",
+      "next": null,
+      "witness": "wit-52e9b0de"
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "wit-52e9b0de",
+      "kind": "proc",
+      "target": "casu-witness-marker-absent",
+      "phase": "render",
+      "total": null,
+      "pattern": null,
+      "field": null,
+      "label": "proc:casu-witness-marker-absent",
+      "next": null,
+      "state": "running",
+      "completeAtTotal": true,
+      "addedAt": "2026-12-31T09:12:46.089Z",
+      "snapshot": {
+        "present": false,
+        "count": 0,
+        "cmds": []
+      },
+      "lastPolledAt": "2026-12-31T09:12:46.155Z",
+      "lastChangeAt": "2026-12-31T09:12:46.155Z"
+    }
+  ],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:12:46.087Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 1.36,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:12:46.089Z"
+    }
+  ],
+  "abortReason": "",
+  "outcome": {
+    "state": "aborted",
+    "reason": "",
+    "at": "2026-12-31T09:12:46.274Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted (tx aborted)",
+    "records": [
+      "tx:tx-bf834c337240"
+    ]
+  },
+  "summary": {
+    "id": "tx-bf834c337240",
+    "kind": "task",
+    "title": "proc watch",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

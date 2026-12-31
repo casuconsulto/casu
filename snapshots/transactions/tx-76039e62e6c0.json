@@ -1,0 +1,87 @@
+{
+  "id": "tx-76039e62e6c0",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "wiki candidates promotion cohort dec 24-30",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/living-wiki",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T08:53:49.116Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T08:55:20.287Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "10 wiki nodes + 2 casu kb promoted, 10 merges applied (tri-surface body already-present), validated, pushed living-wiki a756c11 casu 6dd2b92",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:53:49.118Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 4
+      },
+      "ms": 7.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:53:49.125Z"
+    }
+  ]
+}

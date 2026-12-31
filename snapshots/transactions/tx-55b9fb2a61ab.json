@@ -48,5 +48,12 @@
   ],
   "flags": [],
   "scopeDiffs": {},
-  "abortReason": "test cleanup"
+  "abortReason": "test cleanup",
+  "outcome": {
+    "state": "aborted",
+    "reason": "test cleanup",
+    "at": "2026-12-29T00:06:26.880Z",
+    "via": "backfill",
+    "evidence": "abortReason"
+  }
 }

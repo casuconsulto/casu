@@ -1,0 +1,93 @@
+{
+  "id": "tx-742334c14f37",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "rag scan prompt v2 + already-canon dedupe",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T09:18:52.382Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T09:28:22.476Z",
+      "phase": "smoke",
+      "done": 4,
+      "total": 5,
+      "note": "prompt v2 + merge + canon dedupe built, 47 tests pass; smoke rerun after 503 backoff fix",
+      "state": "running",
+      "next": "propose pack + gold check, commit/push casu + specs"
+    },
+    {
+      "at": "2026-12-31T09:28:50.932Z",
+      "phase": "done",
+      "done": 5,
+      "total": 5,
+      "note": "casu 5dabb42 + specs 82d5b78 pushed; smoke 54 hyp 38/11/5, 4 merges, pack 32 new/22 likely-update, gold surfaced 5/12 all flagged likely-update",
+      "state": "done",
+      "next": "parent: cron rewiring"
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:18:52.391Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 103.84,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:18:52.495Z"
+    }
+  ]
+}

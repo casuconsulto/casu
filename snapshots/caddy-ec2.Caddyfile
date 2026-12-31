@@ -1,6 +1,16 @@
-# casu snapshot caddy-ec2 fetched 2026-12-31T06:52:30Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-31T09:51:48Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 # tasks api preview (dec 13, 2026) - empty store, backend on :8016.
 tasks.preview.casuconsulto.click {
+	# preview-host token+agent handles ec2 (wave1 2026-12-31)
+	handle /.deploy-token {
+		reverse_proxy 127.0.0.1:8013
+	}
+	handle /agent {
+		reverse_proxy 127.0.0.1:8013
+	}
+	handle /agent/* {
+		reverse_proxy 127.0.0.1:8013
+	}
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -561,7 +571,7 @@ mcp.casuconsulto.click {
 # http-only until dns flips: acme cannot pass while *.preview
 # resolves to cloudzy. verify: curl --resolve <host>:80:54.204.96.124 http://<host>/
 
-http://hardchats.preview.casuconsulto.click {
+hardchats.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -579,7 +589,7 @@ http://hardchats.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://roland-rack.preview.casuconsulto.click {
+roland-rack.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -615,7 +625,7 @@ http://dashboard.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://wordspace.preview.casuconsulto.click {
+wordspace.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -651,7 +661,7 @@ http://hub.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://glitch.preview.casuconsulto.click {
+glitch.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -687,7 +697,7 @@ http://rng.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://barback.preview.casuconsulto.click {
+barback.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -795,7 +805,7 @@ http://wiki.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://explorer.preview.casuconsulto.click {
+explorer.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -813,7 +823,7 @@ http://explorer.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://343.preview.casuconsulto.click {
+343.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -831,7 +841,7 @@ http://343.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://suno.preview.casuconsulto.click {
+suno.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -867,7 +877,7 @@ http://kinesys.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://plates.preview.casuconsulto.click {
+plates.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -885,7 +895,7 @@ http://plates.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://lyrics.preview.casuconsulto.click {
+lyrics.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -903,7 +913,7 @@ http://lyrics.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://journal.preview.casuconsulto.click {
+journal.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -921,7 +931,7 @@ http://journal.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://recomp.preview.casuconsulto.click {
+recomp.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -939,7 +949,7 @@ http://recomp.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://essays.preview.casuconsulto.click {
+essays.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -957,7 +967,7 @@ http://essays.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://ipa.preview.casuconsulto.click {
+ipa.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -975,7 +985,7 @@ http://ipa.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://orchestration.preview.casuconsulto.click {
+orchestration.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -993,7 +1003,7 @@ http://orchestration.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://cybergnosis.preview.casuconsulto.click {
+cybergnosis.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1011,7 +1021,7 @@ http://cybergnosis.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://game.preview.casuconsulto.click {
+game.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1029,7 +1039,7 @@ http://game.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://agent.preview.casuconsulto.click {
+agent.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1047,7 +1057,7 @@ http://agent.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://tacitus.preview.casuconsulto.click {
+tacitus.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1065,7 +1075,7 @@ http://tacitus.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://ai-or-nah.preview.casuconsulto.click {
+ai-or-nah.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1083,7 +1093,7 @@ http://ai-or-nah.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://euthymia.preview.casuconsulto.click {
+euthymia.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1101,7 +1111,7 @@ http://euthymia.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://poop-structures.preview.casuconsulto.click {
+poop-structures.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1119,7 +1129,7 @@ http://poop-structures.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://sigsegv.preview.casuconsulto.click {
+sigsegv.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1137,7 +1147,7 @@ http://sigsegv.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://rd2000.preview.casuconsulto.click {
+rd2000.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1155,7 +1165,7 @@ http://rd2000.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://retention-pond-page.preview.casuconsulto.click {
+retention-pond-page.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1191,7 +1201,7 @@ http://baph.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://preview.casuconsulto.click {
+preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1228,7 +1238,7 @@ http://343.casuconsulto.click {
 	file_server
 }
 
-http://approve.casuconsulto.click {
+approve.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1243,6 +1253,7 @@ http://approve.casuconsulto.click {
 			roll_keep 3
 		}
 	}
+	header /sw.js Cache-Control no-store
 	root * /srv/approve-prod/www
 	file_server
 }
@@ -1304,37 +1315,6 @@ http://game.casuconsulto.click {
 	file_server
 }
 
-http://tracker.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
-	handle /chiptunes/* {
-		root * /srv/canonical-statics/trackist
-		file_server
-	}
-	handle /fonts/* {
-		root * /srv/canonical-statics/trackist
-		file_server
-	}
-	handle /demo.xrns {
-		root * /srv/canonical-statics/trackist
-		file_server
-	}
-	handle {
-		respond "tracker service counterpart is wave2; static handles only" 404
-	}
-}
 
 # === wave1 counterpart end ===
 
@@ -1501,6 +1481,21 @@ harness.casuconsulto.click {
 
 
 # up wave4 slice A flip (2026-12-25): ec2 up.service :8045 (tasks holds ec2 :8005), files/screenshots.db/up.env migrated copy-first from cloudzy, deck-edge mirror + sync cron moved with the site; rollback dns CNAME cloud.casuconsulto.click + systemctl enable --now up there + re-enable deck-edge cron there (uploads after flip live only on ec2: copy files/ + screenshots.db back before rollback)
+# infra admin panel canonical (casu stage5, flip only when fully functional per casu canonical) - read/audit public, private/actions passcode/passkey gated.
+infra.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8098
+}
+
+# infra admin panel preview (dec 19, 2026) - read/audit live server data, no actions, auth owed before canonical.
+infra.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8095
+}
+
+# casu preview alias transition to infra (dec 19, 2026).
+casu.preview.casuconsulto.click {
+	redir https://infra.preview.casuconsulto.click{uri} permanent
+}
+
 up.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
@@ -1683,3 +1678,759 @@ daily.casuconsulto.click {
 	}
 	reverse_proxy 127.0.0.1:8145
 }
+
+# wave1 ec2 2026-12-31
+redline.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+# wave1 ec2 2026-12-31
+gmp-spike.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+# infra ec2 wave1+infra 2026-12-31
+infra.dev.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8096
+}
+
+# wave2 cloudzy->ec2 2026-12-31: preview services (trackist/markus/wiki/docs/pentest/diglet/wanderlust)
+# rollback: delete explicit *.preview dns records (wildcard cloudzy resumes); cloudzy units untouched
+trackist.preview.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8010
+}
+
+markus.preview.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	handle /api/respond {
+		reverse_proxy 127.0.0.1:8129
+	}
+	handle /healthz {
+		reverse_proxy 127.0.0.1:8129
+	}
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8013
+}
+
+wiki.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8164
+}
+
+# wiki canonical counterpart ready (wave2); dns flip is wave3
+wiki.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8164 {
+		header_down -X-Robots-Tag
+	}
+}
+
+docs.preview.casuconsulto.click {
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8011
+}
+
+pentest.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8165
+}
+
+# phone pentest gated lab proxy, session-bound (wave2 ec2)
+juice.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8165
+}
+
+diglet.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8166
+}
+
+# diglet canonical counterpart ready (wave2, same unit); dns flip is wave3
+diglet.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8166
+}
+
+wanderlust.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8148
+}
+
+# === wave3 cloudzy->ec2 (2026-12-31, oz go full migration) ===
+# rollback per property: dns back to cloudzy (canonical edit,
+# explicit preview/dev/toys delete -> wildcard resumes).
+
+euthymia.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/euthymia/dist
+	file_server
+}
+
+rd2000.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/rd2000/dist
+	file_server
+}
+
+metapoiesis.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/metapoiesis/dist
+	file_server
+}
+
+reaction-prosthesis.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/reaction-prosthesis/dist
+	file_server
+}
+
+markus-judge.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	root * /srv/projects/markus-judge/dist
+	file_server
+}
+
+sigsegv.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	rewrite * /ssr/sigsegv{uri}
+	reverse_proxy https://api.casuconsulto.click {
+		header_up Host api.casuconsulto.click
+	}
+}
+
+hardchats.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	handle /api/bouncer* {
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+	handle /auth/* {
+		uri replace /auth /api/bouncer/auth 1
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+	handle {
+		root * /srv/hardchats-prod/www
+		@fonts path /fonts/*
+		header @fonts Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+		@sw path /sw.js
+		header @sw Cache-Control "no-store"
+		@rest not path /fonts/* /sw.js
+		header @rest Cache-Control "public, max-age=0, must-revalidate"
+		file_server
+	}
+}
+
+elicit.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8131
+}
+
+elicit.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8131
+}
+
+elicit.dev.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8127
+}
+
+ratify.dev.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	redir https://elicit.casuconsulto.click{uri} permanent
+}
+
+markus.dev.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8128
+}
+
+trackist-projects.dev.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8141
+}
+
+tunes.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8093
+}
+
+casu-shell.toys.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8029
+}
+
+# casu-host wave3: cloudzy counterpart retired into ec2 casu unit
+casu-host.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	rewrite * /casu{uri}
+	reverse_proxy 127.0.0.1:8034
+}
+
+markus.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	handle /api/respond {
+		reverse_proxy 127.0.0.1:8130
+	}
+	handle /api/healthz {
+		reverse_proxy 127.0.0.1:8130
+	}
+	handle /api/.deploy-token {
+		reverse_proxy 127.0.0.1:8130
+	}
+	handle {
+		rewrite * /ssr/markus{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+trackist.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	handle /chiptunes/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /fonts/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /demo.xrns {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /api/projects* {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /api/session {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /login {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /instrument-schema.json {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /api/templates {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /api/assets/* {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /.deploy-token {
+		root * /srv/trackist-service
+		file_server
+	}
+	handle {
+		rewrite * /ssr/trackist{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+tracker.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	handle /chiptunes/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /fonts/* {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /demo.xrns {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /api/projects* {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /api/session {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /login {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /instrument-schema.json {
+		root * /srv/canonical-statics/trackist
+		file_server
+	}
+	handle /api/templates {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /api/assets/* {
+		reverse_proxy 127.0.0.1:8141
+	}
+	handle /.deploy-token {
+		root * /srv/trackist-service
+		file_server
+	}
+	handle {
+		rewrite * /ssr/trackist{uri}
+		reverse_proxy https://api.casuconsulto.click {
+			header_up Host api.casuconsulto.click
+		}
+	}
+}
+
+docs.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	rewrite * /docs{uri}
+	reverse_proxy 127.0.0.1:8011 {
+		header_down -X-Robots-Tag
+	}
+}
+
+metapoiesis.dev.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	header Cache-Control "no-store"
+	handle /healthz {
+		respond "{\"ok\": true, \"service\": \"metapoiesis\", \"channel\": \"dev\"}" 200
+	}
+	handle {
+		root * /srv/dev/metapoiesis/dist
+		file_server
+	}
+}
+
+reaction-prosthesis.dev.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	header Cache-Control "no-store"
+	handle /healthz {
+		respond "{\"ok\": true, \"service\": \"reaction-prosthesis\", \"channel\": \"dev\"}" 200
+	}
+	handle {
+		root * /srv/dev/reaction-prosthesis/dist
+		file_server
+	}
+}
+
+markus-judge.dev.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	header Cache-Control "no-store"
+	handle /healthz {
+		respond "{\"ok\": true, \"service\": \"markus-judge\", \"channel\": \"dev\"}" 200
+	}
+	handle {
+		root * /srv/dev/markus-judge/dist
+		file_server
+	}
+}
+
+metapoiesis.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+reaction-prosthesis.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+
+markus-judge.preview.casuconsulto.click {
+	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
+	@reflectionbot_binary {
+		header_regexp User-Agent (?i)Reflectionbot
+		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
+	}
+	respond @reflectionbot_binary 403
+	@notsse not header Accept *text/event-stream*
+	encode @notsse zstd gzip
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+	}
+	reverse_proxy 127.0.0.1:8145
+}
+

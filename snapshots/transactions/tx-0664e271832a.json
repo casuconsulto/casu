@@ -144,5 +144,12 @@
       "actions": 1,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "aborted",
+    "reason": "test cleanup",
+    "at": "2026-12-30T01:50:53.613Z",
+    "via": "backfill",
+    "evidence": "abortReason"
   }
 }

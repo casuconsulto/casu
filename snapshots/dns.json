@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-31T08:50:48Z",
+  "generated_at": "2026-12-31T09:51:45Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
@@ -11,7 +11,7 @@
     "records": 62,
     "wildcard_covered": 77,
     "intentional_no_record": 2,
-    "observed_mismatch": 19,
+    "observed_mismatch": 23,
     "unobserved": 0
   },
   "observed_mismatches": [
@@ -24,15 +24,19 @@
     "game.casuconsulto.click",
     "glitch.casuconsulto.click",
     "gmp-spike.casuconsulto.click",
+    "infra.casuconsulto.click",
     "ipa.casuconsulto.click",
     "journal.casuconsulto.click",
     "lyrics.casuconsulto.click",
     "orchestration.casuconsulto.click",
+    "pentest.casuconsulto.click",
     "plates.casuconsulto.click",
+    "preview.casuconsulto.click",
     "recomp.casuconsulto.click",
     "roland-rack.casuconsulto.click",
     "suno.casuconsulto.click",
     "tacitus.casuconsulto.click",
+    "tunes.casuconsulto.click",
     "wordspace.casuconsulto.click"
   ],
   "unobserved": [],
@@ -169,16 +173,14 @@
     {
       "name": "approve.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of approve; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of approve; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
       "observed_matches_derived": true
     },
@@ -233,12 +235,12 @@
     {
       "name": "casu-shell.toys.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of casu-shell-toy; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of casu-shell-toy; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -323,12 +325,12 @@
     {
       "name": "diglet.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of diglet; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of diglet; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -337,28 +339,26 @@
     {
       "name": "docs.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of docs; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of docs; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
       "observed_matches_derived": true
     },
     {
       "name": "elicit.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of elicit; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of elicit; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -383,12 +383,12 @@
     {
       "name": "euthymia.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of euthymia; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of euthymia; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -471,16 +471,14 @@
     {
       "name": "hardchats.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of hardchats; manifest service ssh_host is cloudzy; also registry canonical_host of hardchats-relay",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of hardchats; manifest service ssh_host is ec2; also registry canonical_host of hardchats-relay",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
       "observed_matches_derived": true
     },
@@ -506,11 +504,11 @@
       "provenance": "porkbun 2026-12-19 (docs/spec.md stage5): infra a 172.86.85.253 ttl600; also registry canonical_host of infra",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
-      "observed_matches_derived": true
+      "observed_matches_derived": false
     },
     {
       "name": "ipa.casuconsulto.click",
@@ -579,12 +577,12 @@
     {
       "name": "markus-judge.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of markus-judge; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of markus-judge; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -593,28 +591,26 @@
     {
       "name": "markus.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of markus-mirror; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of markus-mirror; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
       "observed_matches_derived": true
     },
     {
       "name": "metapoiesis.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of metapoiesis; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of metapoiesis; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -683,16 +679,16 @@
     {
       "name": "pentest.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of pentest; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of pentest; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "172.86.85.253"
         ],
         "cname": []
       },
-      "observed_matches_derived": true
+      "observed_matches_derived": false
     },
     {
       "name": "plates.casuconsulto.click",
@@ -718,11 +714,11 @@
       "provenance": "tabula stage4: preview -> cloudzy box; also registry canonical_host of host-router; also registry canonical_host of preview-host",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
-      "observed_matches_derived": true
+      "observed_matches_derived": false
     },
     {
       "name": "ransom.casuconsulto.click",
@@ -741,12 +737,12 @@
     {
       "name": "rd2000.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of rd2000-image-player; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of rd2000-image-player; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -755,12 +751,12 @@
     {
       "name": "reaction-prosthesis.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of reaction-prosthesis; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of reaction-prosthesis; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
         "cname": []
       },
@@ -817,16 +813,14 @@
     {
       "name": "sigsegv.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of sigsegv; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of sigsegv; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
       "observed_matches_derived": true
     },
@@ -881,16 +875,14 @@
     {
       "name": "trackist.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of trackist; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of trackist; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
       "observed_matches_derived": true
     },
@@ -902,13 +894,11 @@
       "provenance": "registry canonical_host of player; manifest service ssh_host is cloudzy; also registry canonical_host of tunes-shell; also registry canonical_host of player-prod",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
-      "observed_matches_derived": true
+      "observed_matches_derived": false
     },
     {
       "name": "up.casuconsulto.click",
@@ -957,16 +947,14 @@
     {
       "name": "wiki.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of wiki; manifest service ssh_host is cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of wiki; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "172.86.85.253"
+          "54.204.96.124"
         ],
-        "cname": [
-          "cloud.casuconsulto.click"
-        ]
+        "cname": []
       },
       "observed_matches_derived": true
     },

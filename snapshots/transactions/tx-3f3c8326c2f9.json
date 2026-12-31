@@ -1,0 +1,297 @@
+{
+  "id": "tx-3f3c8326c2f9",
+  "kind": "session",
+  "lifecycleType": null,
+  "title": "shared scope: /home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9",
+  "sharedScope": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T09:14:17.866Z",
+  "closed": "2026-12-31T09:14:36.372Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": [
+        {
+          "repo": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9",
+          "result": "committed",
+          "head": "2659b67"
+        }
+      ]
+    },
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 0,
+        "decisions": [],
+        "actions": 0,
+        "children": [
+          "tx-c3f4c670c150",
+          "tx-18b6ba293076"
+        ],
+        "summaryPath": "/home/hatch/workspace/.tmp-tests/casu-tx-shared-sum-Wl5ttP/s.md"
+      }
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:14:17.867Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 6
+      },
+      "ms": 11589.9,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:14:29.457Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcl2vp-clloq9"
+      },
+      "ms": 2.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:14:36.375Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcl2vr-up5ig2"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:14:36.375Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcl2vr-obfkst"
+      },
+      "ms": 0.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:14:36.375Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 15
+      },
+      "ms": 4.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:14:36.380Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-3f3c8326c2f9",
+    "sharedScope": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9",
+    "children": [
+      {
+        "id": "tx-c3f4c670c150",
+        "parent": "tx-3f3c8326c2f9",
+        "kind": "task",
+        "title": "lane a",
+        "state": "closed",
+        "turns": 0,
+        "actions": 1,
+        "flags": 0
+      },
+      {
+        "id": "tx-18b6ba293076",
+        "parent": "tx-3f3c8326c2f9",
+        "kind": "task",
+        "title": "lane b",
+        "state": "closed",
+        "turns": 0,
+        "actions": 1,
+        "flags": 0
+      }
+    ],
+    "scopes": {
+      "/home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9": {
+        "kind": "repo",
+        "txIds": [
+          "tx-c3f4c670c150",
+          "tx-18b6ba293076"
+        ],
+        "actions": [
+          {
+            "tx": "tx-c3f4c670c150",
+            "command": "echo a >> a.txt",
+            "exit": 0,
+            "at": "2026-12-31T09:14:30.803Z"
+          },
+          {
+            "tx": "tx-18b6ba293076",
+            "command": "echo b > b.txt",
+            "exit": 0,
+            "at": "2026-12-31T09:14:31.264Z"
+          }
+        ],
+        "overlaps": [],
+        "heads": {
+          "tx-c3f4c670c150": "85cd4ee47c6045d1e48e6774aca2ec3b054ac02c",
+          "tx-18b6ba293076": "85cd4ee47c6045d1e48e6774aca2ec3b054ac02c"
+        },
+        "dirtyNow": [
+          " M a.txt",
+          "?? b.txt"
+        ]
+      }
+    }
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "shared union",
+    "at": "2026-12-31T09:14:36.372Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: shared union",
+    "records": [
+      "tx:tx-3f3c8326c2f9"
+    ]
+  },
+  "summary": {
+    "id": "tx-3f3c8326c2f9",
+    "kind": "session",
+    "title": "shared scope: /home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9",
+    "state": "closed",
+    "sharedScope": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-9i4Ml9",
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-c3f4c670c150",
+        "parent": "tx-3f3c8326c2f9",
+        "kind": "task",
+        "title": "lane a",
+        "state": "closed",
+        "turns": 0,
+        "actions": 1,
+        "flags": 0
+      },
+      {
+        "id": "tx-18b6ba293076",
+        "parent": "tx-3f3c8326c2f9",
+        "kind": "task",
+        "title": "lane b",
+        "state": "closed",
+        "turns": 0,
+        "actions": 1,
+        "flags": 0
+      }
+    ],
+    "totals": {
+      "transactions": 3,
+      "turns": 0,
+      "actions": 2,
+      "flags": 0
+    }
+  }
+}

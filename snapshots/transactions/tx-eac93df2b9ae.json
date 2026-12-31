@@ -64,5 +64,12 @@
       "detail": "casu-work-transactions.md"
     }
   ],
-  "abortReason": "dogfood complete, close-commit would sweep shared dirty tree"
+  "abortReason": "dogfood complete, close-commit would sweep shared dirty tree",
+  "outcome": {
+    "state": "aborted",
+    "reason": "dogfood complete, close-commit would sweep shared dirty tree",
+    "at": "2026-12-28T19:51:20.508Z",
+    "via": "backfill",
+    "evidence": "abortReason"
+  }
 }

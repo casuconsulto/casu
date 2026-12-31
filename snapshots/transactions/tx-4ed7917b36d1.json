@@ -35,5 +35,12 @@
   "footprint": {},
   "closeResults": [],
   "flags": [],
-  "abortReason": "slice2 dogfood complete"
+  "abortReason": "slice2 dogfood complete",
+  "outcome": {
+    "state": "aborted",
+    "reason": "slice2 dogfood complete",
+    "at": "2026-12-28T20:00:18.785Z",
+    "via": "backfill",
+    "evidence": "abortReason"
+  }
 }

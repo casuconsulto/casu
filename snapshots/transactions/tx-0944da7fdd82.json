@@ -44,5 +44,12 @@
       "actions": 0,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "aborted",
+    "reason": "sweep 2026-12-31 oz-approved: test litter",
+    "at": "2026-12-31T07:30:22.306Z",
+    "via": "backfill",
+    "evidence": "abortReason"
   }
 }

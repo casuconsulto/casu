@@ -86,5 +86,12 @@
       "actions": 0,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "aborted",
+    "reason": "cleanup",
+    "at": "2026-12-30T01:46:28.955Z",
+    "via": "backfill",
+    "evidence": "abortReason"
   }
 }

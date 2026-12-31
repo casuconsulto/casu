@@ -1,0 +1,125 @@
+{
+  "id": "tx-5c00a25c37e5",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "q",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:12:45.286Z",
+  "closed": "2026-12-31T09:12:45.451Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "queue:all": {
+      "kind": "queue",
+      "target": "all",
+      "records": {
+        "q-1": "96c2d4546cbc8a8b02bc4e032f38ee6fc4b775dcd921f4bb31a75f78f8dda4aa"
+      },
+      "count": 1,
+      "at": "2026-12-31T09:12:45.289Z"
+    }
+  },
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:12:45.286Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 1.94,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:12:45.288Z"
+    }
+  ],
+  "scopeDiffs": {
+    "queue:all": {
+      "added": [
+        "q-2"
+      ],
+      "removed": [],
+      "changed": [
+        "q-1"
+      ]
+    }
+  },
+  "abortReason": "test",
+  "outcome": {
+    "state": "aborted",
+    "reason": "test",
+    "at": "2026-12-31T09:12:45.451Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: test",
+    "records": [
+      "tx:tx-5c00a25c37e5"
+    ]
+  },
+  "summary": {
+    "id": "tx-5c00a25c37e5",
+    "kind": "task",
+    "title": "q",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

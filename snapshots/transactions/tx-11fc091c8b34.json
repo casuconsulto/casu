@@ -107,5 +107,12 @@
       "actions": 0,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "aborted",
+    "reason": "test",
+    "at": "2026-12-30T01:43:32.801Z",
+    "via": "backfill",
+    "evidence": "abortReason"
   }
 }

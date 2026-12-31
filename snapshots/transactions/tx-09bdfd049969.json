@@ -1,0 +1,104 @@
+{
+  "id": "tx-09bdfd049969",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "lane b",
+  "parent": "tx-ef77a546ba04",
+  "chat": null,
+  "path": null,
+  "sharedScope": "/tmp/casu-tx-repo-BDFkdP",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:10:14.723Z",
+  "closed": "2026-12-31T09:10:14.885Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:14.723Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 1.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:14.724Z"
+    }
+  ],
+  "abortReason": "cleanup",
+  "outcome": {
+    "state": "aborted",
+    "reason": "cleanup",
+    "at": "2026-12-31T09:10:14.885Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: cleanup",
+    "records": [
+      "tx:tx-09bdfd049969"
+    ]
+  },
+  "summary": {
+    "id": "tx-09bdfd049969",
+    "kind": "task",
+    "title": "lane b",
+    "state": "aborted",
+    "sharedScope": "/tmp/casu-tx-repo-BDFkdP",
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

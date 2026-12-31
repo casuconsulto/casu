@@ -1,0 +1,192 @@
+{
+  "id": "tx-fa714a01c52e",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "bake-off",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": true,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:12:45.862Z",
+  "closed": "2026-12-31T09:12:45.974Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T09:12:45.868Z",
+      "phase": "bake-off",
+      "done": 0,
+      "total": 5,
+      "note": "results: witness baseline 0/5",
+      "state": "running",
+      "next": null,
+      "witness": "wit-f34d2c79"
+    },
+    {
+      "at": "2026-12-31T09:12:45.870Z",
+      "phase": "bake-off",
+      "done": 1,
+      "total": 5,
+      "note": "results: 1/5 files +model-1.json",
+      "state": "running",
+      "next": null,
+      "witness": "wit-f34d2c79"
+    },
+    {
+      "at": "2026-12-31T09:12:45.872Z",
+      "phase": "bake-off",
+      "done": 2,
+      "total": 5,
+      "note": "results: 2/5 files +model-2.json",
+      "state": "running",
+      "next": null,
+      "witness": "wit-f34d2c79"
+    },
+    {
+      "at": "2026-12-31T09:12:45.878Z",
+      "phase": "bake-off",
+      "done": 3,
+      "total": 5,
+      "note": "results: 3/5 files +model-3.json",
+      "state": "running",
+      "next": null,
+      "witness": "wit-f34d2c79"
+    },
+    {
+      "at": "2026-12-31T09:12:45.881Z",
+      "phase": "bake-off",
+      "done": 4,
+      "total": 5,
+      "note": "results: 4/5 files +model-4.json",
+      "state": "running",
+      "next": null,
+      "witness": "wit-f34d2c79"
+    },
+    {
+      "at": "2026-12-31T09:12:45.884Z",
+      "phase": "bake-off",
+      "done": 5,
+      "total": 5,
+      "note": "results: 5/5 files +model-5.json",
+      "state": "done",
+      "next": null,
+      "witness": "wit-f34d2c79"
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "wit-f34d2c79",
+      "kind": "dir",
+      "target": "/tmp/casu-tx-witness-results-yatuRU",
+      "phase": "bake-off",
+      "total": 5,
+      "pattern": null,
+      "field": null,
+      "label": "results",
+      "next": null,
+      "state": "running",
+      "completeAtTotal": true,
+      "addedAt": "2026-12-31T09:12:45.866Z",
+      "snapshot": {
+        "exists": true,
+        "files": {
+          "model-1.json": 2,
+          "model-2.json": 2,
+          "model-3.json": 2,
+          "model-4.json": 2,
+          "model-5.json": 2
+        }
+      },
+      "lastPolledAt": "2026-12-31T09:12:45.884Z",
+      "lastChangeAt": "2026-12-31T09:12:45.884Z"
+    }
+  ],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:12:45.862Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 2.41,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:12:45.864Z"
+    }
+  ],
+  "abortReason": "",
+  "outcome": {
+    "state": "aborted",
+    "reason": "",
+    "at": "2026-12-31T09:12:45.974Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted (tx aborted)",
+    "records": [
+      "tx:tx-fa714a01c52e"
+    ]
+  },
+  "summary": {
+    "id": "tx-fa714a01c52e",
+    "kind": "task",
+    "title": "bake-off",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

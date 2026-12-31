@@ -195,5 +195,12 @@
       "actions": 0,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "session ended (clean exit)",
+    "at": "2026-12-31T07:34:37.775Z",
+    "via": "backfill",
+    "evidence": "progressFeed.terminal"
   }
 }

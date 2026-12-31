@@ -1,0 +1,162 @@
+{
+  "id": "tx-239973792edf",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:11:48.757Z",
+  "closed": "2026-12-31T09:11:49.896Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-31T09:11:49.235Z",
+      "command": "echo two >> a.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-repo-FLZOgv",
+      "repo": "/tmp/casu-tx-repo-FLZOgv",
+      "scope": {
+        "kind": "repo",
+        "root": "/tmp/casu-tx-repo-FLZOgv"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "/tmp/casu-tx-repo-FLZOgv": {
+      "kind": "repo",
+      "head": "81d5b4b5751313ec81cc2ad854ad816855e5a4a7",
+      "dirtyAtOpen": []
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "failed",
+      "detail": "close requires --message to commit /tmp/casu-tx-repo-FLZOgv"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:48.757Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 37.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:11:48.794Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-239973792edf",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "/tmp/casu-tx-repo-FLZOgv": {
+        "kind": "repo",
+        "txIds": [
+          "tx-239973792edf"
+        ],
+        "actions": [
+          {
+            "tx": "tx-239973792edf",
+            "command": "echo two >> a.txt",
+            "exit": 0,
+            "at": "2026-12-31T09:11:49.235Z"
+          }
+        ],
+        "overlaps": [],
+        "heads": {
+          "tx-239973792edf": "81d5b4b5751313ec81cc2ad854ad816855e5a4a7"
+        },
+        "dirtyNow": [
+          " M a.txt"
+        ]
+      }
+    }
+  },
+  "abortReason": "test cleanup",
+  "outcome": {
+    "state": "aborted",
+    "reason": "test cleanup",
+    "at": "2026-12-31T09:11:49.896Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: test cleanup",
+    "records": [
+      "tx:tx-239973792edf"
+    ]
+  },
+  "summary": {
+    "id": "tx-239973792edf",
+    "kind": "task",
+    "title": "t",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}

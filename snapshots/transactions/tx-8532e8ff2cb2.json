@@ -206,5 +206,12 @@
       "actions": 0,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "landed",
+    "at": "2026-12-31T07:33:53.097Z",
+    "via": "backfill",
+    "evidence": "progressFeed.terminal"
   }
 }

@@ -1,0 +1,268 @@
+{
+  "id": "tx-2dbcd09b6b8f",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "lane b",
+  "parent": "tx-e016f6b8f82f",
+  "chat": null,
+  "path": null,
+  "sharedScope": "/tmp/casu-tx-shared-YpsDVv",
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T09:10:15.229Z",
+  "closed": "2026-12-31T09:10:18.373Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-31T09:10:15.294Z",
+      "command": "echo b > a.txt && echo b > b.txt",
+      "provenance": "test",
+      "cwd": "/tmp/casu-tx-shared-YpsDVv",
+      "repo": null,
+      "scope": {
+        "kind": "directory",
+        "root": "/tmp/casu-tx-shared-YpsDVv"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "/tmp/casu-tx-shared-YpsDVv": {
+      "kind": "directory",
+      "files": {
+        "a.txt": {
+          "size": 2,
+          "hash": "87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7"
+        }
+      }
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:15.229Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 2.41,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:15.232Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcfjt1-fhlm0d"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:18.374Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcfjt2-k3merw"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:18.374Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybcfjt2-dsc5bz"
+      },
+      "ms": 0.05,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:18.374Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 6
+      },
+      "ms": 6.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:10:18.380Z"
+    }
+  ],
+  "scopeDiffs": {
+    "/tmp/casu-tx-shared-YpsDVv": {
+      "added": [
+        "b.txt"
+      ],
+      "removed": [],
+      "changed": [
+        "a.txt"
+      ]
+    }
+  },
+  "reconciliation": {
+    "tx": "tx-2dbcd09b6b8f",
+    "sharedScope": "/tmp/casu-tx-shared-YpsDVv",
+    "children": [],
+    "scopes": {
+      "/tmp/casu-tx-shared-YpsDVv": {
+        "kind": "directory",
+        "txIds": [
+          "tx-2dbcd09b6b8f"
+        ],
+        "actions": [
+          {
+            "tx": "tx-2dbcd09b6b8f",
+            "command": "echo b > a.txt && echo b > b.txt",
+            "exit": 0,
+            "at": "2026-12-31T09:10:15.294Z"
+          }
+        ],
+        "overlaps": [],
+        "diff": {
+          "added": {
+            "b.txt": [
+              "tx-2dbcd09b6b8f"
+            ]
+          },
+          "removed": {},
+          "changed": {
+            "a.txt": [
+              "tx-2dbcd09b6b8f"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2026-12-31T09:10:18.373Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-2dbcd09b6b8f"
+    ]
+  },
+  "summary": {
+    "id": "tx-2dbcd09b6b8f",
+    "kind": "task",
+    "title": "lane b",
+    "state": "closed",
+    "sharedScope": "/tmp/casu-tx-shared-YpsDVv",
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}

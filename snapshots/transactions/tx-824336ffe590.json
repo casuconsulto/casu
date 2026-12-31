@@ -107,5 +107,12 @@
       "actions": 0,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "aborted",
+    "reason": "orphan: session ended without clean exit",
+    "at": "2026-12-31T07:33:53.465Z",
+    "via": "backfill",
+    "evidence": "abortReason"
   }
 }

@@ -133,5 +133,12 @@
       "actions": 0,
       "flags": 0
     }
+  },
+  "outcome": {
+    "state": "aborted",
+    "reason": "stale: no turns/actions past expected lifetime",
+    "at": "2026-12-31T07:29:18.359Z",
+    "via": "backfill",
+    "evidence": "abortReason"
   }
 }

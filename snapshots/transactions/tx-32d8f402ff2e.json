@@ -1,0 +1,161 @@
+{
+  "id": "tx-32d8f402ff2e",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T09:09:00.754Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-31T09:09:01.164Z",
+      "command": "true",
+      "provenance": "specs/nope-missing.md",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/casu"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": [
+        {
+          "class": "warning",
+          "kind": "dangling-provenance",
+          "detail": "specs/nope-missing.md"
+        }
+      ]
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "f56241f9e14d219db363a1a65529c58a04ddb2a2",
+      "dirtyAtOpen": [
+        " M affect/baseline.jsonl",
+        " M affect/capture-state.json",
+        " M affect/events.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/cloudzy-migration.md",
+        " M kb/fetch.md",
+        " M snapshots/lifecycle-jobs.jsonl",
+        " M snapshots/progress-outbox.jsonl",
+        " M src/casu.js",
+        " M src/logs.js",
+        " M src/progress.js",
+        " M src/transactions.js",
+        " M src/tx-lifecycle.js",
+        " M tests/casu.test.js",
+        " M tests/progress.test.js",
+        "?? kb/cloudzy-wave0-backup-2026-12-23.md",
+        "?? kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+        "?? snapshots/transactions/tx-0374620ca399.json",
+        "?? snapshots/transactions/tx-03b7f6d59ef6.json",
+        "?? snapshots/transactions/tx-0d3e56a25086.json",
+        "?? snapshots/transactions/tx-153d83fa7868.json",
+        "?? snapshots/transactions/tx-2a63ec37e58d.json",
+        "?? snapshots/transactions/tx-32d8f402ff2e.json",
+        "?? snapshots/transactions/tx-36fb2b25087e.json",
+        "?? snapshots/transactions/tx-443fb6f009d4.json",
+        "?? snapshots/transactions/tx-472281997a1f.json",
+        "?? snapshots/transactions/tx-4bcf37f14731.json",
+        "?? snapshots/transactions/tx-52ce982e7193.json",
+        "?? snapshots/transactions/tx-5ba913a4e8b2.json",
+        "?? snapshots/transactions/tx-5e368822c819.json",
+        "?? snapshots/transactions/tx-611d32313982.json",
+        "?? snapshots/transactions/tx-69b155f9cbd4.json",
+        "?? snapshots/transactions/tx-6d4809bc7ae5.json",
+        "?? snapshots/transactions/tx-7359f39fedfb.json",
+        "?? snapshots/transactions/tx-76039e62e6c0.json",
+        "?? snapshots/transactions/tx-793ec4c64a6a.json",
+        "?? snapshots/transactions/tx-8ef8c5a800f2.json",
+        "?? snapshots/transactions/tx-92195727f723.json",
+        "?? snapshots/transactions/tx-ad247724fc12.json",
+        "?? snapshots/transactions/tx-b79bd4c2903b.json",
+        "?? snapshots/transactions/tx-bf0b11029b26.json",
+        "?? snapshots/transactions/tx-ca7a260d57e9.json",
+        "?? snapshots/transactions/tx-ce37c4e57a74.json",
+        "?? snapshots/transactions/tx-d319dc4a3478.json",
+        "?? snapshots/transactions/tx-ddd5dd78310d.json",
+        "?? snapshots/transactions/tx-def3ec99ecd7.json",
+        "?? snapshots/transactions/tx-f338df2252ca.json",
+        "?? snapshots/transactions/tx-fb03b8aff9f7.json",
+        "?? snapshots/transactions/tx-fd9a34e19805.json"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "dangling-provenance",
+      "detail": "specs/nope-missing.md"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:09:00.754Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 1.19,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:09:00.755Z"
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "id": "tx-1d557ce3d84b",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T09:13:31.056Z",
+  "closed": "2026-12-31T09:13:32.350Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2026-12-31T09:13:31.668Z",
+      "command": "echo two >> a.txt",
+      "provenance": "test",
+      "cwd": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-M0Jn4y",
+      "repo": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-M0Jn4y",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/.tmp-tests/casu-tx-repo-M0Jn4y"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": []
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "/home/hatch/workspace/.tmp-tests/casu-tx-repo-M0Jn4y": {
+      "kind": "repo",
+      "head": "e93a3f58dde276ef175d6dcf5bfd5b3fbe3f971d",
+      "dirtyAtOpen": []
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "failed",
+      "detail": "close requires --message to commit /home/hatch/workspace/.tmp-tests/casu-tx-repo-M0Jn4y"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:13:31.057Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 10.74,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T09:13:31.067Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-1d557ce3d84b",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "/home/hatch/workspace/.tmp-tests/casu-tx-repo-M0Jn4y": {
+        "kind": "repo",
+        "txIds": [
+          "tx-1d557ce3d84b"
+        ],
+        "actions": [
+          {
+            "tx": "tx-1d557ce3d84b",
+            "command": "echo two >> a.txt",
+            "exit": 0,
+            "at": "2026-12-31T09:13:31.668Z"
+          }
+        ],
+        "overlaps": [],
+        "heads": {
+          "tx-1d557ce3d84b": "e93a3f58dde276ef175d6dcf5bfd5b3fbe3f971d"
+        },
+        "dirtyNow": [
+          " M a.txt"
+        ]
+      }
+    }
+  },
+  "abortReason": "test cleanup",
+  "outcome": {
+    "state": "aborted",
+    "reason": "test cleanup",
+    "at": "2026-12-31T09:13:32.350Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: test cleanup",
+    "records": [
+      "tx:tx-1d557ce3d84b"
+    ]
+  },
+  "summary": {
+    "id": "tx-1d557ce3d84b",
+    "kind": "task",
+    "title": "t",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 1,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 1,
+      "flags": 0
+    }
+  }
+}
