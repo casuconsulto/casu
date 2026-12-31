@@ -30,7 +30,7 @@ import { conventionsDoctor } from "./conventions.js";
 import { listLimits, limitsDebt, formatLimits } from "./limits.js";
 import { errorsDebt } from "./errors.js";
 import { progressDebt } from "./progress.js";
-import { logsDebt, consultConfig as logsConsultConfig } from "./logs.js";
+import { logsDebt, consultConfig as logsConsultConfig, consultLogs } from "./logs.js";
 import { frictionDebt } from "./friction.js";
 import { shellBypassDebt } from "./shell-bypass.js";
 import { undeployedDebt } from "./undeployed.js";
@@ -670,19 +670,13 @@ export async function doctorWithDns(registry, opts = {}) {
   if (opts.logs !== false && !opts.logsStore) {
     const cfg = logsConsultConfig();
     if (cfg) {
-      try {
-        const res = await fetch(`${cfg.url}/logs/kinds.json`, {
-          headers: { authorization: `Bearer ${cfg.readToken}` },
-          signal: AbortSignal.timeout(opts.logsTimeoutMs || 5000) });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok || body.ok === false)
-          throw new Error(body.error || `logs kinds ${res.status}`);
-        result.logs = logsDebt({ kindRows: body.result,
-          knownPath: opts.logsKnownPath });
-      } catch (e) {
-        result.logs = { flags: [], source: "unavailable",
-          unavailable: `central kinds consult failed: ${e.message}` };
-      }
+      const out = await consultLogs({ cfg, aggregate: false,
+        timeoutMs: opts.logsTimeoutMs || 5000 });
+      result.logs = out.source === "central"
+        ? logsDebt({ kindRows: out.kindRows,
+            knownPath: opts.logsKnownPath })
+        : { flags: [], source: "unavailable",
+            unavailable: out.unavailable };
     }
   }
   result.ledger = ledgerFor(result.debt, result.projects);
@@ -867,15 +861,9 @@ const fetchLogAggregate = async (since = "30d") => {
   const logs = await import("./logs.js");
   const cfg = logs.consultConfig();
   if (cfg) {
-    try {
-      const res = await fetch(`${cfg.url}/logs/problems.json?since=${encodeURIComponent(since)}`,
-        { headers: { authorization: `Bearer ${cfg.readToken}` } });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok || body.ok === false) throw new Error(body.error || `logs consult ${res.status}`);
-      return body.result;
-    } catch (e) {
-      return { since: null, problems: [], unavailable: String(e?.message || e) };
-    }
+    const out = await logs.consultLogs({ since, kinds: false, cfg });
+    if (out.source === "central") return { ...out.aggregate, source: "central" };
+    return { since: null, problems: [], unavailable: out.unavailable };
   }
   if (!logs.storeExists())
     return { since: null, problems: [],

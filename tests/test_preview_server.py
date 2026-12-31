@@ -1520,3 +1520,51 @@ class AgentSettingsTest(unittest.TestCase):
         self.assertTrue(mod.validate_agent_settings(
             dict(self.GOOD, signable_slots=1)))
         self.assertTrue(mod.validate_agent_settings(None))
+
+class CentralLogsSectionTest(unittest.TestCase):
+    # 2026-12-31: panel rendered "no central log lines yet" from an
+    # absent local store while central held thousands of lines.
+    # states stay distinct; unavailable never reads as empty.
+    PAGE = "a<!--casu-logs:start-->old<!--casu-logs:end-->b"
+    def test_central_fixture_renders_problems_kinds_source(self):
+        data = {"source": "central", "fetched_at": "2026-12-31T09:06:29Z",
+                "aggregate": {"since": "2026-12-01T00:00:00Z", "problems": [
+                    {"property": "infra", "kind": "timer.failure",
+                     "levels": ["error"], "count": 3,
+                     "first": "2026-12-30T04:03:29Z",
+                     "last": "2026-12-31T01:00:00Z",
+                     "sample": "unit failed", "fingerprint": "abc123"}]},
+                "kindRows": [{"kind": "estate.load", "count": 1950,
+                              "properties": 22,
+                              "last": "2026-12-31T09:06:29Z"}]}
+        out = mod.inject_logs(self.PAGE, data)
+        self.assertNotIn("old", out)
+        for marker in ["source central", "fetched 2026-12-31T09:06:29Z",
+                       "infra/timer.failure", "estate.load ×1950"]:
+            self.assertIn(marker, out)
+        self.assertNotIn("no central log lines yet", out)
+    def test_unavailable_never_empty_or_enrollment(self):
+        for data in [{"source": "unavailable",
+                      "unavailable": "no logs read token configured on panel host",
+                      "fetched_at": "2026-12-31T09:06:29Z"},
+                     {"source": "unavailable",
+                      "unavailable": "central logs consult failed: URLError"},
+                     None]:
+            out = mod.inject_logs(self.PAGE, data) if data else \
+                mod.render_logs_html(data)
+            self.assertIn("▲ central logs unavailable", out)
+            self.assertNotIn("no central log lines yet", out)
+            self.assertNotIn("producers enroll", out)
+    def test_verified_empty_central(self):
+        out = mod.render_logs_html(
+            {"source": "central", "fetched_at": "2026-12-31T09:06:29Z",
+             "aggregate": {"since": "2026-12-01T00:00:00Z", "problems": []},
+             "kindRows": []})
+        self.assertIn("no central log lines yet", out)
+        self.assertIn("central store queried empty", out)
+    def test_merge_carries_logs_without_token(self):
+        fixture = {"source": "central", "fetched_at": "t",
+                   "aggregate": {"problems": []}, "kindRows": []}
+        out = mod.merge_panel_json({"generated_at": "snap"}, BUNDLE,
+                                   logs=fixture)
+        self.assertEqual(out["logs"], fixture)

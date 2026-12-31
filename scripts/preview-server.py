@@ -1064,7 +1064,111 @@ def inject_aws(page, root):
              '<p class="muted">◆ loading…</p></div>')
     return _replace_marker(page, "aws", embed)
 
-def merge_panel_json(snapshot, bundle, bundles=None):
+# central logs section (polybius): consulted server-side at
+# request time with the read token from env / box token file
+# (mode 600, same host/user as api + host-router copies) —
+# token never in html/git/logs/client js. distinct states:
+# central with lines; central queried truly empty (only state
+# with enrollment advice); unavailable labeled, never rendered
+# as no-lines. build snapshot inside the marker is fallback
+# only until this injection runs (2026-12-31: section rendered
+# the enrollment message from an absent local store while
+# central held thousands of lines).
+_logs_cache = {"at": 0.0, "data": None}
+
+def _logs_read_token():
+    tok = os.environ.get("CASU_LOGS_READ_TOKEN")
+    if tok:
+        return tok
+    candidates = [os.environ.get("CASU_LOGS_TOKENS_FILE"),
+                  str(Path.home() / "casu" / "logs-tokens.json"),
+                  str(Path.home() / "host-router" / "logs-tokens.json"),
+                  str(Path.home() / ".config" / "casu" / "logs-tokens.json")]
+    for cand in candidates:
+        if not cand:
+            continue
+        try:
+            tok = json.loads(Path(cand).read_text()).get("read_token")
+        except Exception:
+            tok = None
+        if tok:
+            return tok
+    return None
+
+def fetch_central_logs():
+    now = time.time()
+    if _logs_cache["data"] is not None and now - _logs_cache["at"] < 60:
+        return _logs_cache["data"]
+    fetched_at = now_iso()
+    tok = _logs_read_token()
+    if not tok:
+        data = {"source": "unavailable", "fetched_at": fetched_at,
+                "aggregate": None, "kindRows": None,
+                "unavailable": "no logs read token configured on panel host"}
+    else:
+        base = (os.environ.get("CASU_LOGS_URL") or BASE).rstrip("/")
+        def get(path):
+            req = urllib.request.Request(
+                base + path,
+                headers={"authorization": f"Bearer {tok}",
+                         "cache-control": "no-cache",
+                         "user-agent": "casu-panel-preview"})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                body = json.loads(r.read().decode())
+            if body.get("ok") is False:
+                raise RuntimeError(body.get("error") or "logs consult failed")
+            return body.get("result")
+        try:
+            with ThreadPoolExecutor(max_workers=2) as ex:
+                agg_f = ex.submit(get, "/logs/problems.json?since=30d")
+                kinds_f = ex.submit(get, "/logs/kinds.json")
+                aggregate, kind_rows = agg_f.result(), kinds_f.result()
+            data = {"source": "central", "fetched_at": fetched_at,
+                    "aggregate": aggregate, "kindRows": kind_rows}
+        except Exception as e:
+            data = {"source": "unavailable", "fetched_at": fetched_at,
+                    "aggregate": None, "kindRows": None,
+                    "unavailable": f"central logs consult failed: {type(e).__name__}"}
+    _logs_cache.update({"at": now, "data": data})
+    return data
+
+def render_logs_html(data):
+    if not data or data.get("source") == "unavailable" or data.get("unavailable"):
+        reason = (data or {}).get("unavailable") or "consult failed"
+        checked = (data or {}).get("fetched_at")
+        return (f"<p>▲ central logs unavailable — {esc(reason)}"
+                + (f" · checked {esc(checked)}" if checked else "")
+                + " · consult: casu logs problems</p>")
+    agg = data.get("aggregate") or {}
+    problems = agg.get("problems") or []
+    kinds = data.get("kindRows") or []
+    fresh = f" · fetched {esc(data.get('fetched_at'))}" if data.get("fetched_at") else ""
+    if not problems and not kinds:
+        return (f"<p>● no central log lines yet — central store queried "
+                f"empty{fresh} · producers enroll with casu logs enroll, "
+                f"helper src/log-producer.js</p>")
+    rows = "".join(
+        f"<div><strong>{'▲ error' if 'error' in (p.get('levels') or []) else '◆ warning'} "
+        f"{esc(p.get('property'))}/{esc(p.get('kind'))}</strong> ×{esc(p.get('count'))} "
+        f"· first {esc(str(p.get('first'))[:10])} · last {esc(str(p.get('last'))[:10])}<br>"
+        f"<span class=\"muted\">{esc(p.get('sample'))} · fp {esc(p.get('fingerprint'))} "
+        f"· consult: casu logs {esc(p.get('property'))} --fingerprint {esc(p.get('fingerprint'))}</span></div>"
+        for p in problems[:25])
+    kind_line = ""
+    if kinds:
+        kind_line = (f"<p>{len(kinds)} kind(s): "
+                     + " · ".join(f"{esc(k.get('kind'))} ×{esc(k.get('count'))}"
+                                  for k in kinds[:20]) + "</p>")
+    return (f"<p>● source central{fresh} · {len(problems)} error/warning "
+            f"fingerprint(s) since {esc(str(agg.get('since'))[:10])} · "
+            f"retention error/warning 180d info 30d</p>{kind_line}{rows}")
+
+def inject_logs(page, data=None):
+    return _replace_marker(page, "logs",
+                           render_logs_html(data if data is not None
+                                            else fetch_central_logs()))
+
+def merge_panel_json(snapshot, bundle, bundles=None, logs=None):
     out = dict(snapshot)
     rd = (bundles or {}).get("registry_doctor") or {}
     if rd.get("live") and rd.get("doctor"):
@@ -1074,6 +1178,8 @@ def merge_panel_json(snapshot, bundle, bundles=None):
         ("live", "stale", "generated_at", "age_seconds", "stale_after_seconds",
          "fetched_from", "fetched_at", "error", "source")}
     out["audit"] = (bundles or {}).get("audit")
+    out["logs"] = logs if logs is not None else (
+        fetch_central_logs() if bundles else snapshot.get("logs"))
     out["snapshot_generated_at"] = snapshot.get("snapshot_generated_at") or snapshot.get("generated_at")
     out["live_server_fetched_at"] = bundle.get("fetched_at")
     out["server"] = bundle
@@ -2660,9 +2766,9 @@ def make_handler(root, token, auth=None, dns_transport=None,
                 snap = (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(snap_file.stat().st_mtime))
                         if snap_file.is_file() else None)
                 page = inject_environment(
-                    inject_aws(inject_audit(inject_registry_doctor(
+                    inject_logs(inject_aws(inject_audit(inject_registry_doctor(
                         inject_problems_banner(inject_live_html(index.read_text(), bundle, bundles), bundle, bundles),
-                        bundles.get("registry_doctor"), snap), bundles.get("audit")), root),
+                        bundles.get("registry_doctor"), snap), bundles.get("audit")), root)),
                     auth.environment)
                 return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
             return self.send_bytes(404, b"not found\n", "text/plain", head)

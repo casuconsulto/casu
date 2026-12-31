@@ -71,7 +71,7 @@ if(sec&&"IntersectionObserver" in window){new IntersectionObserver(function(es){
 }
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection, report as reportError } from "./errors.js";
-import { renderLogsSection } from "./logs.js";
+import { consultLogs, renderLogsSection } from "./logs.js";
 // unknown collector: loud notice + failover (oz 2026-12-28);
 // server side also lands in central errors store as warning.
 setUnknownCollectorSink((message) =>
@@ -241,6 +241,10 @@ export function collectPanelData(opts = {}) {
     kb: kbTopics().map((topic) => ({ topic, text: explain(topic).text || "" })),
     audit: readAudit(opts.auditLog || AUDIT_LOG, opts.auditLimit || 50),
     progress: opts.progress ?? (() => { try { return progressList(); } catch { return []; } })(),
+    // central logs consult result (consultLogs shape) from the
+    // async caller (build script / panel handler); sync collect
+    // never reads a local store as if it were central.
+    logs: opts.logs ?? null,
     environments: ENVIRONMENTS,
     rag: (() => { // public-safe: casu corpus counts only, never wiki titles/counts
       try {
@@ -748,7 +752,10 @@ ${renderAuthSection()}
   { id: "progress", label: "■ progress", order: 144, group: "operate", auth: "authed", actions: [], search: "progress producers machine agent stale terminal tx doctor central",
     render: (c) => unitSection("progress", "progress", renderProgressSection(c.data.progress || [])) },
   { id: "logs", label: "▲ logs", order: 147, group: "operate", auth: "authed", actions: [], search: "logs central structured logging problems aggregate kinds fingerprint consult retention",
-    render: () => unitSection("logs", "logs", renderLogsSection()) },
+    render: (c) => unitSection("logs", "logs",
+      `<!--casu-logs:start-->${renderLogsSection(c.data.logs ||
+        { source: "unavailable",
+          unavailable: "central logs not consulted at build" })}<!--casu-logs:end-->`) },
   { id: "queue", label: "◆ queue", order: 148, group: "operate", auth: "authed", actions: [], search: "queue tracker open parked held done items waiting blocked",
     render: () => { const c = queueCounts(); const items = queueList(); const glyph = { open: "■ open", parked: "▸ parked (explicit not now)", held: "◆ held (blocked uncontrollable)", done: "● done" };
       return unitSection("queue", "queue", `<p>${Object.entries(c).map(([k,v]) => `${glyph[k]} ${v}`).join(" · ")}</p>` + ["open","held","parked","done"].map((st) => items.filter((i) => i.state === st).map((i) => `<div ${searchAttrs(`queue ${i.state} ${i.title}`)}><strong>${esc(i.id)}</strong> ${glyph[i.state]} ${esc(i.title)}${i.owner ? ` · ${esc(i.owner)}` : ""} · ${i.events.length} events</div>`).join("")).join("")); } },
@@ -1952,7 +1959,10 @@ export function createPanelHandler(opts = {}) {
             observe: opts.dnsObserve });
         } catch { dns = null; }
       }
-      cache = collectPanelData({ ...opts, dns }); cachedAt = now;
+      const logs = opts.logs !== undefined ? opts.logs
+        : await consultLogs().catch((e) => ({ source: "unavailable",
+            unavailable: String(e?.message || e) }));
+      cache = collectPanelData({ ...opts, dns, logs }); cachedAt = now;
     }
     return cache;
   };

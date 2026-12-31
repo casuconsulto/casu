@@ -173,3 +173,77 @@ test("slice2: enroll top properties, names only, idempotent", async () => {
   expect(again.already).toEqual(["hub"]);
   expect(JSON.parse(readFileSync(file, "utf8")).read_token).toBeTruthy();
 });
+
+test("panel logs: central fixture renders problems/kinds/source/fetched", async () => {
+  const { renderLogsSection } = await import("../src/logs.js");
+  const html = renderLogsSection({ source: "central",
+    fetched_at: "2026-12-31T09:06:29Z",
+    aggregate: { since: "2026-12-01T00:00:00Z", problems: [
+      { property: "infra", kind: "timer.failure", levels: ["error"],
+        count: 3, first: "2026-12-30T04:03:29Z",
+        last: "2026-12-31T01:00:00Z", sample: "unit failed",
+        fingerprint: "abc123" }] },
+    kindRows: [{ kind: "estate.load", count: 1950, properties: 22,
+      last: "2026-12-31T09:06:29Z" }] });
+  expect(html).toContain("source central");
+  expect(html).toContain("fetched 2026-12-31T09:06:29Z");
+  expect(html).toContain("infra/timer.failure");
+  expect(html).toContain("estate.load ×1950");
+  expect(html).not.toContain("no central log lines yet");
+});
+
+test("panel logs: unavailable never renders as empty/enrollment", async () => {
+  const { renderLogsSection } = await import("../src/logs.js");
+  for (const input of [
+    { source: "unavailable", unavailable: "no logs read token configured",
+      fetched_at: "2026-12-31T09:06:29Z" },
+    { source: "unavailable", unavailable: "central logs consult failed: boom" },
+    {}, // not consulted at all
+    { store: join(tmpdir(), "casu-no-such-logs-panel.db") }, // absent local
+  ]) {
+    const html = renderLogsSection(input);
+    expect(html).toContain("▲ central logs unavailable");
+    expect(html).not.toContain("no central log lines yet");
+    expect(html).not.toContain("producers enroll");
+  }
+});
+
+test("panel logs: verified empty central renders empty + enrollment", async () => {
+  const { renderLogsSection } = await import("../src/logs.js");
+  const html = renderLogsSection({ source: "central",
+    fetched_at: "2026-12-31T09:06:29Z",
+    aggregate: { since: "2026-12-01T00:00:00Z", problems: [] },
+    kindRows: [] });
+  expect(html).toContain("no central log lines yet");
+  expect(html).toContain("central store queried empty");
+  expect(html).toContain("producers enroll with casu logs enroll");
+});
+
+test("consultLogs: central, no-config, and fetch-failure states", async () => {
+  const { consultLogs } = await import("../src/logs.js");
+  const seen = [];
+  const fetchImpl = async (url, opts) => {
+    seen.push([url, opts.headers.authorization]);
+    const result = url.includes("kinds")
+      ? [{ kind: "estate.load", count: 5, properties: 2, last: NOW }]
+      : { since: "2026-12-01T00:00:00Z", problems: [] };
+    return { ok: true, json: async () => ({ ok: true, result }) };
+  };
+  const out = await consultLogs({ cfg: { url: "https://x.example/casu",
+    readToken: "r-test" }, fetchImpl, now: () => NOW });
+  expect(out.source).toBe("central");
+  expect(out.fetched_at).toBe(NOW);
+  expect(out.kindRows[0].kind).toBe("estate.load");
+  expect(seen.length).toBe(2);
+  expect(seen.every(([, a]) => a === "Bearer r-test")).toBe(true);
+  expect(JSON.stringify(out)).not.toContain("r-test");
+  const none = await consultLogs({ cfg: null, fetchImpl });
+  expect(none.source).toBe("unavailable");
+  expect(none.unavailable).toContain("no logs read token");
+  const failed = await consultLogs({ cfg: { url: "https://x.example/casu",
+    readToken: "r-test" },
+    fetchImpl: async () => { throw new Error("conn refused"); } });
+  expect(failed.source).toBe("unavailable");
+  expect(failed.unavailable).toContain("conn refused");
+  expect(JSON.stringify(failed)).not.toContain("r-test");
+});

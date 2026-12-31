@@ -269,6 +269,48 @@ export function consultConfig({ env = process.env,
 
 export function storeExists(store = STORE) { return existsSync(store); }
 
+/** shared central consult for every reader (cli aggregate
+ * consumers, doctor kinds, infra panel logs section): fetch
+ * problems aggregate (+ kinds unless kinds:false) from central
+ * with the read token server-side only. distinct outcomes:
+ * source central with data (possibly truly empty), or source
+ * unavailable with a reason — never silent-empty, never local
+ * fallback dressed as central (2026-12-31: panel rendered the
+ * enrollment message from an absent local store while central
+ * held thousands of lines). token value never returned/logged. */
+export async function consultLogs({ since = "30d", kinds: wantKinds = true,
+  aggregate: wantAggregate = true,
+  cfg = consultConfig(), fetchImpl = fetch, timeoutMs = 5000,
+  now = () => new Date().toISOString() } = {}) {
+  const fetched_at = now();
+  if (!cfg)
+    return { source: "unavailable", fetched_at, aggregate: null,
+      kindRows: null,
+      unavailable: "no logs read token configured " +
+        "(enroll or set CASU_LOGS_READ_TOKEN)" };
+  const get = async (path) => {
+    const res = await fetchImpl(`${cfg.url}${path}`, {
+      headers: { authorization: `Bearer ${cfg.readToken}` },
+      signal: AbortSignal.timeout(timeoutMs) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body.ok === false)
+      throw new Error(body.error || `logs consult ${res.status}`);
+    return body.result;
+  };
+  try {
+    const [aggregate, kindRows] = await Promise.all([
+      wantAggregate
+        ? get(`/logs/problems.json?since=${encodeURIComponent(since)}`)
+        : Promise.resolve(null),
+      wantKinds ? get("/logs/kinds.json") : Promise.resolve(null)]);
+    return { source: "central", fetched_at, aggregate, kindRows };
+  } catch (e) {
+    return { source: "unavailable", fetched_at, aggregate: null,
+      kindRows: null,
+      unavailable: `central logs consult failed: ${String(e?.message || e)}` };
+  }
+}
+
 /** distinct kinds in the store with counts: doctor new-kind
  * flags + panel section read this (slice 2). */
 export function kinds({ store = STORE } = {}) {
@@ -359,20 +401,47 @@ export function enrollProperties({ slugs, tokensFile = DEFAULT_TOKENS_FILE,
 }
 
 /** panel section body: aggregate first, kinds, consult pointers.
- * shape+label, never color alone. */
+ * shape+label, never color alone. distinct states, never merged:
+ * central with lines; central queried truly empty (only state
+ * that may show enrollment advice); unavailable (config missing /
+ * fetch failed / not consulted / absent local store) labeled as
+ * unavailable. local store read only when explicitly passed and
+ * present — an absent local store alone must never render as
+ * "no central log lines yet" (2026-12-31 panel bug). */
 export function renderLogsSection({ aggregate = null, kindRows = null,
-  store = STORE } = {}) {
-  const agg = aggregate || problems({ since: "30d", store });
-  const ks = kindRows || kinds({ store });
+  source = null, fetched_at = null, unavailable = null,
+  store = null } = {}) {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  if (!agg.problems.length && !ks.length)
-    return "<p>● no central log lines yet — producers enroll with casu logs enroll, helper src/log-producer.js</p>";
+  if (unavailable || source === "unavailable")
+    return `<p>▲ central logs unavailable — ${esc(unavailable || "consult failed")}` +
+      `${fetched_at ? ` · checked ${esc(fetched_at)}` : ""}` +
+      ` · consult: casu logs problems</p>`;
+  let agg = aggregate, ks = kindRows, src = source;
+  if (!agg && !ks) {
+    if (store && existsSync(store)) {
+      agg = problems({ since: "30d", store }); ks = kinds({ store });
+      src = src || "local";
+    } else {
+      return `<p>▲ central logs unavailable — ` +
+        `${store ? "no local logs store; central not consulted"
+          : "central logs not consulted"} · consult: casu logs problems</p>`;
+    }
+  }
+  agg = agg || { since: null, problems: [] }; ks = ks || [];
+  const fresh = fetched_at ? ` · fetched ${esc(fetched_at)}` : "";
+  if (!agg.problems.length && !ks.length) {
+    if (src === "central")
+      return `<p>● no central log lines yet — central store queried ` +
+        `empty${fresh} · producers enroll with casu logs enroll, ` +
+        `helper src/log-producer.js</p>`;
+    return `<p>● no log lines in ${esc(src || "local")} store${fresh}</p>`;
+  }
   const rows = agg.problems.slice(0, 25).map((p) =>
     `<div><strong>${p.levels.includes("error") ? "▲ error" : "◆ warning"} ${esc(p.property)}/${esc(p.kind)}</strong> ×${p.count} · first ${esc(p.first.slice(0, 10))} · last ${esc(p.last.slice(0, 10))}<br><span class="muted">${esc(p.sample)} · fp ${esc(p.fingerprint)} · consult: casu logs ${esc(p.property)} --fingerprint ${esc(p.fingerprint)}</span></div>`).join("");
   const kindLine = ks.length
     ? `<p>${ks.length} kind(s): ${ks.slice(0, 20).map((k) => `${esc(k.kind)} ×${k.count}`).join(" · ")}</p>` : "";
-  return `<p>${agg.problems.length} error/warning fingerprint(s) since ${esc(String(agg.since).slice(0, 10))} · retention error/warning 180d info 30d</p>${kindLine}${rows}`;
+  return `<p>${src ? `● source ${esc(src)}${fresh} · ` : ""}${agg.problems.length} error/warning fingerprint(s) since ${esc(String(agg.since).slice(0, 10))} · retention error/warning 180d info 30d</p>${kindLine}${rows}`;
 }
 
 const GLYPH = { error: "▲", warning: "◆", info: "▸" };
