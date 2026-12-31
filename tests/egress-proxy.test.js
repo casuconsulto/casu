@@ -410,7 +410,7 @@ test('egressRoutedFetch: tailnet via proxy, loopback direct, denial names tap', 
   expect(bare.egressConfigured).toBe(false);
 });
 
-test('tunnel + bridge: socks5 through websocket, denial queues pending', async () => {
+test('tunnel + bridge: socks5 through http session tunnel, denial queues pending', async () => {
   const storePath = tmpStore();
   const store = emptyStore();
   addGrant(store, { pattern: '127.0.0.1' }); // test destination only
@@ -422,12 +422,14 @@ test('tunnel + bridge: socks5 through websocket, denial queues pending', async (
   const echo = net.createServer((c) => c.pipe(c));
   await new Promise((r) => echo.listen(0, '127.0.0.1', r));
   const echoPort = echo.address().port;
-  const tunnel = createEgressTunnel(
+  const handle = createEgressHandler(
     { CASU_EGRESS_STORE: storePath, CASU_EGRESS_TOKEN: 'tok' },
     { dial: (host, port) => net.connect(echoPort, '127.0.0.1') });
   const srv = Bun.serve({ hostname: '127.0.0.1', port: 0,
-    fetch: (req, server) => tunnel.upgrade(req, server),
-    websocket: tunnel.websocket });
+    fetch: (req) => {
+      const url = new URL(req.url);
+      return handle(req, url.pathname.replace('/casu', ''), url, {});
+    } });
   const bridge = await startEgressBridge({ port: 0, env: {
     CASU_EGRESS_URL: `http://127.0.0.1:${srv.port}/casu/egress`,
     CASU_EGRESS_TOKEN: 'tok' } });

@@ -483,11 +483,46 @@ export function createEgressHandler(vars = {}, opts = {}) {
         auth_configured: !!c.secret,
         client_configured: !!vars.CASU_EGRESS_TOKEN });
     if (rel === '/egress/tunnel') {
-      // port-agnostic tcp tunnel over websocket (see tunnel below).
-      // needs the bun server object to upgrade; tenant hosts that
-      // do not pass one get a named refusal, never a silent 404.
+      // websocket tunnel where the host passes a bun server;
+      // http session tunnel below is the seam-proof transport.
       const tunnel = opts.tunnel || createEgressTunnel(vars, opts);
       return tunnel.upgrade(req, ctx.server);
+    }
+    if (rel.startsWith('/egress/tunnel/')) {
+      if (!bearerOk(req, vars.CASU_EGRESS_TOKEN))
+        return json(401, { ok: false,
+          error: 'egress client bearer required' });
+      if (!handleEgress.sessions)
+        handleEgress.sessions = opts.sessions
+          || createEgressSessions(vars, opts);
+      const sessions = handleEgress.sessions;
+      const id = url.searchParams.get('id');
+      if (rel === '/egress/tunnel/open' && req.method === 'POST') {
+        let body = {};
+        try { body = await req.json(); }
+        catch { return json(400, { ok: false,
+          error: 'json body required' }); }
+        const out = await sessions.open(body);
+        return json(out.ok ? 200 : out.status, out);
+      }
+      if (rel === '/egress/tunnel/up' && req.method === 'POST') {
+        const buf = Buffer.from(await req.arrayBuffer());
+        return sessions.up(id, buf)
+          ? json(200, { ok: true, bytes: buf.length })
+          : json(404, { ok: false, error: 'unknown tunnel session' });
+      }
+      if (rel === '/egress/tunnel/down' && req.method === 'GET') {
+        const out = await sessions.down(id);
+        if (!out) return json(404, { ok: false,
+          error: 'unknown tunnel session' });
+        return new Response(out.buf, { status: 200, headers: {
+          'content-type': 'application/octet-stream',
+          'cache-control': 'no-store',
+          'x-tunnel-closed': out.closed ? '1' : '0' } });
+      }
+      if (rel === '/egress/tunnel/close' && req.method === 'POST')
+        return json(200, { ok: true, closed: sessions.close(id) });
+      return json(404, { ok: false, error: 'unknown tunnel route' });
     }
     if (rel === '/egress/auth/callback' && req.method === 'GET')
       return handleCallback(req, c);
@@ -762,6 +797,116 @@ export function createEgressTunnel(vars = {}, opts = {}) {
   };
 }
 
+// http session tunnel: same destination whitelist, transport that
+// survives the host-router tenant seam (no websocket upgrade
+// there). POST /egress/tunnel/open {host,port,context} ->
+// {ok,id}; POST /egress/tunnel/up?id= raw bytes;
+// GET /egress/tunnel/down?id= long-poll raw bytes
+// (x-tunnel-closed: 1 at eof); POST /egress/tunnel/close?id=.
+export function createEgressSessions(vars = {}, opts = {}) {
+  const storePath = () => vars.CASU_EGRESS_STORE ||
+    path.join(os.homedir(), '.cache/casu/egress.json');
+  const dial = opts.dial || ((host, port) => net.connect(port, host));
+  const sessions = new Map();
+  const reap = () => {
+    const cutoff = Date.now() - 120000;
+    for (const [id, s] of sessions)
+      if (s.touched < cutoff) { s.sock.destroy(); sessions.delete(id); }
+  };
+  return {
+    sessions,
+    async open(dest) {
+      reap();
+      const store = loadStore(storePath());
+      const verdict = checkDestination(store, dest.host,
+        Number(dest.port));
+      if (!verdict.allowed) {
+        if (verdict.hard_denied)
+          return { ok: false, status: 403, error: 'hard-denied',
+            reason: verdict.reason };
+        const entry = enqueuePending(store, {
+          url: `tcp://${verdict.host.includes(':')
+            ? `[${verdict.host}]` : verdict.host}:${verdict.port}`,
+          method: 'CONNECT',
+          context: dest.context || { actor: 'egress-tunnel' } });
+        saveStore(storePath(), store);
+        return { ok: false, status: 403, error: 'egress-denied',
+          pending_id: entry.id, host: verdict.host,
+          queue_url: '/casu/egress/' };
+      }
+      if (sessions.size >= 64)
+        return { ok: false, status: 503, error: 'tunnel-cap' };
+      const sock = dial(verdict.host, verdict.port);
+      const session = { sock, chunks: [], waiters: [], closed: false,
+        touched: Date.now() };
+      sock.on('data', (chunk) => {
+        session.touched = Date.now();
+        const waiter = session.waiters.shift();
+        if (waiter) waiter(chunk);
+        else session.chunks.push(chunk);
+      });
+      const markClosed = () => {
+        session.closed = true;
+        for (const waiter of session.waiters.splice(0)) waiter(null);
+      };
+      sock.on('close', markClosed);
+      sock.on('error', markClosed);
+      const connected = await new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), 10000);
+        sock.once('connect', () => { clearTimeout(timer); resolve(true); });
+        sock.once('error', () => { clearTimeout(timer); resolve(false); });
+      });
+      if (!connected) {
+        sock.destroy();
+        return { ok: false, status: 502, error: 'upstream-failed',
+          host: verdict.host, port: verdict.port };
+      }
+      const id = randomBytes(12).toString('hex');
+      sessions.set(id, session);
+      return { ok: true, id, host: verdict.host, port: verdict.port,
+        grant_id: verdict.grant_id };
+    },
+    up(id, buf) {
+      const s = sessions.get(id);
+      if (!s) return false;
+      s.touched = Date.now();
+      if (buf.length) s.sock.write(buf);
+      return true;
+    },
+    async down(id, waitMs = 25000) {
+      const s = sessions.get(id);
+      if (!s) return null;
+      s.touched = Date.now();
+      if (s.chunks.length)
+        return { buf: Buffer.concat(s.chunks.splice(0)),
+          closed: s.closed };
+      if (s.closed) { sessions.delete(id);
+        return { buf: Buffer.alloc(0), closed: true }; }
+      const chunk = await new Promise((resolve) => {
+        const waiter = (c) => { clearTimeout(timer); resolve(c); };
+        const timer = setTimeout(() => {
+          s.waiters = s.waiters.filter((w) => w !== waiter);
+          resolve(undefined);
+        }, waitMs);
+        s.waiters.push(waiter);
+      });
+      if (chunk === undefined)
+        return { buf: Buffer.alloc(0), closed: false };
+      if (chunk === null) {
+        sessions.delete(id);
+        return { buf: Buffer.concat(s.chunks.splice(0)), closed: true };
+      }
+      return { buf: Buffer.concat([chunk, ...s.chunks.splice(0)]),
+        closed: s.closed };
+    },
+    close(id) {
+      const s = sessions.get(id);
+      if (s) { s.sock.destroy(); sessions.delete(id); }
+      return !!s;
+    },
+  };
+}
+
 // local bridge: socks5 + http CONNECT on loopback, forwarded over
 // the tunnel websocket. tools point ALL_PROXY at the bridge; the
 // only outbound surface they ever touch is the egress host.
@@ -769,40 +914,59 @@ export function startEgressBridge(opts = {}) {
   const env = opts.env || process.env;
   if (!env.CASU_EGRESS_URL || !env.CASU_EGRESS_TOKEN)
     throw new Error('bridge needs CASU_EGRESS_URL + CASU_EGRESS_TOKEN');
-  const tunnelUrl = env.CASU_EGRESS_URL.replace(/^http/, 'ws')
-    + '/tunnel';
+  const base = env.CASU_EGRESS_URL.replace(/\/$/, '');
+  const auth = { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}` };
   const openTunnel = (host, port, onReady, onData, onClose) => {
-    const ws = new WebSocket(tunnelUrl, {
-      headers: { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}` } });
-    ws.binaryType = 'arraybuffer';
-    let ready = false;
-    const queue = [];
-    ws.onopen = () => ws.send(JSON.stringify({ host, port,
-      context: opts.context || { actor: 'egress-bridge',
-        task: 'tunnel', reason: 'port-agnostic egress via bridge' } }));
-    ws.onmessage = (ev) => {
-      if (!ready) {
-        let out = {};
-        try { out = JSON.parse(String(ev.data)); } catch {}
-        if (!out.ok) { onClose(new Error(
+    let id = null, closed = false;
+    const writeQueue = [];
+    let writing = false;
+    const flushWrites = async () => {
+      if (writing || !id) return;
+      writing = true;
+      while (writeQueue.length && !closed) {
+        const chunk = Buffer.concat(writeQueue.splice(0));
+        try {
+          const res = await fetch(`${base}/tunnel/up?id=${id}`, {
+            method: 'POST', headers: auth, body: chunk });
+          if (!res.ok) throw new Error(`tunnel up ${res.status}`);
+        } catch (e) { closed = true; onClose(e); break; }
+      }
+      writing = false;
+    };
+    (async () => {
+      try {
+        const res = await fetch(`${base}/tunnel/open`, {
+          method: 'POST',
+          headers: { ...auth, 'content-type': 'application/json' },
+          body: JSON.stringify({ host, port,
+            context: opts.context || { actor: 'egress-bridge',
+              task: 'tunnel',
+              reason: 'port-agnostic egress via bridge' } }) });
+        const out = await res.json().catch(() => ({}));
+        if (!out.ok) throw new Error(
           `egress ${out.error || 'denied'} for ${host}:${port}`
           + (out.pending_id ? ` (pending ${out.pending_id}, oz tap at `
-            + 'https://api.casuconsulto.click/casu/egress/)' : '')));
-          ws.close(); return; }
-        ready = true;
+            + 'https://api.casuconsulto.click/casu/egress/)' : ''));
+        id = out.id;
         onReady();
-        for (const chunk of queue) ws.send(chunk);
-        queue.length = 0;
-        return;
+        flushWrites();
+        while (!closed) {
+          const down = await fetch(`${base}/tunnel/down?id=${id}`,
+            { headers: auth });
+          if (!down.ok) throw new Error(`tunnel down ${down.status}`);
+          const buf = Buffer.from(await down.arrayBuffer());
+          if (buf.length) onData(buf);
+          if (down.headers.get('x-tunnel-closed') === '1') break;
+        }
+        if (!closed) { closed = true; onClose(); }
+      } catch (e) {
+        if (!closed) { closed = true; onClose(e); }
       }
-      onData(Buffer.from(ev.data));
-    };
-    ws.onerror = () => onClose(new Error('tunnel websocket error'));
-    ws.onclose = () => onClose();
-    return { write: (chunk) => {
-        if (ready && ws.readyState === 1) ws.send(chunk);
-        else queue.push(chunk); },
-      close: () => { try { ws.close(); } catch {} } };
+    })();
+    return { write: (chunk) => { writeQueue.push(chunk); flushWrites(); },
+      close: () => { closed = true;
+        if (id) fetch(`${base}/tunnel/close?id=${id}`,
+          { method: 'POST', headers: auth }).catch(() => {}); } };
   };
   const server = net.createServer((client) => {
     let buf = Buffer.alloc(0);
