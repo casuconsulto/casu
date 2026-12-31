@@ -1835,6 +1835,17 @@ export const VERBS = [
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatConventions(out)); return out.ok === false ? 1 : 0; }
       return out; } },
+  { name: "decisions", usage: "casu decisions check|write|supersede|query|provenance|candidates|promote|reject|miss|misses|taxonomy|backfill|render|doctor (kb decisions)",
+    run: async ({ args, json }) => { let out;
+        const { decisionsCli, formatDecisions } = await import("./decisions.js");
+        out = decisionsCli(args.slice(1));
+        appendAudit({ verb: "decisions", cmd: out.cmd, ok: !!out.ok,
+          outcome: out.outcome || null,
+          found: out.found ?? null,
+          current_total: out.current_total ?? out.current ?? null,
+          candidates: out.candidates_total ?? out.count ?? null });
+        if (!json) { console.log(formatDecisions(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
   { name: "limits", usage: "casu limits list [--owner X] (browse only, spec infra-limits-interface)",
     run: async ({ args, json }) => {
         const ownerIdx = args.indexOf("--owner");
