@@ -90,28 +90,150 @@ export function envelopeSummary(env) {
   return parts.join(" · ");
 }
 
+export const FACET_PAGE = 24;
+const STANDARD_FIELDS = ["tx", "progress", "chat", "agent"];
+const STANDARD_EVENT_KEYS = ["id", "ts", "received_at", "property",
+  "level", "kind", "msg", "fields", "trace", "fingerprint",
+  "skew_ms", "skew", "fields_truncated", "fields_original_size"];
+
+/** human summary of active filters, so an empty result
+ * attributes itself to the filter that caused it. */
+export function activeFilterSummary(filter) {
+  const f = filter || {}, parts = [];
+  for (const k of ["property", "level", "kind"])
+    if (f[k]?.length) parts.push(`${k}=${f[k].join(",")}`);
+  if (f.since) parts.push(`since=${f.since}`);
+  if (f.until) parts.push(`until=${f.until}`);
+  if (f.text) parts.push(`text~"${f.text}"`);
+  if (f.fingerprint) parts.push(`fingerprint=${f.fingerprint}`);
+  if (f.skew) parts.push("skewed only");
+  for (const [k, v] of Object.entries(f.fields || {}))
+    parts.push(`fields.${k}=${v}`);
+  return parts;
+}
+
+/** collapsible section, collapsed by default; selected
+ * chips stay visible in the summary while collapsed. */
+export function collapsibleSectionHtml(name, title, bodyHtml,
+    { open = false, chips = [] } = {}) {
+  const chipHtml = chips.length
+    ? ` <span class="lv-chips">${chips.map((c) =>
+        `<span class="lv-chip">■ ${esc(c)}</span>`).join("")}</span>`
+    : "";
+  return `<details class="lv-section" data-section="${esc(name)}"${open ? " open" : ""}>`
+    + `<summary><strong>${esc(title)}</strong>${chipHtml}</summary>`
+    + `<div class="lv-section-body">${bodyHtml}</div></details>`;
+}
+
+/** one facet dimension: collapsible, collapsed by default,
+ * multi-column grid, paged with show-more. selected first
+ * so an active filter is never paged out of sight; counts
+ * filtered/unfiltered preserved per entry. */
+export function facetSectionHtml(name, counts, filtered,
+    selected = [], { open = false, expanded = false } = {}) {
+  const sel = new Set(selected);
+  const keys = [...new Set([...Object.keys(counts || {}), ...sel])]
+    .sort((a, b) => (sel.has(b) - sel.has(a))
+      || ((counts?.[b] ?? 0) - (counts?.[a] ?? 0))
+      || a.localeCompare(b));
+  if (!keys.length)
+    return collapsibleSectionHtml(name, name,
+      "<p>○ none in scope</p>", { open });
+  const shown = expanded ? keys : keys.slice(0, FACET_PAGE);
+  const items = shown.map((k) => {
+    const n = counts?.[k], fn = filtered?.[k];
+    const count = n == null ? "" :
+      ` (${fn != null && fn !== n ? fn + "/" : ""}${n})`;
+    return `<label class="lv-f"><input type="checkbox" data-facet="${esc(name)}" value="${esc(k)}"${sel.has(k) ? " checked" : ""}> <span>${esc(name === "level" ? levelBadge(k) : k)}${esc(count)}</span></label>`;
+  }).join("");
+  const more = keys.length > shown.length
+    ? `<button type="button" data-facet-more="${esc(name)}">▸ show ${keys.length - shown.length} more ${esc(name)} values</button>`
+    : expanded && keys.length > FACET_PAGE
+      ? `<button type="button" data-facet-less="${esc(name)}">▸ show fewer</button>` : "";
+  return collapsibleSectionHtml(name, name,
+    `<div class="lv-facet-grid">${items}</div>${more}`,
+    { open, chips: [...sel] });
+}
+
+/** schema-based event detail: standard fields labeled,
+ * fields.tx/progress/chat/agent linked, anything outside
+ * the schema as a json dump. no heading repetition. */
+export function eventDetailHtml(ev, cfg = {}) {
+  const f = ev.fields || {};
+  const row = (k, v) => v == null || v === "" ? ""
+    : `<div class="lv-kv"><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
+  const link = (label, href) =>
+    `<a href="${esc(href)}">■ ${esc(label)}</a>`;
+  const skew = isSkewed(ev)
+    ? `◆ clock-skew ${Math.round(Math.abs(skewMs(ev)) / 60000)}m producer ts vs received_at`
+    : "○ within threshold";
+  const std = [
+    row("level", esc(levelBadge(ev.level))),
+    row("property", esc(ev.property)),
+    row("kind", esc(ev.kind)),
+    row("msg", esc(ev.msg)),
+    row("received_at", esc(ev.received_at || "unknown")),
+    row("producer ts", esc(ev.ts || "unknown")),
+    row("clock skew", esc(skew)),
+    row("id", esc(ev.id)),
+    row("fingerprint", esc(ev.fingerprint || "unknown")),
+    row("trace", ev.trace ? esc(ev.trace) : ""),
+    row("fields.tx", f.tx ? link(`tx ${f.tx}`,
+      (cfg.txUrl || "https://infra.casuconsulto.click/#lifecycle")
+        .replace("{id}", encodeURIComponent(f.tx))) : ""),
+    row("fields.progress", f.progress ? link(`progress ${f.progress}`,
+      (cfg.progressUrl || "https://infra.casuconsulto.click/#progress")
+        .replace("{id}", encodeURIComponent(f.progress))) : ""),
+    row("fields.chat", f.chat ? esc(f.chat) : ""),
+    row("fields.agent", f.agent ? esc(f.agent) : ""),
+  ].join("");
+  const extraFields = Object.fromEntries(Object.entries(f)
+    .filter(([k]) => !STANDARD_FIELDS.includes(k)));
+  const extraKeys = Object.fromEntries(Object.entries(ev)
+    .filter(([k]) => !STANDARD_EVENT_KEYS.includes(k)));
+  const extra = { ...extraKeys,
+    ...(Object.keys(extraFields).length ? { fields: extraFields } : {}) };
+  const trunc = ev.fields_truncated
+    ? `<p>◆ fields truncated in stream page (original ${esc(ev.fields_original_size)} bytes); event-by-id is untruncated.</p>` : "";
+  const dump = Object.keys(extra).length
+    ? `<h4>extra (outside standard schema)</h4><pre>${esc(JSON.stringify(extra, null, 2))}</pre>` : "";
+  const deep = cfg.deepLink && (f.tx || f.progress)
+    ? `<p><a href="${esc(cfg.deepLink)}?${f.tx ? "fields.tx=" + encodeURIComponent(f.tx) : "fields.progress=" + encodeURIComponent(f.progress)}">▸ lines for this ${f.tx ? "tx" : "progress"}</a></p>` : "";
+  return `<dl class="lv-detail">${std}</dl>${trunc}${dump}${deep}`;
+}
+
 export const LOGS_VIEWER_CSS = `
 .lv{font:14px/1.45 system-ui,sans-serif;max-width:100%}
 .lv .lv-env{border:1px solid currentColor;border-radius:6px;padding:.45em .6em;margin:.4em 0}
 .lv .lv-env[data-state="unavailable"]{border-style:double;border-width:3px}
 .lv .lv-env[data-state="partial"]{border-style:dashed}
 .lv .lv-env[data-state="empty"]{border-style:dotted}
-.lv fieldset{border:1px solid #8886;border-radius:6px;margin:.4em 0;padding:.4em .6em}
-.lv legend{font-weight:600;padding:0 .3em}
-.lv label.lv-f{display:inline-block;margin:.1em .5em .1em 0;white-space:nowrap}
+.lv .lv-section{border:1px solid #8886;border-radius:6px;margin:.4em 0;padding:0 .6em}
+.lv .lv-section>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.4em;flex-wrap:wrap;padding:.2em 0}
+.lv .lv-section-body{padding:.2em 0 .6em}
+.lv .lv-facet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.15em .6em}
+.lv label.lv-f{display:flex;align-items:center;gap:.45em;min-height:44px;overflow-wrap:anywhere;cursor:pointer}
+.lv label.lv-f input{width:20px;height:20px;flex:none}
 .lv .lv-row{border-bottom:1px solid #8884;padding:.35em 0;overflow-wrap:anywhere}
-.lv .lv-row summary{cursor:pointer}
+.lv .lv-row summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.lv .lv-detail{margin:.4em 0}
+.lv .lv-kv{display:grid;grid-template-columns:minmax(110px,180px) 1fr;gap:.2em .8em;padding:.15em 0;border-bottom:1px dotted #8884}
+.lv .lv-kv dt{font-weight:600}
+.lv .lv-kv dd{margin:0;overflow-wrap:anywhere}
 .lv pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#8882;padding:.5em;border-radius:6px}
 .lv button,.lv select,.lv input{font:inherit;margin:.1em .3em .1em 0}
+.lv button{min-height:44px;padding:.2em .8em}
 .lv .lv-chip{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:0 .5em;margin:.1em}
-@media (max-width:640px){.lv label.lv-f{display:block}.lv .lv-facets{font-size:13px}}
+@media (max-width:640px){.lv .lv-facet-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.lv .lv-facets{font-size:13px}.lv .lv-kv{grid-template-columns:minmax(95px,130px) 1fr}}
 `;
 
 // browser behavior, serialized from shared pure helpers so
 // server render and client render cannot diverge.
 function browserMain(cfg, helpers) {
   const { esc, levelBadge, stateBadge, envelopeSummary,
-    discoverFields, isSkewed } = helpers;
+    discoverFields, isSkewed, facetSectionHtml,
+    collapsibleSectionHtml, eventDetailHtml,
+    activeFilterSummary } = helpers;
   const root = document.getElementById(cfg.id);
   if (!root) return;
   const state = {
@@ -119,6 +241,7 @@ function browserMain(cfg, helpers) {
     filter: JSON.parse(JSON.stringify(cfg.preset || {})),
     cursor: null, events: [], problems: [], facets: null,
     envelope: null, loaded: false,
+    openSections: new Set(), expandedFacets: new Set(),
   };
   const presetFields = (cfg.preset && cfg.preset.fields) || {};
   const $ = (sel) => root.querySelector(sel);
@@ -155,17 +278,10 @@ function browserMain(cfg, helpers) {
   }
 
   function facetGroup(name, counts, filtered) {
-    const sel = new Set(state.filter[name] || []);
-    const keys = [...new Set([...Object.keys(counts || {}),
-      ...sel])].sort();
-    if (!keys.length)
-      return `<fieldset><legend>${esc(name)}</legend>○ none in scope</fieldset>`;
-    return `<fieldset><legend>${esc(name)}</legend>` + keys.map((k) => {
-      const n = counts?.[k], fn = filtered?.[k];
-      const count = n == null ? "" :
-        ` (${fn != null && fn !== n ? fn + "/" : ""}${n})`;
-      return `<label class="lv-f"><input type="checkbox" data-facet="${esc(name)}" value="${esc(k)}"${sel.has(k) ? " checked" : ""}> ${esc(name === "level" ? levelBadge(k) : k)}${esc(count)}</label>`;
-    }).join("") + "</fieldset>";
+    return facetSectionHtml(name, counts, filtered,
+      state.filter[name] || [],
+      { open: state.openSections.has(name),
+        expanded: state.expandedFacets.has(name) });
   }
 
   function fieldControls() {
@@ -184,21 +300,16 @@ function browserMain(cfg, helpers) {
          <label>value <select data-field-value></select></label>
          <button type="button" data-field-add>add field filter</button>`
       : `<span>○ no fields.* keys in current results</span>`;
-    return `<fieldset><legend>fields.* (discovered from results)</legend>${chips}${picker}</fieldset>`;
+    return collapsibleSectionHtml("fields",
+      "fields.* (discovered from results)", chips + picker,
+      { open: state.openSections.has("fields"),
+        chips: Object.entries(active).map(([k, v]) => `fields.${k}=${v}`) });
   }
 
   function eventRow(ev) {
-    const f = ev.fields || {};
-    const links = [];
-    if (f.tx) links.push(`<a href="${esc((cfg.txUrl || "https://infra.casuconsulto.click/#lifecycle").replace("{id}", encodeURIComponent(f.tx)))}">■ tx ${esc(f.tx)}</a>`);
-    if (f.progress) links.push(`<a href="${esc((cfg.progressUrl || "https://infra.casuconsulto.click/#progress").replace("{id}", encodeURIComponent(f.progress)))}">■ progress ${esc(f.progress)}</a>`);
-    if (cfg.deepLink && (f.tx || f.progress))
-      links.push(`<a href="${esc(cfg.deepLink)}?${f.tx ? "fields.tx=" + encodeURIComponent(f.tx) : "fields.progress=" + encodeURIComponent(f.progress)}">▸ lines for this ${f.tx ? "tx" : "progress"}</a>`);
     const skew = isSkewed(ev)
-      ? ` <span>◆ clock-skew (producer ts vs received_at)</span>` : "";
-    return `<div class="lv-row"><details><summary>${esc(levelBadge(ev.level))} <strong>${esc(ev.property)}/${esc(ev.kind)}</strong> ${esc(ev.msg)} <span>${esc(ev.received_at || ev.ts || "")}</span>${skew}</summary>
-      <p>id ${esc(ev.id)} · fingerprint ${esc(ev.fingerprint || "unknown")}${ev.trace ? " · trace " + esc(ev.trace) : ""} · producer ts ${esc(ev.ts || "unknown")} · received_at ${esc(ev.received_at || "unknown")}${links.length ? " · " + links.join(" · ") : ""}</p>
-      <pre>${esc(JSON.stringify(ev, null, 2))}</pre></details></div>`;
+      ? ` <span>◆ clock-skew</span>` : "";
+    return `<div class="lv-row"><details><summary>${esc(levelBadge(ev.level))} <strong>${esc(ev.property)}/${esc(ev.kind)}</strong> ${esc(ev.msg)} <span>${esc(ev.received_at || ev.ts || "")}</span>${skew}</summary>${eventDetailHtml(ev, cfg)}</details></div>`;
   }
 
   function problemRow(p) {
@@ -217,8 +328,10 @@ function browserMain(cfg, helpers) {
       main = state.problems.length
         ? state.problems.map(problemRow).join("")
         : `<p>○ no error/warning fingerprints matched — counts above prove the scope queried.</p>`;
-    else if (!state.events.length)
-      main = `<p>○ no log lines matched this filter in scope — unfiltered facet counts above show what the filter excluded. retention: info 30d, warning/error 180d; older detail may have aged out (unknown vs never-happened).</p>`;
+    else if (!state.events.length) {
+      const active = activeFilterSummary(state.filter);
+      main = `<p>○ no log lines matched${active.length ? ` active filters: ${active.map(esc).join(" · ")}` : " in scope (no active filters)"} — unfiltered facet counts above show what the filter excluded. retention: info 30d, warning/error 180d; older detail may have aged out (unknown vs never-happened).</p>${active.length ? `<button type="button" data-clear>clear filters</button>` : ""}`;
+    }
     else main = state.events.map(eventRow).join("");
     const more = state.cursor
       ? `<button type="button" data-more>▸ load more (cursor)</button>` : "";
@@ -237,8 +350,8 @@ function browserMain(cfg, helpers) {
       ${facetGroup("property", un.property, fi.property)}
       ${facetGroup("level", un.level, fi.level)}
       ${facetGroup("kind", un.kind, fi.kind)}
-      ${un.agent && Object.keys(un.agent).length ? `<fieldset><legend>agent (fields.agent)</legend>${Object.entries(un.agent).map(([k, n]) => `<button type="button" data-agent="${esc(k)}">■ ${esc(k)} (${esc(fi.agent?.[k] ?? n)}/${esc(n)})</button>`).join("")}</fieldset>` : ""}
-      ${un.skew ? `<fieldset><legend>clock skew</legend><label class="lv-f"><input type="checkbox" data-skew${state.filter.skew ? " checked" : ""}> ◆ skewed producer ts (${esc(fi.skew?.skewed ?? un.skew.skewed)}/${esc(un.skew.skewed)})</label></fieldset>` : ""}
+      ${un.agent && Object.keys(un.agent).length ? collapsibleSectionHtml("agent", "agent (fields.agent)", Object.entries(un.agent).map(([k, n]) => `<button type="button" data-agent="${esc(k)}">■ ${esc(k)} (${esc(fi.agent?.[k] ?? n)}/${esc(n)})</button>`).join(""), { open: state.openSections.has("agent"), chips: state.filter.fields?.agent ? [`fields.agent=${state.filter.fields.agent}`] : [] }) : ""}
+      ${un.skew ? collapsibleSectionHtml("skew", "clock skew", `<label class="lv-f"><input type="checkbox" data-skew${state.filter.skew ? " checked" : ""}> <span>◆ skewed producer ts (${esc(fi.skew?.skewed ?? un.skew.skewed)}/${esc(un.skew.skewed)})</span></label>`, { open: state.openSections.has("skew"), chips: state.filter.skew ? ["skewed only"] : [] }) : ""}
       ${fieldControls()}
       ${state.filter.fingerprint ? `<p><span class="lv-chip">■ fingerprint=${esc(state.filter.fingerprint)} <button type="button" data-fp-remove aria-label="remove fingerprint filter">×</button></span></p>` : ""}
       </div>${main}${more}`;
@@ -307,10 +420,26 @@ function browserMain(cfg, helpers) {
       state.filter.text = root.querySelector("[data-text]").value || null;
       load();
     });
-    root.querySelector("[data-clear]")?.addEventListener("click", () => {
-      state.filter = JSON.parse(JSON.stringify(cfg.preset || {}));
-      load();
-    });
+    root.querySelectorAll("[data-clear]").forEach((el) =>
+      el.addEventListener("click", () => {
+        state.filter = JSON.parse(JSON.stringify(cfg.preset || {}));
+        load();
+      }));
+    root.querySelectorAll("[data-section]").forEach((el) =>
+      el.addEventListener("toggle", () => {
+        el.open ? state.openSections.add(el.dataset.section)
+          : state.openSections.delete(el.dataset.section);
+      }));
+    root.querySelectorAll("[data-facet-more]").forEach((el) =>
+      el.addEventListener("click", () => {
+        state.expandedFacets.add(el.dataset.facetMore);
+        state.openSections.add(el.dataset.facetMore); render();
+      }));
+    root.querySelectorAll("[data-facet-less]").forEach((el) =>
+      el.addEventListener("click", () => {
+        state.expandedFacets.delete(el.dataset.facetLess);
+        state.openSections.add(el.dataset.facetLess); render();
+      }));
     root.querySelector("[data-retry]")?.addEventListener("click", () => load());
     root.querySelector("[data-more]")?.addEventListener("click", () => load(true));
     root.querySelector("[data-fp-remove]")?.addEventListener("click", () => {
@@ -350,11 +479,15 @@ function browserMain(cfg, helpers) {
 }
 
 const HELPERS_SRC = [esc, levelBadge, stateBadge, envelopeSummary,
-  discoverFields, isSkewed, skewMs]
+  discoverFields, isSkewed, skewMs, activeFilterSummary,
+  collapsibleSectionHtml, facetSectionHtml, eventDetailHtml]
   .map((f) => `const ${f.name} = ${f.toString()};`).join("\n")
   + `\nconst LEVEL_BADGE = ${JSON.stringify(LEVEL_BADGE)};`
   + `\nconst STATE_BADGE = ${JSON.stringify(STATE_BADGE)};`
-  + `\nconst SKEW_THRESHOLD_MS = ${SKEW_THRESHOLD_MS};`;
+  + `\nconst SKEW_THRESHOLD_MS = ${SKEW_THRESHOLD_MS};`
+  + `\nconst FACET_PAGE = ${FACET_PAGE};`
+  + `\nconst STANDARD_FIELDS = ${JSON.stringify(STANDARD_FIELDS)};`
+  + `\nconst STANDARD_EVENT_KEYS = ${JSON.stringify(STANDARD_EVENT_KEYS)};`;
 
 /** shared assets, included once per page: boots every
  * [data-logs-viewer] mount from its data config, including
@@ -366,7 +499,7 @@ export function logsViewerAssets() {
     + `function boot(){document.querySelectorAll("[data-logs-viewer]")`
     + `.forEach(function(el){if(el.dataset.lvBooted)return;`
     + `el.dataset.lvBooted="1";try{browserMain(JSON.parse(el.dataset.lvConfig),`
-    + `{esc,levelBadge,stateBadge,envelopeSummary,discoverFields,isSkewed})}`
+    + `{esc,levelBadge,stateBadge,envelopeSummary,discoverFields,isSkewed,facetSectionHtml,collapsibleSectionHtml,eventDetailHtml,activeFilterSummary})}`
     + `catch(e){el.querySelector(".lv-body").innerHTML=`
     + `"<p>▲ log viewer failed to start: "+esc(e.message)+"</p>"}})}\n`
     + `if(document.readyState==="loading")`

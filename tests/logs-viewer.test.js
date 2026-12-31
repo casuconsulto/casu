@@ -4,7 +4,9 @@
 import { expect, test } from "bun:test";
 import { renderLogsViewerMount, renderTxLogsMount,
   renderProgressLogsMount, logsViewerAssets, envelopeSummary,
-  discoverFields, isSkewed, levelBadge, stateBadge }
+  discoverFields, isSkewed, levelBadge, stateBadge,
+  facetSectionHtml, eventDetailHtml, activeFilterSummary,
+  LOGS_VIEWER_CSS, FACET_PAGE }
   from "../src/logs-viewer.js";
 
 test("mount renders config + loading state, assets once", () => {
@@ -74,4 +76,62 @@ test("tx/progress preset joins are lazy read-side mounts", () => {
   expect(tx).toContain("&quot;tx&quot;:&quot;tx-abc&quot;");
   const prog = renderProgressLogsMount("p-1");
   expect(prog).toContain("fields.progress=p-1");
+});
+
+test("facet section collapsed by default, chips + counts kept", () => {
+  const counts = Object.fromEntries(
+    Array.from({ length: 40 }, (_, i) => [`p${i}`, 40 - i]));
+  const html = facetSectionHtml("property", counts,
+    { p39: 1, p0: 3 }, ["p39"]);
+  expect(html).toContain('<details class="lv-section"');
+  expect(html).not.toContain(" open>");
+  expect(html).toContain("■ p39"); // selected chip in summary
+  expect(html).toContain("p0 (3/40)"); // filtered/unfiltered
+  expect(html).toContain("checked");
+  expect(html).toContain(`show ${40 - FACET_PAGE} more`);
+  // selected paged-in first despite lowest count
+  expect(html.indexOf('value="p39"'))
+    .toBeLessThan(html.indexOf('value="p0"'));
+  const all = facetSectionHtml("property", counts, {}, [],
+    { open: true, expanded: true });
+  expect(all).toContain(" open>");
+  expect(all).toContain('value="p39"');
+  expect(all).toContain("show fewer");
+});
+
+test("facet grid tap targets >= 44px, multi-column", () => {
+  expect(LOGS_VIEWER_CSS).toContain("min-height:44px");
+  expect(LOGS_VIEWER_CSS).toContain("lv-facet-grid");
+  expect(LOGS_VIEWER_CSS).toContain("auto-fill");
+});
+
+test("event detail is schema-labeled, extra json only", () => {
+  const html = eventDetailHtml({ id: 7, level: "warning",
+    property: "paste", kind: "paste.log", msg: "hello",
+    ts: "2026-01-01T00:00:00Z",
+    received_at: "2026-01-01T01:00:00Z",
+    fingerprint: "fp1", trace: null,
+    fields: { tx: "tx-9", agent: "tacitus", custom: { a: 1 } },
+    mystery: true });
+  expect(html).toContain("<dt>level</dt>");
+  expect(html).toContain("◆ warning");
+  expect(html).toContain("<dt>received_at</dt>");
+  expect(html).toContain("clock-skew 60m");
+  expect(html).toContain("■ tx tx-9");
+  expect(html).toContain("<dt>fields.agent</dt>");
+  expect(html).toContain("extra (outside standard schema)");
+  expect(html).toContain("&quot;custom&quot;");
+  expect(html).toContain("&quot;mystery&quot;: true");
+  // standard fields not dumped as json
+  expect(html).not.toContain("&quot;fingerprint&quot;:");
+});
+
+test("empty attribution names active filters", () => {
+  expect(activeFilterSummary({ property: ["paste"],
+    level: ["error"], text: "boom",
+    fields: { tx: "tx-1" } }))
+    .toEqual(["property=paste", "level=error",
+      'text~"boom"', "fields.tx=tx-1"]);
+  expect(activeFilterSummary({})).toEqual([]);
+  expect(logsViewerAssets()).toContain("active filters:");
 });
