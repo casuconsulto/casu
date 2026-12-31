@@ -63,10 +63,12 @@ const CADDY_VOLATILE = [/^# casu snapshot .*$/m];
 export const KNOWN_DNS = [
   { name: "api.casuconsulto.click", box: "ec2", provenance: "tabula stage4: api -> ec2 box" },
   { name: "cloud.casuconsulto.click", box: "cloudzy", provenance: "tabula stage4: cloud -> cloudzy box" },
-  { name: "preview.casuconsulto.click", box: "cloudzy", provenance: "tabula stage4: preview -> cloudzy box" },
-  { name: "*.preview.casuconsulto.click", box: "cloudzy", wildcard: true, provenance: "tabula stage4: preview wildcard, every preview label resolves with no per-project dns step" },
-  { name: "*.dev.casuconsulto.click", box: "cloudzy", wildcard: true, provenance: "porkbun 2026-12-19 with infra flip (docs/spec.md stage5): *.dev a 172.86.85.253 ttl600" },
-  { name: "infra.casuconsulto.click", box: "cloudzy", provenance: "porkbun 2026-12-19 (docs/spec.md stage5): infra a 172.86.85.253 ttl600" },
+  { name: "preview.casuconsulto.click", box: "ec2", provenance: "wave1 2026-12-31: preview -> ec2" },
+  { name: "*.preview.casuconsulto.click", box: "ec2", wildcard: true, provenance: "wave4 final 2026-12-31: preview wildcard -> ec2, explicit labels carry certs" },
+  { name: "*.dev.casuconsulto.click", box: "ec2", wildcard: true, provenance: "wave4 final 2026-12-31: *.dev -> ec2" },
+  { name: "infra.casuconsulto.click", box: "ec2", provenance: "wave1 2026-12-31: infra -> ec2" },
+  { name: "*.toys.casuconsulto.click", box: "ec2", wildcard: true, provenance: "wave4 final 2026-12-31: *.toys -> ec2 toys-host on_demand" },
+  { name: "toys.casuconsulto.click", box: "ec2", provenance: "wave4 final 2026-12-31: toys -> ec2" },
 ];
 
 export const DNS_RESIDUAL = "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.";
@@ -75,10 +77,11 @@ export const DNS_RESIDUAL = "non-derivable from registry: txt (spf/dkim/dmarc/ve
  * manifest service ssh_host; no service = cloudzy canonical
  * shell/static default (tabula stage4), labeled as such. */
 function canonicalBox(p) {
+  if (p.hosting === "ec2") return { box: "ec2", how: "explicit hosting ec2 (wave4 reconcile)" };
   const ssh = p.service?.ssh_host || p.preview_service?.ssh_host || "";
   if (ssh.includes("54.204.96.124")) return { box: "ec2", how: "manifest service ssh_host is ec2" };
   if (ssh.includes("cloud.casuconsulto.click")) return { box: "cloudzy", how: "manifest service ssh_host is cloudzy" };
-  return { box: "cloudzy", how: "no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified" };
+  return { box: "ec2", how: "no service ssh_host; ec2 canonical default post cloudzy migration final 2026-12-31, per-record form unverified" };
 }
 
 /** derive the dns snapshot from registry projects. pure.

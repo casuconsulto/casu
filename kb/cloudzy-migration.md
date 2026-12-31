@@ -207,3 +207,70 @@ added resident current ~73mb), load/core ~0.85 over 0.7 ceiling
 flagged, not worsened by statics; watch mem before wave4 resident
 adds. remaining: wave4 player/kinesys/player-prod/gigglebitch-
 renderer + reconcile 13 + wildcards/cloudzy decommission oz call.
+
+## wave 4 + reconcile executed 2026-12-31 (oz go full migration, final)
+
+shape named: heavy work stays off ec2 resident — player api/add +
+lazy-node player tenant (ec2 lazy hosts), kinesys render unit ec2
+job-shaped :8002, gigglebitch-renderer ec2 socket-activated spike-pool
+cap64, delegate-fetch vm. ec2 thin fronts only, capped: player-prod
+:8094 MemoryHigh40M/Max80M old-space48, preview-player :8012
+MemoryHigh40M/Max80M (python + ssr node worker), toys-host :8017
+MemoryHigh16M/Max40M. trees exact-copied cloudzy->ec2 (env/db/token
+included, values never printed), deploy-token sha256 matched cloudzy
+player-prod + preview-player; stale ec2 preview/player kept
+*.bak-pre-wave4. tunes shell origins flipped cloudzy https ->
+ec2-local http://127.0.0.1:8094 prod / :8012 preview (unit env +
+registry spec), tunes + ?env=prod 200.
+kinesys: canonical caddy ssr rewrite -> 127.0.0.1:8008, preview
+host-router label; kinesys + kinesys.preview dns ec2.
+canonical ssr set off cloudzy (vercel-shim tenants' last cloudzy hop):
+wordspace/glitch/barback/suno/plates/lyrics/recomp/ipa/orchestration/
+cybergnosis/roland-rack/agent(agent-onboarding)/tacitus/ai-or-nah
+ec2 caddy rewrite /ssr/<slug> -> :8008; queue retired 404 mirrored;
+343/essays/game/journal ec2 blocks http://->https (certs obtained);
+gmp/gmp-spike blocks -> :8151 (canonicals were dead 000 pre-wave,
+root 404 now, promotion not taken); pentest canonical -> :8165.
+dns: 22 canonical edits to ec2 A ttl600 (343, agent, ai-or-nah,
+barback, cybergnosis, essays, game, glitch, ipa, journal, kinesys,
+lyrics, orchestration, plates, queue, recomp, roland-rack, suno,
+tacitus, wordspace, gmp-spike, pentest) + toys edit + 4 explicit
+creates (tunes.preview, tunes-prod.preview, kinesys.preview,
+suno-explorer.preview) + wildcards *.preview/*.dev/*.toys edited
+ec2. only cloud.casuconsulto.click itself still points cloudzy (ssh).
+zone 147 records, casu dns doctor ok=true (deriveDns defaults ec2).
+caddy ec2: global on_demand_tls ask 127.0.0.1:8017 + *.toys
+on_demand; *.preview/*.dev caddy wildcard blocks tried and removed
+(wildcard cert needs dns-01, acme retry noise, shadowed explicit
+cert obtain) — dns wildcards ec2, explicit labels carry certs,
+unknown labels tls-fail (cloudzy parity). vault.dev explicit
+"vault dev retired" 404 (was 502 cloudzy, dev vault dead).
+backup /etc/caddy/Caddyfile.bak-pre-wave4-20261231.
+reconcile 13 + renderer: hosting named in registry (explicit
+hosting field, classifier override in src/migration.js) — ec2:
+bidipoqo, tcpbot, bownser, bownser-archive, casu-mcp,
+casu-discord-admin, gigglebitch-api, gigglebitch-renderer,
+bgutil-pot, 343-harness, toys-host (moved wave4); vercel-shim
+retired (cloudzy unit dead since 2026-12-21); delegate-fetch vm;
+tri-surface library. final registry counts ec2 102 / retired 1 /
+vm 1 / library 1 of 105; wave-4 and reconcile empty.
+cloudzy player-prod/preview-player/toys-host stopped post-flip
+(split-brain guard), units retained. rollback per property: dns
+edit back to cloud.casuconsulto.click CNAME / 172.86.85.253 A (or
+delete explicit preview creates, wildcard then ec2 — explicit
+rollback record needed), restart cloudzy units, shell origins back
+to https cloudzy names; post-flip player data.json writes ec2-side,
+rollback needs tree re-sync back. cloudzy decommission still oz
+call; nothing public routes there.
+guardrails BREACH flagged: ec2 mem available 173-221mb across the
+wave (floor 200mb, hovering/under), load/core ~0.85-0.95 (ceiling
+0.7, pre-existing parallel-wave load), caps holding (player-prod
+~26mb, preview-player ~27mb, toys ~5mb current at verify), disk
+32gb free, 0 failed units. verified public https 200 from cloudzy
+vantage (vm resolver cache stale): tunes, tunes.preview,
+tunes-prod.preview, kinesys(+preview), wordspace, glitch, barback,
+suno, plates, lyrics, recomp, ipa, orchestration, cybergnosis,
+roland-rack, agent, tacitus, ai-or-nah, toys, hello.toys, pentest,
+suno-explorer.preview, 343, essays, game, journal; queue/vault.dev/
+gmp/gmp-spike 404 named. casu-host.preview counterpart now reads
+ec2 (dns wave3), cloudzy live inventory via ssh only.

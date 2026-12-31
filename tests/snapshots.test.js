@@ -26,7 +26,7 @@ describe("casu snapshots dns (g3)", () => {
     const byName = Object.fromEntries(records.map((r) => [r.name, r]));
     expect(byName["api.casuconsulto.click"].target).toBe(BOX_IPS.ec2);
     expect(byName["*.preview.casuconsulto.click"].wildcard).toBe(true);
-    expect(byName["*.dev.casuconsulto.click"].target).toBe(BOX_IPS.cloudzy);
+    expect(byName["*.dev.casuconsulto.click"].target).toBe(BOX_IPS.ec2); // wave4 final 2026-12-31
     expect(byName["svc.casuconsulto.click"].box).toBe("ec2");
     expect(byName["box.casuconsulto.click"].box).toBe("cloudzy");
     expect(byName["casuconsulto.click"].provenance).toContain("hub");
