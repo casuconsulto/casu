@@ -1522,46 +1522,53 @@ class AgentSettingsTest(unittest.TestCase):
         self.assertTrue(mod.validate_agent_settings(None))
 
 class CentralLogsSectionTest(unittest.TestCase):
-    # 2026-12-31: panel rendered "no central log lines yet" from an
-    # absent local store while central held thousands of lines.
-    # states stay distinct; unavailable never reads as empty.
-    PAGE = "a<!--casu-logs:start-->old<!--casu-logs:end-->b"
-    def test_central_fixture_renders_problems_kinds_source(self):
-        data = {"source": "central", "fetched_at": "2026-12-31T09:06:29Z",
-                "aggregate": {"since": "2026-12-01T00:00:00Z", "problems": [
-                    {"property": "infra", "kind": "timer.failure",
-                     "levels": ["error"], "count": 3,
-                     "first": "2026-12-30T04:03:29Z",
-                     "last": "2026-12-31T01:00:00Z",
-                     "sample": "unit failed", "fingerprint": "abc123"}]},
-                "kindRows": [{"kind": "estate.load", "count": 1950,
-                              "properties": 22,
-                              "last": "2026-12-31T09:06:29Z"}]}
-        out = mod.inject_logs(self.PAGE, data)
-        self.assertNotIn("old", out)
-        for marker in ["source central", "fetched 2026-12-31T09:06:29Z",
-                       "infra/timer.failure", "estate.load ×1950"]:
-            self.assertIn(marker, out)
-        self.assertNotIn("no central log lines yet", out)
-    def test_unavailable_never_empty_or_enrollment(self):
-        for data in [{"source": "unavailable",
-                      "unavailable": "no logs read token configured on panel host",
-                      "fetched_at": "2026-12-31T09:06:29Z"},
-                     {"source": "unavailable",
-                      "unavailable": "central logs consult failed: URLError"},
-                     None]:
-            out = mod.inject_logs(self.PAGE, data) if data else \
-                mod.render_logs_html(data)
-            self.assertIn("▲ central logs unavailable", out)
-            self.assertNotIn("no central log lines yet", out)
-            self.assertNotIn("producers enroll", out)
-    def test_verified_empty_central(self):
-        out = mod.render_logs_html(
-            {"source": "central", "fetched_at": "2026-12-31T09:06:29Z",
-             "aggregate": {"since": "2026-12-01T00:00:00Z", "problems": []},
-             "kindRows": []})
-        self.assertIn("no central log lines yet", out)
-        self.assertIn("central store queried empty", out)
+    # polybius viewer embed (spec polybius-log-viewer mount 2):
+    # the aggregate-only inject render path is gone; the panel
+    # proxies {mode, filter} to the server component and every
+    # failure is a labeled unavailable envelope, never empty.
+    def test_query_unavailable_without_token(self):
+        import os
+        old = os.environ.pop("CASU_LOGS_READ_TOKEN", None)
+        orig = mod._logs_read_token
+        mod._logs_read_token = lambda: None
+        try:
+            out = mod.logs_query_payload({"mode": "stream", "filter": {}})
+        finally:
+            mod._logs_read_token = orig
+            if old: os.environ["CASU_LOGS_READ_TOKEN"] = old
+        env = out["result"]
+        self.assertEqual(env["state"], "unavailable")
+        self.assertIn("no logs read token", env["reason"])
+    def test_query_forwards_filter_and_envelope(self):
+        orig = mod._logs_read_token
+        mod._logs_read_token = lambda: "test-token-not-printed"
+        seen = {}
+        def fetch(url, tok, payload, scopes):
+            seen.update(url=url, payload=payload, scopes=scopes)
+            return {"ok": True, "result": {"events": [],
+                    "state": "empty", "source": "central",
+                    "total": 0, "returned": 0}}
+        try:
+            out = mod.logs_query_payload(
+                {"mode": "problems", "filter": {"since": "30d"}},
+                scopes=["infra:panel:read"], fetch=fetch)
+        finally:
+            mod._logs_read_token = orig
+        self.assertTrue(seen["url"].endswith("/logs/query.json"))
+        self.assertEqual(seen["payload"]["filter"], {"since": "30d"})
+        self.assertEqual(out["result"]["state"], "empty")
+        self.assertNotIn("test-token-not-printed", str(out))
+    def test_query_fetch_failure_is_unavailable_not_empty(self):
+        orig = mod._logs_read_token
+        mod._logs_read_token = lambda: "x"
+        def fetch(url, tok, payload, scopes):
+            raise OSError("down")
+        try:
+            out = mod.logs_query_payload({"filter": {}}, fetch=fetch)
+        finally:
+            mod._logs_read_token = orig
+        self.assertEqual(out["result"]["state"], "unavailable")
+        self.assertEqual(out["result"]["events"], [])
     def test_merge_carries_logs_without_token(self):
         fixture = {"source": "central", "fetched_at": "t",
                    "aggregate": {"problems": []}, "kindRows": []}

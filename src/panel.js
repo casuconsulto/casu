@@ -65,13 +65,21 @@ export function renderProgressSection(rows) {
     + group("■ agent — last-known", agg.agent, true) + `</div>`
     + `<div data-progress-pane="history"><h3>● history (${agg.counts.history})</h3>`
     + group("● terminal — history", agg.history, false) + `</div>`
+    // progress join mount (spec polybius-log-viewer mount 4):
+    // preset fields.progress=<id>, read-side only, lazy.
+    + `<h3>■ progress log lines (fields.progress join)</h3>`
+    + ([...agg.machine, ...agg.agent].slice(0, 20).map((r) =>
+        `<details><summary>▸ log lines for progress ${esc(r.id)} — ${esc(r.label || "")}</summary>${renderProgressLogsMount(r.id)}</details>`).join("")
+      || "<p>○ no live progress records</p>")
     + `<script>(function(){var root=document.querySelector("[data-progress-aggregate]");if(!root)return;var input=root.querySelector("[data-progress-search]");if(input)input.addEventListener("input",function(){var q=input.value.toLowerCase();root.querySelectorAll(".progress-report").forEach(function(el){var hay=((el.getAttribute("data-search")||"")+" "+el.textContent).toLowerCase();el.style.display=!q||hay.indexOf(q)>=0?"":"none";if(q&&el.style.display===""){var d=el.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}}})});var el=root.querySelector("[data-progress-live]");if(!el)return;var t=null;function poll(){if(document.hidden)return;fetch("/api/progress.json?view=live").then(function(r){return r.json()}).then(function(d){if(d&&d.ok){el.textContent="· central "+d.counts.live+" live / "+d.counts.history+" history, fetched "+new Date().toLocaleTimeString()}}).catch(function(){el.textContent="· central unreachable, showing build snapshot"})}
 var sec=root.closest("[data-panel-section]");function arm(){if(t)return;t=setInterval(poll,15000);poll()}
 if(sec&&"IntersectionObserver" in window){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)arm();else if(t){clearInterval(t);t=null}})}).observe(sec)}else arm()})()</script></div>`;
 }
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection, report as reportError } from "./errors.js";
-import { consultLogs, renderLogsSection } from "./logs.js";
+import { consultLogs } from "./logs.js";
+import { renderLogsViewerMount, renderTxLogsMount,
+  renderProgressLogsMount } from "./logs-viewer.js";
 // unknown collector: loud notice + failover (oz 2026-12-28);
 // server side also lands in central errors store as warning.
 setUnknownCollectorSink((message) =>
@@ -751,16 +759,35 @@ ${renderAuthSection()}
   // section; every other tab is live state or an action surface.
   { id: "progress", label: "■ progress", order: 144, group: "operate", auth: "authed", actions: [], search: "progress producers machine agent stale terminal tx doctor central",
     render: (c) => unitSection("progress", "progress", renderProgressSection(c.data.progress || [])) },
-  { id: "logs", label: "▲ logs", order: 147, group: "operate", auth: "authed", actions: [], search: "logs central structured logging problems aggregate kinds fingerprint consult retention",
-    render: (c) => unitSection("logs", "logs",
-      `<!--casu-logs:start-->${renderLogsSection(c.data.logs ||
-        { source: "unavailable",
-          unavailable: "central logs not consulted at build" })}<!--casu-logs:end-->`) },
+  // polybius viewer embed (spec polybius-log-viewer mount 2):
+  // same client component as polybius.casuconsulto.click,
+  // server-side rendered here (iframe cross-subdomain auth
+  // risk) with data via session-gated same-origin
+  // /api/logs/query proxy to the server component; no
+  // private aggregate render path remains in this section.
+  // assets included once here; tx/progress preset mounts
+  // boot from it. problems-first default, all properties.
+  { id: "logs", label: "▲ logs", order: 147, group: "operate", auth: "authed", actions: [], search: "logs central structured logging problems aggregate kinds fingerprint consult retention polybius",
+    render: () => unitSection("logs", "logs",
+      `<!--casu-logs:start--><p><a href="https://polybius.casuconsulto.click/">▸ polybius log viewer (full property)</a></p>`
+      + renderLogsViewerMount({ id: "lv-infra", api: "/api/logs/query",
+          mode: "aggregate", preset: { since: "30d" },
+          scopeLabel: "all properties (infra embed)",
+          deepLink: "https://polybius.casuconsulto.click/" })
+      + `<!--casu-logs:end-->`) },
   { id: "queue", label: "◆ queue", order: 148, group: "operate", auth: "authed", actions: [], search: "queue tracker open parked held done items waiting blocked",
     render: () => { const c = queueCounts(); const items = queueList(); const glyph = { open: "■ open", parked: "▸ parked (explicit not now)", held: "◆ held (blocked uncontrollable)", done: "● done" };
       return unitSection("queue", "queue", `<p>${Object.entries(c).map(([k,v]) => `${glyph[k]} ${v}`).join(" · ")}</p>` + ["open","held","parked","done"].map((st) => items.filter((i) => i.state === st).map((i) => `<div ${searchAttrs(`queue ${i.state} ${i.title}`)}><strong>${esc(i.id)}</strong> ${glyph[i.state]} ${esc(i.title)}${i.owner ? ` · ${esc(i.owner)}` : ""} · ${i.events.length} events</div>`).join("")).join("")); } },
-  { id: "lifecycle", label: "◆ lifecycle", order: 149, group: "operate", auth: "authed", actions: [], search: "lifecycle tx stale hooks conditions actions latency jobs",
-    render: () => unitSection("lifecycle", "lifecycle", renderLifecycleSection(esc, { txs: txList() })) },
+  { id: "lifecycle", label: "◆ lifecycle", order: 149, group: "operate", auth: "authed", actions: [], search: "lifecycle tx stale hooks conditions actions latency jobs log lines fields.tx",
+    render: () => { const txs = txList();
+      // tx join mount (spec mount 4): preset fields.tx=<id>,
+      // read-side only, lazy per open tx; event rows link
+      // back here and to the polybius deep link.
+      const joins = txs.filter((t) => t.state === "open").slice(0, 20)
+        .map((t) => `<details><summary>▸ log lines for tx ${esc(t.id)} — ${esc(t.title || "")}</summary>${renderTxLogsMount(t.id)}</details>`).join("");
+      return unitSection("lifecycle", "lifecycle",
+        renderLifecycleSection(esc, { txs })
+        + `<h3>■ tx log lines (fields.tx join)</h3>${joins || "<p>○ no open tx</p>"}`); } },
   { id: "reference", label: "▸ reference", order: 150, group: "reference", auth: "authed", actions: [], search: "reference environments workpaths kb rag gates promotion",
     render: (c) => c.referenceSection },
 ]);

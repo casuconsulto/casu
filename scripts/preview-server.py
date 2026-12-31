@@ -1132,41 +1132,57 @@ def fetch_central_logs():
     _logs_cache.update({"at": now, "data": data})
     return data
 
-def render_logs_html(data):
-    if not data or data.get("source") == "unavailable" or data.get("unavailable"):
-        reason = (data or {}).get("unavailable") or "consult failed"
-        checked = (data or {}).get("fetched_at")
-        return (f"<p>▲ central logs unavailable — {esc(reason)}"
-                + (f" · checked {esc(checked)}" if checked else "")
-                + " · consult: casu logs problems</p>")
-    agg = data.get("aggregate") or {}
-    problems = agg.get("problems") or []
-    kinds = data.get("kindRows") or []
-    fresh = f" · fetched {esc(data.get('fetched_at'))}" if data.get("fetched_at") else ""
-    if not problems and not kinds:
-        return (f"<p>● no central log lines yet — central store queried "
-                f"empty{fresh} · producers enroll with casu logs enroll, "
-                f"helper src/log-producer.js</p>")
-    rows = "".join(
-        f"<div><strong>{'▲ error' if 'error' in (p.get('levels') or []) else '◆ warning'} "
-        f"{esc(p.get('property'))}/{esc(p.get('kind'))}</strong> ×{esc(p.get('count'))} "
-        f"· first {esc(str(p.get('first'))[:10])} · last {esc(str(p.get('last'))[:10])}<br>"
-        f"<span class=\"muted\">{esc(p.get('sample'))} · fp {esc(p.get('fingerprint'))} "
-        f"· consult: casu logs {esc(p.get('property'))} --fingerprint {esc(p.get('fingerprint'))}</span></div>"
-        for p in problems[:25])
-    kind_line = ""
-    if kinds:
-        kind_line = (f"<p>{len(kinds)} kind(s): "
-                     + " · ".join(f"{esc(k.get('kind'))} ×{esc(k.get('count'))}"
-                                  for k in kinds[:20]) + "</p>")
-    return (f"<p>● source central{fresh} · {len(problems)} error/warning "
-            f"fingerprint(s) since {esc(str(agg.get('since'))[:10])} · "
-            f"retention error/warning 180d info 30d</p>{kind_line}{rows}")
-
-def inject_logs(page, data=None):
-    return _replace_marker(page, "logs",
-                           render_logs_html(data if data is not None
-                                            else fetch_central_logs()))
+def logs_query_payload(body, scopes=None, fetch=None):
+    """polybius viewer embed proxy (spec polybius-log-viewer
+    mount 2): session-gated same-origin endpoint forwards
+    {mode, filter} to the server component query api
+    (slice A: POST {base}/logs/query.json) with the read
+    token server-side only. every failure is a labeled
+    unavailable envelope, never an empty stream. python
+    here is ecosystem-forced: the panel server is this file."""
+    fetched_at = now_iso()
+    def unavailable(reason):
+        return {"ok": True, "result": {
+                "source": "central", "state": "unavailable",
+                "fetched_at": fetched_at, "reason": reason,
+                "scope": {"label": "all properties (infra embed)",
+                          "clamped": False, "clamp_reasons": []},
+                "total": None, "returned": 0, "next_cursor": None,
+                "missing": [], "notes": [], "facets": None,
+                "events": [], "problems": []}}
+    if not isinstance(body, dict) or not isinstance(
+            body.get("filter", {}), dict):
+        return {"ok": False, "error": "POST {mode, filter} required"}
+    tok = _logs_read_token()
+    if not tok:
+        return unavailable("no logs read token configured on panel host")
+    base = (os.environ.get("CASU_LOGS_URL") or BASE).rstrip("/")
+    # mount scope declared here from panel auth, never by the
+    # client (slice A contract): infra panel = all properties.
+    payload = {"mode": body.get("mode") or "stream",
+               "filter": body.get("filter") or {},
+               "scope": {"label": "all properties (infra embed)"}}
+    try:
+        if fetch is not None:
+            out = fetch(base + "/logs/query.json", tok, payload, scopes)
+        else:
+            req = urllib.request.Request(
+                base + "/logs/query.json",
+                data=json.dumps(payload).encode(), method="POST",
+                headers={"authorization": f"Bearer {tok}",
+                         "content-type": "application/json",
+                         "x-casu-logs-scopes": ",".join(scopes or []),
+                         "user-agent": "casu-panel-preview"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                out = json.loads(r.read().decode())
+    except Exception as e:
+        return unavailable(
+            f"central logs query api unreachable ({type(e).__name__}); "
+            "server component slice may not be landed yet")
+    if not isinstance(out, dict) or out.get("ok") is False:
+        return unavailable("central logs query refused: "
+                           + str((out or {}).get("error") or "bad shape"))
+    return out
 
 def merge_panel_json(snapshot, bundle, bundles=None, logs=None):
     out = dict(snapshot)
@@ -2668,6 +2684,24 @@ def make_handler(root, token, auth=None, dns_transport=None,
                     return self.send_json(401, {"ok": False, "error": "unauthorized",
                         "detail": "login required"}, head)
                 return self.send_json(200, go_payload(), head)
+            if path == "/api/logs/query" and method == "POST":
+                # polybius viewer embed: session-gated, same-origin
+                # only (cookie is SameSite=Lax; sec-fetch-site
+                # checked when present), read token server-side.
+                session, denied = self.gate("infra:panel:read")
+                if denied:
+                    return
+                site = self.headers.get("sec-fetch-site")
+                if site and site not in ("same-origin", "none"):
+                    return self.send_json(403, {"ok": False,
+                        "error": "cross-site logs query refused"})
+                try:
+                    body = self.read_json()
+                except Exception:
+                    return self.send_json(400, {"ok": False,
+                        "error": "invalid json"})
+                out = logs_query_payload(body, session.get("scopes"))
+                return self.send_json(200 if out.get("ok") else 400, out)
             if path == "/api/progress.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",
@@ -2766,9 +2800,9 @@ def make_handler(root, token, auth=None, dns_transport=None,
                 snap = (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(snap_file.stat().st_mtime))
                         if snap_file.is_file() else None)
                 page = inject_environment(
-                    inject_logs(inject_aws(inject_audit(inject_registry_doctor(
+                    inject_aws(inject_audit(inject_registry_doctor(
                         inject_problems_banner(inject_live_html(index.read_text(), bundle, bundles), bundle, bundles),
-                        bundles.get("registry_doctor"), snap), bundles.get("audit")), root)),
+                        bundles.get("registry_doctor"), snap), bundles.get("audit")), root),
                     auth.environment)
                 return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
             return self.send_bytes(404, b"not found\n", "text/plain", head)
