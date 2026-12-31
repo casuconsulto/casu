@@ -2,19 +2,21 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-31T19:57:38Z",
+  "generated_at": "2026-12-31T21:58:23Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": null,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
     "records": 66,
-    "wildcard_covered": 71,
+    "wildcard_covered": 72,
     "intentional_no_record": 2,
-    "observed_mismatch": 0,
+    "observed_mismatch": 1,
     "unobserved": 0
   },
-  "observed_mismatches": [],
+  "observed_mismatches": [
+    "offer.casuconsulto.click"
+  ],
   "unobserved": [],
   "records": [
     {
@@ -601,6 +603,18 @@
       "observed_matches_derived": true
     },
     {
+      "name": "offer.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry prod host of offer; no service ssh_host; ec2 canonical default post cloudzy migration final 2026-12-31, per-record form unverified",
+      "observed": {
+        "a": [],
+        "cname": []
+      },
+      "observed_matches_derived": false
+    },
+    {
       "name": "orchestration.casuconsulto.click",
       "type_derived": "A",
       "target": "54.204.96.124",
@@ -929,20 +943,6 @@
       "observed_matches_derived": true
     },
     {
-      "name": "wanderlust-private.casuconsulto.click",
-      "type_derived": "A",
-      "target": "54.204.96.124",
-      "box": "ec2",
-      "provenance": "registry prod host of wanderlust-private; registry v2 prod placement host ec2",
-      "observed": {
-        "a": [
-          "54.204.96.124"
-        ],
-        "cname": []
-      },
-      "observed_matches_derived": true
-    },
-    {
       "name": "wiki.casuconsulto.click",
       "type_derived": "A",
       "target": "54.204.96.124",
@@ -1186,6 +1186,11 @@
       "name": "noctis-remix.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry noctis-remix/noctis-remix@preview host"
+    },
+    {
+      "name": "offer.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry offer/offer@preview host"
     },
     {
       "name": "orchestration.preview.casuconsulto.click",

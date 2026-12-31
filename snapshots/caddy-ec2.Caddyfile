@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-31T20:58:08Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-31T21:58:26Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 {
 	on_demand_tls {
 		ask http://127.0.0.1:8017/ask
@@ -2898,3 +2898,7 @@ vault.dev.casuconsulto.click {
 }
 
 
+
+offer.preview.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8013
+}

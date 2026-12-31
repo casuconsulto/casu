@@ -633,6 +633,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:23:32.749Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:55:23.189Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -642,14 +660,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T20:55:14.027Z",
-    "last_state_at": "2026-12-31T18:51:05.052Z",
+    "last_advance_at": "2026-12-31T21:55:23.189Z",
+    "last_state_at": "2026-12-31T21:53:58.156Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2026-12-31T20:55:14.027Z",
+    "updated": "2026-12-31T21:55:23.189Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1219,6 +1237,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:23:32.778Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:23:34.631Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:53:58.187Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:53:59.392Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1228,14 +1282,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T20:53:24.624Z",
+    "last_advance_at": "2026-12-31T21:53:59.392Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T20:53:24.624Z",
+    "updated": "2026-12-31T21:53:59.392Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1769,6 +1823,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:23:32.780Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:55:23.588Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1778,14 +1850,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T20:55:14.650Z",
-    "last_state_at": "2026-12-31T18:51:05.078Z",
+    "last_advance_at": "2026-12-31T21:55:23.588Z",
+    "last_state_at": "2026-12-31T21:53:58.192Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T20:55:14.650Z",
+    "updated": "2026-12-31T21:55:23.588Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3584,6 +3656,15 @@
         "note": "code live fail-closed token-verified; oz resend signup + domain dns + vault key fill remain; proof ready-to-prove",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:44:02.489Z",
+        "phase": "ready-to-prove",
+        "done": 6,
+        "total": 6,
+        "note": "key assembled, deploys token_verified verified_live, mailer configured; send proof waits oz naming external address",
+        "kind": "advancing",
+        "terminal": "done"
       }
     ],
     "history_dropped": 0,
@@ -3593,14 +3674,106 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T20:44:21.835Z",
+    "last_advance_at": "2026-12-31T21:44:02.489Z",
     "last_state_at": null,
-    "phase": "blocked-on-oz-signup",
-    "note": "code live fail-closed token-verified; oz resend signup + domain dns + vault key fill remain; proof ready-to-prove",
-    "done": 5,
+    "phase": "ready-to-prove",
+    "note": "key assembled, deploys token_verified verified_live, mailer configured; send proof waits oz naming external address",
+    "done": 6,
     "total": 6,
     "started": "2026-12-31T20:40:39.334Z",
-    "updated": "2026-12-31T20:44:21.835Z",
+    "updated": "2026-12-31T21:44:02.489Z",
+    "heartbeat_at": null,
+    "terminal": "done",
+    "test": false
+  },
+  "email-imap-spike": {
+    "id": "email-imap-spike",
+    "owner": "tacitus",
+    "label": "email suite imap adapter spike",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T21:34:19.345Z",
+        "phase": "building",
+        "done": 1,
+        "total": 5,
+        "note": "seed read, building bun imap server + fixture",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:35:42.749Z",
+        "phase": "done",
+        "done": 5,
+        "total": 5,
+        "note": "scripted 20/20 + imapflow pass; report written; recommend sqlite+files hybrid",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T21:35:42.749Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "scripted 20/20 + imapflow pass; report written; recommend sqlite+files hybrid",
+    "done": 5,
+    "total": 5,
+    "started": "2026-12-31T21:34:19.345Z",
+    "updated": "2026-12-31T21:35:42.749Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "berserker-explore": {
+    "id": "berserker-explore",
+    "owner": "tacitus",
+    "label": "berserker harness explore",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T21:39:05.541Z",
+        "phase": "reporting",
+        "done": 4,
+        "total": 5,
+        "note": "read-only clone+readme+module headers; AGPL rust",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T21:39:22.903Z",
+        "phase": "done",
+        "done": 5,
+        "total": 5,
+        "note": "report written; experiment/contribution await oz go",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T21:39:22.903Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "report written; experiment/contribution await oz go",
+    "done": 5,
+    "total": 5,
+    "started": "2026-12-31T21:39:05.541Z",
+    "updated": "2026-12-31T21:39:22.903Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
