@@ -255,6 +255,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:11:14.400Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:13:45.795Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:41:49.308Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:43:01.470Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -264,14 +300,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T09:42:46.571Z",
+    "last_advance_at": "2026-12-31T10:43:01.470Z",
     "last_state_at": "2026-12-31T07:42:57.277Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2026-12-31T09:42:46.571Z",
+    "updated": "2026-12-31T10:43:01.470Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -445,6 +481,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:11:14.479Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:11:17.381Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:41:49.311Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:41:50.992Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -454,14 +526,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T09:40:42.308Z",
+    "last_advance_at": "2026-12-31T10:41:50.992Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T09:40:42.308Z",
+    "updated": "2026-12-31T10:41:50.992Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -617,6 +689,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:11:14.480Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:13:46.572Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:41:49.313Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T10:43:01.679Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -626,14 +734,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T09:42:47.093Z",
+    "last_advance_at": "2026-12-31T10:43:01.679Z",
     "last_state_at": "2026-12-31T07:42:57.671Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T09:42:47.093Z",
+    "updated": "2026-12-31T10:43:01.679Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -2193,6 +2301,154 @@
     "updated": "2026-12-31T09:47:47.925Z",
     "heartbeat_at": null,
     "terminal": "done: wave3 executed: 13 + canonical halves ec2, dns 16 edits + 17 creates, registry ec2 88/cloudzy 2, commits deploy-budget 3797d74 casu 3b1d6b3",
+    "test": false
+  },
+  "tx:tx-58107276daa1": {
+    "id": "tx:tx-58107276daa1",
+    "owner": "tx",
+    "label": "casu-maintenance semantics: hard-first summary, expected-inactive desired, delegate empty errors, snapshot informational",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-58107276daa1",
+    "history": [
+      {
+        "at": "2026-12-31T10:05:07.230Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: hard-first summary + per-step receipt (wake-trigger 74ab05b,11e3b0a); expected-inactive desired state (casu 11e5b51, deploy-budget 4bed403, 4 ec2 entries until 2027-01-14); delegate empty errors labeled; snapshot diff informational kb convention. tests delegate 28/28 maintenance 10/10. run once 20261231T100044-28b179 rejected honest: new hard cloudzy/elicit/unit-inactive, ec2/secret-registry/dir-missing, spot status0 plates/cybergnosis/agent; prior 5 ec2 migration divergences gone.",
+        "kind": "advancing",
+        "terminal": "done: hard-first summary + per-step receipt (wake-trigger 74ab05b,11e3b0a); expected-inactive desired state (casu 11e5b51, deploy-budget 4bed403, 4 ec2 entries until 2027-01-14); delegate empty errors labeled; snapshot diff informational kb convention. tests delegate 28/28 maintenance 10/10. run once 20261231T100044-28b179 rejected honest: new hard cloudzy/elicit/unit-inactive, ec2/secret-registry/dir-missing, spot status0 plates/cybergnosis/agent; prior 5 ec2 migration divergences gone."
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T10:05:07.230Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: hard-first summary + per-step receipt (wake-trigger 74ab05b,11e3b0a); expected-inactive desired state (casu 11e5b51, deploy-budget 4bed403, 4 ec2 entries until 2027-01-14); delegate empty errors labeled; snapshot diff informational kb convention. tests delegate 28/28 maintenance 10/10. run once 20261231T100044-28b179 rejected honest: new hard cloudzy/elicit/unit-inactive, ec2/secret-registry/dir-missing, spot status0 plates/cybergnosis/agent; prior 5 ec2 migration divergences gone.",
+    "done": 0,
+    "total": 0,
+    "started": "2026-12-31T10:05:07.230Z",
+    "updated": "2026-12-31T10:05:07.230Z",
+    "heartbeat_at": null,
+    "terminal": "done: hard-first summary + per-step receipt (wake-trigger 74ab05b,11e3b0a); expected-inactive desired state (casu 11e5b51, deploy-budget 4bed403, 4 ec2 entries until 2027-01-14); delegate empty errors labeled; snapshot diff informational kb convention. tests delegate 28/28 maintenance 10/10. run once 20261231T100044-28b179 rejected honest: new hard cloudzy/elicit/unit-inactive, ec2/secret-registry/dir-missing, spot status0 plates/cybergnosis/agent; prior 5 ec2 migration divergences gone.",
+    "test": false
+  },
+  "tx:tx-680cc8063b2c": {
+    "id": "tx:tx-680cc8063b2c",
+    "owner": "tx",
+    "label": "producer wiring: auth/secrets mapping, tenant kinds, python capture, tasks silence",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T10:33:49.212Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "producer wiring landed 17067c9 deployed host-router token-verified; central proof auth 2335 secrets 2344 tasks 2338 paste 2337 tenant.error 2349 synthetic",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T10:33:49.212Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "producer wiring landed 17067c9 deployed host-router token-verified; central proof auth 2335 secrets 2344 tasks 2338 paste 2337 tenant.error 2349 synthetic",
+    "done": 0,
+    "total": 0,
+    "started": "2026-12-31T10:33:49.212Z",
+    "updated": "2026-12-31T10:33:49.212Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "tx:tx-a5ceef2d8735": {
+    "id": "tx:tx-a5ceef2d8735",
+    "owner": "tx",
+    "label": "polybius log viewer slice B mounts",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T10:40:59.411Z",
+        "phase": "mounts built+deployed, infra deploy verifying",
+        "done": 0,
+        "total": 0,
+        "note": "polybius live box-verified, egress grant held for driver token verify; infra embed deploying",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T10:40:59.411Z",
+    "last_state_at": null,
+    "phase": "mounts built+deployed, infra deploy verifying",
+    "note": "polybius live box-verified, egress grant held for driver token verify; infra embed deploying",
+    "done": 0,
+    "total": 0,
+    "started": "2026-12-31T10:40:59.411Z",
+    "updated": "2026-12-31T10:40:59.411Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "tx:tx-4ab0aa0b7315": {
+    "id": "tx:tx-4ab0aa0b7315",
+    "owner": "tx",
+    "label": "producer wiring: casu server self-logging + doctor silent-producer flag",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-4ab0aa0b7315",
+    "history": [
+      {
+        "at": "2026-12-31T10:42:05.729Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: casu self-logging + doctor silent-producer landed aeee7b7, deployed casu-api service+preview trees + host-router reload, central proof ids 2397/2400/2401",
+        "kind": "advancing",
+        "terminal": "done: casu self-logging + doctor silent-producer landed aeee7b7, deployed casu-api service+preview trees + host-router reload, central proof ids 2397/2400/2401"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T10:42:05.729Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: casu self-logging + doctor silent-producer landed aeee7b7, deployed casu-api service+preview trees + host-router reload, central proof ids 2397/2400/2401",
+    "done": 0,
+    "total": 0,
+    "started": "2026-12-31T10:42:05.729Z",
+    "updated": "2026-12-31T10:42:05.729Z",
+    "heartbeat_at": null,
+    "terminal": "done: casu self-logging + doctor silent-producer landed aeee7b7, deployed casu-api service+preview trees + host-router reload, central proof ids 2397/2400/2401",
     "test": false
   }
 }

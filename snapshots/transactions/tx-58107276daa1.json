@@ -12,16 +12,21 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2026-12-31T09:59:40.877Z",
-  "closed": null,
+  "closed": "2026-12-31T10:05:07.182Z",
   "turns": [],
   "actions": [],
   "progress": [],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -72,6 +77,129 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2026-12-31T09:59:40.922Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybee1gv-jf1bfo"
+      },
+      "ms": 2.79,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:05:07.186Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybee1gy-nezj2m"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:05:07.186Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybee1gy-opeuzd"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:05:07.186Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 7
+      },
+      "ms": 43.4,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:05:07.229Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-58107276daa1",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "hard-first summary + per-step receipt (wake-trigger 74ab05b,11e3b0a); expected-inactive desired state (casu 11e5b51, deploy-budget 4bed403, 4 ec2 entries until 2027-01-14); delegate empty errors labeled; snapshot diff informational kb convention. tests delegate 28/28 maintenance 10/10. run once 20261231T100044-28b179 rejected honest: new hard cloudzy/elicit/unit-inactive, ec2/secret-registry/dir-missing, spot status0 plates/cybergnosis/agent; prior 5 ec2 migration divergences gone.",
+    "at": "2026-12-31T10:05:07.182Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: hard-first summary + per-step receipt (wake-trigger 74ab05b,11e3b0a); expected-inactive desired state (casu 11e5b51, deploy-budget 4bed403, 4 ec2 entries until 2027-01-14); delegate empty errors labeled; snapshot diff informational kb convention. tests delegate 28/28 maintenance 10/10. run once 20261231T100044-28b179 rejected honest: new hard cloudzy/elicit/unit-inactive, ec2/secret-registry/dir-missing, spot status0 plates/cybergnosis/agent; prior 5 ec2 migration divergences gone.",
+    "records": [
+      "tx:tx-58107276daa1"
+    ]
+  },
+  "summary": {
+    "id": "tx-58107276daa1",
+    "kind": "task",
+    "title": "casu-maintenance semantics: hard-first summary, expected-inactive desired, delegate empty errors, snapshot informational",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

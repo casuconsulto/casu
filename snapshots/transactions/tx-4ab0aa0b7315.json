@@ -1,0 +1,245 @@
+{
+  "id": "tx-4ab0aa0b7315",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "producer wiring: casu server self-logging + doctor silent-producer flag",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T10:30:21.108Z",
+  "closed": "2026-12-31T10:42:02.593Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:30:21.110Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 7
+      },
+      "ms": 75.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:30:21.186Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.73,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:30:21.186Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybfpiw2-9ylnq6"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:42:02.594Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybfpiw2-kzensb"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:42:02.594Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mybfpiw2-7b37c8"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:42:02.595Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 39
+      },
+      "ms": 3132.91,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:42:05.728Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:42:05.728Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-4ab0aa0b7315",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "casu self-logging + doctor silent-producer landed aeee7b7, deployed casu-api service+preview trees + host-router reload, central proof ids 2397/2400/2401",
+    "at": "2026-12-31T10:42:02.593Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: casu self-logging + doctor silent-producer landed aeee7b7, deployed casu-api service+preview trees + host-router reload, central proof ids 2397/2400/2401",
+    "records": [
+      "tx:tx-4ab0aa0b7315"
+    ]
+  },
+  "summary": {
+    "id": "tx-4ab0aa0b7315",
+    "kind": "task",
+    "title": "producer wiring: casu server self-logging + doctor silent-producer flag",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

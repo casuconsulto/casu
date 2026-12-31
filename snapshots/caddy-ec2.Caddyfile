@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-31T10:03:35Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-31T10:53:07Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 {
 	on_demand_tls {
 		ask http://127.0.0.1:8017/ask
@@ -131,6 +131,25 @@ output.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8157 {
 		flush_interval -1
 	}
+}
+
+# secret registry canonical (slice 1, 2026-12-31): estate module in host-router bun :8145, host_dispatch manifest
+secrets.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
+}
+
+# polybius canonical (log viewer slice B, 2026-12-31): estate module in host-router bun :8145, host_dispatch manifest
+polybius.casuconsulto.click {
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
+}
+
+# logs redirect (polybius fork 6, 2026-12-31): no separate logs property
+logs.casuconsulto.click {
+	redir https://polybius.casuconsulto.click{uri} permanent
 }
 
 api.casuconsulto.click {
@@ -1225,7 +1244,7 @@ preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8145
 }
 
-http://343.casuconsulto.click {
+343.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1264,7 +1283,7 @@ approve.casuconsulto.click {
 	file_server
 }
 
-http://journal.casuconsulto.click {
+journal.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1283,7 +1302,7 @@ http://journal.casuconsulto.click {
 	file_server
 }
 
-http://essays.casuconsulto.click {
+essays.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot
@@ -1302,7 +1321,7 @@ http://essays.casuconsulto.click {
 	file_server
 }
 
-http://game.casuconsulto.click {
+game.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
 		header_regexp User-Agent (?i)Reflectionbot

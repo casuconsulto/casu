@@ -2,34 +2,28 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-31T10:03:31Z",
+  "generated_at": "2026-12-31T10:53:04Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": 1,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 62,
+    "records": 66,
     "wildcard_covered": 77,
     "intentional_no_record": 2,
-    "observed_mismatch": 5,
+    "observed_mismatch": 0,
     "unobserved": 0
   },
-  "observed_mismatches": [
-    "*.dev.casuconsulto.click",
-    "*.preview.casuconsulto.click",
-    "infra.casuconsulto.click",
-    "kinesys.casuconsulto.click",
-    "preview.casuconsulto.click"
-  ],
+  "observed_mismatches": [],
   "unobserved": [],
   "records": [
     {
       "name": "*.dev.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
       "wildcard": true,
-      "provenance": "porkbun 2026-12-19 with infra flip (docs/spec.md stage5): *.dev a 172.86.85.253 ttl600",
+      "provenance": "wave4 final 2026-12-31: *.dev -> ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -37,15 +31,15 @@
         "cname": []
       },
       "observed_via": "casu-snapshot-probe.dev.casuconsulto.click",
-      "observed_matches_derived": false
+      "observed_matches_derived": true
     },
     {
       "name": "*.preview.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
+      "target": "54.204.96.124",
+      "box": "ec2",
       "wildcard": true,
-      "provenance": "tabula stage4: preview wildcard, every preview label resolves with no per-project dns step",
+      "provenance": "wave4 final 2026-12-31: preview wildcard -> ec2, explicit labels carry certs",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -53,7 +47,23 @@
         "cname": []
       },
       "observed_via": "casu-snapshot-probe.preview.casuconsulto.click",
-      "observed_matches_derived": false
+      "observed_matches_derived": true
+    },
+    {
+      "name": "*.toys.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "wildcard": true,
+      "provenance": "wave4 final 2026-12-31: *.toys -> ec2 toys-host on_demand",
+      "observed": {
+        "a": [
+          "54.204.96.124"
+        ],
+        "cname": []
+      },
+      "observed_via": "casu-snapshot-probe.toys.casuconsulto.click",
+      "observed_matches_derived": true
     },
     {
       "name": "343.casuconsulto.click",
@@ -465,16 +475,16 @@
     {
       "name": "infra.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "porkbun 2026-12-19 (docs/spec.md stage5): infra a 172.86.85.253 ttl600; also registry canonical_host of infra",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "wave1 2026-12-31: infra -> ec2; also registry canonical_host of infra",
       "observed": {
         "a": [
           "54.204.96.124"
         ],
         "cname": []
       },
-      "observed_matches_derived": false
+      "observed_matches_derived": true
     },
     {
       "name": "ipa.casuconsulto.click",
@@ -507,16 +517,16 @@
     {
       "name": "kinesys.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "registry canonical_host of kinesys; no service ssh_host; cloudzy canonical shell/static default (tabula stage4), per-record form unverified",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of kinesys; explicit hosting ec2 (wave4 reconcile)",
       "observed": {
         "a": [
           "54.204.96.124"
         ],
         "cname": []
       },
-      "observed_matches_derived": false
+      "observed_matches_derived": true
     },
     {
       "name": "lyrics.casuconsulto.click",
@@ -661,18 +671,32 @@
       "observed_matches_derived": true
     },
     {
-      "name": "preview.casuconsulto.click",
+      "name": "polybius.casuconsulto.click",
       "type_derived": "A",
-      "target": "172.86.85.253",
-      "box": "cloudzy",
-      "provenance": "tabula stage4: preview -> cloudzy box; also registry canonical_host of host-router; also registry canonical_host of preview-host",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of polybius; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
         ],
         "cname": []
       },
-      "observed_matches_derived": false
+      "observed_matches_derived": true
+    },
+    {
+      "name": "preview.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "wave1 2026-12-31: preview -> ec2; also registry canonical_host of host-router; also registry canonical_host of preview-host",
+      "observed": {
+        "a": [
+          "54.204.96.124"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
     },
     {
       "name": "ransom.casuconsulto.click",
@@ -761,6 +785,20 @@
       "observed_matches_derived": true
     },
     {
+      "name": "secrets.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "registry canonical_host of secret-registry; manifest service ssh_host is ec2",
+      "observed": {
+        "a": [
+          "54.204.96.124"
+        ],
+        "cname": []
+      },
+      "observed_matches_derived": true
+    },
+    {
       "name": "sigsegv.casuconsulto.click",
       "type_derived": "A",
       "target": "54.204.96.124",
@@ -815,6 +853,20 @@
         "cname": [
           "ec2-54-204-96-124.compute-1.amazonaws.com"
         ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "toys.casuconsulto.click",
+      "type_derived": "A",
+      "target": "54.204.96.124",
+      "box": "ec2",
+      "provenance": "wave4 final 2026-12-31: toys -> ec2",
+      "observed": {
+        "a": [
+          "54.204.96.124"
+        ],
+        "cname": []
       },
       "observed_matches_derived": true
     },

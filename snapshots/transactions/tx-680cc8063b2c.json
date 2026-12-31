@@ -1,0 +1,114 @@
+{
+  "id": "tx-680cc8063b2c",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "producer wiring: auth/secrets mapping, tenant kinds, python capture, tasks silence",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/deploy-budget",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy",
+    "auth"
+  ],
+  "inferredTypes": [
+    "deploy",
+    "auth"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy",
+      "auth"
+    ],
+    "matched": 19,
+    "surfaced": 11,
+    "omitted": 8,
+    "entry_ids": [
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "passkeys-per-host",
+      "autocomplete-never-off",
+      "consent-yes-binds-shown",
+      "visibility-is-correctness",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T10:28:50.681Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T10:33:49.209Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "producer wiring landed 17067c9 deployed host-router token-verified; central proof auth 2335 secrets 2344 tasks 2338 paste 2337 tenant.error 2349 synthetic",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy,auth"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:28:50.789Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 7
+      },
+      "ms": 104.53,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T10:28:50.893Z"
+    }
+  ]
+}
