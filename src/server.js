@@ -144,8 +144,9 @@ import { report as reportProgress, list as listProgress,
   authorizeWrite as authorizeProgressWrite,
   authorizeRead as authorizeProgressRead,
   sweepStaleQueries, query as queryProgress,
-  classifyRecord as classifyProgress } from './progress.js';
+  classifyRecord as classifyProgress, show as showProgress } from './progress.js';
 import { createEgressHandler, createEgressTunnel } from './egress-proxy.js';
+import { handleEmit, terminalSummaryEvent } from './log-emit.js';
 
 const round = (x, n) => {
   const f = 10 ** n;
@@ -944,7 +945,7 @@ export function createCasuServer(vars = {}, opts = {}) {
         { ...opts, tunnel: egressTunnel });
       return handle.egress(req, rel0, url, ctx);
     }
-    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/logs/query.json' || rel0 === '/logs/event.json' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
+    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/logs/query.json' || rel0 === '/logs/event.json' || rel0 === '/logs/emit' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
       let body = {};
       try { body = await req.json(); } catch { return send(400, dumps({ ok: false, error: 'json body required' })); }
       if (rel0 === '/logs/query.json' || rel0 === '/logs/event.json') {
@@ -970,6 +971,15 @@ export function createCasuServer(vars = {}, opts = {}) {
           return send(400, dumps({ ok: false, error: e.message,
             code: e.code || 'bad_filter', ...(e.key ? { key: e.key } : {}) }));
         }
+      }
+      if (rel0 === '/logs/emit') {
+        // agent/shell emit (spec polybius-log-viewer slice C):
+        // identity stamped from unified-auth logs:emit
+        // principal inside handleEmit, never from the body.
+        const out = await handleEmit({
+          authHeader: req.headers.get('authorization'), body, vars,
+          store: vars.CASU_LOGS_STORE || undefined });
+        return send(out.status, dumps(out.body));
       }
       if (rel0 === '/logs/ingest') {
         // central structured logging (spec central-logging):
@@ -1010,8 +1020,22 @@ export function createCasuServer(vars = {}, opts = {}) {
             central, last_query_at, last_query_outcome, query_attempts,
             last_advance_at, last_state_at, test, history_count,
             started, updated, heartbeat_at, ...input } = body;
+          let prevTerminal = null;
+          try { prevTerminal = showProgress(input.id, { store })?.terminal; }
+          catch { prevTerminal = null; }
           const rec = reportProgress(input, { store });
-          return send(200, dumps({ ok: true, record: rec }));
+          // terminal summary line (fork 5): exactly one
+          // progress.terminal warning line on transition,
+          // never on idempotent re-report, never fails report.
+          let logTerminal = null;
+          if (rec.terminal && !prevTerminal) {
+            try {
+              logTerminal = ingestLogs(terminalSummaryEvent(rec),
+                { store: vars.CASU_LOGS_STORE || undefined });
+            } catch (e) { logTerminal = { error: e.message }; }
+          }
+          return send(200, dumps({ ok: true, record: rec,
+            ...(logTerminal ? { log_terminal: logTerminal } : {}) }));
         } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
       }
       if (rel0 === '/errors/report') {

@@ -886,6 +886,8 @@ const errorsRun = async ({ arg, args }) => {
 const logsRun = async ({ arg, args }) => {
   const logs = await import("./logs.js");
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  const flags = (n) => args.flatMap((a, i) =>
+    a === n && args[i + 1] ? [args[i + 1]] : []);
   const cfg = args.includes("--local") ? null : logs.consultConfig();
   const remote = !!cfg;
   const unavailable = args.includes("--local")
@@ -900,16 +902,146 @@ const logsRun = async ({ arg, args }) => {
       throw new Error(`logs consult ${res.status}: ${body.error || "failed"}`);
     return body.result;
   };
+  // same server component as every mount (spec polybius-log-
+  // viewer): remote POST /logs/query.json, local direct call
+  // labeled local. no second read path, identical event ids
+  // for identical filter objects.
+  const queryComponent = async (filter, mode = "stream") => {
+    if (remote) {
+      const res = await fetch(`${cfg.url}/logs/query.json`, {
+        method: "POST",
+        headers: { "content-type": "application/json",
+          authorization: `Bearer ${cfg.readToken}` },
+        body: JSON.stringify({ filter, mode }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.ok === false)
+        throw new Error(`logs query ${res.status}: ${body.error || "failed"}` +
+          (body.key ? ` (key ${body.key})` : ""));
+      return body.result;
+    }
+    if (!logs.storeExists())
+      return { state: "unavailable", source: "local", mode,
+        fetched_at: new Date().toISOString(), reason: unavailable,
+        total: null, returned: 0, events: [], problems: [], kinds: [],
+        facets: null, scope: null, filter, next_cursor: null };
+    return logs.queryLogsComponent({ filter, mode, source: "local" });
+  };
+  const facetLine = (label, counts) => counts && Object.keys(counts).length
+    ? `${label}: ${Object.entries(counts).sort((a, b) => b[1] - a[1])
+        .slice(0, 15).map(([k, n]) => `${k} ×${n}`).join(" · ")}` : null;
+  const envelopeText = (env) => [
+    `${env.state === "ok" ? "●" : env.state === "empty" ? "○" : "▲"} ` +
+      `state ${env.state} · source ${env.source} · fetched ${env.fetched_at}` +
+      ` · total ${env.total ?? "unknown"} · returned ${env.returned}` +
+      (env.scope?.clamped ? ` · scope clamped: ${JSON.stringify(env.scope.clamps || env.scope)}` : "") +
+      (env.reason ? ` · reason: ${env.reason}` : ""),
+    facetLine("property", env.facets?.filtered?.property),
+    facetLine("level", env.facets?.filtered?.level),
+    facetLine("kind", env.facets?.filtered?.kind),
+    facetLine("agent", env.facets?.filtered?.agent),
+    env.next_cursor ? `next page: --cursor ${env.next_cursor}` : null,
+  ].filter(Boolean).join("\n");
+  const parseFilter = (positionalProperty) => {
+    const KNOWN = ["--property", "--level", "--kind", "--since", "--until",
+      "--fingerprint", "--trace", "--text", "--field", "--limit",
+      "--cursor", "--skew", "--local", "--json"];
+    for (const a of args.slice(1))
+      if (a.startsWith("--") && !KNOWN.includes(a))
+        throw new Error(`logs unknown flag: ${a} (known: ${KNOWN.join(" ")})`);
+    const dim = (n) => {
+      const vals = flags(n).flatMap((v) => v.split(","))
+        .map((v) => v.trim()).filter(Boolean);
+      return vals.length ? vals : null;
+    };
+    const fields = {};
+    for (const kv of flags("--field")) {
+      const i = kv.indexOf("=");
+      if (i <= 0) throw new Error(`logs --field wants k=v, got ${kv}`);
+      fields[kv.slice(0, i)] = kv.slice(i + 1);
+    }
+    const property = dim("--property") ||
+      (positionalProperty ? [positionalProperty] : null);
+    return { ...(property ? { property } : {}),
+      ...(dim("--level") ? { level: dim("--level") } : {}),
+      ...(dim("--kind") ? { kind: dim("--kind") } : {}),
+      ...(flag("--since") ? { since: logs.parseSince(flag("--since")) } : {}),
+      ...(flag("--until") ? { until: logs.parseSince(flag("--until")) } : {}),
+      ...(flag("--fingerprint") ? { fingerprint: flag("--fingerprint") } : {}),
+      ...(flag("--trace") ? { trace: flag("--trace") } : {}),
+      ...(flag("--text") ? { text: flag("--text") } : {}),
+      ...(Object.keys(fields).length ? { fields } : {}),
+      ...(args.includes("--skew") ? { skew: true } : {}),
+      ...(flag("--cursor") ? { cursor: flag("--cursor") } : {}),
+      limit: Number(flag("--limit")) || 100 };
+  };
+  if (arg === "emit") {
+    // agent emit (fork 2/3): identity stamped server-side from
+    // the unified-auth logs:emit credential, never from flags
+    // or fields. tx defaults to the open tx covering cwd.
+    const emit = await import("./log-emit.js");
+    const fields = {};
+    for (const kv of flags("--field")) {
+      const i = kv.indexOf("=");
+      if (i <= 0) return { error: `logs emit --field wants k=v, got ${kv}` };
+      fields[kv.slice(0, i)] = kv.slice(i + 1);
+    }
+    let tx = flag("--tx");
+    if (!tx) {
+      try {
+        const t = await import("./transactions.js");
+        const cwd = process.cwd();
+        tx = t.list().filter((x) => x.state === "open" && x.path &&
+          (cwd === x.path || cwd.startsWith(x.path + "/")))
+          .sort((a, b) => b.path.length - a.path.length)[0]?.id || null;
+      } catch { tx = null; }
+    }
+    const event = { property: flag("--property"), kind: flag("--kind"),
+      msg: flag("--msg"), ...(flag("--level") ? { level: flag("--level") } : {}),
+      fields, ...(tx ? { tx } : {}),
+      ...(flag("--progress") ? { progress: flag("--progress") } : {}),
+      ...((flag("--chat") || process.env.CASU_CHAT_ID)
+        ? { chat: flag("--chat") || process.env.CASU_CHAT_ID } : {}),
+      ...(flag("--trace") ? { trace: flag("--trace") } : {}) };
+    const out = await emit.emitEvent(event, emit.emitConfig());
+    if (!out.sent) return { error: `logs emit dropped: ${out.error}`,
+      sent: false, dropped: true, event: { property: event.property,
+        kind: event.kind, tx: event.tx || null } };
+    return { ...out, text: `● emitted ${out.kind} id ${out.ids?.[0]} ` +
+      `property ${out.property} agent ${out.agent}` +
+      (out.spoofed_identity_fields_ignored
+        ? ` (spoofed identity fields ignored: ${out.spoofed_identity_fields_ignored.join(",")})` : "") };
+  }
+  if (arg === "event") {
+    const id = Number(args[1] && !args[1].startsWith("--") ? args[1] : flag("--id"));
+    if (!id) return { error: "usage: casu logs event <id>" };
+    let env;
+    if (remote) {
+      const res = await fetch(`${cfg.url}/logs/event.json`, {
+        method: "POST",
+        headers: { "content-type": "application/json",
+          authorization: `Bearer ${cfg.readToken}` },
+        body: JSON.stringify({ id }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.ok === false)
+        throw new Error(`logs event ${res.status}: ${body.error || "failed"}`);
+      env = body.result;
+    } else if (!logs.storeExists()) {
+      return { state: "unavailable", found: false, event: null,
+        unavailable, text: `▲ ${unavailable}` };
+    } else env = logs.getLogEventComponent({ id, source: "local" });
+    return { ...env, text: env.found
+      ? logs.formatLogs([env.event]) : `○ no event ${id} in scope (state ${env.state})` };
+  }
   if (arg === "problems") {
-    const since = flag("--since") || "30d";
-    if (!remote && !logs.storeExists())
-      return { since: null, problems: [], unavailable,
-        text: `▲ ${unavailable}` };
-    const out = remote
-      ? await fetchRemote(`/logs/problems.json?since=${encodeURIComponent(since)}`)
-      : logs.problems({ since });
-    out.source = remote ? "central" : "local";
-    out.text = logs.formatProblems(out);
+    const filter = parseFilter(null);
+    if (!filter.since) filter.since = logs.parseSince("30d");
+    const env = await queryComponent(filter, "aggregate");
+    const out = { since: filter.since, problems: env.problems || [],
+      source: env.source, state: env.state, total: env.total,
+      returned: env.returned, fetched_at: env.fetched_at,
+      facets: env.facets, scope: env.scope,
+      ...(env.state === "unavailable" ? { unavailable: env.reason } : {}) };
+    out.text = envelopeText(env) + "\n" + logs.formatProblems(out);
     return out;
   }
   if (arg === "rotate") return logs.rotate({ apply: args.includes("--apply") });
@@ -938,23 +1070,20 @@ const logsRun = async ({ arg, args }) => {
   if (arg === "ingest") return logs.ingest({ property: flag("--property"),
     level: flag("--level") || "info", kind: flag("--kind"),
     msg: flag("--msg"), trace: flag("--trace") || undefined });
-  const property = arg && !arg.startsWith("--") ? arg : flag("--property");
-  if (!property)
-    return { error: "usage: casu logs <property> [--since iso|Nd] [--level L] [--kind K] [--fingerprint F] [--limit n] | logs problems [--since Nd] | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L]" };
-  const q = { property, since: flag("--since"), level: flag("--level"),
-    kind: flag("--kind"), fingerprint: flag("--fingerprint"),
-    limit: Number(flag("--limit")) || 100 };
-  if (!remote && !logs.storeExists())
-    return { property, count: 0, events: [], unavailable,
-      text: `▲ ${unavailable}` };
-  let rows;
-  if (remote) {
-    const params = new URLSearchParams(Object.entries(q)
-      .filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]));
-    rows = await fetchRemote(`/logs/events.json?${params}`);
-  } else rows = logs.query(q);
-  return { property, count: rows.length, events: rows,
-    source: remote ? "central" : "local", text: logs.formatLogs(rows) };
+  // stream: `logs stream [flags]`, `logs <property> [flags]`
+  // (property = filter, back-compat), or bare `logs [flags]`.
+  const positional = arg && arg !== "stream" && !arg.startsWith("--")
+    ? arg : null;
+  let filter;
+  try { filter = parseFilter(positional); }
+  catch (e) { return { error: e.message }; }
+  const env = await queryComponent(filter, "stream");
+  return { ...env, count: env.returned,
+    text: envelopeText(env) + "\n" +
+      (env.events?.length ? logs.formatLogs([...env.events].reverse())
+        : env.state === "empty"
+          ? "○ no log lines match this filter (counts above prove the scope)"
+          : `▲ ${env.reason || env.state}`) };
 };
 
 const frictionRun = async ({ arg, args }) => {
@@ -1159,10 +1288,10 @@ export const VERBS = [
   { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|sync-logs [--since Nd] [--min-warning n]|mcp-tools", run: queueRun },
   { name: "shell-state", usage: "casu shell-state [--receipt] (casu-shell doctor/tx state, fast)", run: async ({args}) => { const m = await import("./shell-state.js"); const st = m.shellState(); return args.includes("--receipt") ? m.writeReceipt(st) : st; } },
   { name: "errors", usage: "casu errors report --surface S --kind K --message M [--severity]|list [--no-logs]|acknowledge --kind K|prune [--days n] [--apply]", run: errorsRun },
-  { name: "logs", usage: "casu logs <property> [--since iso|Nd] [--level L] [--kind K] [--fingerprint F] [--limit n] | logs problems [--since Nd] | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L] | logs enroll [--property P] [--apply] | logs kinds | logs acknowledge --kind K (central structured logging; CASU_LOGS_URL+READ_TOKEN = remote consult)", run: logsRun },
+  { name: "logs", usage: "casu logs [stream] [<property>] [--property P]... [--level L] [--kind K] [--since iso|Nd] [--until iso] [--field k=v]... [--text T] [--fingerprint F] [--trace T] [--skew] [--limit n] [--cursor C] [--json] | logs problems [filter flags] | logs event <id> | logs emit --property P --kind agent.note|agent.decision|agent.blocked|agent.failed|agent.proof --msg M [--level L] [--tx id] [--progress id] [--chat id] [--field k=v]... | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L] | logs enroll [--property P] [--apply] | logs kinds | logs acknowledge --kind K (polybius central structured logging; identity stamped from unified-auth logs:emit credential)", run: logsRun },
   { name: "friction", usage: "casu friction list [--limit n]|count|review (casu-shell dogfood log)", run: frictionRun },
   { name: "orient", usage: "casu orient [--task ...] [--path dir] (doctor/tx/conventions/kb/friction/next actions; casu-shell first-step prompt target)", run: async ({ args }) => { const m = await import("./orient.js"); const ti = args.indexOf("--task"); const pi = args.indexOf("--path"); const task = ti >= 0 ? args.slice(ti + 1).filter((a) => a !== "--path" && a !== args[pi + 1]).join(" ") : args.slice(1).filter((a) => !a.startsWith("--")).join(" "); return m.orient({ task, path: pi >= 0 ? args[pi + 1] : process.cwd(), writeReceipt: true }); } },
-  { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } if (arg==="session-end") { const txId=g("--tx")||args[2]; if (!txId) throw new Error("usage: casu lifecycle session-end --tx <tx-id> [--orphan] [--reason R]"); return t.sessionEnd(txId,{clean:!args.includes("--orphan"),reason:g("--reason")||""}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post|session-end --tx <id> [--orphan]"); } },
+  { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]"),duration_ms:g("--duration-ms")?Number(g("--duration-ms")):null,suppress_auto_log:args.includes("--suppress-auto-log"),chat:g("--chat")||null,txId:g("--tx")||null}); } if (arg==="session-end") { const txId=g("--tx")||args[2]; if (!txId) throw new Error("usage: casu lifecycle session-end --tx <tx-id> [--orphan] [--reason R]"); return t.sessionEnd(txId,{clean:!args.includes("--orphan"),reason:g("--reason")||""}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post|session-end --tx <id> [--orphan]"); } },
   { name: "progress", usage: "casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint] | list [--class --active --stale --include-test] | show <id> | prune [--retention-days n] [--apply] (progress producers system; machine realtime/direct-query, agent last-known/push to central ec2 apparatus; spec infra-progress-viewer)", run: progressRun },
   { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state S] [--next N]|status [<tx-id>|--open]|witness add <tx-id> --surface <kind>:<target> [--phase P] [--total N]|witness list|poll|run|remove|scope|close --tx <tx-id> [--message M]|abort --tx <tx-id> [--reason R]|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
