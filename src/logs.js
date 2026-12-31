@@ -459,3 +459,742 @@ export function formatProblems(out) {
     ` first ${p.first.slice(0, 10)} last ${p.last.slice(0, 10)} fp ${p.fingerprint}\n  ${p.sample}`)
     .join("\n");
 }
+
+// ------------------------------------------------------------------
+// polybius log viewer slice A (spec polybius-log-viewer): server
+// component query/aggregate api. one predicate-shaped filter object
+// in; stream page + facet counts (filtered and unfiltered-in-scope)
+// + state envelope out. this is the only read path mounts use:
+// polybius shell, infra embed, casu logs cli, tx/progress joins,
+// mcp /logs all compile to this filter object and render this
+// envelope. sort is received_at (fork 8); producer ts skew beyond
+// SKEW_THRESHOLD_MS is flagged on the row and facetable, never
+// allowed to reorder history silently.
+//
+// states are server-reported and never merged: ok (matched > 0),
+// empty (store queried, scope valid, zero matched; unfiltered
+// facet counts prove whether the store itself is empty),
+// unavailable (no store / unreadable / central unreachable / no
+// read config / auth failure, reason named, total null = unknown),
+// partial (some named sources answered, some did not). unavailable
+// never renders as empty in any mount, ever.
+//
+// scope is enforced here, server-side: mount scope (and an optional
+// server ceiling) intersect to an allowed property/level/kind set;
+// the filter object can only narrow inside it. widening attempts
+// are clamped and the clamp is reported in envelope.scope —
+// applied != requested is visible, never silent. the central read
+// token lives only in consultConfig()/server vars; it is never in
+// any returned envelope, event, or error string.
+
+export const LOG_FILTER_KEYS = ["property", "level", "kind", "since",
+  "until", "fingerprint", "trace", "fields", "text", "skew",
+  "limit", "cursor"];
+export const LOG_QUERY_LIMIT_DEFAULT = 100;
+export const LOG_QUERY_LIMIT_CAP = 500;
+// inference (spec says "beyond threshold", no number ratified):
+// 5 minutes separates clock drift / backlog from ordinary latency.
+export const SKEW_THRESHOLD_MS = 5 * 60 * 1000;
+
+function filterError(message, code = "bad_filter", key = null) {
+  const e = new Error(message);
+  e.code = code;
+  if (key) e.key = key;
+  return e;
+}
+
+function toDimArray(value, name) {
+  if (value == null) return null;
+  const arr = Array.isArray(value) ? value : [value];
+  if (!arr.length) return [];
+  if (arr.some((v) => typeof v !== "string" || !v.trim()))
+    throw filterError(`filter ${name} must be a string or array of strings`,
+      "bad_filter", name);
+  return [...new Set(arr.map((v) => v.trim()))];
+}
+
+/** validate + normalise the predicate filter object. unknown keys
+ * fail loud with a named error — a typo'd filter silently returning
+ * everything is the empty-lie in reverse. returns the normalised
+ * filter (levels canonical, limit capped, since/until iso). */
+export function validateLogFilter(filter = {}) {
+  if (filter == null) filter = {};
+  if (typeof filter !== "object" || Array.isArray(filter))
+    throw filterError("filter must be an object", "bad_filter");
+  for (const key of Object.keys(filter))
+    if (!LOG_FILTER_KEYS.includes(key))
+      throw filterError(
+        `unknown filter key: ${key} (allowed: ${LOG_FILTER_KEYS.join(", ")})`,
+        "unknown_filter_key", key);
+  const scalar = (name) => {
+    const v = filter[name];
+    if (v == null) return null;
+    if (typeof v !== "string" || !v.trim())
+      throw filterError(`filter ${name} must be a non-empty string or null`,
+        "bad_filter", name);
+    return v.trim();
+  };
+  let fields = null;
+  if (filter.fields != null) {
+    if (typeof filter.fields !== "object" || Array.isArray(filter.fields))
+      throw filterError("filter fields must be an object of exact-match scalars",
+        "bad_filter", "fields");
+    fields = {};
+    for (const [k, v] of Object.entries(filter.fields)) {
+      if (!/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/.test(k))
+        throw filterError(`bad fields key: ${k}`, "bad_filter", "fields");
+      const vals = Array.isArray(v) ? v : [v];
+      if (!vals.length || vals.some((x) =>
+        x !== null && !["string", "number", "boolean"].includes(typeof x)))
+        throw filterError(
+          `filter fields.${k} must be a scalar or array of scalars (exact match)`,
+          "bad_filter", "fields");
+      fields[k] = v;
+    }
+    if (!Object.keys(fields).length) fields = null;
+  }
+  let skew = null;
+  if (filter.skew != null) {
+    if (typeof filter.skew !== "boolean")
+      throw filterError("filter skew must be true, false, or null",
+        "bad_filter", "skew");
+    skew = filter.skew;
+  }
+  let limit = LOG_QUERY_LIMIT_DEFAULT, limitClamped = false;
+  if (filter.limit != null) {
+    limit = Number(filter.limit);
+    if (!Number.isFinite(limit) || limit < 1)
+      throw filterError("filter limit must be a positive number",
+        "bad_filter", "limit");
+    limit = Math.floor(limit);
+    if (limit > LOG_QUERY_LIMIT_CAP) {
+      limit = LOG_QUERY_LIMIT_CAP;
+      limitClamped = true;
+    }
+  }
+  let cursor = null;
+  if (filter.cursor != null) {
+    if (typeof filter.cursor !== "string" || !filter.cursor)
+      throw filterError("filter cursor must be an opaque string or null",
+        "bad_filter", "cursor");
+    cursor = decodeLogCursor(filter.cursor); // throws named on garbage
+  }
+  const parseWindow = (name) => {
+    if (filter[name] == null) return null;
+    try { return parseSince(filter[name]); }
+    catch { throw filterError(`bad filter ${name}: ${filter[name]} (iso or Nd)`,
+      "bad_filter", name); }
+  };
+  return {
+    property: toDimArray(filter.property, "property"),
+    level: toDimArray(filter.level, "level")?.map((l) => {
+      try { return normalizeLevel(l); }
+      catch (e) { throw filterError(e.message, "bad_filter", "level"); }
+    }) ?? null,
+    kind: toDimArray(filter.kind, "kind"),
+    since: parseWindow("since"),
+    until: parseWindow("until"),
+    fingerprint: scalar("fingerprint"),
+    trace: scalar("trace"),
+    fields,
+    text: scalar("text"),
+    skew,
+    limit,
+    limit_clamped: limitClamped,
+    cursor: filter.cursor ?? null,
+    cursor_decoded: cursor,
+  };
+}
+
+/** opaque keyset cursor on (received_at, id): stable under new
+ * arrivals, unlike offset. clients pass it back verbatim. */
+export function encodeLogCursor(row) {
+  return Buffer.from(JSON.stringify({ r: row.received_at, i: row.id }))
+    .toString("base64url");
+}
+export function decodeLogCursor(cursor) {
+  try {
+    const v = JSON.parse(Buffer.from(String(cursor), "base64url").toString());
+    if (!v || typeof v.r !== "string" || Number.isNaN(Date.parse(v.r)) ||
+        !Number.isInteger(v.i))
+      throw new Error("shape");
+    return { received_at: v.r, id: v.i };
+  } catch {
+    throw filterError("bad filter cursor (opaque, from next_cursor only)",
+      "bad_filter", "cursor");
+  }
+}
+
+/** mount scope: {properties, levels, kinds, label}; each dimension
+ * null = unconstrained, [] = nothing allowed (distinct from null).
+ * singular aliases property/level/kind accepted. unknown keys fail
+ * loud — a typo'd scope silently widening is the failure this
+ * component exists to prevent. */
+export function validateLogScope(scope = null, what = "scope") {
+  if (scope == null)
+    return { properties: null, levels: null, kinds: null, label: null };
+  if (typeof scope !== "object" || Array.isArray(scope))
+    throw filterError(`${what} must be an object or null`, "bad_scope");
+  const aliases = { property: "properties", level: "levels", kind: "kinds" };
+  const out = { properties: null, levels: null, kinds: null, label: null };
+  for (const [k, v] of Object.entries(scope)) {
+    const dim = aliases[k] || k;
+    if (!["properties", "levels", "kinds", "label"].includes(dim))
+      throw filterError(`unknown ${what} key: ${k} ` +
+        "(allowed: properties, levels, kinds, label)", "bad_scope", k);
+    if (dim === "label") {
+      if (v != null && typeof v !== "string")
+        throw filterError(`${what} label must be a string`, "bad_scope", k);
+      out.label = v ?? null;
+      continue;
+    }
+    if (out[dim] !== null)
+      throw filterError(`${what} ${dim} given twice (singular + plural)`,
+        "bad_scope", k);
+    out[dim] = toDimArray(v, `${what}.${dim}`);
+    if (dim === "levels" && out.levels)
+      out.levels = out.levels.map((l) => {
+        try { return normalizeLevel(l); }
+        catch (e) { throw filterError(e.message, "bad_scope", k); }
+      });
+  }
+  return out;
+}
+
+// intersect filter dims with mount scope + server ceiling. returns
+// applied dims (null = unconstrained, [] = matches nothing), the
+// scope-only dims (for unfiltered-in-scope facets), and clamp
+// reasons naming every widening attempt that was cut.
+function applyScope(norm, scope, ceiling) {
+  const dims = [["property", "properties"], ["level", "levels"],
+    ["kind", "kinds"]];
+  const applied = {}, scopeApplied = {}, reasons = [];
+  for (const [fDim, sDim] of dims) {
+    let allowed = null; // scope ∩ ceiling
+    for (const [bound, boundName] of [[scope, "mount scope"],
+        [ceiling, "server ceiling"]]) {
+      const set = bound?.[sDim];
+      if (set == null) continue;
+      if (boundName === "server ceiling" && scope?.[sDim] != null) {
+        const widened = scope[sDim].filter((v) => !set.includes(v));
+        if (widened.length)
+          reasons.push(`${fDim} ${widened.join(", ")} in mount scope ` +
+            "outside server ceiling, clamped");
+      }
+      allowed = allowed == null ? [...set]
+        : allowed.filter((v) => set.includes(v));
+    }
+    scopeApplied[fDim] = allowed;
+    const requested = norm[fDim];
+    if (requested == null) {
+      applied[fDim] = allowed;
+    } else if (allowed == null) {
+      applied[fDim] = requested;
+    } else {
+      const cut = requested.filter((v) => !allowed.includes(v));
+      if (cut.length)
+        reasons.push(`${fDim} ${cut.join(", ")} outside mount scope, clamped`);
+      applied[fDim] = requested.filter((v) => allowed.includes(v));
+    }
+  }
+  return { applied, scopeApplied, reasons };
+}
+
+function scopeEnvelope(norm, scope, ceiling, appliedInfo) {
+  return {
+    label: scope?.label ?? null,
+    requested: { property: norm.property, level: norm.level,
+      kind: norm.kind },
+    applied: appliedInfo.applied,
+    clamped: appliedInfo.reasons.length > 0,
+    clamp_reasons: appliedInfo.reasons,
+  };
+}
+
+const SKEW_SQL = "ABS((julianday(received_at) - julianday(ts)) * 86400000)";
+
+// where-clause builder. dims: applied property/level/kind sets.
+// windowOnly: scope dims + since/until only (unfiltered-in-scope).
+function buildWhere(norm, dims, { windowOnly = false } = {}) {
+  const where = [], args = [];
+  for (const dim of ["property", "level", "kind"]) {
+    const set = dims[dim];
+    if (set == null) continue;
+    if (!set.length) { where.push("1 = 0"); continue; }
+    where.push(`${dim} IN (${set.map(() => "?").join(", ")})`);
+    args.push(...set);
+  }
+  // window is on received_at, the sort key (fork 8): a skewed
+  // producer clock cannot move an event in or out of the window.
+  // datetime() both sides: stored iso may or may not carry millis,
+  // and text compare would misorder "00:06:00Z" vs "00:06:00.000Z".
+  if (norm.since) { where.push("datetime(received_at) >= datetime(?)"); args.push(norm.since); }
+  if (norm.until) { where.push("datetime(received_at) <= datetime(?)"); args.push(norm.until); }
+  if (windowOnly) return { where, args };
+  if (norm.fingerprint) {
+    where.push("fingerprint = ?"); args.push(norm.fingerprint);
+  }
+  if (norm.trace) { where.push("trace = ?"); args.push(norm.trace); }
+  if (norm.fields) {
+    for (const [k, v] of Object.entries(norm.fields)) {
+      const path = "$" + k.split(".").map((p) => `."${p}"`).join("");
+      const vals = Array.isArray(v) ? v : [v];
+      const bind = (x) => typeof x === "boolean" ? (x ? 1 : 0) : x;
+      if (vals.length === 1 && vals[0] === null) {
+        where.push("json_extract(fields, ?) IS NULL"); args.push(path);
+      } else {
+        where.push(`json_extract(fields, ?) IN (${vals.map(() => "?").join(", ")})`);
+        args.push(path, ...vals.map(bind));
+      }
+    }
+  }
+  if (norm.text) {
+    const pat = "%" + norm.text.replace(/[\\%_]/g, "\\$&") + "%";
+    where.push("(msg LIKE ? ESCAPE '\\' OR kind LIKE ? ESCAPE '\\' " +
+      "OR property LIKE ? ESCAPE '\\')");
+    args.push(pat, pat, pat);
+  }
+  if (norm.skew != null)
+    where.push(`${SKEW_SQL} ${norm.skew ? ">" : "<="} ${SKEW_THRESHOLD_MS}`);
+  return { where, args };
+}
+
+const whereSql = ({ where }) => where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+function facetCounts(db, w) {
+  const dim = (col) => Object.fromEntries(db.prepare(
+    `SELECT ${col} AS k, COUNT(*) AS n FROM events ${whereSql(w)}
+     GROUP BY ${col} ORDER BY n DESC, k`).all(...w.args)
+    .map((r) => [r.k, r.n]));
+  const agentRows = db.prepare(
+    `SELECT json_extract(fields, '$."agent"') AS k, COUNT(*) AS n
+     FROM events ${whereSql(w)} GROUP BY k ORDER BY n DESC, k`)
+    .all(...w.args).filter((r) => r.k != null);
+  const skewRow = db.prepare(
+    `SELECT SUM(CASE WHEN ${SKEW_SQL} > ${SKEW_THRESHOLD_MS} THEN 1 ELSE 0 END) AS skewed,
+            COUNT(*) AS total FROM events ${whereSql(w)}`).get(...w.args);
+  const skewed = skewRow?.skewed ?? 0;
+  return {
+    property: dim("property"),
+    level: dim("level"),
+    kind: dim("kind"),
+    agent: Object.fromEntries(agentRows.map((r) => [String(r.k), r.n])),
+    skew: { skewed, not_skewed: (skewRow?.total ?? 0) - skewed },
+  };
+}
+
+const emptyFacets = () => ({ property: {}, level: {}, kind: {},
+  agent: {}, skew: { skewed: 0, not_skewed: 0 } });
+
+function shapeEvent(r, { fieldsCap = null } = {}) {
+  const skewMs = Date.parse(r.received_at) - Date.parse(r.ts);
+  const ev = { ...shape(r), skew_ms: skewMs,
+    skew: Math.abs(skewMs) > SKEW_THRESHOLD_MS,
+    fields_truncated: false };
+  if (fieldsCap && r.fields && r.fields.length > fieldsCap) {
+    // truncation is labeled with original size, never presented as
+    // whole (empty-lie at field scale); event-by-id is untruncated.
+    ev.fields = { _truncated_preview: r.fields.slice(0, fieldsCap) };
+    ev.fields_truncated = true;
+    ev.fields_original_size = r.fields.length;
+  }
+  return ev;
+}
+
+function baseEnvelope({ source, fetched_at, norm, scopeEnv, notes }) {
+  const { cursor_decoded, limit_clamped, ...filterEcho } = norm;
+  return {
+    state: "ok",
+    source,
+    fetched_at,
+    scope: scopeEnv,
+    filter: filterEcho,
+    total: null,
+    returned: 0,
+    limit: norm.limit,
+    has_more: false,
+    next_cursor: null,
+    reason: null,
+    missing: [],
+    retention_days: RETENTION_DAYS,
+    notes,
+  };
+}
+
+/** the server component. mode stream | aggregate | kinds.
+ * aggregate = problems/fingerprint rows; pivot is stream with
+ * filter.fingerprint set, not a separate endpoint family. when
+ * filter.level is absent aggregate restricts to error+warning
+ * (problems semantics, noted in the envelope); an explicit level
+ * filter overrides. kinds = kind inventory within scope+window.
+ * source is declared by the caller ("central" only when this store
+ * really is central; default "local" so a local store can never
+ * dress as central). validation errors throw named; store absence
+ * or unreadability returns state unavailable, never empty. */
+export function queryLogsComponent({ filter = {}, scope = null,
+  ceiling = null, mode = "stream", store = STORE, source = "local",
+  fieldsCap = null, now = () => new Date().toISOString() } = {}) {
+  if (!["stream", "aggregate", "kinds"].includes(mode))
+    throw filterError(`unknown mode: ${mode} (stream|aggregate|kinds)`,
+      "bad_mode", "mode");
+  if (fieldsCap != null &&
+      (!Number.isFinite(Number(fieldsCap)) || Number(fieldsCap) < 256))
+    throw filterError("fields_cap must be a number >= 256 or null",
+      "bad_filter", "fields_cap");
+  const norm = validateLogFilter(filter);
+  const scopeV = validateLogScope(scope);
+  const ceilingV = ceiling == null ? null
+    : validateLogScope(ceiling, "ceiling");
+  const info = applyScope(norm, scopeV, ceilingV);
+  const notes = [];
+  if (norm.limit_clamped)
+    notes.push(`limit clamped to server cap ${LOG_QUERY_LIMIT_CAP}`);
+  if (norm.since)
+    notes.push("window is on received_at; retention info 30d, " +
+      "warning/error 180d — aged-out vs never-happened is unknown " +
+      "for windows older than retention");
+  const env = baseEnvelope({ source, fetched_at: now(), norm,
+    scopeEnv: scopeEnvelope(norm, scopeV, ceilingV, info), notes });
+  env.mode = mode;
+  const unavailable = (reason) => ({ ...env, state: "unavailable",
+    reason, total: null, returned: 0,
+    facets: { filtered: emptyFacets(), unfiltered_in_scope: emptyFacets() },
+    ...(mode === "stream" ? { events: [] }
+      : mode === "aggregate" ? { problems: [] } : { kinds: [] }) });
+  if (!existsSync(store))
+    return unavailable("no logs store at configured path; " +
+      "central not consulted");
+  // aggregate level default: error+warning unless filter says else.
+  let dims = info.applied;
+  if (mode === "aggregate" && norm.level == null) {
+    const allowed = info.scopeApplied.level;
+    dims = { ...dims, level: ["error", "warning"]
+      .filter((l) => allowed == null || allowed.includes(l)) };
+    notes.push("aggregate defaults to error+warning levels " +
+      "(problems semantics); set filter.level to override");
+  }
+  let db;
+  try {
+    db = openDb(store);
+    const wFull = buildWhere(norm, dims);
+    const wScope = buildWhere(norm, info.scopeApplied, { windowOnly: true });
+    const facets = { filtered: facetCounts(db, wFull),
+      unfiltered_in_scope: facetCounts(db, wScope) };
+    if (mode === "stream") {
+      const total = db.prepare(
+        `SELECT COUNT(*) AS n FROM events ${whereSql(wFull)}`)
+        .get(...wFull.args).n;
+      const pageWhere = { where: [...wFull.where], args: [...wFull.args] };
+      if (norm.cursor_decoded) {
+        pageWhere.where.push("(datetime(received_at) < datetime(?) OR " +
+          "(datetime(received_at) = datetime(?) AND id < ?))");
+        pageWhere.args.push(norm.cursor_decoded.received_at,
+          norm.cursor_decoded.received_at, norm.cursor_decoded.id);
+      }
+      const rows = db.prepare(`SELECT * FROM events ${whereSql(pageWhere)}
+        ORDER BY datetime(received_at) DESC, id DESC LIMIT ?`)
+        .all(...pageWhere.args, norm.limit + 1);
+      const hasMore = rows.length > norm.limit;
+      const page = rows.slice(0, norm.limit);
+      return { ...env, state: total === 0 ? "empty" : "ok", total,
+        returned: page.length, has_more: hasMore,
+        next_cursor: hasMore && page.length
+          ? encodeLogCursor(page[page.length - 1]) : null,
+        facets,
+        events: page.map((r) => shapeEvent(r,
+          { fieldsCap: fieldsCap ? Number(fieldsCap) : null })) };
+    }
+    if (mode === "kinds") {
+      const total = db.prepare(`SELECT COUNT(DISTINCT kind) AS n
+        FROM events ${whereSql(wFull)}`).get(...wFull.args).n;
+      const rows = db.prepare(`SELECT kind, COUNT(*) AS count,
+          COUNT(DISTINCT property) AS properties,
+          GROUP_CONCAT(DISTINCT level) AS levels,
+          MAX(received_at) AS last
+        FROM events ${whereSql(wFull)} GROUP BY kind
+        ORDER BY count DESC, kind LIMIT ?`).all(...wFull.args, norm.limit);
+      return { ...env, state: total === 0 ? "empty" : "ok", total,
+        returned: rows.length, has_more: total > rows.length, facets,
+        kinds: rows.map((r) => ({ kind: r.kind, count: r.count,
+          properties: r.properties,
+          levels: String(r.levels).split(","), last: r.last })) };
+    }
+    // aggregate
+    const total = db.prepare(`SELECT COUNT(*) AS n FROM (
+        SELECT 1 FROM events ${whereSql(wFull)}
+        GROUP BY property, kind, fingerprint)`)
+      .get(...wFull.args).n;
+    const rows = db.prepare(`SELECT property, kind, fingerprint,
+        COUNT(*) AS count, MIN(received_at) AS first,
+        MAX(received_at) AS last,
+        GROUP_CONCAT(DISTINCT level) AS levels
+      FROM events ${whereSql(wFull)}
+      GROUP BY property, kind, fingerprint
+      ORDER BY count DESC, last DESC, fingerprint LIMIT ?`)
+      .all(...wFull.args, norm.limit);
+    const sampleStmt = db.prepare(`SELECT id, msg, received_at FROM events
+      ${whereSql({ where: [...wFull.where, "fingerprint = ?",
+        "property = ?", "kind = ?"], args: [] })}
+      ORDER BY received_at DESC, id DESC LIMIT 1`);
+    return { ...env, state: total === 0 ? "empty" : "ok", total,
+      returned: rows.length, has_more: total > rows.length, facets,
+      problems: rows.map((r) => {
+        const s = sampleStmt.get(...wFull.args, r.fingerprint,
+          r.property, r.kind);
+        return { property: r.property, kind: r.kind,
+          fingerprint: r.fingerprint, count: r.count,
+          first: r.first, last: r.last,
+          levels: String(r.levels).split(","),
+          sample: s?.msg ?? null, sample_id: s?.id ?? null,
+          sample_received_at: s?.received_at ?? null };
+      }) };
+  } catch (e) {
+    if (e.code) throw e;
+    return unavailable(`logs store unreadable: ${String(e?.message || e)}`);
+  } finally { db?.close(); }
+}
+
+/** one event by id, full structured object, untruncated. an id
+ * outside the caller's scope is indistinguishable from nonexistent
+ * (found:false, state empty, no existence leak across scope). */
+export function getLogEventComponent({ id, scope = null, ceiling = null,
+  store = STORE, source = "local",
+  now = () => new Date().toISOString() } = {}) {
+  if (!Number.isInteger(Number(id)) || Number(id) < 1)
+    throw filterError("event id must be a positive integer", "bad_filter", "id");
+  const scopeV = validateLogScope(scope);
+  const ceilingV = ceiling == null ? null
+    : validateLogScope(ceiling, "ceiling");
+  const norm = validateLogFilter({});
+  const info = applyScope(norm, scopeV, ceilingV);
+  const env = baseEnvelope({ source, fetched_at: now(), norm,
+    scopeEnv: scopeEnvelope(norm, scopeV, ceilingV, info), notes: [] });
+  env.mode = "event";
+  const notFound = { ...env, state: "empty", found: false, event: null,
+    total: 0, returned: 0, facets: null };
+  if (!existsSync(store))
+    return { ...env, state: "unavailable", found: false, event: null,
+      total: null, facets: null,
+      reason: "no logs store at configured path; central not consulted" };
+  let db;
+  try {
+    db = openDb(store);
+    const row = db.prepare("SELECT * FROM events WHERE id = ?")
+      .get(Number(id));
+    if (!row) return notFound;
+    for (const dim of ["property", "level", "kind"]) {
+      const allowed = info.scopeApplied[dim];
+      if (allowed != null && !allowed.includes(row[dim])) return notFound;
+    }
+    return { ...env, state: "ok", found: true, total: 1, returned: 1,
+      facets: null, event: shapeEvent(row) };
+  } catch (e) {
+    if (e.code) throw e;
+    return { ...env, state: "unavailable", found: false, event: null,
+      total: null, facets: null,
+      reason: `logs store unreadable: ${String(e?.message || e)}` };
+  } finally { db?.close(); }
+}
+
+// ------------------------------------------------------------------
+// consult side: mounts that do not hold the store (polybius shell,
+// infra embed, cli, mcp) call central through here. read token from
+// consultConfig(), server-side only, never in any returned value.
+// unavailable is a returned envelope, never a throw and never an
+// empty list; malformed filter/scope throws named before any fetch.
+// sources: [{name, cfg}] for multi-source mounts — some answering
+// and some not is state partial with the missing named.
+
+async function consultOneSource({ name, cfg, path, body, fetchImpl,
+  timeoutMs }) {
+  if (!cfg)
+    return { name, ok: false,
+      reason: "no logs read token configured " +
+        "(enroll or set CASU_LOGS_READ_TOKEN)" };
+  try {
+    const res = await fetchImpl(`${cfg.url}${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${cfg.readToken}`,
+        "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs) });
+    const parsed = await res.json().catch(() => ({}));
+    if (!res.ok || parsed.ok === false)
+      return { name, ok: false,
+        reason: parsed.error || `logs consult ${res.status}` };
+    const result = parsed.result;
+    if (result?.state === "unavailable")
+      return { name, ok: false, reason: result.reason || "unavailable",
+        result };
+    return { name, ok: true, result };
+  } catch (e) {
+    return { name, ok: false,
+      reason: `central logs consult failed: ${String(e?.message || e)}` };
+  }
+}
+
+function mergeFacetCounts(a, b) {
+  const out = emptyFacets();
+  for (const src of [a, b]) {
+    if (!src) continue;
+    for (const dim of ["property", "level", "kind", "agent"])
+      for (const [k, n] of Object.entries(src[dim] || {}))
+        out[dim][k] = (out[dim][k] || 0) + n;
+    out.skew.skewed += src.skew?.skewed ?? 0;
+    out.skew.not_skewed += src.skew?.not_skewed ?? 0;
+  }
+  return out;
+}
+
+export async function consultLogQuery({ filter = {}, scope = null,
+  mode = "stream", fieldsCap = null, cfg = consultConfig(),
+  sources = null, fetchImpl = fetch, timeoutMs = 10000,
+  now = () => new Date().toISOString() } = {}) {
+  if (!["stream", "aggregate", "kinds"].includes(mode))
+    throw filterError(`unknown mode: ${mode} (stream|aggregate|kinds)`,
+      "bad_mode", "mode");
+  const norm = validateLogFilter(filter); // typo fails loud pre-fetch
+  const scopeV = validateLogScope(scope);
+  const srcs = sources?.length ? sources : [{ name: "central", cfg }];
+  const body = { filter, scope, mode,
+    ...(fieldsCap != null ? { fields_cap: fieldsCap } : {}) };
+  const outcomes = await Promise.all(srcs.map((s) =>
+    consultOneSource({ ...s, path: "/logs/query.json", body,
+      fetchImpl, timeoutMs })));
+  const answered = outcomes.filter((o) => o.ok);
+  const missing = outcomes.filter((o) => !o.ok)
+    .map((o) => ({ source: o.name, reason: o.reason }));
+  const sourceLabel = srcs.length === 1 ? srcs[0].name : "mixed";
+  if (!answered.length) {
+    const info = applyScope(norm, scopeV, null);
+    const env = baseEnvelope({ source: sourceLabel, fetched_at: now(),
+      norm, scopeEnv: scopeEnvelope(norm, scopeV, null, info), notes: [] });
+    return { ...env, mode, state: "unavailable", total: null,
+      reason: missing.map((m) => `${m.source}: ${m.reason}`).join("; "),
+      missing,
+      facets: { filtered: emptyFacets(),
+        unfiltered_in_scope: emptyFacets() },
+      ...(mode === "stream" ? { events: [] }
+        : mode === "aggregate" ? { problems: [] } : { kinds: [] }) };
+  }
+  const first = answered[0].result;
+  const notes = [...(first.notes || [])];
+  let facets = { filtered: emptyFacets(),
+    unfiltered_in_scope: emptyFacets() };
+  for (const o of answered) {
+    facets = {
+      filtered: mergeFacetCounts(facets.filtered, o.result.facets?.filtered),
+      unfiltered_in_scope: mergeFacetCounts(facets.unfiltered_in_scope,
+        o.result.facets?.unfiltered_in_scope) };
+  }
+  const out = { ...first, source: sourceLabel, fetched_at: now(),
+    facets, missing,
+    reason: missing.length
+      ? `partial: ${missing.map((m) => `${m.source} (${m.reason})`).join("; ")}`
+      : null,
+    notes };
+  if (mode === "stream") {
+    const events = answered.flatMap((o) => o.result.events || [])
+      .sort((a, b) => b.received_at.localeCompare(a.received_at) ||
+        b.id - a.id);
+    out.total = answered.reduce((n, o) => n + (o.result.total ?? 0), 0);
+    out.events = events.slice(0, norm.limit);
+    out.returned = out.events.length;
+    out.has_more = answered.some((o) => o.result.has_more) ||
+      events.length > norm.limit;
+    out.next_cursor = answered.length === 1 ? first.next_cursor : null;
+    if (answered.length > 1 && out.has_more)
+      notes.push("multi-source merge: next_cursor is per-source; " +
+        "page each source separately");
+  } else if (mode === "aggregate") {
+    const byKey = new Map();
+    for (const o of answered)
+      for (const p of o.result.problems || []) {
+        const k = `${p.property}\0${p.kind}\0${p.fingerprint}`;
+        const prev = byKey.get(k);
+        if (!prev) { byKey.set(k, { ...p }); continue; }
+        prev.count += p.count;
+        prev.first = prev.first < p.first ? prev.first : p.first;
+        if (p.last > prev.last) {
+          prev.last = p.last; prev.sample = p.sample;
+          prev.sample_id = p.sample_id;
+          prev.sample_received_at = p.sample_received_at;
+        }
+        prev.levels = [...new Set([...prev.levels, ...p.levels])];
+      }
+    const rows = [...byKey.values()]
+      .sort((a, b) => b.count - a.count ||
+        b.last.localeCompare(a.last));
+    out.total = rows.length;
+    out.problems = rows.slice(0, norm.limit);
+    out.returned = out.problems.length;
+    out.has_more = rows.length > norm.limit ||
+      answered.some((o) => o.result.has_more);
+    out.next_cursor = null;
+  } else {
+    const byKind = new Map();
+    for (const o of answered)
+      for (const r of o.result.kinds || []) {
+        const prev = byKind.get(r.kind);
+        if (!prev) { byKind.set(r.kind, { ...r }); continue; }
+        prev.count += r.count;
+        prev.properties += r.properties;
+        prev.levels = [...new Set([...prev.levels, ...r.levels])];
+        if (r.last > prev.last) prev.last = r.last;
+      }
+    if (answered.length > 1)
+      notes.push("multi-source kinds: properties is a summed upper " +
+        "bound, not distinct across sources");
+    const rows = [...byKind.values()]
+      .sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind));
+    out.total = rows.length;
+    out.kinds = rows.slice(0, norm.limit);
+    out.returned = out.kinds.length;
+    out.has_more = rows.length > norm.limit ||
+      answered.some((o) => o.result.has_more);
+    out.next_cursor = null;
+  }
+  out.state = missing.length ? "partial"
+    : out.total === 0 ? "empty" : "ok";
+  return out;
+}
+
+export async function consultLogEvent({ id, scope = null,
+  cfg = consultConfig(), sources = null, fetchImpl = fetch,
+  timeoutMs = 10000, now = () => new Date().toISOString() } = {}) {
+  if (!Number.isInteger(Number(id)) || Number(id) < 1)
+    throw filterError("event id must be a positive integer", "bad_filter", "id");
+  validateLogScope(scope);
+  const srcs = sources?.length ? sources : [{ name: "central", cfg }];
+  const outcomes = await Promise.all(srcs.map((s) =>
+    consultOneSource({ ...s, path: "/logs/event.json",
+      body: { id: Number(id), scope }, fetchImpl, timeoutMs })));
+  const missing = outcomes.filter((o) => !o.ok)
+    .map((o) => ({ source: o.name, reason: o.reason }));
+  const found = outcomes.find((o) => o.ok && o.result.found);
+  const answered = outcomes.filter((o) => o.ok);
+  const sourceLabel = srcs.length === 1 ? srcs[0].name : "mixed";
+  if (found)
+    return { ...found.result, source: sourceLabel, fetched_at: now(),
+      missing, state: missing.length ? "partial" : "ok",
+      reason: missing.length
+        ? `partial: ${missing.map((m) => m.source).join(", ")} did not answer`
+        : null };
+  if (!answered.length) {
+    const norm = validateLogFilter({});
+    const info = applyScope(norm, validateLogScope(scope), null);
+    const env = baseEnvelope({ source: sourceLabel, fetched_at: now(),
+      norm, scopeEnv: scopeEnvelope(norm, validateLogScope(scope),
+        null, info), notes: [] });
+    return { ...env, mode: "event", state: "unavailable", found: false,
+      event: null, total: null, facets: null, missing,
+      reason: missing.map((m) => `${m.source}: ${m.reason}`).join("; ") };
+  }
+  const first = answered[0].result;
+  return { ...first, source: sourceLabel, fetched_at: now(), missing,
+    state: missing.length ? "partial" : "empty",
+    reason: missing.length
+      ? `partial: ${missing.map((m) => m.source).join(", ")} did not answer; ` +
+        "event may exist there"
+      : null };
+}

@@ -26,9 +26,118 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { report as reportError, authorizeIntake, ERRORS_INTAKE_RATE_PER_MIN } from './errors.js';
 import { ingest as ingestLogs, query as queryLogs, problems as logProblems,
-  kinds as logKinds,
+  kinds as logKinds, queryLogsComponent, getLogEventComponent,
+  LOG_FILTER_KEYS,
   authorizeIngest as authorizeLogIngest, authorizeRead as authorizeLogRead,
   loadTokens as loadLogTokens, INGEST_RATE_PER_MIN as LOGS_RATE_PER_MIN } from './logs.js';
+
+// polybius log viewer slice A routes (spec polybius-log-viewer):
+// POST /logs/query.json {filter, scope, mode, fields_cap} and
+// GET /logs/query.json?filter=<json>&scope=<json>&mode=stream (or
+// simple params property=a,b&level=&kind=&since=&until=&
+// fingerprint=&trace=&text=&skew=1&limit=&cursor=&field.<k>=v&
+// scope_properties=a,b), POST|GET /logs/event.json {id, scope} /
+// ?id=&scope_properties=. read-token bearer only; the token holder
+// is a trusted mount server, which declares scope from its own
+// auth — clients never hold the token and never set scope. an
+// optional server ceiling (CASU_LOGS_SCOPE_PROPERTIES/_LEVELS/
+// _KINDS, comma lists) intersects above mount scope, so no mount
+// can widen past server config. response {ok:true, result:<state
+// envelope>} incl. state unavailable (http 200, reason named);
+// malformed filter/scope is 400 named; auth failure 401.
+const logsCeiling = (vars) => {
+  const dim = (v) => v === undefined ? null
+    : String(v).split(',').map((s) => s.trim()).filter(Boolean);
+  const ceiling = { properties: dim(vars.CASU_LOGS_SCOPE_PROPERTIES),
+    levels: dim(vars.CASU_LOGS_SCOPE_LEVELS),
+    kinds: dim(vars.CASU_LOGS_SCOPE_KINDS) };
+  return Object.values(ceiling).some((v) => v !== null) ? ceiling : null;
+};
+const logsBad = (message, key = null) => {
+  const e = new Error(message);
+  e.code = 'bad_filter';
+  if (key) e.key = key;
+  return e;
+};
+function parseLogsQueryBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    throw logsBad('json object body required: {filter, scope, mode}');
+  const keys = Object.keys(body);
+  const wrapper = ['filter', 'scope', 'mode', 'fields_cap'];
+  if (keys.some((k) => wrapper.includes(k))) {
+    for (const k of keys)
+      if (!wrapper.includes(k))
+        throw logsBad(`unknown query key: ${k} (allowed: ${wrapper.join(', ')})`, k);
+    return { filter: body.filter ?? {}, scope: body.scope ?? null,
+      mode: body.mode ?? 'stream', fieldsCap: body.fields_cap ?? null };
+  }
+  // bare filter object
+  return { filter: body, scope: null, mode: 'stream', fieldsCap: null };
+}
+function parseLogsScopeParams(params) {
+  const scopeJson = params.get('scope');
+  const dims = { properties: params.getAll('scope_properties'),
+    levels: params.getAll('scope_levels'),
+    kinds: params.getAll('scope_kinds') };
+  const hasDims = Object.values(dims).some((v) => v.length);
+  if (scopeJson && hasDims)
+    throw logsBad('give scope as json or scope_* params, not both', 'scope');
+  if (scopeJson) {
+    try { return JSON.parse(scopeJson); }
+    catch { throw logsBad('bad scope json', 'scope'); }
+  }
+  if (!hasDims && !params.get('scope_label')) return null;
+  const scope = { label: params.get('scope_label') || null };
+  for (const [dim, vals] of Object.entries(dims))
+    if (vals.length)
+      scope[dim] = vals.flatMap((v) => v.split(','))
+        .map((s) => s.trim()).filter(Boolean);
+  return scope;
+}
+function parseLogsQueryParams(params) {
+  const allowed = new Set([...LOG_FILTER_KEYS, 'filter', 'mode', 'fields_cap',
+    'scope', 'scope_properties', 'scope_levels', 'scope_kinds',
+    'scope_label', 'fields']);
+  for (const k of params.keys())
+    if (!allowed.has(k) && !k.startsWith('field.'))
+      throw logsBad(`unknown query param: ${k}`, k);
+  const scope = parseLogsScopeParams(params);
+  const mode = params.get('mode') || 'stream';
+  const fieldsCap = params.get('fields_cap')
+    ? Number(params.get('fields_cap')) : null;
+  if (params.get('filter')) {
+    const simple = LOG_FILTER_KEYS.filter((k) => params.has(k));
+    if (simple.length || [...params.keys()].some((k) =>
+      k.startsWith('field.') || k === 'fields'))
+      throw logsBad('give filter as json or simple params, not both',
+        'filter');
+    let filter;
+    try { filter = JSON.parse(params.get('filter')); }
+    catch { throw logsBad('bad filter json', 'filter'); }
+    return { filter, scope, mode, fieldsCap };
+  }
+  const filter = {};
+  for (const dim of ['property', 'level', 'kind']) {
+    const vals = params.getAll(dim)
+      .flatMap((v) => v.split(',')).map((s) => s.trim()).filter(Boolean);
+    if (vals.length) filter[dim] = vals;
+  }
+  for (const k of ['since', 'until', 'fingerprint', 'trace', 'text',
+      'cursor'])
+    if (params.get(k)) filter[k] = params.get(k);
+  if (params.get('limit')) filter.limit = Number(params.get('limit'));
+  if (params.get('skew'))
+    filter.skew = ['1', 'true'].includes(params.get('skew'));
+  const fields = {};
+  if (params.get('fields')) {
+    try { Object.assign(fields, JSON.parse(params.get('fields'))); }
+    catch { throw logsBad('bad fields json', 'fields'); }
+  }
+  for (const k of params.keys())
+    if (k.startsWith('field.')) fields[k.slice(6)] = params.get(k);
+  if (Object.keys(fields).length) filter.fields = fields;
+  return { filter, scope, mode, fieldsCap };
+}
 import { QUEUE_HANDLERS } from './queue.js';
 import { report as reportProgress, list as listProgress,
   aggregate as aggregateProgress, loadTokens as loadProgressTokens,
@@ -363,6 +472,8 @@ export function createCasuServer(vars = {}, opts = {}) {
         '/processes.json', '/stores.json', '/logs.json', '/units.json',
         '/manifest.json', '/audit.json', '/audit/run.json',
         '/audit/history.json', '/registry-doctor.json',
+        '/logs/events.json', '/logs/problems.json', '/logs/kinds.json',
+        '/logs/query.json', '/logs/event.json',
         '/egress/', '/egress/health', '/egress/fetch']
         .map((e) => base() + e) };
   }
@@ -833,9 +944,33 @@ export function createCasuServer(vars = {}, opts = {}) {
         { ...opts, tunnel: egressTunnel });
       return handle.egress(req, rel0, url, ctx);
     }
-    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
+    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/logs/query.json' || rel0 === '/logs/event.json' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
       let body = {};
       try { body = await req.json(); } catch { return send(400, dumps({ ok: false, error: 'json body required' })); }
+      if (rel0 === '/logs/query.json' || rel0 === '/logs/event.json') {
+        const store = vars.CASU_LOGS_STORE || undefined;
+        const { readToken } = loadLogTokens(vars, store);
+        const auth = authorizeLogRead(req.headers.get('authorization'), readToken);
+        if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+        try {
+          const ceiling = logsCeiling(vars);
+          if (rel0 === '/logs/event.json') {
+            for (const k of Object.keys(body || {}))
+              if (!['id', 'scope'].includes(k))
+                throw logsBad(`unknown event key: ${k} (allowed: id, scope)`, k);
+            return send(200, dumps({ ok: true, result:
+              getLogEventComponent({ id: body.id, scope: body.scope ?? null,
+                ceiling, store, source: 'central' }) }));
+          }
+          const q = parseLogsQueryBody(body);
+          return send(200, dumps({ ok: true, result:
+            queryLogsComponent({ ...q, ceiling, store,
+              source: 'central' }) }));
+        } catch (e) {
+          return send(400, dumps({ ok: false, error: e.message,
+            code: e.code || 'bad_filter', ...(e.key ? { key: e.key } : {}) }));
+        }
+      }
       if (rel0 === '/logs/ingest') {
         // central structured logging (spec central-logging):
         // per-property bearer, body property must match token's.
@@ -944,12 +1079,29 @@ export function createCasuServer(vars = {}, opts = {}) {
       } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
     }
     if (rel === '/logs/events.json' || rel === '/logs/problems.json' ||
-        rel === '/logs/kinds.json') {
+        rel === '/logs/kinds.json' || rel === '/logs/query.json' ||
+        rel === '/logs/event.json') {
       const store = vars.CASU_LOGS_STORE || undefined;
       const { readToken } = loadLogTokens(vars, store);
       const auth = authorizeLogRead(req.headers.get('authorization'), readToken);
       if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
       try {
+        if (rel === '/logs/query.json') {
+          const q = parseLogsQueryParams(url.searchParams);
+          return send(200, dumps({ ok: true, result:
+            queryLogsComponent({ ...q, ceiling: logsCeiling(vars),
+              store, source: 'central' }) }));
+        }
+        if (rel === '/logs/event.json') {
+          for (const k of url.searchParams.keys())
+            if (!['id', 'scope', 'scope_properties', 'scope_levels',
+                'scope_kinds', 'scope_label'].includes(k))
+              throw logsBad(`unknown query param: ${k}`, k);
+          return send(200, dumps({ ok: true, result:
+            getLogEventComponent({ id: Number(url.searchParams.get('id')),
+              scope: parseLogsScopeParams(url.searchParams),
+              ceiling: logsCeiling(vars), store, source: 'central' }) }));
+        }
         if (rel === '/logs/problems.json')
           return send(200, dumps({ ok: true, result: logProblems({
             since: url.searchParams.get('since') || '30d', store }) }));
@@ -962,7 +1114,11 @@ export function createCasuServer(vars = {}, opts = {}) {
           kind: url.searchParams.get('kind') || null,
           fingerprint: url.searchParams.get('fingerprint') || null,
           limit: Number(url.searchParams.get('limit')) || 100, store }) }));
-      } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
+      } catch (e) {
+        return send(400, dumps({ ok: false, error: e.message,
+          ...(e.code ? { code: e.code } : {}),
+          ...(e.key ? { key: e.key } : {}) }));
+      }
     }
     if (rel === '/queue.json' || rel === '/queue/aging.json') {
       if (!vars.CASU_QUEUE_TOKEN ||

@@ -247,3 +247,311 @@ test("consultLogs: central, no-config, and fetch-failure states", async () => {
   expect(failed.unavailable).toContain("conn refused");
   expect(JSON.stringify(failed)).not.toContain("r-test");
 });
+
+// --- polybius log viewer slice A: server component -----------------
+const seedViewer = async () => {
+  const s = store();
+  const at = (now, ev) => ingest(ev, { store: s, now });
+  at("2026-12-31T00:01:00Z", { property: "paste", level: "error",
+    kind: "paste.failed", msg: "db exploded", trace: "tr-1",
+    ts: "2026-12-31T00:00:30Z", fields: { tx: "tx-1", agent: "tacitus" } });
+  at("2026-12-31T00:03:00Z", { property: "paste", level: "error",
+    kind: "paste.failed", msg: "db exploded",
+    ts: "2026-12-31T00:02:30Z", fields: { tx: "tx-1" } });
+  at("2026-12-31T00:05:00Z", { property: "casu", level: "info",
+    kind: "estate.load", msg: "loaded casu",
+    ts: "2026-12-31T00:04:30Z", fields: { module: "casu" } });
+  // producer clock 4h behind received_at: skew flagged, sort unmoved
+  at("2026-12-31T00:06:00Z", { property: "casu", level: "warning",
+    kind: "casu.slow", msg: "slow thing", ts: "2026-12-30T20:00:00Z" });
+  at("2026-12-31T00:08:00Z", { property: "infra", level: "info",
+    kind: "timer.ok", msg: "timer ok", ts: "2026-12-31T00:07:30Z",
+    // fields json must stay under ~500b: ingest redact() slices there
+    fields: { agent: "patch", blob: "word ".repeat(60) } });
+  return s;
+};
+
+test("viewer component: stream received_at sort, skew flag, facets", async () => {
+  const { queryLogsComponent } = await import("../src/logs.js");
+  const s = await seedViewer();
+  const out = queryLogsComponent({ store: s, source: "central" });
+  expect(out.state).toBe("ok");
+  expect(out.source).toBe("central");
+  expect(out.total).toBe(5);
+  expect(out.returned).toBe(5);
+  // newest received_at first; skewed casu.slow sits by received_at,
+  // not by its 4h-old producer ts
+  expect(out.events.map((e) => e.kind)).toEqual(
+    ["timer.ok", "casu.slow", "estate.load", "paste.failed", "paste.failed"]);
+  const slow = out.events[1];
+  expect(slow.skew).toBe(true);
+  expect(slow.skew_ms).toBeGreaterThan(4 * 3600 * 1000 - 60000);
+  expect(out.events[0].skew).toBe(false);
+  expect(out.facets.filtered.property).toEqual(
+    { paste: 2, casu: 2, infra: 1 });
+  expect(out.facets.filtered.level).toEqual(
+    { error: 2, info: 2, warning: 1 });
+  expect(out.facets.filtered.agent).toEqual({ tacitus: 1, patch: 1 });
+  expect(out.facets.filtered.skew).toEqual({ skewed: 1, not_skewed: 4 });
+  expect(out.scope.clamped).toBe(false);
+  expect(out.fetched_at).toBeTruthy();
+  // skew facetable
+  const skewed = queryLogsComponent({ store: s, filter: { skew: true } });
+  expect(skewed.events.map((e) => e.kind)).toEqual(["casu.slow"]);
+});
+
+test("viewer component: filter narrows, unfiltered facets show exclusions", async () => {
+  const { queryLogsComponent } = await import("../src/logs.js");
+  const s = await seedViewer();
+  const out = queryLogsComponent({ store: s,
+    filter: { property: ["paste"], level: ["error"],
+      fields: { tx: "tx-1" } } });
+  expect(out.total).toBe(2);
+  expect(out.facets.filtered.kind).toEqual({ "paste.failed": 2 });
+  // exclusions visible as counts, not absence
+  expect(out.facets.unfiltered_in_scope.property).toEqual(
+    { paste: 2, casu: 2, infra: 1 });
+  expect(out.facets.unfiltered_in_scope.kind["estate.load"]).toBe(1);
+  const text = queryLogsComponent({ store: s, filter: { text: "EXPLOD" } });
+  expect(text.total).toBe(2);
+  const trace = queryLogsComponent({ store: s, filter: { trace: "tr-1" } });
+  expect(trace.total).toBe(1);
+  const windowed = queryLogsComponent({ store: s,
+    filter: { since: "2026-12-31T00:04:00Z",
+      until: "2026-12-31T00:06:00Z" } });
+  expect(windowed.events.map((e) => e.kind))
+    .toEqual(["casu.slow", "estate.load"]);
+});
+
+test("viewer component: empty != unavailable, unknown keys fail loud", async () => {
+  const { queryLogsComponent, getLogEventComponent } =
+    await import("../src/logs.js");
+  const s = await seedViewer();
+  const empty = queryLogsComponent({ store: s,
+    filter: { kind: ["does.not.exist"] } });
+  expect(empty.state).toBe("empty");
+  expect(empty.total).toBe(0);
+  expect(empty.events).toEqual([]);
+  // counts prove the store is non-empty; the filter excluded all
+  expect(empty.facets.unfiltered_in_scope.kind["estate.load"]).toBe(1);
+  const missing = queryLogsComponent({
+    store: join(tmpdir(), "casu-no-such-viewer.db") });
+  expect(missing.state).toBe("unavailable");
+  expect(missing.total).toBeNull(); // unknown, not zero
+  expect(missing.reason).toContain("not consulted");
+  expect(getLogEventComponent({ id: 1,
+    store: join(tmpdir(), "casu-no-such-viewer.db") }).state)
+    .toBe("unavailable");
+  expect(() => queryLogsComponent({ store: s,
+    filter: { propert: ["paste"] } })).toThrow(/unknown filter key: propert/);
+  expect(() => queryLogsComponent({ store: s,
+    filter: { level: ["fatal"] } })).toThrow(/unknown level/);
+  expect(() => queryLogsComponent({ store: s,
+    scope: { propertiez: ["paste"] } })).toThrow(/unknown scope key/);
+  expect(() => queryLogsComponent({ store: s, mode: "grep" }))
+    .toThrow(/unknown mode/);
+  expect(() => queryLogsComponent({ store: s,
+    filter: { cursor: "garbage!!" } })).toThrow(/cursor/);
+});
+
+test("viewer component: scope clamp reported, filter cannot widen", async () => {
+  const { queryLogsComponent, getLogEventComponent } =
+    await import("../src/logs.js");
+  const s = await seedViewer();
+  const scope = { properties: ["casu"], label: "casu mount" };
+  const widened = queryLogsComponent({ store: s, scope,
+    filter: { property: ["paste", "casu"] } });
+  expect(widened.scope.clamped).toBe(true);
+  expect(widened.scope.clamp_reasons.join(" ")).toContain("paste");
+  expect(widened.scope.applied.property).toEqual(["casu"]);
+  expect(widened.events.every((e) => e.property === "casu")).toBe(true);
+  expect(widened.facets.unfiltered_in_scope.property).toEqual({ casu: 2 });
+  // filter entirely outside scope: empty-with-counts, never paste rows
+  const outside = queryLogsComponent({ store: s, scope,
+    filter: { property: ["paste"] } });
+  expect(outside.state).toBe("empty");
+  expect(outside.scope.applied.property).toEqual([]);
+  expect(outside.facets.unfiltered_in_scope.property).toEqual({ casu: 2 });
+  // level ceiling
+  const ceiling = queryLogsComponent({ store: s,
+    scope: { levels: ["error", "warning"] },
+    filter: { level: ["info", "error"] } });
+  expect(ceiling.scope.clamped).toBe(true);
+  expect(ceiling.events.every((e) => e.level !== "info")).toBe(true);
+  // server ceiling beats mount scope
+  const capped = queryLogsComponent({ store: s,
+    scope: { properties: ["paste", "casu"] },
+    ceiling: { properties: ["casu"] } });
+  expect(capped.scope.clamped).toBe(true);
+  expect(capped.events.every((e) => e.property === "casu")).toBe(true);
+  // event by id: out-of-scope indistinguishable from nonexistent
+  const all = queryLogsComponent({ store: s });
+  const pasteId = all.events.find((e) => e.property === "paste").id;
+  const outOfScope = getLogEventComponent({ id: pasteId, scope, store: s });
+  const nonexistent = getLogEventComponent({ id: 999999, scope, store: s });
+  expect(outOfScope.found).toBe(false);
+  expect(outOfScope.state).toBe(nonexistent.state);
+  expect(outOfScope.event).toBeNull();
+  expect(JSON.stringify(outOfScope)).not.toContain("paste.failed");
+  const inScope = getLogEventComponent({ id: pasteId, store: s });
+  expect(inScope.found).toBe(true);
+  expect(inScope.event.fields.tx).toBe("tx-1");
+  expect(inScope.event.fields_truncated).toBe(false);
+});
+
+test("viewer component: cursor pagination, limit cap, fields truncation", async () => {
+  const { queryLogsComponent } = await import("../src/logs.js");
+  const s = await seedViewer();
+  const p1 = queryLogsComponent({ store: s, filter: { limit: 2 } });
+  expect(p1.returned).toBe(2);
+  expect(p1.has_more).toBe(true);
+  expect(p1.next_cursor).toBeTruthy();
+  const p2 = queryLogsComponent({ store: s,
+    filter: { limit: 2, cursor: p1.next_cursor } });
+  const p3 = queryLogsComponent({ store: s,
+    filter: { limit: 2, cursor: p2.next_cursor } });
+  const ids = [...p1.events, ...p2.events, ...p3.events].map((e) => e.id);
+  expect(new Set(ids).size).toBe(5);
+  expect(p3.has_more).toBe(false);
+  expect(p3.next_cursor).toBeNull();
+  expect(p1.total).toBe(5); // total matched, not page size
+  const capped = queryLogsComponent({ store: s, filter: { limit: 99999 } });
+  expect(capped.limit).toBe(500);
+  expect(capped.notes.join(" ")).toContain("limit clamped");
+  const trunc = queryLogsComponent({ store: s, fieldsCap: 256,
+    filter: { property: ["infra"] } });
+  expect(trunc.events[0].fields_truncated).toBe(true);
+  expect(trunc.events[0].fields_original_size).toBeGreaterThan(256);
+  expect(trunc.events[0].fields._truncated_preview).toBeTruthy();
+});
+
+test("viewer component: aggregate problems + fingerprint pivot + kinds", async () => {
+  const { queryLogsComponent, kinds } = await import("../src/logs.js");
+  const s = await seedViewer();
+  const agg = queryLogsComponent({ store: s, mode: "aggregate" });
+  expect(agg.state).toBe("ok");
+  // error+warning only by default: paste.failed x2, casu.slow x1
+  expect(agg.total).toBe(2);
+  const top = agg.problems[0];
+  expect(top).toMatchObject({ property: "paste", kind: "paste.failed",
+    count: 2, levels: ["error"], sample: "db exploded" });
+  expect(top.first).toBe("2026-12-31T00:01:00Z");
+  expect(top.last).toBe("2026-12-31T00:03:00Z");
+  expect(top.sample_id).toBeTruthy();
+  expect(agg.notes.join(" ")).toContain("error+warning");
+  // pivot: fingerprint -> its events is just a filter; counts agree
+  const pivot = queryLogsComponent({ store: s,
+    filter: { fingerprint: top.fingerprint } });
+  expect(pivot.total).toBe(top.count);
+  expect(pivot.events.every((e) =>
+    e.fingerprint === top.fingerprint)).toBe(true);
+  // explicit level overrides aggregate default
+  const infoAgg = queryLogsComponent({ store: s, mode: "aggregate",
+    filter: { level: ["info"] } });
+  expect(infoAgg.problems.map((p) => p.kind).sort())
+    .toEqual(["estate.load", "timer.ok"]);
+  // kinds mode matches kinds() inventory for the same store
+  const km = queryLogsComponent({ store: s, mode: "kinds" });
+  expect(km.kinds.map((k) => [k.kind, k.count]))
+    .toEqual(kinds({ store: s }).map((k) => [k.kind, k.count]));
+  expect(km.facets.unfiltered_in_scope.kind["paste.failed"]).toBe(2);
+});
+
+test("viewer consult: ok/empty/unavailable/partial, token never returned", async () => {
+  const { queryLogsComponent, consultLogQuery, consultLogEvent } =
+    await import("../src/logs.js");
+  const s = await seedViewer();
+  // fake central: serves the real component over the consult seam
+  const fetchImpl = async (url, opts) => {
+    expect(opts.headers.authorization).toBe("Bearer r-viewer-test");
+    const body = JSON.parse(opts.body);
+    const result = url.endsWith("/logs/query.json")
+      ? queryLogsComponent({ ...body, fieldsCap: body.fields_cap,
+          store: s, source: "central" })
+      : null;
+    return { ok: true, json: async () => ({ ok: true, result }) };
+  };
+  const cfg = { url: "https://x.example/casu", readToken: "r-viewer-test" };
+  const ok = await consultLogQuery({ cfg, fetchImpl });
+  expect(ok.state).toBe("ok");
+  expect(ok.total).toBe(5);
+  expect(JSON.stringify(ok)).not.toContain("r-viewer-test");
+  const empty = await consultLogQuery({ cfg, fetchImpl,
+    filter: { kind: ["nope"] } });
+  expect(empty.state).toBe("empty");
+  expect(empty.facets.unfiltered_in_scope.kind["estate.load"]).toBe(1);
+  const noCfg = await consultLogQuery({ cfg: null, fetchImpl });
+  expect(noCfg.state).toBe("unavailable");
+  expect(noCfg.total).toBeNull();
+  expect(noCfg.events).toEqual([]);
+  const down = await consultLogQuery({ cfg,
+    fetchImpl: async () => { throw new Error("conn refused"); } });
+  expect(down.state).toBe("unavailable");
+  expect(down.reason).toContain("conn refused");
+  const partial = await consultLogQuery({ fetchImpl, sources: [
+    { name: "central", cfg },
+    { name: "local", cfg: null }] });
+  expect(partial.state).toBe("partial");
+  expect(partial.total).toBe(5);
+  expect(partial.missing[0].source).toBe("local");
+  expect(partial.reason).toContain("partial");
+  // typo fails loud before any fetch, even with no config
+  await expect(consultLogQuery({ cfg: null, filter: { propert: [] } }))
+    .rejects.toThrow(/unknown filter key/);
+  const evDown = await consultLogEvent({ id: 1, cfg: null });
+  expect(evDown.state).toBe("unavailable");
+  expect(evDown.found).toBe(false);
+});
+
+test("viewer routes: query/event auth, clamp, named 400, ceiling vars", async () => {
+  const { createCasuServer } = await import("../src/server.js");
+  const s = await seedViewer();
+  const srv = createCasuServer({ CASU_LOGS_STORE: s,
+    CASU_LOGS_TOKENS: JSON.stringify({ paste: "lt-viewer" }),
+    CASU_LOGS_READ_TOKEN: "lr-viewer" });
+  const post = (p, body, tok) => srv.handle(new Request(
+    `http://x/casu${p}`, { method: "POST",
+      headers: { authorization: `Bearer ${tok}` },
+      body: JSON.stringify(body) }));
+  const get = (p, tok) => srv.handle(new Request(`http://x/casu${p}`,
+    { headers: { authorization: `Bearer ${tok}` } }));
+  expect((await post("/logs/query.json", {}, "lt-viewer")).status).toBe(401);
+  const res = await post("/logs/query.json",
+    { filter: { property: ["paste", "casu"] },
+      scope: { properties: ["casu"], label: "casu mount" } }, "lr-viewer");
+  expect(res.status).toBe(200);
+  const body = await res.json();
+  expect(body.ok).toBe(true);
+  expect(body.result.source).toBe("central");
+  expect(body.result.scope.clamped).toBe(true);
+  expect(body.result.events.every((e) => e.property === "casu")).toBe(true);
+  expect(JSON.stringify(body)).not.toContain("lr-viewer");
+  const bad = await post("/logs/query.json",
+    { filter: { propert: ["casu"] } }, "lr-viewer");
+  expect(bad.status).toBe(400);
+  expect((await bad.json()).key).toBe("propert");
+  const getRes = await get(
+    "/logs/query.json?property=paste&level=error&field.tx=tx-1",
+    "lr-viewer");
+  expect((await getRes.json()).result.total).toBe(2);
+  const getBad = await get("/logs/query.json?propert=paste", "lr-viewer");
+  expect(getBad.status).toBe(400);
+  const evId = body.result.events[0].id;
+  const ev = await get(`/logs/event.json?id=${evId}`, "lr-viewer");
+  expect((await ev.json()).result.found).toBe(true);
+  const evScoped = await post("/logs/event.json",
+    { id: evId, scope: { properties: ["paste"] } }, "lr-viewer");
+  expect((await evScoped.json()).result.found).toBe(false);
+  // server ceiling vars clamp above mount scope
+  const capped = createCasuServer({ CASU_LOGS_STORE: s,
+    CASU_LOGS_READ_TOKEN: "lr-viewer",
+    CASU_LOGS_SCOPE_PROPERTIES: "infra" });
+  const cappedRes = await capped.handle(new Request(
+    "http://x/casu/logs/query.json", { method: "POST",
+      headers: { authorization: "Bearer lr-viewer" },
+      body: JSON.stringify({ scope: { properties: ["paste", "infra"] } }) }));
+  const cappedBody = await cappedRes.json();
+  expect(cappedBody.result.scope.clamped).toBe(true);
+  expect(cappedBody.result.events.every((e) =>
+    e.property === "infra")).toBe(true);
+});
