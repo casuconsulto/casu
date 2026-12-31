@@ -1,5 +1,7 @@
 // egress proxy (spec egress-proxy): deny-default outbound fetch
-// surface. grants match wildcard host patterns; expiry is never
+// surface. grants match wildcard host patterns plus an optional
+// port/range list (oz 2026-12-31: capture ports too; absent =
+// all ports); expiry is never
 // an option (always allowed means always, oz 2026-12-31): every
 // grant is forever, revocation is the only end. unmatched fetches
 // queue as pending for
@@ -29,13 +31,60 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
     "'": '&#39;' }[c]));
 
-// ---- pattern grammar: [scheme://]host-pattern[:port][/path] ----
+// ---- port list grammar: "22,443,8000-9000" (absent = all) ----
+// a grant captures ports as a list of single ports and ranges;
+// matching is host-pattern AND port-in-list. empty/absent list
+// means every port, so pre-ports grants keep their meaning.
+export function parsePorts(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (Array.isArray(raw)) { // stored form [{from,to},...]
+    if (!raw.length) return null;
+    return parsePorts(raw.map((r) => typeof r === 'number'
+      ? String(r) : r.from === r.to ? String(r.from)
+        : `${r.from}-${r.to}`).join(','));
+  }
+  const s = String(raw).trim().toLowerCase().replace(/\s+/g, '');
+  if (!s || s === 'all' || s === '*') return null;
+  const ranges = s.split(',').map((part) => {
+    const m = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!m) throw new Error(`unparseable port/range: ${part} `
+      + '(want 22,443,8000-9000)');
+    const from = Number(m[1]);
+    const to = m[2] ? Number(m[2]) : from;
+    if (from < 1 || to > 65535 || from > to)
+      throw new Error(`port range out of bounds: ${part} (1-65535)`);
+    return { from, to };
+  }).sort((a, b) => a.from - b.from || a.to - b.to);
+  const merged = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r.from <= last.to + 1) last.to = Math.max(last.to, r.to);
+    else merged.push({ ...r });
+  }
+  return merged;
+}
+export const formatPorts = (ports) => {
+  const list = parsePorts(ports);
+  return list ? list.map((r) => r.from === r.to
+    ? String(r.from) : `${r.from}-${r.to}`).join(',') : null;
+};
+export const portsLabel = (ports) => formatPorts(ports) || 'all ports';
+export function portAllowed(ports, port) {
+  const list = parsePorts(ports);
+  if (!list) return true;
+  return Number.isInteger(port) &&
+    list.some((r) => port >= r.from && port <= r.to);
+}
+
+// ---- pattern grammar ----
+// [scheme://]host-pattern[:port[,port|lo-hi...]][/path]
 export function parsePattern(raw) {
-  const s = String(raw || '').trim().toLowerCase();
+  const s = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
   if (!s) throw new Error('pattern required');
-  const m = s.match(/^(?:(https?):\/\/)?(\[[0-9a-f:]+\]|[^/:]+)(?::(\d+))?(\/.*)?$/);
+  const m = s.match(/^(?:(https?):\/\/)?(\[[0-9a-f:]+\]|[^/:]+)(?::([0-9,-]+))?(\/.*)?$/);
   if (!m) throw new Error(`unparseable pattern: ${raw}`);
-  const [, scheme, rawHost, port, pathPrefix] = m;
+  const [, scheme, rawHost, portSpec, pathPrefix] = m;
+  const ports = parsePorts(portSpec || null);
   const host = rawHost.replace(/^\[|\]$/g, '');
   if (host === '*')
     throw new Error('bare * host refused: name a suffix, e.g. *.example.com');
@@ -51,7 +100,9 @@ export function parsePattern(raw) {
   if (wild && (bare === 'ts.net' || bare.endsWith('.ts.net')))
     throw new Error('tailnet wildcard refused: grant the exact peer host');
   return { raw: s, scheme: scheme || null, host, wild,
-    suffix: wild ? bare : null, port: port ? Number(port) : null,
+    suffix: wild ? bare : null, ports,
+    port: ports?.length === 1 && ports[0].from === ports[0].to
+      ? ports[0].from : null,
     pathPrefix: pathPrefix || null };
 }
 
@@ -63,10 +114,10 @@ export function matchPattern(pattern, url) {
   if (p.wild) {
     if (host === p.suffix || !host.endsWith('.' + p.suffix)) return false;
   } else if (host !== p.host) return false;
-  if (p.port) {
+  if (p.ports) {
     const eff = u.port ? Number(u.port)
       : u.protocol === 'https:' ? 443 : 80;
-    if (eff !== p.port) return false;
+    if (!portAllowed(p.ports, eff)) return false;
   }
   if (p.pathPrefix && !u.pathname.startsWith(p.pathPrefix)) return false;
   return true;
@@ -93,11 +144,17 @@ export const isTailnetUrl = (url) => {
   try { return isTailnetHost(new URL(url).hostname); }
   catch { return false; }
 };
-// suggested grant for a pending url: tailnet checks scope to
-// scheme+host+port (the service being probed), public exact host.
+// suggested grant for a pending url: bare host pattern; the
+// captured port rides separately as the suggested port list, so
+// oz can widen to ranges or clear it for all ports at tap time.
 export function suggestedPattern(url) {
-  // destination grant: bare host, port-agnostic (oz 2026-12-31)
   return new URL(url).hostname.toLowerCase();
+}
+export function capturedPort(url) {
+  const u = typeof url === 'string' ? new URL(url) : url;
+  if (u.port) return Number(u.port);
+  return u.protocol === 'https:' ? 443
+    : u.protocol === 'http:' ? 80 : null;
 }
 
 // ---- hard deny: never queueable, never grantable ----
@@ -166,31 +223,46 @@ export function activeGrants(store) {
   return store.grants;
 }
 export const expiryLabel = () => 'forever';
-export function grantForHost(store, host) {
+// a grant's port list: stored field wins, pattern suffix is the
+// legacy spelling; both absent = all ports.
+export function grantPorts(grant) {
+  if (grant.ports !== undefined) return parsePorts(grant.ports);
+  try { return parsePattern(grant.pattern).ports; }
+  catch { return null; }
+}
+export function grantForHost(store, host, port = null) {
   const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
   return activeGrants(store).find((g) => {
-    const p = parsePattern(g.pattern);
-    return p.wild ? h !== p.suffix && h.endsWith('.' + p.suffix)
+    let p;
+    try { p = parsePattern(g.pattern); } catch { return false; }
+    const hostOk = p.wild
+      ? h !== p.suffix && h.endsWith('.' + p.suffix)
       : h === p.host;
+    if (!hostOk) return false;
+    // port given: host AND port must match. no port asked
+    // (host-only lookup): any grant for the host answers.
+    return port === null || portAllowed(grantPorts(g), port);
   });
 }
 export function checkUrl(store, url) {
   const hard = hardDenyReason(url);
   if (hard) return { allowed: false, hard_denied: true, reason: hard };
   const u = new URL(url);
-  // whitelist governs destinations, not ports/scheme/path
-  const grant = grantForHost(store, u.hostname);
+  const port = capturedPort(u);
+  const grant = grantForHost(store, u.hostname, port);
   const tailnet = isTailnetHost(u.hostname);
   return grant
-    ? { allowed: true, grant_id: grant.id, pattern: grant.pattern, tailnet }
-    : { allowed: false, hard_denied: false, host: u.hostname, tailnet,
-        suggested_pattern: suggestedPattern(u.href) };
+    ? { allowed: true, grant_id: grant.id, pattern: grant.pattern,
+        ports: grantPorts(grant), port, tailnet }
+    : { allowed: false, hard_denied: false, host: u.hostname, port,
+        tailnet, suggested_pattern: suggestedPattern(u.href),
+        suggested_ports: port ? String(port) : null };
 }
 
-// port-agnostic destination check for the tunnel (oz 2026-12-31):
-// the whitelist governs destinations, not ports. a grant matches
-// by host (exact or *.suffix) whatever scheme/port/path it was
-// written with, so one oz tap covers every port on that host.
+// destination check for the tunnel: host pattern AND port list
+// must both match (oz 2026-12-31). a grant with no port list
+// covers every port on its host; a grant with one covers only
+// those ports/ranges, whatever scheme/path it was written with.
 export function checkDestination(store, host, port) {
   const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
   if (!h || !Number.isInteger(port) || port < 1 || port > 65535)
@@ -199,36 +271,41 @@ export function checkDestination(store, host, port) {
   const hard = hardDenyReason(
     `http://${h.includes(':') ? `[${h}]` : h}/`);
   if (hard) return { allowed: false, hard_denied: true, reason: hard };
-  const grant = grantForHost(store, h);
+  const grant = grantForHost(store, h, port);
   const tailnet = isTailnetHost(h);
   return grant
     ? { allowed: true, grant_id: grant.id, pattern: grant.pattern,
-        host: h, port, tailnet }
+        ports: grantPorts(grant), host: h, port, tailnet }
     : { allowed: false, hard_denied: false, host: h, port, tailnet,
-        suggested_pattern: h };
+        suggested_pattern: h, suggested_ports: String(port) };
 }
 
 export function enqueuePending(store, { url, method = 'GET', context = {} },
     now = Date.now()) {
   const u = new URL(url);
   const host = u.hostname.toLowerCase();
+  const port = capturedPort(u);
   let entry = store.pending.find((p) => p.host === host &&
-    p.method === method && p.state !== 'approved');
+    p.method === method && (p.port ?? null) === port &&
+    p.state !== 'approved');
   if (entry) {
     const reopened = entry.state === 'denied';
     entry.state = 'pending';
     entry.count += 1;
     entry.last_seen = nowIso(now);
     entry.url = url;
+    entry.port = port;
     entry.suggested_pattern = suggestedPattern(url);
+    entry.suggested_ports = port ? String(port) : null;
     for (const k of ['actor', 'task', 'reason'])
       if (context[k]) entry.context[k] = String(context[k]).slice(0, 500);
     if (reopened) audit(store, 'pending-reopened',
       { pending_id: entry.id, host }, now);
     return entry;
   }
-  entry = { id: newId(), url, host, method,
+  entry = { id: newId(), url, host, port, method,
     suggested_pattern: suggestedPattern(url),
+    suggested_ports: port ? String(port) : null,
     context: { actor: String(context.actor || '').slice(0, 500),
       task: String(context.task || '').slice(0, 500),
       reason: String(context.reason || '').slice(0, 500) },
@@ -241,18 +318,30 @@ export function enqueuePending(store, { url, method = 'GET', context = {} },
 
 // grant creation: web tap only. actor is fixed by the caller in
 // the web handler; nothing else in the system calls this.
-export function addGrant(store, { pattern, note,
+export function addGrant(store, { pattern, ports, note,
     source_pending_id = null, actor = 'oz-web' }, now = Date.now()) {
   const p = parsePattern(pattern);
-  const grant = { id: newId(), pattern: p.raw,
+  const fromField = parsePorts(ports);
+  if (p.ports && fromField &&
+      formatPorts(p.ports) !== formatPorts(fromField))
+    throw new Error('ports given in both pattern and ports field '
+      + 'and they differ; pick one spelling');
+  const list = fromField || p.ports;
+  // canonical pattern carries the port list when the spelling is
+  // plain host[:ports]; scheme/path spellings keep ports in the
+  // field only, which grantPorts() reads first either way.
+  const canonical = list && !p.ports && !p.scheme && !p.pathPrefix
+    ? `${p.raw}:${formatPorts(list)}` : p.raw;
+  const grant = { id: newId(), pattern: canonical,
+    ports: list, // null = all ports
     created_at: nowIso(now),
     expires_at: null, // never an option: always means always
     created_by: actor, source_pending_id,
     note: String(note || '').slice(0, 500) };
   store.grants.push(grant);
   audit(store, 'grant-created', { grant_id: grant.id,
-    pattern: grant.pattern, expires_at: grant.expires_at,
-    actor }, now);
+    pattern: grant.pattern, ports: formatPorts(list),
+    expires_at: grant.expires_at, actor }, now);
   return grant;
 }
 
@@ -263,6 +352,11 @@ export function approvePending(store, id, opts = {}, now = Date.now()) {
     throw new Error(`pending ${id} already approved`);
   const grant = addGrant(store, {
     pattern: opts.pattern || entry.suggested_pattern || entry.host,
+    // ports unspecified = the captured port; explicit ''/null
+    // from the ui field cleared = all ports.
+    ports: opts.ports !== undefined ? opts.ports
+      : entry.suggested_ports
+        ?? (entry.port ? String(entry.port) : null),
     note: opts.note,
     source_pending_id: id, actor: opts.actor }, now);
   entry.state = 'approved';
@@ -375,26 +469,39 @@ function renderPage(store, { session, page = 1, flash = '' }) {
   // per-row fields are named pattern:<id>. nested
   // forms are invalid html — browsers submit the outer form,
   // which is how "unknown batch action null" happened.
-  const pendingRows = paginate(pending).map((p) => `
+  const pendingRows = paginate(pending).map((p) => {
+    // old pending rows predate port capture: derive from url.
+    let captured = p.port ?? null;
+    if (captured === null) { try { captured = capturedPort(p.url); }
+      catch { captured = null; } }
+    const portsValue = p.suggested_ports
+      ?? (captured ? String(captured) : '');
+    return `
     <li>${canWrite ? `<label><input type="checkbox" name="ids"
       value="${p.id}">` : ''}<strong>${esc(p.host)}</strong>${canWrite
-      ? '</label>' : ''} ${esc(p.method)}
+      ? '</label>' : ''} ${esc(p.method)}${captured
+      ? ` port ${captured}` : ''}
     ×${p.count}<br><small>${esc(p.url)}</small><br>
     <small>actor ${esc(p.context.actor || '—')} · task
     ${esc(p.context.task || '—')} · reason
     ${esc(p.context.reason || '—')}<br>first ${esc(p.first_seen)}
     · last ${esc(p.last_seen)}</small>${canWrite ? `<br>
     <label>pattern <input name="pattern:${p.id}"
-      value="${esc(p.suggested_pattern || p.host)}"></label>
+      value="${esc(p.suggested_pattern || p.host)}"
+      placeholder="*.example.com"></label>
+    <label>ports <input name="ports:${p.id}"
+      value="${esc(portsValue)}"
+      placeholder="22,443,8000-9000 · blank = all ports"></label>
     <button name="single" value="approve:${p.id}" type="submit">
       approve</button>
     <button name="single" value="deny:${p.id}" type="submit">
-      deny</button>` : ''}</li>`).join('');
+      deny</button>` : ''}</li>`;
+  }).join('');
   const grantRows = (rows) => paginate(rows).map((g) => `
     <li>${canWrite ? `<label><input type="checkbox" name="ids"
       value="${g.id}">` : ''}<strong>${esc(g.pattern)}</strong>${canWrite
       ? '</label>' : ''}<br>
-    <small>forever ·
+    <small>ports ${esc(portsLabel(grantPorts(g)))} · forever ·
     created ${esc(g.created_at)}
     by ${esc(g.created_by)}${g.note ? ` · ${esc(g.note)}` : ''}</small>
     ${canWrite ? `<button name="single" value="revoke:${g.id}"
@@ -424,6 +531,8 @@ function renderPage(store, { session, page = 1, flash = '' }) {
       <form method="post" action="whitelist">${csrfField}
         <label>pattern <input name="pattern"
           placeholder="*.example.com"></label>
+        <label>ports <input name="ports"
+          placeholder="22,443,8000-9000 · blank = all ports"></label>
         <label>note <input name="note"></label>
         <button type="submit">add grant</button>
       </form>
@@ -478,6 +587,7 @@ export function createEgressHandler(vars = {}, opts = {}) {
     if (rel === '/egress/health')
       return json(200, { ok: true, service: 'egress-proxy',
         expiry: 'never', tunnel: true, port_agnostic: true,
+        grant_ports: true,
         grants_active: activeGrants(store).length,
         pending: store.pending.filter((p) => p.state === 'pending').length,
         auth_configured: !!c.secret,
@@ -596,16 +706,19 @@ export function createEgressHandler(vars = {}, opts = {}) {
       const actions = {
         '/egress/approve': () => {
           const { grant } = approvePending(store, form.get('id'),
-            { pattern: form.get('pattern'), actor });
-          flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
+            { pattern: form.get('pattern'),
+              ports: form.get('ports') ?? undefined, actor });
+          flash = `granted ${grant.pattern} `
+            + `ports ${portsLabel(grant.ports)} ${expiryLabel(grant)}`;
         },
         '/egress/deny': () => {
           denyPending(store, form.get('id'), { actor }); flash = 'denied';
         },
         '/egress/whitelist': () => {
           const grant = addGrant(store, { pattern: form.get('pattern'),
-            note: form.get('note'), actor });
-          flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
+            ports: form.get('ports'), note: form.get('note'), actor });
+          flash = `granted ${grant.pattern} `
+            + `ports ${portsLabel(grant.ports)} ${expiryLabel(grant)}`;
         },
         '/egress/revoke': () => {
           const g = revokeGrant(store, form.get('id'), { actor });
@@ -618,8 +731,10 @@ export function createEgressHandler(vars = {}, opts = {}) {
             const [verb, id] = String(single).split(':');
             if (verb === 'approve') {
               const { grant } = approvePending(store, id, {
-                pattern: form.get(`pattern:${id}`), actor });
-              flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
+                pattern: form.get(`pattern:${id}`),
+                ports: form.get(`ports:${id}`) ?? undefined, actor });
+              flash = `granted ${grant.pattern} `
+                + `ports ${portsLabel(grant.ports)} ${expiryLabel(grant)}`;
             } else if (verb === 'deny') {
               denyPending(store, id, { actor }); flash = 'denied';
             } else if (verb === 'revoke') {
@@ -633,7 +748,9 @@ export function createEgressHandler(vars = {}, opts = {}) {
           if (!ids.length) throw new Error('nothing selected');
           for (const id of ids) {
             if (action === 'approve')
-              approvePending(store, id, { actor });
+              approvePending(store, id, {
+                pattern: form.get(`pattern:${id}`) || undefined,
+                ports: form.get(`ports:${id}`) ?? undefined, actor });
             else if (action === 'deny') denyPending(store, id, { actor });
             else revokeGrant(store, id, { actor });
           }
@@ -708,8 +825,9 @@ export function egressRoutedFetch(opts = {}) {
 
 // ---- port-agnostic tunnel (oz 2026-12-31) ----
 // egress should facilitate any egress, not just http fetch: a
-// tcp tunnel over websocket at /casu/egress/tunnel. the whitelist
-// governs destinations, not ports (checkDestination); one muse
+// tcp tunnel over websocket at /casu/egress/tunnel. transport is
+// port-agnostic; grants decide by host pattern + port list
+// (checkDestination); one muse
 // approval for the egress surface itself, never per destination
 // host again. protocol: bearer on upgrade, first message json
 // {host, port, context}, server replies json {ok,...} (denial

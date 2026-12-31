@@ -9,7 +9,8 @@ import { parsePattern, matchPattern, hardDenyReason, emptyStore,
   approvePending, denyPending, revokeGrant, proxyFetch,
   createEgressHandler, egressRun, isTailnetHost, isTailnetUrl,
   suggestedPattern, egressRoutedFetch, checkDestination,
-  createEgressTunnel, startEgressBridge } from '../src/egress-proxy.js';
+  createEgressTunnel, startEgressBridge, parsePorts, formatPorts,
+  portAllowed, capturedPort, grantPorts } from '../src/egress-proxy.js';
 
 const tmpStore = () => path.join(
   fs.mkdtempSync(path.join(os.tmpdir(), 'egress-')), 'store.json');
@@ -222,6 +223,9 @@ test('web handler: oidc login tap grants, csrf, batch, revoke', async () => {
   expect(page).not.toContain('name="days');
   expect(page).not.toContain('action="approve"');
   expect(page).toContain(`name="single" value="approve:${deniedBody.pending_id}"`);
+  // ports captured + editable per row, blank = all ports
+  expect(page).toContain(`name="ports:${deniedBody.pending_id}"`);
+  expect(page).toContain('blank = all ports');
   const csrf = page.match(/name="csrf"\s+value="([^"]+)"/)[1];
   // approve without csrf refused
   const noCsrf = new FormData();
@@ -259,7 +263,8 @@ test('web handler: oidc login tap grants, csrf, batch, revoke', async () => {
   res = await call('/egress/batch',
     { method: 'POST', body: single, headers: { cookie } });
   expect(res.status).toBe(200);
-  expect(await res.text()).toContain('granted *.other.com forever');
+  expect(await res.text())
+    .toContain('granted *.other.com:443 ports 443 forever');
   store = loadStore(storePath);
   expect(store.grants.length).toBe(2);
   expect(store.grants[1].expires_at).toBeNull();
@@ -364,16 +369,19 @@ test('tailnet class: grantable exact-host, other private stays hard', async () =
       context: { actor: 'casu', task: 'delegate-list' } }, { fetchImpl });
   expect(denied.error).toBe('egress-denied');
   expect(calls.length).toBe(0);
-  // oz tap: approve with no pattern edit takes the destination
-  // host, forever; whitelist governs destinations, not ports
+  // oz tap: approve with no edits takes the destination host
+  // and the captured port, forever; other ports stay denied
+  // until oz widens or clears the port list (blank = all)
   const { grant } = approvePending(store, denied.pending_id, {});
-  expect(grant.pattern).toBe('100.83.193.83');
+  expect(grant.pattern).toBe('100.83.193.83:47835');
+  expect(formatPorts(grant.ports)).toBe('47835');
   expect(grant.expires_at).toBeNull();
   const ok = await proxyFetch(store,
     { url: 'http://100.83.193.83:47835/capabilities' }, { fetchImpl });
   expect(ok.ok).toBe(true);
-  expect(checkUrl(store, 'http://100.83.193.83:22/').allowed).toBe(true);
-  expect(checkDestination(store, '100.83.193.83', 2222).allowed).toBe(true);
+  expect(checkUrl(store, 'http://100.83.193.83:22/').allowed).toBe(false);
+  expect(checkDestination(store, '100.83.193.83', 2222).allowed).toBe(false);
+  expect(checkDestination(store, '100.83.193.83', 47835).allowed).toBe(true);
   expect(checkUrl(store, 'http://100.67.106.48:47835/').allowed).toBe(false);
   expect(checkDestination(store, '100.67.106.48', 22).allowed).toBe(false);
   expect(checkDestination(store, '192.168.1.5', 22).hard_denied).toBe(true);
@@ -470,3 +478,75 @@ test('tunnel + bridge: socks5 through http session tunnel, denial queues pending
     bridge.close(); srv.stop(true); echo.close();
   }
 });
+
+test('grant ports: lists, ranges, wildcards, absent = all, invalid refused', () => {
+  // grammar: singles + ranges, sorted/merged; blank/all = null
+  expect(parsePorts('')).toBeNull();
+  expect(parsePorts(null)).toBeNull();
+  expect(parsePorts('all')).toBeNull();
+  expect(formatPorts(parsePorts('443, 22, 8000-9000, 8443')))
+    .toBe('22,443,8000-9000');
+  expect(formatPorts(parsePorts('8000-8100,8050-8200'))).toBe('8000-8200');
+  expect(portAllowed(parsePorts('22,8000-9000'), 22)).toBe(true);
+  expect(portAllowed(parsePorts('22,8000-9000'), 8500)).toBe(true);
+  expect(portAllowed(parsePorts('22,8000-9000'), 443)).toBe(false);
+  expect(portAllowed(null, 65535)).toBe(true);
+  for (const bad of ['0', '65536', '9000-8000', 'ssh', '22-', '-22',
+      '22,,443', '1-2-3'])
+    expect(() => parsePorts(bad)).toThrow();
+  // pattern spelling carries ports; matchPattern honors them
+  expect(parsePattern('*.example.com:22,8000-9000').ports.length).toBe(2);
+  expect(matchPattern('*.example.com:22,8000-9000',
+    'https://a.example.com:8500/')).toBe(true);
+  expect(matchPattern('*.example.com:22,8000-9000',
+    'https://a.example.com/')).toBe(false); // 443 not in list
+  // host wildcard + port list: both must match, fetch and tunnel
+  const store = emptyStore();
+  const g = addGrant(store, { pattern: '*.example.com',
+    ports: '22,8000-9000' });
+  expect(g.pattern).toBe('*.example.com:22,8000-9000');
+  expect(formatPorts(grantPorts(g))).toBe('22,8000-9000');
+  expect(checkUrl(store, 'https://a.example.com:8500/').allowed).toBe(true);
+  expect(checkUrl(store, 'https://a.example.com/').allowed).toBe(false);
+  expect(checkDestination(store, 'a.example.com', 22).allowed).toBe(true);
+  expect(checkDestination(store, 'a.example.com', 443).allowed).toBe(false);
+  expect(checkDestination(store, 'example.com', 22).allowed).toBe(false);
+  // absent port list = all ports (pre-ports grants keep meaning)
+  addGrant(store, { pattern: 'plain.example.org' });
+  expect(checkDestination(store, 'plain.example.org', 22).allowed).toBe(true);
+  expect(checkDestination(store, 'plain.example.org', 65535).allowed)
+    .toBe(true);
+  // legacy row: ports only in pattern spelling, no field
+  store.grants.push({ id: 'legacy-ports',
+    pattern: 'old.example.net:2222' });
+  expect(checkDestination(store, 'old.example.net', 2222).allowed).toBe(true);
+  expect(checkDestination(store, 'old.example.net', 22).allowed).toBe(false);
+  // conflicting spellings refused, agreeing spellings fine
+  expect(() => addGrant(store, { pattern: 'x.example.com:22',
+    ports: '443' })).toThrow('differ');
+  expect(addGrant(store, { pattern: 'x.example.com:22',
+    ports: '22' }).pattern).toBe('x.example.com:22');
+  // tailnet wildcard still refused, ports or not
+  expect(() => parsePattern('*.ts.net:22')).toThrow('tailnet wildcard');
+  expect(() => addGrant(store, { pattern: '*.tail1234.ts.net',
+    ports: '22' })).toThrow('tailnet wildcard');
+  // pending captures port; same host, different port = own row;
+  // approve with ports cleared = all ports
+  const s2 = emptyStore();
+  const p1 = enqueuePending(s2, { url: 'tcp://100.83.193.83:22',
+    method: 'CONNECT' });
+  const p2 = enqueuePending(s2, { url: 'tcp://100.83.193.83:47834',
+    method: 'CONNECT' });
+  expect(p2.id).not.toBe(p1.id);
+  expect(p1.port).toBe(22);
+  expect(p1.suggested_ports).toBe('22');
+  expect(capturedPort('https://a.example.com/')).toBe(443);
+  const { grant } = approvePending(s2, p1.id, { ports: '' });
+  expect(grant.ports).toBeNull();
+  expect(checkDestination(s2, '100.83.193.83', 47834).allowed).toBe(true);
+  // denied verdict carries captured port + suggestion
+  const verdict = checkDestination(emptyStore(), '100.67.106.48', 2222);
+  expect(verdict.port).toBe(2222);
+  expect(verdict.suggested_ports).toBe('2222');
+});
+
