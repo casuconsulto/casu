@@ -597,6 +597,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:22:32.692Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:23:58.710Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:53:22.923Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:55:14.027Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -606,14 +642,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T19:51:48.203Z",
+    "last_advance_at": "2026-12-31T20:55:14.027Z",
     "last_state_at": "2026-12-31T18:51:05.052Z",
-    "phase": "error",
+    "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2026-12-31T19:51:48.203Z",
+    "updated": "2026-12-31T20:55:14.027Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1147,6 +1183,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:22:32.707Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:22:34.442Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:53:22.942Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:53:24.624Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1156,14 +1228,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T19:51:48.251Z",
+    "last_advance_at": "2026-12-31T20:53:24.624Z",
     "last_state_at": null,
-    "phase": "error",
+    "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T19:51:48.251Z",
+    "updated": "2026-12-31T20:53:24.624Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1661,6 +1733,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:22:32.709Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:23:59.245Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:53:22.946Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:55:14.650Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1670,14 +1778,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T19:51:48.227Z",
+    "last_advance_at": "2026-12-31T20:55:14.650Z",
     "last_state_at": "2026-12-31T18:51:05.078Z",
-    "phase": "error",
+    "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T19:51:48.227Z",
+    "updated": "2026-12-31T20:55:14.650Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3421,6 +3529,15 @@
         "note": "deck go authclient+cmd tests pass windows build ok, la.irc token_exp seam",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T19:59:42.430Z",
+        "phase": "deployed-awaiting-oz-pairing",
+        "done": 7,
+        "total": 8,
+        "note": "idp+hardchats deployed token-verified, deck client pushed, oz lenovo pairing is remaining step",
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3430,14 +3547,60 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T19:56:56.914Z",
+    "last_advance_at": "2026-12-31T19:59:42.430Z",
     "last_state_at": null,
-    "phase": "deploy",
-    "note": "deck go authclient+cmd tests pass windows build ok, la.irc token_exp seam",
-    "done": 6,
+    "phase": "deployed-awaiting-oz-pairing",
+    "note": "idp+hardchats deployed token-verified, deck client pushed, oz lenovo pairing is remaining step",
+    "done": 7,
     "total": 8,
     "started": "2026-12-31T19:54:15.299Z",
-    "updated": "2026-12-31T19:56:56.914Z",
+    "updated": "2026-12-31T19:59:42.430Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "auth-resend": {
+    "id": "auth-resend",
+    "owner": "tacitus",
+    "label": "auth recovery resend provider",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T20:40:39.334Z",
+        "phase": "building",
+        "done": 1,
+        "total": 6,
+        "note": "no resend key exists; ses env wiped by driver regen; no mx live",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T20:44:21.835Z",
+        "phase": "blocked-on-oz-signup",
+        "done": 5,
+        "total": 6,
+        "note": "code live fail-closed token-verified; oz resend signup + domain dns + vault key fill remain; proof ready-to-prove",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T20:44:21.835Z",
+    "last_state_at": null,
+    "phase": "blocked-on-oz-signup",
+    "note": "code live fail-closed token-verified; oz resend signup + domain dns + vault key fill remain; proof ready-to-prove",
+    "done": 5,
+    "total": 6,
+    "started": "2026-12-31T20:40:39.334Z",
+    "updated": "2026-12-31T20:44:21.835Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
