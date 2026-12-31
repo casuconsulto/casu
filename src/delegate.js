@@ -162,7 +162,20 @@ export function desiredForHost(registry, host = "cloudzy") {
         ? `${socketName}.socket` : null)
       || specs.map(unitForSpec).find(Boolean) || null;
     const previewLabel = p.preview_label || (p.preview_host || "").split(".")[0] || null;
+    // migration reconcile (2026-12-31): registry may declare an entry
+    // expected-inactive on a host (dir/unit absence is the desired
+    // state until `until`, e.g. ssh spec flipped ahead of materializing
+    // the tree). reason+until mandatory, malformed fails loud; expired
+    // declarations stop excusing divergence in delegateDoctor.
+    let expectedInactive = null;
+    const ei = p.delegate_expected_inactive;
+    if (ei && (ei.host === host || ei.host === "*")) {
+      if (!ei.reason || !ei.until || Number.isNaN(Date.parse(ei.until)))
+        throw new Error(`delegate_expected_inactive for ${name} needs reason + parseable until`);
+      expectedInactive = { reason: ei.reason, until: ei.until };
+    }
     entries.push({ name, channels: p.channels || [], unit,
+      ...(expectedInactive ? { expected_inactive: expectedInactive } : {}),
       remote_dir: svc.remote_dir || svc.dir ||
         (p.preview_mode === "generic" && previewLabel ? `/srv/preview/${previewLabel}` : null),
       preview_host: p.preview_host || null, canonical_host: p.canonical_host || null,
@@ -271,15 +284,29 @@ export function delegateDoctor({ desired, report, publicPem = null,
     add("delegate-disk-low", `disk free ${disk.free_percent}% < ${DISK_FREE_FLOOR_PERCENT}% floor`);
   const applied = sec["applied_registry.v1"];
   const divergence = [];
+  const expectedInactive = [];
   if (applied && desired) {
     const byName = new Map(applied.entries.map((e) => [e.name, e]));
     for (const d of desired.entries) {
       const a = byName.get(d.name);
       if (!a) { divergence.push({ name: d.name, issue: "missing-from-report" }); continue; }
+      const absent = (d.remote_dir && a.dir_exists === false)
+        || (d.unit && a.unit_active === false);
+      // expected-inactive: absence is desired state until expiry;
+      // informational flag, never divergence. expired = divergence
+      // again, named so the declaration gets reconciled, not renewed
+      // by silence.
+      if (absent && d.expected_inactive
+          && now <= new Date(`${d.expected_inactive.until}T23:59:59.999Z`)) {
+        expectedInactive.push({ name: d.name, ...d.expected_inactive });
+        continue;
+      }
       if (d.remote_dir && a.dir_exists === false)
-        divergence.push({ name: d.name, issue: "dir-missing", remote_dir: d.remote_dir });
+        divergence.push({ name: d.name, issue: "dir-missing", remote_dir: d.remote_dir,
+          ...(d.expected_inactive ? { expected_inactive_expired: d.expected_inactive.until } : {}) });
       if (d.unit && a.unit_active === false)
-        divergence.push({ name: d.name, issue: "unit-inactive", unit: d.unit });
+        divergence.push({ name: d.name, issue: "unit-inactive", unit: d.unit,
+          ...(d.expected_inactive ? { expected_inactive_expired: d.expected_inactive.until } : {}) });
     }
     for (const a of applied.entries)
       if (!desired.entries.some((d) => d.name === a.name))
@@ -309,6 +336,10 @@ export function delegateDoctor({ desired, report, publicPem = null,
   } else if (divergence.length)
     add("delegate-divergence",
       `${divergence.length} desired-vs-applied divergences`, { divergence });
+  if (expectedInactive.length)
+    add("delegate-expected-inactive",
+      `${expectedInactive.length} expected-inactive (informational): ${expectedInactive.map((e) => `${e.name} until ${e.until}`).join(", ")}`,
+      { expected_inactive: expectedInactive });
   if (applied?.extra_units_count)
     add("delegate-extra",
       `${applied.extra_units_count} running units not in desired (informational)`,
@@ -319,7 +350,8 @@ export function delegateDoctor({ desired, report, publicPem = null,
   const counts = {};
   for (const f of flags) counts[f.kind] = (counts[f.kind] || 0) + 1;
   const hard = flags.filter((f) =>
-    !["delegate-extra", "delegate-divergence-resolved"].includes(f.kind));
+    !["delegate-extra", "delegate-divergence-resolved",
+      "delegate-expected-inactive"].includes(f.kind));
   return { ok: hard.length === 0, delegate_id: report.delegate_id,
     generated_at: report.generated_at, age_seconds: ageS,
     disk_free_percent: disk?.free_percent ?? null,

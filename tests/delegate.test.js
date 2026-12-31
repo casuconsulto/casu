@@ -339,3 +339,48 @@ describe("divergence baseline (spec slice 1, offline fixtures)", () => {
     expect(fullOut.hosts[0].divergence_diff).toBeUndefined();
   });
 });
+
+describe("expected-inactive desired state (migration reconcile)", () => {
+  const reg = (ei) => ({ projects: { gamma: { channels: ["service"],
+    delegate_expected_inactive: ei,
+    service: { ssh_host: "ubuntu@54.204.96.124", unit: "gamma",
+      remote_dir: "/home/ubuntu/gamma" } } } });
+  const absentReport = (desired, now) => buildReport({
+    delegateId: "ec2", host: "ec2", desired, privatePem: keys.private_pem,
+    disk: { mount: "/", total_bytes: 100, free_bytes: 40, used_bytes: 60, free_percent: 40 },
+    services: { running: [], failed: [], running_count: 0, failed_count: 0 },
+    applied: { entries: [{ name: "gamma", remote_dir: "/home/ubuntu/gamma",
+      dir_exists: false, deploy_token_hash: null, unit: "gamma",
+      unit_active: false, preview_host: null, canonical_host: null }],
+      extra_units: [], extra_units_count: 0 }, now });
+
+  test("declared + unexpired: informational, no divergence, ok", () => {
+    const now = new Date("2026-12-31T10:00:00Z");
+    const d = desiredForHost(reg({ host: "ec2", reason: "migration pending",
+      until: "2027-01-14" }), "ec2");
+    expect(d.entries[0].expected_inactive.until).toBe("2027-01-14");
+    const doc = delegateDoctor({ desired: d, report: absentReport(d, now), now, baseline: [] });
+    expect(doc.ok).toBe(true);
+    expect(doc.divergence_count).toBe(0);
+    expect(doc.flags.map((f) => f.kind)).toContain("delegate-expected-inactive");
+  });
+
+  test("expired declaration: divergence returns, expiry named", () => {
+    const now = new Date("2027-01-15T10:00:00Z");
+    const d = desiredForHost(reg({ host: "ec2", reason: "migration pending",
+      until: "2027-01-14" }), "ec2");
+    const doc = delegateDoctor({ desired: d, report: absentReport(d, now), now, baseline: [] });
+    expect(doc.ok).toBe(false);
+    const div = doc.flags.find((f) => f.kind === "delegate-divergence-new");
+    expect(div.divergence.map((x) => x.id).sort())
+      .toEqual(["ec2/gamma/dir-missing", "ec2/gamma/unit-inactive"]);
+  });
+
+  test("other-host declaration ignored; malformed fails loud", () => {
+    const d = desiredForHost(reg({ host: "cloudzy", reason: "x",
+      until: "2027-01-14" }), "ec2");
+    expect(d.entries[0].expected_inactive).toBeUndefined();
+    expect(() => desiredForHost(reg({ host: "ec2", until: "2027-01-14" }), "ec2"))
+      .toThrow(/reason/);
+  });
+});
