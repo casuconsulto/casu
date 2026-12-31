@@ -1707,7 +1707,8 @@ export async function ragCli(args, opts = {}) {
   const positional = [];
   for (let i = 0; i < rest.length; i++) {
     if (["--corpus", "--scope", "--limit", "--topic", "--cadence", "--provenance", "--reason", "--by",
-      "--since", "--until", "--out", "--model", "--provider", "--types", "--salience", "--scan"].includes(rest[i])) { i++; continue; }
+      "--since", "--until", "--out", "--model", "--provider", "--types", "--salience", "--scan",
+      "--prompt-version", "--canon-threshold"].includes(rest[i])) { i++; continue; }
     if (rest[i].startsWith("--")) continue;
     positional.push(rest[i]);
   }
@@ -1737,12 +1738,14 @@ export async function ragCli(args, opts = {}) {
       out: flag("--out") || undefined,
       model: flag("--model") || undefined,
       provider: flag("--provider") || undefined,
+      promptVersion: flag("--prompt-version") ? Number(flag("--prompt-version")) : undefined,
       types: list("--types"), salience: list("--salience"),
       limit: flag("--limit") ? Number(flag("--limit")) : undefined });
   }
   if (sub === "propose" && flag("--scan")) {
     const { proposeFromScan } = await import("./rag-scan.js");
     return proposeFromScan(flag("--scan"), { ...opts,
+      canonThreshold: flag("--canon-threshold") ? Number(flag("--canon-threshold")) : undefined,
       out: flag("--out") || undefined });
   }
   if (sub === "propose")
@@ -1771,5 +1774,5 @@ export async function ragCli(args, opts = {}) {
   if (sub === "bootstrap")
     return { ...await bootstrap(index, { ...common, topic: flag("--topic") || undefined, task: positional }), ...note };
   if (sub === "doctor") return { ...await ragDoctor(index, common), ...note };
-  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | scan <body> [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--full] [--dry-run] [--out file] [--model m] [--provider p] | propose --cadence daily|weekly|monthly | propose --scan <file> [--out file] | exclude <proposed_id> [--reason <text>] | exclusions | doctor [--json]" };
+  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | scan <body> [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--full] [--dry-run] [--out file] [--model m] [--provider p] [--prompt-version N] | propose --cadence daily|weekly|monthly | propose --scan <file> [--out file] [--canon-threshold X] | exclude <proposed_id> [--reason <text>] | exclusions | doctor [--json]" };
 }

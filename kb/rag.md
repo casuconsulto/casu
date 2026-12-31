@@ -98,25 +98,42 @@ usage:
 - `casu rag bootstrap [--topic X] [task words...] [--scope ...]` cold
   start: rules (kb process/rag + spec), active fronts (registry/node
   counts; doctor debt not recomputed), relevant nodes, open questions
-- `casu rag scan <body> [--since|--until|--full|--dry-run|--out file]`
-  + `casu rag propose --scan <file> [--out file]` portable semantic
-  candidate surfacing (spec: specs/rag-scan-propose.md, slice 1
-  2026-12-31, src/rag-scan.js + prompts/rag-scan-v1.md). scan is the
+- `casu rag scan <body> [--since|--until|--full|--dry-run|--out file
+  --prompt-version N]` + `casu rag propose --scan <file> [--out file
+  --canon-threshold X]` portable semantic candidate surfacing
+  (spec: specs/rag-scan-propose.md, src/rag-scan.js +
+  prompts/rag-scan-v2.md default, v1 selectable). scan is the
   llm recall layer over normalized units {id,date,text,source,type};
-  slice 1 body is `memory` (typed claim bullets from ~/memory daily
+  body is `memory` (typed claim bullets from ~/memory daily
   files, durable types preference|boundary|correction|decision|fact
   at high|medium), gemini provider over the existing key pool,
-  model/provider from rag.json `scan{}` + env/flag override,
+  model/provider/prompt-version/canon-threshold from rag.json
+  `scan{}` + env/flag override (flag > env > file > default),
   per-body watermark in ~/.cache/casu/rag-scan-watermarks.json,
-  --dry-run sends nothing. hypotheses cite unit ids, validator drops
-  invented citations, artifact ~/.cache/casu/scan-<body>-<date>.json
-  carries units+hypotheses. propose --scan is deterministic: evidence
-  pack (cited units in full, recurrence, nearest existing nodes,
-  already-node/excluded status from rag-exclusions.json), md+json,
+  --dry-run sends nothing. prompt v2: calibration criteria with
+  examples (promote/defer/oz-explicit; recovery/health/sharing-
+  boundaries/north-star never plain promote), single-unit
+  penalty, project-state-is-not-position, and a compact canon
+  index (existing wiki/kb id+title) so restatements come back
+  relation=update with update_target. hypotheses cite unit ids
+  and carry recommendation_reason + relation; validator drops
+  invented citations and (v2) missing calibration fields, and
+  deterministically forces sensitive-class promote->oz-explicit
+  and unjustified single-unit promote->defer. cross-chunk merge
+  clusters duplicate hypotheses (title/claim token similarity +
+  cited-unit overlap), citations unioned, most-conservative
+  recommendation wins, merges_collapsed recorded. artifact
+  ~/.cache/casu/scan-<body>-<date>.json carries units+hypotheses.
+  propose --scan is deterministic: evidence pack (cited units in
+  full, recurrence, nearest existing nodes with canon scores),
+  status new|likely-update|already-node|excluded — likely-update
+  from scan relation with a real canon target or canon score
+  (0.65 title/slug dice + 0.35 claim cosine, inference weights)
+  at/above threshold (default 0.25, inference, tunable), md+json,
   for any human/agent judge. neither writes a corpus; promotion is
   reviewed, skips recorded via `casu rag exclude` and read by scan.
   markdown/chat-export/stdin bodies + harness provider are specced,
-  not built; unknown body/provider fails loud.
+  not built; unknown body/provider/prompt-version fails loud.
 - `casu rag propose --cadence daily|weekly|monthly` legacy heading
   scan, kept until its scheduled jobs are rewired to scan/propose.
   routed candidates

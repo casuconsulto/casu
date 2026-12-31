@@ -49,3 +49,19 @@ oz himself over a body of material, his material to an llm provider
 accepted. spec specs/rag-scan-propose.md + provenance twin there;
 slice 1 memory body + gemini provider + evidence pack. cron jobs
 not rewired in slice 1.
+
+scan prompt v2 + dedupe (2026-12-31): slice-1 smoke on dec 24-30
+(882 units, 55 hypotheses) indicted calibration — all promote,
+zero defer/oz-explicit, 20/55 single-unit, duplicate clusters
+unmerged, already-canon restated as new (pack dedupe was exact
+id/slug only). manual gold set of 12 promoted same night
+(living-wiki a756c11, casu 6dd2b92), making it the dedupe proof:
+a rerun should flag those canon/update, not new. prompt v2 adds
+calibration criteria/examples, single-unit penalty,
+project-state rule, canon index in prompt; validator enforces
+sensitive-class and single-unit guards deterministically;
+cross-chunk merge by token similarity + unit overlap; propose
+canon score threshold 0.25 calibrated on the smoke artifact
+(gold restatements 0.28-0.67, unrelated mostly <0.22) — all
+inference constants, labeled. oz authorized prompt v2 + dedupe
+before cron rewiring; rewiring itself is a separate step.
