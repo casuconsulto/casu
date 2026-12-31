@@ -156,7 +156,7 @@ export function buildExport(opts = {}) {
   const regSource = repoSource(registryDir);
   const registryStore = {
     id: "registry", corpus: "casu", classification: "public",
-    description: "deployment registry manifests (deploy-budget registry.json, manifest_version 1); projects become casu:project/* nodes",
+    description: "deployment registry v2 (deploy-budget registry.json, components/environments); projects become casu:project/* nodes",
     source: { ...regSource, file: portablePath(registryPath) },
     roots: [basename(registryPath)],
     counts: storeCounts([fileEntry(registryDir, basename(registryPath), null)], projectNodes),

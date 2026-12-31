@@ -31,6 +31,7 @@
  * audit record shape.
  */
 import { createHash } from "node:crypto";
+import { hostOf } from "./registry.js";
 
 export const RULES_VERSION = "casu-decision-v1";
 export const SERVER_BASE = process.env.CASU_SERVER_BASE ||
@@ -341,10 +342,11 @@ export function decide(input = {}, opts = {}) {
   };
 }
 
-/** environment for a registry project: canonical=prod, preview, else dev. */
-export function envForProject(p = {}) {
-  if (p.canonical_host) return "prod";
-  if (p.preview_host) return "preview";
+/** environment for a registry project: prod host, else preview, else dev. */
+export function envForProject(name, p = {}) {
+  if (typeof name === "object") { p = name; name = ""; }
+  if (hostOf(name, p, "prod")) return "prod";
+  if (hostOf(name, p, "preview")) return "preview";
   return "dev";
 }
 
@@ -402,7 +404,8 @@ export function doctorProblems(doctorResult, registry = { projects: {} }, opts =
   }
   for (const item of doctorResult?.items || []) {
     const entry = registry.projects?.[item.name] || {};
-    const env = opts.env || envForProject({ ...entry, canonical_host: item.canonical_host, preview_host: item.preview_host });
+    const env = opts.env || (entry.components ? envForProject(item.name, entry)
+      : item.canonical_host ? "prod" : item.preview_host ? "preview" : "dev");
     for (const f of item.flags || []) {
       out.push(problemRecord({
         project: item.name, kind: f.kind, detail: f.detail,
@@ -515,8 +518,8 @@ export function logProblems(aggregate, registry = { projects: {} }, opts = {}) {
       sources: ["casu logs problems aggregate", "registry"],
       input: {
         project: p.property, kind, type: "service",
-        tier: entry.canonical_host ? "personal-canonical" : "personal",
-        env: entry.canonical_host ? "prod" : "dev",
+        tier: hostOf(p.property, entry, "prod") ? "personal-canonical" : "personal",
+        env: hostOf(p.property, entry, "prod") ? "prod" : "dev",
         debt: { kind, blockers: 0 },
         history: { recurring: p.count > 1,
           ...(opts.history?.[`${p.property}:${kind}`] || {}) },

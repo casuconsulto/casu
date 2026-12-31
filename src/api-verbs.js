@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
+import { hostOf } from "./registry.js";
 
 export const API_BASE = process.env.CASU_API_URL || "https://api.casuconsulto.click";
 export const DASHBOARD_BASE = process.env.CASU_DASHBOARD_URL || "https://dashboard.casuconsulto.click";
@@ -336,7 +337,7 @@ export async function healthCmd(property = null, opts = {}) {
   for (const name of names) {
     const p = projects[name];
     if (!p) { results.push({ property: name, ok: false, error: "not in deploy registry" }); continue; }
-    const host = p.canonical_host;
+    const host = hostOf(name, p, "prod");
     if (!host) { results.push({ property: name, ok: false, error: "no canonical host in registry" }); continue; }
     const root = await probe(opts, `https://${host}/`);
     const hz = await probe(opts, `https://${host}/healthz.json`);
@@ -381,9 +382,10 @@ export async function gamesCmd(cmd = "list", opts = {}) {
   const games = [];
   for (const name of GAME_SET) {
     const p = projects[name];
-    if (!p?.canonical_host) { games.push({ property: name, ok: false, error: "no canonical host in registry" }); continue; }
-    const root = await probe(opts, `https://${p.canonical_host}/`);
-    games.push({ property: name, host: p.canonical_host, ok: root.ok, status: root.status || null, error: root.error || null });
+    const host = p && hostOf(name, p, "prod");
+    if (!host) { games.push({ property: name, ok: false, error: "no canonical host in registry" }); continue; }
+    const root = await probe(opts, `https://${host}/`);
+    games.push({ property: name, host, ok: root.ok, status: root.status || null, error: root.error || null });
   }
   return { ok: games.every((g) => g.ok), games, note: "no state/save api found live; host reachability only" };
 }

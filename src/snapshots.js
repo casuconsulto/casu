@@ -33,6 +33,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { resolveHost, sshArgs } from "./ssh.js";
+import { envOf, hostOf, projectEnvironments, specsOf } from "./registry.js";
 
 export const SNAPSHOT_DIR = join(resolve(dirname(new URL(import.meta.url).pathname), ".."), "snapshots");
 export const ZONE = "casuconsulto.click";
@@ -76,9 +77,11 @@ export const DNS_RESIDUAL = "non-derivable from registry: txt (spf/dkim/dmarc/ve
 /** box a canonical host is expected to resolve to, from the
  * manifest service ssh_host; no service = cloudzy canonical
  * shell/static default (tabula stage4), labeled as such. */
-function canonicalBox(p) {
-  if (p.hosting === "ec2") return { box: "ec2", how: "explicit hosting ec2 (wave4 reconcile)" };
-  const ssh = p.service?.ssh_host || p.preview_service?.ssh_host || "";
+function canonicalBox(name, p) {
+  const placementHost = envOf(name, p, "prod")?.placement?.host;
+  if (placementHost && BOX_IPS[placementHost])
+    return { box: placementHost, how: `registry v2 prod placement host ${placementHost}` };
+  const ssh = specsOf(name, p).map(({ spec }) => spec.ssh_host || "").join(" ");
   if (ssh.includes("54.204.96.124")) return { box: "ec2", how: "manifest service ssh_host is ec2" };
   if (ssh.includes("cloud.casuconsulto.click")) return { box: "cloudzy", how: "manifest service ssh_host is cloudzy" };
   return { box: "ec2", how: "no service ssh_host; ec2 canonical default post cloudzy migration final 2026-12-31, per-record form unverified" };
@@ -101,23 +104,25 @@ export function deriveDns(projects) {
   const covered = [];
   const intentional_no_record = [];
   for (const [name, p] of Object.entries(projects)) {
-    if (p.canonical_host && p.dns_intentional_no_record) {
-      intentional_no_record.push({ name: p.canonical_host, project: name,
-        reason: String(p.dns_intentional_no_record),
-        provenance: `registry dns_intentional_no_record of ${name}` });
-    } else if (p.canonical_host) {
-      const { box, how } = canonicalBox(p);
-      const prev = records.get(p.canonical_host);
-      if (prev) prev.provenance += `; also registry canonical_host of ${name}`;
-      else add({ name: p.canonical_host, type_derived: "A", target: BOX_IPS[box], box,
-        provenance: `registry canonical_host of ${name}; ${how}` });
+    const prod = envOf(name, p, "prod");
+    const canonical = prod?.host;
+    if (canonical && prod.dns_intentional_no_record) {
+      intentional_no_record.push({ name: canonical, project: name,
+        reason: String(prod.dns_intentional_no_record),
+        provenance: `registry prod dns_intentional_no_record of ${name}` });
+    } else if (canonical) {
+      const { box, how } = canonicalBox(name, p);
+      const prev = records.get(canonical);
+      if (prev) prev.provenance += `; also registry prod host of ${name}`;
+      else add({ name: canonical, type_derived: "A", target: BOX_IPS[box], box,
+        provenance: `registry prod host of ${name}; ${how}` });
     }
-    if (p.preview_host)
-      covered.push({ name: p.preview_host, covered_by: "*.preview.casuconsulto.click",
-        provenance: `registry preview_host of ${name}` });
-    if (p.dev_host)
-      covered.push({ name: p.dev_host, covered_by: "*.dev.casuconsulto.click",
-        provenance: `registry dev_host of ${name}` });
+    for (const { id, environment, env } of projectEnvironments(name, p)) {
+      if (!env.host || environment === "prod") continue;
+      covered.push({ name: env.host,
+        covered_by: `*.${environment}.casuconsulto.click`,
+        provenance: `registry ${id} host` });
+    }
   }
   return { records: [...records.values()].sort((a, b) => a.name.localeCompare(b.name)),
     covered: covered.sort((a, b) => a.name.localeCompare(b.name)),
@@ -321,9 +326,10 @@ export function deriveSwitches(projects) {
   for (const [name, p] of Object.entries(projects)) {
     if (!p.switch_slug) continue;
     ssr.push(p.switch_slug);
+    const canonical = hostOf(name, p, "prod");
     switches.push({ slug: p.switch_slug,
-      mode: p.canonical_host ? "prod" : "preview", updated_at: null,
-      derived_from: `registry ${name} switch_slug${p.canonical_host ? " + canonical_host" : ", no canonical_host"}` });
+      mode: canonical ? "prod" : "preview", updated_at: null,
+      derived_from: `registry ${name} switch_slug${canonical ? " + prod host" : ", no prod host"}` });
   }
   return { switches: switches.sort((a, b) => a.slug.localeCompare(b.slug)),
     ssr_projects: ssr.sort() };

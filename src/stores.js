@@ -36,6 +36,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOSTS } from "./migration.js";
+import { channelsOf, envOf, primaryComponent, specsOf as registrySpecsOf } from "./registry.js";
 
 export const STORE_KINDS = ["sqlite", "jsonl", "json", "files", "none-known", "unknown"];
 export const BACKUP_STATUSES = ["backed-up", "rebuildable", "not-backed-up", "unknown"];
@@ -63,9 +64,9 @@ export function hostLabel(sshHost = "") {
 
 /** env-var names from env_files specs. names only: env_var, else the
  * local file's basename; never a value, never a credential path. */
-export function envNames(p = {}) {
+export function envNames(p = {}, name = "") {
   const names = new Set();
-  for (const spec of [p.service, p.preview_service, p.dev_service]) {
+  for (const { spec } of registrySpecsOf(name, p)) {
     for (const e of spec?.env_files || []) {
       if (typeof e === "string") names.add(e.split("/").pop());
       else if (e?.env_var) names.add(e.env_var);
@@ -75,11 +76,10 @@ export function envNames(p = {}) {
   return [...names].sort();
 }
 
-/** service specs of a manifest, labeled. */
-export function specsOf(p = {}) {
-  return [["service", p.service], ["preview_service", p.preview_service],
-    ["dev_service", p.dev_service]].filter(([, s]) => s)
-    .map(([channel, s]) => ({ channel, remote_dir: s.remote_dir || null,
+/** service specs of a project, labeled by environment. */
+export function specsOf(p = {}, name = "") {
+  return registrySpecsOf(name, p)
+    .map(({ environment: channel, spec: s }) => ({ channel, remote_dir: s.remote_dir || null,
       host: hostLabel(s.ssh_host), mkdirs: s.mkdirs || [],
       sync_dsts: (s.sync_sets || []).map((x) => x?.dst).filter((x) => x != null),
       stage_items: s.stage_items || null }));
@@ -100,7 +100,7 @@ export function kindFromFile(file = "") {
  */
 export function manifestHints(name, p = {}) {
   const notes = p.notes || "";
-  const env = envNames(p);
+  const env = envNames(p, name);
   const hints = [];
   const add = (kind, evidence) => hints.push({ kind, evidence });
   if (/\bsqlite\b/i.test(notes)) add("sqlite", "manifest notes name sqlite");
@@ -121,10 +121,10 @@ export function manifestHints(name, p = {}) {
   if (/\bbox db\b/i.test(notes) && !hints.length) add("sqlite", "manifest notes name a box db, never in a sync set");
   if (/empty store|separate (?:db|unit|store)|store starts empty/i.test(notes) && !hints.length)
     add("unknown", "manifest notes name a separate preview store, kind not stated");
-  const mkdirs = specsOf(p).flatMap((s) => s.mkdirs);
+  const mkdirs = specsOf(p, name).flatMap((s) => s.mkdirs);
   if (!hints.length && mkdirs.some((m) => /^(data|exports)(\/|$)/.test(m)))
     add("unknown", `manifest mkdirs ${mkdirs.join(",")}: box data dir declared, store kind not stated`);
-  if (!hints.length && /passkey/i.test(notes) && (p.service || p.preview_service)
+  if (!hints.length && /passkey/i.test(notes) && registrySpecsOf(name, p).length
       && !/api is separate|separate \w+ entry/i.test(notes))
     add("unknown", "manifest notes name passkey auth; passkey registry location not in manifest");
   return hints;
@@ -132,9 +132,9 @@ export function manifestHints(name, p = {}) {
 
 /** hosted-surface shape when the manifest shows no stateful store. */
 export function surfaceShape(name, p = {}) {
-  const specs = specsOf(p);
+  const specs = specsOf(p, name);
   const notes = p.notes || "";
-  const sets = [...(p.deploy_set || []), ...(p.preview_set || [])];
+  const sets = [...(primaryComponent(name, p)?.deploy_set || []), ...(envOf(name, p, "preview")?.deploy_set || [])];
   const apiInSet = sets.some((s) => /^api(\/|$)/.test(s));
   if (specs.some((s) => /canonical-shell/.test(s.remote_dir || "")))
     return { shape: "switch-shell", evidence: "canonical-shell switch proxy; state lives in the origin services it proxies to" };
@@ -144,9 +144,9 @@ export function surfaceShape(name, p = {}) {
     return { shape: "shim-api-tenant", evidence: "vercel-shim api tenant; manifest describes no store for its handlers" };
   if (specs.length && specs.every((s) => s.stage_items || /\/srv\/(preview|dev)\//.test(s.remote_dir || "")))
     return { shape: "staged-preview", evidence: "preview/dev service stages content from source; dist rebuildable" };
-  if (p.preview_mode === "generic" && !p.service && apiInSet)
+  if (envOf(name, p, "preview")?.mode === "generic" && !envOf(name, p, "prod")?.service && apiInSet)
     return { shape: "generic-with-api", evidence: "generic preview plus api/ in deploy/preview set; api state not described in manifest" };
-  if (p.preview_mode === "generic" && !p.service)
+  if (envOf(name, p, "preview")?.mode === "generic" && !envOf(name, p, "prod")?.service)
     return { shape: "generic-preview", evidence: "generic preview dist only; preview dists are rebuildable (deploy-budget docs/backup.md)" };
   if (specs.length && /canonical statics|file_server|static ui/i.test(notes))
     return { shape: "canonical-statics", evidence: "service syncs statics only; api state, if any, is a separate property" };
@@ -164,7 +164,7 @@ const REBUILDABLE_SHAPES = new Set(["switch-shell", "proxy-to-store-owner",
 export function locationClass(p, specs, shape, env) {
   if (env.some((e) => /^KV_REST_API_/.test(e))) return "external-kv+box";
   const hosts = [...new Set(specs.map((s) => s.host).filter(Boolean))];
-  if (shape === "generic-preview" || shape === "generic-with-api") return "cloudzy-preview-dist";
+  if (shape === "generic-preview" || shape === "generic-with-api") return "ec2-preview-dist";
   if (!hosts.length) return "unknown";
   if (hosts.length > 1) return "multi-host-box";
   return `${hosts[0]}-box`;
@@ -175,8 +175,8 @@ export function locationClass(p, specs, shape, env) {
  * files [{host, project, file, bytes, mtime}]. pure.
  */
 export function classifyProperty(name, p = {}, liveFiles = []) {
-  const specs = specsOf(p);
-  const env = envNames(p);
+  const specs = specsOf(p, name);
+  const env = envNames(p, name);
   const hints = manifestHints(name, p);
   const evidence = hints.map((h) => h.evidence);
   for (const f of liveFiles)
@@ -209,7 +209,7 @@ export function classifyProperty(name, p = {}, liveFiles = []) {
   return {
     property: name, registered: true,
     type: p.type || null, traits: p.traits || null,
-    preview_mode: p.preview_mode || null, channels: p.channels || [],
+    preview_mode: envOf(name, p, "preview")?.mode || null, channels: channelsOf(p),
     source_dir: p.source_dir || null,
     store_kind: kind, stateful,
     location_class: liveFiles.length && !specs.length
@@ -240,9 +240,13 @@ export function matchLiveFiles(registry, liveByHost = {}) {
   };
   for (const [name, p] of Object.entries(registry.projects || {})) {
     addAlias(name, name);
-    addAlias(p.preview_label, name);
+    addAlias(envOf(name, p, "preview")?.label, name);
+    for (const comp of p.components || []) {
+      addAlias(comp.name, name);
+      addAlias(comp.former_entry, name);
+    }
     addAlias(p.label, name);
-    for (const s of specsOf(p)) {
+    for (const s of specsOf(p, name)) {
       if (!s.remote_dir) continue;
       byRemoteDir.set(s.remote_dir.replace(/\/+$/, ""), name);
       addAlias(s.remote_dir.replace(/\/+$/, "").split("/").pop(), name);

@@ -29,9 +29,11 @@ signature:{alg:"ed25519", key_id, value}}`
   evidence_hash = sha256 of canonical json of data. v1 types:
   - `disk.v1`: mount, total/used/free bytes, free percent (whole %).
   - `services.v1`: running/failed unit names + counts.
-  - `applied_registry.v1`: per desired entry: name, dir exists,
-    deploy-token hash (hash only, never the token), unit + active state,
-    preview/canonical host. plus extra running units not in desired.
+  - `applied_registry.v1`: per desired entry: id
+    (`project/component@environment`, registry v2 2026-12-31),
+    project/component/environment, dir exists, deploy-token hash
+    (hash only, never the token), unit + active state, host, mode.
+    plus extra running units not in desired.
 - signature: ed25519 over canonical json of the unsigned envelope.
   private key generated on the delegate host, never leaves it (0600);
   public key pinned in casu repo (`snapshots/delegate-keys.json`) with
@@ -48,11 +50,19 @@ signature:{alg:"ed25519", key_id, value}}`
 
 ## desired state
 
-core derives desired manifest from registry for the delegate's host:
-entries whose service ssh_host is that host, plus generic-preview
-entries for cloudzy. each entry: name, channels, unit, remote_dir (or
-preview dir), preview/canonical host. manifest is pushed to the
-delegate over ssh by core; delegate never reads the registry itself.
+core derives desired manifest (`casu.delegate.desired` v2) from
+registry v2 for the delegate's host: one entry per
+component-environment whose placement.host is that host
+(placement independent of environment; generic previews are
+ec2 shared-services tenants, no component-environment is placed
+on cloudzy). each entry: id `project/component@environment`,
+project, component, environment, unit (socket unit for
+socket-activated tenants), remote_dir, host, mode, tenancy,
+pool, spot_urls. on-demand tenants resting idle-evicted
+(absent dir / inactive non-socket unit) are informational
+(`delegate-on-demand-resting`), not divergence; an inactive
+socket unit is divergence. manifest is pushed to the delegate
+over ssh by core; delegate never reads the registry itself.
 
 ## ingest + doctor (vm)
 

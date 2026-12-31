@@ -13,6 +13,7 @@ import { join, dirname, basename } from "node:path";
 import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 import { enumerateMcp } from "./mcp.js";
+import { hostOf } from "./registry.js";
 
 const ROOT = join(dirname(new URL(import.meta.url).pathname), "..");
 export const DISMISSALS_REL = "snapshots/mcp-scan-dismissals.json";
@@ -59,7 +60,7 @@ function projectKeys(name, p) {
   keys.add(name.replace(/-(api|preview|dev|service)$/, ""));
   if (p.source_dir) keys.add(basename(expandHome(p.source_dir)));
   if (p.label) keys.add(p.label);
-  if (p.canonical_host) keys.add(p.canonical_host.split(".")[0]);
+  const prodHost = hostOf(name, p, "prod"); if (prodHost) keys.add(prodHost.split(".")[0]);
   return keys;
 }
 
@@ -230,7 +231,7 @@ function scanFresh(registry, opts) {
     const cand = { project: name, score, evidence,
       evidence_hash: hash16(signature),
       source_dir: p.source_dir || null,
-      canonical_host: p.canonical_host || null };
+      canonical_host: hostOf(name, p, "prod") };
     const dis = dismissals[name];
     if (dis && dis.evidence_hash === cand.evidence_hash)
       dismissed.push({ ...cand, dismissal: dis });

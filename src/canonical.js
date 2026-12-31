@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { AUDIT_LOG, doctor, loadRegistry } from "./casu.js";
 import { docsState } from "./deploy.js";
+import { serviceOf } from "./registry.js";
 
 export const CANONICAL_HOST = "infra.casuconsulto.click";
 export const PREVIEW_HOST = "infra.preview.casuconsulto.click";
@@ -195,7 +196,7 @@ export async function gatherCanonical(opts = {}) {
     registryDoctor: health.body?.registry_doctor || null,
     infraFlags: (infra?.flags || []).map((f) => f.kind),
     devDns, canonicalDns,
-    serviceManifest: !!(entry.service && (entry.channels || []).includes("service")),
+    serviceManifest: !!serviceOf("infra", entry, "prod"),
     switchMode: opts.switchMode ?? (() => {
       try {
         const out = execFileSync("python3",

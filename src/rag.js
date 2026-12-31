@@ -33,6 +33,7 @@ import { homedir } from "node:os";
 import { execFileSync, spawnSync, spawn } from "node:child_process";
 import { sshArgs, resolveHost } from "./ssh.js";
 import { createHash } from "node:crypto";
+import { envOf, hostOf, projectEnvironments } from "./registry.js";
 
 export const EMBED_MODEL = "gemini-embedding-001";
 /** vector-space version: model + task pairing + dims. reuse across versions is mixing spaces. */
@@ -565,15 +566,20 @@ export function collectCasu(opts = {}) {
         registryProjects++;
         nodes.push(normalizeNode({
           id: `casu:project/${slug(name)}`, corpus: "casu", kind: "project", title: name,
-          summary: [p.type, p.tier, p.canonical_host, p.preview_host, p.notes].filter(Boolean).join(" · ").slice(0, 320),
+          summary: [hostOf(name, p, "prod"), hostOf(name, p, "preview"), p.notes].filter(Boolean).join(" · ").slice(0, 320),
           visibility: "public", status: "current",
           provenance: { origin: "joint", source: registryPath, genesis: "registry" },
-          body: [`project ${name}`, `canonical: ${p.canonical_host || "none"}`,
-            `preview: ${p.preview_host || "none"}`, `source_dir: ${p.source_dir || "unknown"}`,
+          body: [`project ${name}`, `canonical: ${hostOf(name, p, "prod") || "none"}`,
+            `preview: ${hostOf(name, p, "preview") || "none"}`, `source_dir: ${p.source_dir || "unknown"}`,
+            `components: ${(p.components || []).map((c) => c.name).join(", ")}`,
+            `addresses: ${projectEnvironments(name, p).map((e) => e.id).join(", ")}`,
             p.notes || ""].join("\n"),
           source_path: registryPath, source_commit: head,
-          fields: { canonical_host: p.canonical_host || null, preview_host: p.preview_host || null,
-            source_dir: p.source_dir || null, preview_mode: p.preview_mode || null },
+          fields: { canonical_host: hostOf(name, p, "prod"),
+            preview_host: hostOf(name, p, "preview"),
+            source_dir: p.source_dir || null,
+            preview_mode: envOf(name, p, "preview")?.mode || null,
+            components: (p.components || []).map((c) => c.name) },
         }));
       }
     } catch { /* registry unreadable: corpus still builds, doctor/bootstrap note counts */ }

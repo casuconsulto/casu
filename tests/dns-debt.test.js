@@ -8,15 +8,17 @@ import { doctor, doctorWithDns, deadlineFor } from "../src/casu.js";
 import { collectProblems } from "../src/problems.js";
 import { deployProject } from "../src/deploy.js";
 import { collectPanelData, renderDns, renderPanelHtml } from "../src/panel.js";
+import { env, proj } from "./registry-fixture.js";
 
 /** dns standing debt (oz 2026-12-22): built-unprovisioned module and
  * registry-host NXDOMAIN surface in main doctor/problems/panel,
  * prod deploy blocks on missing canonical record by name. */
 const projects = {
-  elicit: { canonical_host: "elicit.casuconsulto.click",
-    preview_host: "elicit.preview.casuconsulto.click",
-    dev_host: "elicit.dev.casuconsulto.click" },
-  infra: { canonical_host: "infra.casuconsulto.click" },
+  elicit: proj("elicit", {
+    prod: env("elicit.casuconsulto.click"),
+    preview: env("elicit.preview.casuconsulto.click", { tenancy: "on-demand" }),
+    dev: env("elicit.dev.casuconsulto.click", { tenancy: "on-demand" }) }),
+  infra: proj("infra", { prod: env("infra.casuconsulto.click") }),
 };
 const noCreds = { env: {}, envFile: "/nonexistent/casu/dns.env" };
 // elicit canonical NXDOMAIN, everything else resolves
@@ -56,7 +58,7 @@ describe("dnsDebt", () => {
     expect(unp.detail).toContain("dns module unprovisioned: no porkbun credentials");
     expect(unp.detail).toContain("zone truth unchecked");
     const nx = r.flags.find((f) => f.kind === "dns-canonical-nxdomain");
-    expect(nx.detail).toContain("elicit A 172.86.85.253 ttl 600");
+    expect(nx.detail).toContain("elicit A 54.204.96.124 ttl 600");
     expect(nx.detail).toContain("prod-blocking");
   });
   test("wildcard gone = one wildcard flag, not per-covered-host copies", async () => {
@@ -70,8 +72,8 @@ describe("dnsDebt", () => {
   });
   test("dns_intentional_no_record: excluded from expected, listed with reason, never flagged", async () => {
     const marked = { ...projects,
-      flipGated: { canonical_host: "flip.casuconsulto.click",
-        dns_intentional_no_record: "canonical flip oz-gated; preview only" } };
+      flipGated: proj("flipGated", { prod: env("flip.casuconsulto.click",
+        { dns_intentional_no_record: "canonical flip oz-gated; preview only" }) }) };
     const nxAll = async (host) => host === "flip.casuconsulto.click"
       || host === "elicit.casuconsulto.click"
       ? { a: [], cname: [] } : { a: ["172.86.85.253"], cname: [] };
@@ -81,7 +83,7 @@ describe("dnsDebt", () => {
     expect(r.intentional_no_record).toEqual([
       { name: "flip.casuconsulto.click", project: "flipGated",
         reason: "canonical flip oz-gated; preview only",
-        provenance: "registry dns_intentional_no_record of flipGated" }]);
+        provenance: "registry prod dns_intentional_no_record of flipGated" }]);
     const report = await dnsReport({ projects: marked, ...noCreds, observe: nxAll });
     expect(report.rows.some((x) => x.name === "flip.casuconsulto.click")).toBe(false);
     expect(report.counts.intentional_no_record).toBe(1);
@@ -140,8 +142,8 @@ describe("prod deploy dns gate", () => {
     expect(r.blocked).toBe(true);
     expect(r.dns.status).toBe("missing");
     const b = r.blockers.find((x) => x.kind === "dns-canonical-nxdomain");
-    expect(b.detail).toContain("elicit A 172.86.85.253 ttl 600");
-    expect(b.fix).toContain("elicit A 172.86.85.253");
+    expect(b.detail).toContain("elicit A 54.204.96.124 ttl 600");
+    expect(b.fix).toContain("elicit A 54.204.96.124");
   });
   test("resolving canonical does not block; DoH down = unchecked flag, no block", async () => {
     const ok = await deployProject(registry, "infra", "prod",
@@ -157,7 +159,7 @@ describe("prod deploy dns gate", () => {
   });
   test("requiredRecord uses registry box convention", () => {
     expect(requiredRecord("elicit.casuconsulto.click", projects))
-      .toMatchObject({ name: "elicit", type: "A", value: "172.86.85.253", ttl: 600 });
+      .toMatchObject({ name: "elicit", type: "A", value: "54.204.96.124", ttl: 600 });
   });
   test("canonicalDnsGate statuses", async () => {
     expect((await canonicalDnsGate("infra.casuconsulto.click",
@@ -179,7 +181,7 @@ describe("dns report / panel slice", () => {
   });
   test("provider report: present/missing/conflict/extra by name", async () => {
     const provider = { name: "fake", list: async () => [
-      { name: "infra", type: "A", value: "172.86.85.253", ttl: 600 },
+      { name: "infra", type: "A", value: "54.204.96.124", ttl: 600 },
       { name: "elicit", type: "A", value: "10.0.0.9", ttl: 600 },
       { name: "stray", type: "TXT", value: "hello", ttl: 600 }] };
     const r = await dnsReport({ projects, provider,
@@ -208,7 +210,7 @@ describe("dns report / panel slice", () => {
   // resolves to the same ip is present, not missing (music in zone
   // truth is CNAME cloud…, cloud A 172.86.85.253).
   describe("cname-satisfied expected A", () => {
-    const musicProjects = { music: { canonical_host: "music.casuconsulto.click" } };
+    const musicProjects = { music: proj("music", { prod: env("music.casuconsulto.click", { placement: { pool: "dedicated", host: "cloudzy" } }) }) };
     const prov = (records) => ({ name: "fake", list: async () => records });
     const report = (records) => dnsReport({ projects: musicProjects,
       provider: prov(records),

@@ -1,6 +1,7 @@
 import { test, expect } from "bun:test";
 import { loadAutomation, validateAutomation, automationReport, formatAutomation, tabulaStale, envNameClass, registryEnvNames, registryHostClasses, docStatedCounts } from "../src/automation.js";
 import { doctor, explain, kbTopics, deadlineFor } from "../src/casu.js";
+import { env, proj } from "./registry-fixture.js";
 
 test("automation snapshot schema: entries, discord ids null, env names only", () => {
   const snap = loadAutomation();
@@ -43,10 +44,13 @@ test("automation drift vs tabula doc mentions", () => {
 });
 
 const fixture = { projects: {
-  alpha: { canonical_host: "alpha.casuconsulto.click", preview_host: "alpha.preview.casuconsulto.click",
-    service: { ssh_host: "ubuntu@203.0.113.1", env_files: [{ env_var: "ALPHA_TOKEN" }, { env_var: "BACKUP_S3_BUCKET" }] } },
-  beta: { canonical_host: "casuconsulto.click", dev_host: "beta.dev.casuconsulto.click",
-    service: { ssh_host: "tacitus@cloud.casuconsulto.click", env_files: [{ env_var: "RANSOM_GUEST2_PASSCODE_HASH" }] } },
+  alpha: proj("alpha", {
+    prod: env("alpha.casuconsulto.click", { service: { ssh_host: "ubuntu@203.0.113.1", env_files: [{ env_var: "ALPHA_TOKEN" }, { env_var: "BACKUP_S3_BUCKET" }] } }),
+    preview: env("alpha.preview.casuconsulto.click", { tenancy: "on-demand" }) }),
+  beta: proj("beta", {
+    prod: env("casuconsulto.click", { placement: { pool: "dedicated", host: "cloudzy" },
+      service: { ssh_host: "tacitus@cloud.casuconsulto.click", env_files: [{ env_var: "RANSOM_GUEST2_PASSCODE_HASH" }] } }),
+    dev: env("beta.dev.casuconsulto.click", { tenancy: "on-demand" }) }),
 }};
 
 test("tabula-stale clean fixture: count, env classes, host classes all mentioned", () => {

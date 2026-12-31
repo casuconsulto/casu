@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { normalizeRecord, planEnsure, ensureRecord, ensureHost,
   expectedFromRegistry, dnsDoctor, dnsCli, fqdn } from "../src/dns.js";
 import { porkbunProvider, fromPorkbun, toPorkbun } from "../src/dns-porkbun.js";
+import { env, proj } from "./registry-fixture.js";
 
 /** fake provider: core semantics proven with zero porkbun shapes. */
 function fakeProvider(seed = []) {
@@ -65,8 +66,10 @@ describe("casu dns core (fake provider)", () => {
     expect(drift).toMatchObject({ action: "edit", reason: "ttl-drift" });
   });
   test("doctor: expected vs provider, missing/mismatched named; no provider named not ok", async () => {
-    const projects = { harness: { canonical_host: "harness.casuconsulto.click",
-      service: { ssh_host: "tacitus@cloud.casuconsulto.click" } } };
+    const projects = { harness: proj("harness", { prod: env(
+      "harness.casuconsulto.click",
+      { placement: { pool: "dedicated", host: "cloudzy" },
+        service: { ssh_host: "tacitus@cloud.casuconsulto.click" } }) }) };
     const expected = expectedFromRegistry(projects);
     expect(expected.some((r) => r.name === "harness" && r.value === "172.86.85.253")).toBe(true);
     expect(expected.some((r) => r.name.includes("*"))).toBe(false);

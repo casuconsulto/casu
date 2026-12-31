@@ -388,7 +388,7 @@ export function evaluateEmbed({ name, type, tier, sourceDir, entry = {}, canonic
   if (md.links.canonical && !/^https:\/\//.test(md.links.canonical)) {
     p.push(`canonical must be absolute https url: ${md.links.canonical}`);
   }
-  const host = canonicalHost || entry.canonical_host || null;
+  const host = canonicalHost || null; // caller passes prod env host (registry v2)
   if (host && md.meta["og:url"]) {
     try {
       if (new URL(md.meta["og:url"]).hostname !== host) {

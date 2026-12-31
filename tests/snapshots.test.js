@@ -7,17 +7,25 @@ import { deriveDns, deriveSwitches, fetchCaddy, scrubCaddy, snapshotAll,
   BOX_IPS } from "../src/snapshots.js";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "casu-snap-"));
-const registry = { path: "/fake/registry.json", meta: { manifest_version: 1 },
+import { env, proj } from "./registry-fixture.js";
+const registry = { path: "/fake/registry.json", meta: { version: 2 },
   projects: {
-    hub: { canonical_host: "casuconsulto.click", preview_host: "hub.preview.casuconsulto.click" },
-    apiSvc: { canonical_host: "svc.casuconsulto.click", preview_host: "svc.preview.casuconsulto.click",
-      service: { ssh_host: "ubuntu@54.204.96.124" } },
-    boxSvc: { canonical_host: "box.casuconsulto.click", preview_host: "box.preview.casuconsulto.click",
-      dev_host: "box.dev.casuconsulto.click",
-      service: { ssh_host: "tacitus@cloud.casuconsulto.click" }, switch_slug: "box" },
-    infra: { canonical_host: "infra.casuconsulto.click", preview_host: "infra.preview.casuconsulto.click",
-      dev_host: "infra.dev.casuconsulto.click" },
-    previewOnly: { preview_host: "po.preview.casuconsulto.click" },
+    hub: proj("hub", { prod: env("casuconsulto.click"),
+      preview: env("hub.preview.casuconsulto.click", { tenancy: "on-demand" }) }),
+    apiSvc: proj("apiSvc", { prod: env("svc.casuconsulto.click",
+        { service: { ssh_host: "ubuntu@54.204.96.124" } }),
+      preview: env("svc.preview.casuconsulto.click", { tenancy: "on-demand" }) }),
+    boxSvc: proj("boxSvc", { prod: env("box.casuconsulto.click",
+        { placement: { pool: "dedicated", host: "cloudzy" },
+          service: { ssh_host: "tacitus@cloud.casuconsulto.click" } }),
+      preview: env("box.preview.casuconsulto.click", { tenancy: "on-demand" }),
+      dev: env("box.dev.casuconsulto.click", { tenancy: "on-demand" }) },
+      { switch_slug: "box" }),
+    infra: proj("infra", { prod: env("infra.casuconsulto.click"),
+      preview: env("infra.preview.casuconsulto.click", { tenancy: "on-demand" }),
+      dev: env("infra.dev.casuconsulto.click", { tenancy: "on-demand" }) }),
+    previewOnly: proj("previewOnly",
+      { preview: env("po.preview.casuconsulto.click", { tenancy: "on-demand" }) }),
   } };
 
 describe("casu snapshots dns (g3)", () => {
@@ -32,7 +40,7 @@ describe("casu snapshots dns (g3)", () => {
     expect(byName["casuconsulto.click"].provenance).toContain("hub");
     // infra known record merged with registry canonical, not duplicated
     expect(records.filter((r) => r.name === "infra.casuconsulto.click")).toHaveLength(1);
-    expect(byName["infra.casuconsulto.click"].provenance).toContain("registry canonical_host of infra");
+    expect(byName["infra.casuconsulto.click"].provenance).toContain("registry prod host of infra");
     expect(covered.map((c) => c.name)).toContain("po.preview.casuconsulto.click");
     expect(covered.find((c) => c.name === "box.dev.casuconsulto.click").covered_by)
       .toBe("*.dev.casuconsulto.click");

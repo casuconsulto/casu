@@ -7,33 +7,44 @@ import {
   envNames, fetchLiveStores, formatStores, kindFromFile, manifestHints,
   matchLiveFiles, writeSnapshot,
 } from "../src/stores.js";
+import { comp, env, proj } from "./registry-fixture.js";
 
+const svc = (ssh_host, remote_dir, extra = {}) =>
+  ({ service: { ssh_host, remote_dir, ...extra } });
 const registry = { path: "fixture-registry.json", meta: {}, projects: {
-  "static-site": { preview_mode: "generic", channels: ["preview"],
-    preview_label: "static-site", preview_set: ["index.html"] },
-  "api-with-db": { preview_mode: "manual", channels: ["service"],
-    notes: "stdlib + sqlite; box db data/api.db never in a sync set",
-    service: { ssh_host: "ubuntu@54.204.96.124", remote_dir: "/home/ubuntu/api",
-      mkdirs: ["data"], env_files: [{ local: "~/.config/api/write-token", env_var: "API_WRITE_TOKEN" }] } },
-  "blog": { preview_mode: "service", channels: ["preview", "service"],
-    notes: "both web instances read prod api /blog (code preview, not data fork)",
-    service: { ssh_host: "tacitus@cloud.casuconsulto.click", remote_dir: "/srv/projects/blog" } },
-  "blog-api": { preview_mode: "manual", channels: ["service"],
-    notes: "box db data/blog.db never in a sync set",
-    service: { ssh_host: "ubuntu@54.204.96.124", remote_dir: "/home/ubuntu/blog", mkdirs: ["data"] } },
-  "blog-shell": { preview_mode: "manual", channels: ["service"], preview_label: "blog",
-    service: { ssh_host: "tacitus@cloud.casuconsulto.click", remote_dir: "/srv/canonical-shell/blog" } },
-  "deploy-budget": { preview_mode: "manual", channels: ["service"],
-    notes: "box db/ledger under data/ is never in a sync set. backup: hourly timer",
-    service: { ssh_host: "ubuntu@54.204.96.124", remote_dir: "/home/ubuntu/deploy-budget",
-      env_files: [{ env_var: "BACKUP_S3_BUCKET" }] } },
-  "kv-tenant": { preview_mode: "generic", channels: ["preview", "service"],
-    service: { ssh_host: "tacitus@cloud.casuconsulto.click", remote_dir: "/srv/vercel-shim/kv",
-      env_files: [{ env_var: "KV_REST_API_URL" }, { env_var: "KV_REST_API_TOKEN" }] } },
-  "shim-tenant": { preview_mode: "generic", channels: ["preview", "service"],
-    service: { ssh_host: "tacitus@cloud.casuconsulto.click", remote_dir: "/srv/vercel-shim/shim" } },
-  "generic-api": { preview_mode: "generic", channels: ["preview"],
-    preview_set: ["index.html", "api"] },
+  "static-site": proj("static-site", { preview: env("static-site.preview.example",
+    { mode: "generic", label: "static-site", tenancy: "on-demand",
+      deploy_set: ["index.html"] }) }),
+  "api-with-db": proj("api-with-db", { prod: env(null,
+    svc("ubuntu@54.204.96.124", "/home/ubuntu/api",
+      { mkdirs: ["data"],
+        env_files: [{ local: "~/.config/api/write-token", env_var: "API_WRITE_TOKEN" }] })) },
+    { notes: "stdlib + sqlite; box db data/api.db never in a sync set" }),
+  "blog": { notes: "both web instances read prod api /blog (code preview, not data fork)",
+    components: [
+      comp("blog", { prod: env("blog.example",
+          svc("tacitus@cloud.casuconsulto.click", "/srv/projects/blog")),
+        preview: env("blog.preview.example", { mode: "service", tenancy: "on-demand" }) }),
+      comp("shell", { prod: env("blog.example",
+        svc("tacitus@cloud.casuconsulto.click", "/srv/canonical-shell/blog")) },
+        { kind: "shell", former_entry: "blog-shell" }),
+    ] },
+  "blog-api": proj("blog-api", { prod: env(null,
+    svc("ubuntu@54.204.96.124", "/home/ubuntu/blog", { mkdirs: ["data"] })) },
+    { notes: "box db data/blog.db never in a sync set" }),
+  "deploy-budget": proj("deploy-budget", { prod: env(null,
+    svc("ubuntu@54.204.96.124", "/home/ubuntu/deploy-budget",
+      { env_files: [{ env_var: "BACKUP_S3_BUCKET" }] })) },
+    { notes: "box db/ledger under data/ is never in a sync set. backup: hourly timer" }),
+  "kv-tenant": proj("kv-tenant", {
+    prod: env(null, svc("tacitus@cloud.casuconsulto.click", "/srv/vercel-shim/kv",
+      { env_files: [{ env_var: "KV_REST_API_URL" }, { env_var: "KV_REST_API_TOKEN" }] })),
+    preview: env("kv.preview.example", { mode: "generic", tenancy: "on-demand" }) }),
+  "shim-tenant": proj("shim-tenant", {
+    prod: env(null, svc("tacitus@cloud.casuconsulto.click", "/srv/vercel-shim/shim")),
+    preview: env("shim.preview.example", { mode: "generic", tenancy: "on-demand" }) }),
+  "generic-api": proj("generic-api", { preview: env("ga.preview.example",
+    { mode: "generic", tenancy: "on-demand", deploy_set: ["index.html", "api"] }) }),
 } };
 
 const live = { ec2: { count: 3, bytes_total: 111, generated_at: "2026-12-20T00:00:00Z", items: [
@@ -66,7 +77,7 @@ describe("store derivation", () => {
     expect(e.store_kind).toBe("none-known");
     expect(e.backup_status).toBe("rebuildable");
     expect(e.stateful).toBe(false);
-    expect(e.location_class).toBe("cloudzy-preview-dist");
+    expect(e.location_class).toBe("ec2-preview-dist");
   });
   test("stateful manifest store: backup unknown, never invented", () => {
     const e = classifyProperty("api-with-db", registry.projects["api-with-db"]);

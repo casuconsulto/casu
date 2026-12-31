@@ -96,29 +96,23 @@ export function validateReport(r) {
   return { ok: errors.length === 0, errors };
 }
 
-/** https urls a spot check may treat as declared-live for an entry:
- * verify/health urls the manifest itself declares. preview_host alone
- * is NOT proof of a live host — manual entries may carry a nominal
- * preview_host with no caddy vhost (aohell-shell/approve, 2026-12-21:
- * wildcard dns resolves, caddy closes unknown sni, curl 000 while
- * canonical + real preview origin were 200). pure. */
-export function spotUrlsForEntry(p) {
-  const urls = [...(p.verify_urls || []), ...(p.preview_verify_urls || [])];
-  for (const spec of [p.service, p.preview_service, p.dev_service]) {
-    if (!spec) continue;
-    urls.push(...(spec.verify_urls || []), ...(spec.health_urls || []));
-  }
+/** https urls a spot check may treat as declared-live for one
+ * component-environment: verify/health urls the environment itself
+ * declares. host alone is NOT proof of a live host — manual entries
+ * may carry a nominal host with no caddy vhost (2026-12-21). pure. */
+export function spotUrlsForEnv(env) {
+  const urls = [...(env?.verify_urls || []),
+    ...(env?.service?.verify_urls || []), ...(env?.service?.health_urls || [])];
   return [...new Set(urls.filter((u) => /^https:\/\//.test(u)))];
 }
 
-/** spot sample: first declared url per entry, spread across entries
- * rather than five urls from the alphabetically-first project. pure. */
+/** spot sample: first declared url per component-environment,
+ * spread across entries. pure. */
 export function spotSampleUrls(entries, limit = 5) {
   const urls = [];
   for (const e of entries || []) {
     if (e.spot_urls?.length) urls.push(e.spot_urls[0]);
-    else if (e.preview_host && e.preview_mode !== "manual")
-      urls.push(`https://${e.preview_host}/`);
+    else if (e.host && e.mode !== "manual") urls.push(`https://${e.host}/`);
     if (urls.length >= limit) break;
   }
   return [...new Set(urls)];
@@ -140,60 +134,46 @@ export function unitForSpec(spec) {
   return null;
 }
 
-/** desired manifest for a host from deploy-budget registry. pure. */
-export function desiredForHost(registry, host = "cloudzy") {
+/** desired manifest for a host from registry v2: one entry per
+ * component-environment placed on that host, addressed
+ * project/component@environment. placement.host decides, never
+ * environment (environments are logical separation on one host).
+ * vacuous entries (no unit, no dir expected) are not desired state.
+ * pure. */
+export function desiredForHost(registry, host = "ec2") {
   const entries = [];
   for (const [name, p] of Object.entries(registry.projects || {})) {
-    if (p.retired) continue; // retired entries keep rollback trees, not desired state
-    const specs = [p.service, p.preview_service, p.dev_service].filter(Boolean);
-    const hostRe = host === "cloudzy"
-      ? /cloud\.casuconsulto\.click/ : /54\.204\.96\.124/;
-    const ssh = specs.map((s) => s.ssh_host || "").join(" ");
-    const onHost = hostRe.test(ssh)
-      || (host === "cloudzy" && p.preview_mode === "generic");
-    if (!onHost) continue;
-    // unit/remote_dir come only from specs that live on this host: a
-    // generic-preview entry whose service migrated to the other host
-    // (elicit, wave3 2026-12-31) is a static preview here, not a unit
-    // expected active here.
-    const hostSpecs = specs.filter((s) => hostRe.test(s.ssh_host || ""));
-    const svc = [p.service, p.preview_service]
-      .find((s) => s && hostRe.test(s.ssh_host || "")) || {};
-    // lazy-module tenants live inside their host unit (host-router
-    // post bun flip); socket-activated services are idle-dead by
-    // design, so the socket is the desired-active unit. both are
-    // registry-declared, never guessed (2026-12-28 divergence fix).
-    const socketName = hostSpecs.map((s) => s.socket?.name).find(Boolean);
-    const unit = (hostSpecs.length ? p.lazy?.host_unit : null)
-      || (p.lazy?.mode === "socket-activated" && socketName
-        ? `${socketName}.socket` : null)
-      || hostSpecs.map(unitForSpec).find(Boolean) || null;
-    const previewLabel = p.preview_label || (p.preview_host || "").split(".")[0] || null;
-    // migration reconcile (2026-12-31): registry may declare an entry
-    // expected-inactive on a host (dir/unit absence is the desired
-    // state until `until`, e.g. ssh spec flipped ahead of materializing
-    // the tree). reason+until mandatory, malformed fails loud; expired
-    // declarations stop excusing divergence in delegateDoctor.
-    let expectedInactive = null;
-    const ei = p.delegate_expected_inactive;
-    if (ei && (ei.host === host || ei.host === "*")) {
-      if (!ei.reason || !ei.until || Number.isNaN(Date.parse(ei.until)))
-        throw new Error(`delegate_expected_inactive for ${name} needs reason + parseable until`);
-      expectedInactive = { reason: ei.reason, until: ei.until };
-    }
-    entries.push({ name, channels: p.channels || [], unit,
-      ...(expectedInactive ? { expected_inactive: expectedInactive } : {}),
-      // generic preview dir is only assumed when no service spec
-      // exists anywhere; specs on the other host mean the preview
-      // tree is not materialized here either (elicit wave3).
-      remote_dir: svc.remote_dir || svc.dir ||
-        (p.preview_mode === "generic" && previewLabel && !specs.length
-          ? `/srv/preview/${previewLabel}` : null),
-      preview_host: p.preview_host || null, canonical_host: p.canonical_host || null,
-      preview_mode: p.preview_mode || null, spot_urls: spotUrlsForEntry(p) });
+    if (p.retired) continue; // retired keep rollback trees, not desired
+    for (const comp of p.components || [])
+      for (const [environment, env] of Object.entries(comp.environments || {})) {
+        const placement = env.placement || {};
+        if (placement.host !== host) continue;
+        const id = `${name}/${comp.name}@${environment}`;
+        // shared-services tenants live inside their host unit;
+        // socket-activated tenants are idle-dead by design, so the
+        // socket is the desired-active unit. registry-declared only.
+        const unit = placement.host_unit
+          || (placement.socket ? `${placement.socket}.socket` : null)
+          || placement.unit || unitForSpec(env.service) || null;
+        const remoteDir = placement.dir || env.service?.remote_dir || null;
+        if (!unit && !remoteDir) continue;
+        let expectedInactive = null;
+        const ei = env.expected_inactive;
+        if (ei && (ei.host === host || ei.host === "*")) {
+          if (!ei.reason || !ei.until || Number.isNaN(Date.parse(ei.until)))
+            throw new Error(`expected_inactive for ${id} needs reason + parseable until`);
+          expectedInactive = { reason: ei.reason, until: ei.until };
+        }
+        entries.push({ id, project: name, component: comp.name, environment,
+          unit, remote_dir: remoteDir, host: env.host || null,
+          mode: env.mode || null, tenancy: env.tenancy || null,
+          pool: placement.pool || null,
+          ...(expectedInactive ? { expected_inactive: expectedInactive } : {}),
+          spot_urls: spotUrlsForEnv(env) });
+      }
   }
-  entries.sort((a, b) => a.name.localeCompare(b.name));
-  const manifest = { schema: "casu.delegate.desired", version: 1, host, entries };
+  entries.sort((a, b) => a.id.localeCompare(b.id));
+  const manifest = { schema: "casu.delegate.desired", version: 2, host, entries };
   return { ...manifest, desired_hash: evidenceHash(manifest) };
 }
 
@@ -242,10 +222,11 @@ export function collectApplied(desired, { exists = existsSync,
         { encoding: "utf8", timeout: 10000 }).trim() === "active"; }
       catch { unitActive = false; }
     }
-    return { name: e.name, remote_dir: e.remote_dir, dir_exists: dirExists,
-      deploy_token_hash: tokenHash, unit: e.unit, unit_active: unitActive,
-      preview_host: e.preview_host, canonical_host: e.canonical_host,
-      preview_mode: e.preview_mode || null, spot_urls: e.spot_urls || [] };
+    return { id: e.id, project: e.project, component: e.component,
+      environment: e.environment, remote_dir: e.remote_dir,
+      dir_exists: dirExists, deploy_token_hash: tokenHash, unit: e.unit,
+      unit_active: unitActive, host: e.host || null,
+      mode: e.mode || null, spot_urls: e.spot_urls || [] };
   });
   const desiredUnits = new Set(desired.entries.map((e) => e.unit).filter(Boolean));
   const systemUnit = /^(systemd-|cloud-|snapd|snap\.|apparmor|apport|acpid|chrony|cron|dbus|getty@|serial-getty@|irqbalance|keyboard-setup|console-setup|finalrd|fwupd|kmod-|ldconfig|lvm2-|ModemManager|multipathd|networkd-dispatcher|plymouth|polkit|qemu-|rsyslog|setvtrgb|ssh|sysstat|tailscaled|udisks2|ufw|unattended-|user@|user-runtime-dir@|blk-availability|dev-infra)/;
@@ -296,11 +277,12 @@ export function delegateDoctor({ desired, report, publicPem = null,
   const applied = sec["applied_registry.v1"];
   const divergence = [];
   const expectedInactive = [];
+  const resting = [];
   if (applied && desired) {
-    const byName = new Map(applied.entries.map((e) => [e.name, e]));
+    const byId = new Map(applied.entries.map((e) => [e.id, e]));
     for (const d of desired.entries) {
-      const a = byName.get(d.name);
-      if (!a) { divergence.push({ name: d.name, issue: "missing-from-report" }); continue; }
+      const a = byId.get(d.id);
+      if (!a) { divergence.push({ id: d.id, issue: "missing-from-report" }); continue; }
       const absent = (d.remote_dir && a.dir_exists === false)
         || (d.unit && a.unit_active === false);
       // expected-inactive: absence is desired state until expiry;
@@ -309,19 +291,28 @@ export function delegateDoctor({ desired, report, publicPem = null,
       // by silence.
       if (absent && d.expected_inactive
           && now <= new Date(`${d.expected_inactive.until}T23:59:59.999Z`)) {
-        expectedInactive.push({ name: d.name, ...d.expected_inactive });
+        expectedInactive.push({ id: d.id, ...d.expected_inactive });
         continue;
       }
-      if (d.remote_dir && a.dir_exists === false)
-        divergence.push({ name: d.name, issue: "dir-missing", remote_dir: d.remote_dir,
+      // on-demand tenants (preview/dev) rest idle-evicted by
+      // design: absent dir / inactive non-socket unit is resting,
+      // not divergence. a socket unit inactive is divergence:
+      // the socket is the wake path and must stay up.
+      if (d.remote_dir && a.dir_exists === false) {
+        if (d.tenancy === "on-demand") resting.push({ id: d.id, issue: "dir-not-materialized" });
+        else divergence.push({ id: d.id, issue: "dir-missing", remote_dir: d.remote_dir,
           ...(d.expected_inactive ? { expected_inactive_expired: d.expected_inactive.until } : {}) });
-      if (d.unit && a.unit_active === false)
-        divergence.push({ name: d.name, issue: "unit-inactive", unit: d.unit,
+      }
+      if (d.unit && a.unit_active === false) {
+        if (d.tenancy === "on-demand" && !d.unit.endsWith(".socket"))
+          resting.push({ id: d.id, issue: "unit-resting", unit: d.unit });
+        else divergence.push({ id: d.id, issue: "unit-inactive", unit: d.unit,
           ...(d.expected_inactive ? { expected_inactive_expired: d.expected_inactive.until } : {}) });
+      }
     }
     for (const a of applied.entries)
-      if (!desired.entries.some((d) => d.name === a.name))
-        divergence.push({ name: a.name, issue: "extra-in-report" });
+      if (!desired.entries.some((d) => d.id === a.id))
+        divergence.push({ id: a.id, issue: "extra-in-report" });
   }
   // divergence baseline slice 2: with a baseline, ok means no new
   // and no expired; acknowledged are a count, resolved named once
@@ -347,9 +338,13 @@ export function delegateDoctor({ desired, report, publicPem = null,
   } else if (divergence.length)
     add("delegate-divergence",
       `${divergence.length} desired-vs-applied divergences`, { divergence });
+  if (resting.length)
+    add("delegate-on-demand-resting",
+      `${resting.length} on-demand tenant(s) resting (informational): ${resting.map((e) => e.id).join(", ")}`,
+      { resting });
   if (expectedInactive.length)
     add("delegate-expected-inactive",
-      `${expectedInactive.length} expected-inactive (informational): ${expectedInactive.map((e) => `${e.name} until ${e.until}`).join(", ")}`,
+      `${expectedInactive.length} expected-inactive (informational): ${expectedInactive.map((e) => `${e.id} until ${e.until}`).join(", ")}`,
       { expected_inactive: expectedInactive });
   if (applied?.extra_units_count)
     add("delegate-extra",
@@ -362,7 +357,7 @@ export function delegateDoctor({ desired, report, publicPem = null,
   for (const f of flags) counts[f.kind] = (counts[f.kind] || 0) + 1;
   const hard = flags.filter((f) =>
     !["delegate-extra", "delegate-divergence-resolved",
-      "delegate-expected-inactive"].includes(f.kind));
+      "delegate-expected-inactive", "delegate-on-demand-resting"].includes(f.kind));
   return { ok: hard.length === 0, delegate_id: report.delegate_id,
     generated_at: report.generated_at, age_seconds: ageS,
     disk_free_percent: disk?.free_percent ?? null,
@@ -419,8 +414,8 @@ export function validateBaseline(entries) {
 export function classifyDivergences({ host, observed = [], baseline = [], now = new Date() }) {
   const mine = (baseline || []).filter((e) => e?.host === host);
   const v = validateBaseline(mine);
-  const obs = observed.map((d) => ({ id: baselineId(host, d.name, d.issue),
-    host, entry: d.name, kind: d.issue }));
+  const obs = observed.map((d) => ({ id: baselineId(host, d.id, d.issue),
+    host, entry: d.id, kind: d.issue }));
   if (!v.ok)
     return { ok: false, host, errors: v.errors, new: obs, resolved: [],
       expired: [], acknowledged_count: 0,

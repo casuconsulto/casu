@@ -20,6 +20,7 @@ import {
 import {
   GO_EXTENSION, generateManifest as goManifest,
 } from "./go-operations.js";
+import { primaryComponent } from "./registry.js";
 
 export const TRI_SURFACE_USAGE =
   "casu tri-surface list|doctor (kb tri-surface; declared extensions + manifest freshness)";
@@ -41,7 +42,8 @@ export const KNOWN_EXTENSIONS = [
 
 /** registry entry for tri-surface, or null. */
 export function triSurfaceEntry(registry) {
-  return registry?.projects?.["tri-surface"] || null;
+  const p = registry?.projects?.["tri-surface"];
+  return p ? primaryComponent("tri-surface", p) : null;
 }
 
 function manifestState(known, root) {

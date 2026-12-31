@@ -19,6 +19,7 @@
  * migration execution; trigger conditions below govern.
  */
 import { createHash } from "node:crypto";
+import { envOf, hostOf, primaryComponent, projectEnvironments, specsOf } from "./registry.js";
 
 export const HOSTS = {
   ec2: { label: "ec2", base: process.env.CASU_SERVER_BASE || "https://api.casuconsulto.click/casu",
@@ -68,31 +69,33 @@ const hash16 = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex
 
 /** host label for a registry entry from its manifest specs. pure. */
 export function hostingFor(name, p = {}) {
-  if (p.hosting) return p.hosting; // explicit placement (wave4 reconcile: ec2/vm/library/retired)
-  const specs = [p.service, p.preview_service, p.dev_service].filter(Boolean);
-  const ssh = specs.map((s) => s.ssh_host || "").join(" ");
-  if (/cloud\.casuconsulto\.click/.test(ssh)) return "cloudzy";
-  if (/54\.204\.96\.124/.test(ssh)) return "ec2";
-  if (p.preview_mode === "generic") return "cloudzy-generic-preview";
-  if (p.preview_mode === "manual") return "manual-unplaced";
+  if (p.retired) return "retired";
+  const hosts = [...new Set(projectEnvironments(name, p)
+    .map(({ env }) => env.placement?.host).filter(Boolean))];
+  if (hosts.length === 1) return hosts[0];
+  if (hosts.includes("ec2")) return "ec2";
+  if (hosts.length) return hosts[0];
+  const comp = primaryComponent(name, p);
+  if (comp?.kind === "library") return "library";
+  if (envOf(name, p, "preview")?.mode === "manual") return "manual-unplaced";
   return "unknown";
 }
 
 /** wave + route for one registry entry. pure, decision rules above. */
 export function classifyEntry(name, p = {}) {
   const hosting = hostingFor(name, p);
-  const heavy = /^(kinesys|player|player-prod)$/.test(name) || /stems|render/.test(name);
+  const heavy = /^(kinesys|player)$/.test(name) || /stems|render/.test(name);
+  if (heavy) return { hosting, wave: 4, route: "delegate-vm", reason: "heavy/audio work: vm/delegate, ec2 thin front only" };
   if (hosting === "ec2") return { hosting, wave: 0, route: "stay-ec2", reason: "already on ec2" };
   if (hosting === "vm") return { hosting, wave: 0, route: "stay-vm", reason: "vm/delegate placement named (wave4)" };
   if (hosting === "library") return { hosting, wave: 0, route: "library", reason: "library, not a hosted service" };
   if (hosting === "retired") return { hosting, wave: 0, route: "retired", reason: "retired, tenants moved (wave4)" };
   if (name === "preview-host") return { hosting, wave: 1, route: "ec2-preview-host-counterpart", reason: "preview routing counterpart lands before/with wave1 statics" };
-  if (heavy) return { hosting, wave: 4, route: "delegate-vm", reason: "heavy/audio work: vm/delegate, ec2 thin front only" };
-  if (hosting === "cloudzy-generic-preview")
+  if (envOf(name, p, "preview")?.mode === "generic" && hosting !== "ec2")
     return { hosting, wave: 1, route: "ec2-static-preview", reason: "generic preview dist: caddy file serving, near-zero rss" };
-  if (p.service && /vercel-shim/.test(JSON.stringify(p.service)))
+  if (/vercel-shim/.test(JSON.stringify(specsOf(name, p).map((s) => s.spec))))
     return { hosting, wave: 3, route: "ec2-shim-set", reason: "vercel-shim tenant: moves as a set, one node process" };
-  if (p.preview_mode === "service" || p.preview_service)
+  if (envOf(name, p, "preview")?.mode === "service" || envOf(name, p, "preview")?.service)
     return { hosting, wave: 2, route: "ec2-preview-service", reason: "preview service counterpart first, canonical later" };
   if (hosting === "cloudzy")
     return { hosting, wave: 3, route: "ec2-service", reason: "cloudzy service: preview counterpart, store backup/restore proof, then switch" };
@@ -102,8 +105,12 @@ export function classifyEntry(name, p = {}) {
 /** registry-wide host inventory + wave plan. pure over registry object. */
 export function registryInventory(registry) {
   const items = Object.entries(registry.projects || {}).map(([name, p]) => ({
-    name, canonical_host: p.canonical_host || null, preview_host: p.preview_host || null,
-    preview_mode: p.preview_mode || null, ...classifyEntry(name, p),
+    name, canonical_host: hostOf(name, p, "prod"),
+    preview_host: hostOf(name, p, "preview"),
+    preview_mode: envOf(name, p, "preview")?.mode || null,
+    components: (p.components || []).map((c) => c.name),
+    addresses: projectEnvironments(name, p).map((e) => e.id),
+    ...classifyEntry(name, p),
   }));
   const counts = {}, waves = {};
   for (const i of items) {
@@ -165,9 +172,14 @@ export function unregisteredStructure(registry, bundle) {
   const known = new Set();
   for (const [name, p] of Object.entries(registry.projects || {})) {
     known.add(name);
-    if (p.preview_label) known.add(p.preview_label);
+    const previewLabel = envOf(name, p, "preview")?.label;
+    if (previewLabel) known.add(previewLabel);
     if (p.label) known.add(p.label);
-    for (const spec of [p.service, p.preview_service, p.dev_service]) {
+    for (const comp of p.components || []) {
+      known.add(comp.name);
+      if (comp.former_entry) known.add(comp.former_entry);
+    }
+    for (const { spec } of specsOf(name, p)) {
       const dir = spec?.remote_dir;
       if (dir) { const parts = dir.replace(/\/+$/, "").split("/");
         known.add(parts.pop());

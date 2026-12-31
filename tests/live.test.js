@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PUBLISH_TARGETS, publishDoctor } from "../src/live.js";
 import { ROOT } from "../src/casu.js";
+import { env, proj } from "./registry-fixture.js";
 
 const registry = { path: "fixture", meta: { manifest_version: 1 }, projects: {
-  casu: { canonical_host: "infra.casuconsulto.click", source_dir: ROOT } } };
+  casu: proj("casu", { prod: env("infra.casuconsulto.click") }, { source_dir: ROOT }) } };
 
 function fakeRun(cacheDir) {
   const calls = [];

@@ -21,6 +21,7 @@ import {
   generateManifest, mcpTools, operationByCli, parseCliParams,
   registerFetchExtension,
 } from "./fetch-operations.js";
+import { primaryComponent } from "./registry.js";
 
 export {
   FETCH_EXTENSION, FETCH_KINDS, FETCH_USAGE, fetchOperations,
@@ -32,7 +33,8 @@ export const TERMINAL_STATUSES = ["done", "failed", "cancelled"];
 
 /** registry entry for delegate-fetch, or null. */
 export function fetchEntry(registry) {
-  return registry?.projects?.["delegate-fetch"] || null;
+  const p = registry?.projects?.["delegate-fetch"];
+  return p ? primaryComponent("delegate-fetch", p) : null;
 }
 
 /** registry instances normalized to [{name, url}]; entry may carry
@@ -73,7 +75,7 @@ export function fetchList(registry) {
   const { flags, entry, instances } = fetchDebt(registry);
   return { ok: !!entry, cmd: "list",
     registered: !!entry,
-    label: entry?.label || null,
+    label: entry?.label || "delegate-fetch",
     lazy: entry?.lazy || null,
     kinds: FETCH_KINDS,
     planned_instances: FETCH_PLANNED_INSTANCES,

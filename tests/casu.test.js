@@ -3,18 +3,28 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { inferType, inferTier, flagProject, doctor, status, explain, kbTopics, workpath, where, indexCheck, appendAudit, deadlineFor, repoSlug, loadDiscordFeeds, ROOT } from "../src/casu.js";
+import { env, proj } from "./registry-fixture.js";
 
-const registry = { path: "fixture", meta: { manifest_version: 1 }, projects: {
-  dashboard: { canonical_host: "dashboard.casuconsulto.click", preview_host: "dashboard.preview.casuconsulto.click", source_dir: "~/workspace/casu", vercel_project: "dashboard", deploy_set: ["index.html", "vercel.json"] },
-  kinesys: { canonical_host: "kinesys.casuconsulto.click", preview_host: "ssr-host.preview.casuconsulto.click", source_dir: "/nonexistent-kinesys" },
-  previewonly: { preview_host: "x.preview.casuconsulto.click", source_dir: "~/workspace/casu" },
+const registry = { path: "fixture", meta: { version: 2 }, projects: {
+  dashboard: proj("dashboard", {
+    prod: env("dashboard.casuconsulto.click"),
+    preview: env("dashboard.preview.casuconsulto.click", { tenancy: "on-demand" }) },
+    { source_dir: "~/workspace/casu" },
+    { deploy_set: ["index.html", "vercel.json"] }),
+  kinesys: proj("kinesys", {
+    prod: env("kinesys.casuconsulto.click"),
+    preview: env("ssr-host.preview.casuconsulto.click", { tenancy: "on-demand" }) },
+    { source_dir: "/nonexistent-kinesys" }),
+  previewonly: proj("previewonly", {
+    preview: env("x.preview.casuconsulto.click", { tenancy: "on-demand" }) },
+    { source_dir: "~/workspace/casu" }),
 }};
 
 test("infer type and tier", () => {
   expect(inferType("kinesys", {})).toBe("delegate-backed");
   expect(inferType("docs", {})).toBe("content");
   expect(inferTier("x", {})).toBe("preview-only");
-  expect(inferTier("x", { canonical_host: "x.casuconsulto.click" })).toBe("personal-canonical");
+  expect(inferTier("x", proj("x", { prod: env("x.casuconsulto.click") }))).toBe("personal-canonical");
 });
 test("explain kb topics incl git-enrollment", () => {
   expect(kbTopics()).toContain("git-enrollment");
@@ -34,20 +44,31 @@ test("doctor flags vercel, backend leak, debt ledger", () => {
   expect(r.debt["backend-name-leak"]).toBe(1);
   expect(r.ledger[0].count).toBeGreaterThanOrEqual(r.ledger.at(-1).count);
 });
+test("doctor debt dedupes registry entries sharing one source_dir", () => {
+  const dir = mkdtempSync(join(tmpdir(), "casu-shared-"));
+  const reg = { path: "fixture", meta: { version: 2 }, projects: {
+    face: proj("face", { prod: env(null) }, { source_dir: dir }),
+    "face-preview": proj("face-preview", { prod: env(null) }, { source_dir: dir }),
+    "face-api": proj("face-api", { prod: env(null) }, { source_dir: dir }),
+  }};
+  const r = doctor(reg, { git: false, discordFeeds: null, tabula: false });
+  expect(r.debt["missing-index"]).toBe(1);
+  expect(r.items.length).toBe(3);
+});
 test("vercel.json shell config is named exception, dead vercel files flag", () => {
   const dir = mkdtempSync(join(tmpdir(), "casu-shell-"));
   writeFileSync(join(dir, "vercel.json"), JSON.stringify({ rewrites: [{ source: "/", destination: "https://api.casuconsulto.click/ssr/x/" }] }));
-  const live = flagProject("x", { source_dir: dir, deploy_set: ["vercel.json"] }, { git: false, discordFeeds: null });
+  const live = flagProject("x", proj("x", { prod: env(null) }, { source_dir: dir }, { deploy_set: ["vercel.json"] }), { git: false, discordFeeds: null });
   expect(live.map((f) => f.kind)).not.toContain("vercel-residue");
-  const dead = flagProject("x", { source_dir: dir, deploy_set: ["vercel.json", "other.vercel.json"] }, { git: false, discordFeeds: null });
+  const dead = flagProject("x", proj("x", { prod: env(null) }, { source_dir: dir }, { deploy_set: ["vercel.json", "other.vercel.json"] }), { git: false, discordFeeds: null });
   expect(dead.map((f) => f.kind)).toContain("vercel-residue");
   writeFileSync(join(dir, "vercel.json"), "{}");
-  const empty = flagProject("x", { source_dir: dir, deploy_set: ["vercel.json"] }, { git: false, discordFeeds: null });
+  const empty = flagProject("x", proj("x", { prod: env(null) }, { source_dir: dir }, { deploy_set: ["vercel.json"] }), { git: false, discordFeeds: null });
   expect(empty.map((f) => f.kind)).toContain("vercel-residue");
 });
 test("flagProject git enrollment flags", () => {
   const dir = mkdtempSync(join(tmpdir(), "casu-nogit-"));
-  const flags = flagProject("x", { source_dir: dir });
+  const flags = flagProject("x", proj("x", { prod: env(null) }, { source_dir: dir }));
   expect(flags.map((f) => f.kind)).toContain("not-in-git");
   expect(flags.map((f) => f.kind)).toContain("missing-index");
   expect(flags.map((f) => f.kind)).toContain("discord-git-logging-unverified");
@@ -57,19 +78,19 @@ test("discord feed verification from casu-gitlog sources", () => {
   expect(repoSlug("https://github.com/ozmos343/casu")).toBe("ozmos343/casu");
   expect(repoSlug(null)).toBeNull();
   const feeds = { registry: new Set(["ozmos343/blog"]), misc: new Set(["casuconsulto/casu"]) };
-  const enrolled = flagProject("casu", { source_dir: ROOT }, { discordFeeds: feeds }).map((f) => f.kind);
+  const enrolled = flagProject("casu", proj("casu", { prod: env(null) }, { source_dir: ROOT }), { discordFeeds: feeds }).map((f) => f.kind);
   expect(enrolled).not.toContain("discord-git-logging-missing");
   expect(enrolled).not.toContain("discord-git-logging-unverified");
-  const missing = flagProject("casu", { source_dir: ROOT }, { discordFeeds: { registry: new Set(), misc: new Set() } });
+  const missing = flagProject("casu", proj("casu", { prod: env(null) }, { source_dir: ROOT }), { discordFeeds: { registry: new Set(), misc: new Set() } });
   expect(missing.map((f) => f.kind)).toContain("discord-git-logging-missing");
   expect(missing.find((f) => f.kind === "discord-git-logging-missing").detail).toContain("casuconsulto/casu");
-  const noSources = flagProject("casu", { source_dir: ROOT }, { discordFeeds: null }).map((f) => f.kind);
+  const noSources = flagProject("casu", proj("casu", { prod: env(null) }, { source_dir: ROOT }), { discordFeeds: null }).map((f) => f.kind);
   expect(noSources).toContain("discord-git-logging-unverified");
   expect(loadDiscordFeeds("/nonexistent-gitlog")).toBeNull();
 });
 test("discord git logging: verified-private repo exempt, public/unknown flag", () => {
   const feeds = { registry: new Set(), misc: new Set() };
-  const kinds = (v) => flagProject("x", { source_dir: ROOT }, { discordFeeds: feeds, repoVisibility: () => v }).map((f) => f.kind);
+  const kinds = (v) => flagProject("x", proj("x", { prod: env(null) }, { source_dir: ROOT }), { discordFeeds: feeds, repoVisibility: () => v }).map((f) => f.kind);
   expect(kinds("private")).not.toContain("discord-git-logging-missing");
   expect(kinds("public")).toContain("discord-git-logging-missing");
   expect(kinds(null)).toContain("discord-git-logging-missing");

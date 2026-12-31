@@ -7,16 +7,18 @@
  * probe is read-only: status GET + login-options POST only,
  * never register-options, never a passcode attempt, counts only.
  */
+import { hostOf, primaryComponent, projectEnvironments } from "./registry.js";
 
 export function authSurfaces(registry) {
   const surfaces = [];
   for (const [name, p] of Object.entries(registry.projects || {})) {
-    const declared = p.auth?.surfaces || [];
+    const declared = (p.components || []).flatMap((c) =>
+      (c.auth?.surfaces || []).map((s) => ({ component: c.name, ...s })));
     for (const s of declared)
       surfaces.push({ project: name, declared: true, ...s });
     if (!declared.length && /PASSCODE_HASH|passkey/i.test(JSON.stringify(p)))
       surfaces.push({ project: name, declared: false,
-        host: p.canonical_host || p.preview_host || null });
+        host: hostOf(name, p, "prod") || hostOf(name, p, "preview") });
   }
   return surfaces;
 }
@@ -44,9 +46,8 @@ const countOf = (v) => {
  * registry-driven; the live unified probe follows the same
  * gate so doctor stays silent until the idp is registered). */
 export function registryDeclaresAuthHost(registry) {
-  for (const p of Object.values(registry?.projects || {})) {
-    const hosts = [p.canonical_host, p.preview_host, p.dev_host,
-      ...(Array.isArray(p.hosts) ? p.hosts : [])];
+  for (const [name, p] of Object.entries(registry?.projects || {})) {
+    const hosts = projectEnvironments(name, p).map(({ env }) => env.host);
     if (hosts.includes(AUTH_HOST)) return true;
   }
   return false;
@@ -74,9 +75,10 @@ function declaresOzSession(text) {
 export function legacyOzSessionFlags(registry) {
   const flags = [];
   for (const [name, p] of Object.entries(registry?.projects || {})) {
-    const mode = typeof p.auth === "string" ? p.auth : p.auth?.mode;
+    const auth = primaryComponent(name, p)?.auth;
+    const mode = typeof auth === "string" ? auth : auth?.mode;
     const where = declaresOzSession(mode) ? "auth mode"
-      : declaresOzSession(p.auth?.notes) ? "auth notes"
+      : declaresOzSession(auth?.notes) ? "auth notes"
       : declaresOzSession(p.notes) ? "notes" : null;
     if (where) flags.push({ kind: "auth-legacy-oz-session",
       detail: `${name}: legacy oz-session still declared in ${where}; ` +

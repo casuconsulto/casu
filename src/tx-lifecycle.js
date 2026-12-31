@@ -10,6 +10,7 @@ import { newSpec, parseSpec, scaffoldSpec, scanSecrets, specsDir } from "./spec.
 import { evaluateReadme, readmeFile } from "./readme-freshness.js";
 import { logWrite, shouldAutoLog } from "./shell-log.js";
 import { evaluateReadmeLint } from "./readme-lint.js";
+import { envOf } from "./registry.js";
 
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
 export const HOOKS = Object.fromEntries([
@@ -93,8 +94,10 @@ export function queueDepth(c = {}) {
 const asArray = (v) => v == null ? [] : Array.isArray(v) ? v : [v];
 export function endpointChecks(c = {}, params = {}) {
   const src = params.checks || params.urls || c.endpointVerify || c.verify ||
-    c.tx?.verify || c.property?.verify_checks || c.property?.verify_urls ||
-    c.tx?.property?.verify_checks || c.tx?.property?.verify_urls;
+    c.tx?.verify || envOf("", c.property, "prod")?.verify_checks ||
+    envOf("", c.property, "prod")?.verify_urls ||
+    envOf("", c.tx?.property, "prod")?.verify_checks ||
+    envOf("", c.tx?.property, "prod")?.verify_urls;
   const checks = asArray(src).map((x) => typeof x === "string" ? { url: x } : x)
     .filter((x) => x?.url);
   if (!checks.length && (params.url || c.endpoint?.url))
@@ -377,7 +380,7 @@ export function registryManifestValid(c = {}, params = {}) {
   let manifest = params.manifest || c.manifest || null;
   let name = params.name || c.propertyName || c.tx?.property || null;
   if (!manifest && c.property && typeof c.property === "object" &&
-      (c.property.source_dir || c.property.preview_mode)) manifest = c.property;
+      (c.property.source_dir || c.property.components)) manifest = c.property;
   if (!manifest && name) {
     try {
       const reg = JSON.parse(readFileSync(params.registry || c.registryPath ||
@@ -391,22 +394,23 @@ export function registryManifestValid(c = {}, params = {}) {
   const errors = [];
   if (!manifest.source_dir || typeof manifest.source_dir !== "string")
     errors.push("source_dir missing/not a string");
-  if (manifest.preview_mode &&
-      !["generic", "service", "manual"].includes(manifest.preview_mode))
-    errors.push(`preview_mode ${manifest.preview_mode} not generic|service|manual`);
-  for (const ch of asArray(manifest.channels))
-    if (!["preview", "service", "dev"].includes(ch))
-      errors.push(`channel ${ch} not preview|service|dev (prod retired)`);
+  const previewMode = envOf(name || "", manifest, "preview")?.mode;
+  if (previewMode && !["generic", "service", "manual", "service-instance"].includes(previewMode))
+    errors.push(`preview mode ${previewMode} not generic|service|manual|service-instance`);
+  if (!Array.isArray(manifest.components) || !manifest.components.length)
+    errors.push("components[] missing/empty (registry v2)");
   for (const k of Object.keys(manifest))
     if (k.endsWith("_script")) errors.push(`${k}: *_script keys refused by driver`);
-  if (typeof manifest.build === "string")
-    errors.push("build is a shell string; driver refuses shell-string build commands");
-  for (const k of ["verify_urls", "preview_verify_urls", "dev_verify_urls"])
-    for (const u of asArray(manifest[k]))
-      if (!/^https?:\/\//.test(u)) errors.push(`${k} entry not a url: ${u}`);
-  if (manifest.canonical_host &&
-      !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(manifest.canonical_host))
-    errors.push(`canonical_host not a hostname: ${manifest.canonical_host}`);
+  for (const comp of manifest.components || []) {
+    if (typeof comp.build === "string")
+      errors.push(`${comp.name} build is a shell string; driver refuses shell-string build commands`);
+    for (const [envName, env] of Object.entries(comp.environments || {})) {
+      for (const u of asArray(env.verify_urls))
+        if (!/^https?:\/\//.test(u)) errors.push(`${comp.name}@${envName} verify_urls entry not a url: ${u}`);
+      if (env.host && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(env.host))
+        errors.push(`${comp.name}@${envName} host not a hostname: ${env.host}`);
+    }
+  }
   return { applicable: true, name, valid: errors.length === 0, errors };
 }
 export function readmeEvaluated(c = {}, params = {}) {

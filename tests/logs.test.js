@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { ingest, query, problems, rotate, authorizeIngest,
   authorizeRead, formatLogs, formatProblems } from "../src/logs.js";
 import { fingerprint } from "../src/errors.js";
+import { env, proj } from "./registry-fixture.js";
 
 const store = () => join(mkdtempSync(join(tmpdir(), "casu-logs-")), "logs.db");
 const NOW = "2026-12-29T20:00:00Z";
@@ -151,11 +152,12 @@ test("consultConfig: token file pairs with canonical url, env wins, none is null
 test("slice2: enroll top properties, names only, idempotent", async () => {
   const { topProperties, enrollProperties } = await import("../src/logs.js");
   const { readFileSync, statSync } = await import("node:fs");
+  const svc = { service: { ssh_host: "ubuntu@54.204.96.124" } };
   const registry = { projects: {
-    hub: { channels: ["service"], canonical_host: "hub.example" },
-    statik: { channels: ["prod"], canonical_host: "s.example" },
-    old: { channels: ["service"], canonical_host: "o.example", retired: true },
-    nocanon: { channels: ["service"] },
+    hub: proj("hub", { prod: env("hub.example", svc) }),
+    statik: proj("statik", { prod: env("s.example") }),
+    old: proj("old", { prod: env("o.example", svc) }, { retired: true }),
+    nocanon: proj("nocanon", { prod: env(null, svc) }),
   } };
   expect(topProperties(registry)).toEqual(["hub"]);
   const file = join(mkdtempSync(join(tmpdir(), "casu-enroll-")), "logs-tokens.json");

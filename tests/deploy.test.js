@@ -3,11 +3,15 @@ import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { hostFor, docsState, gateEvaluation, evaluateDeploy, deployProject, rollbackProject, runTests } from "../src/deploy.js";
+import { env, proj } from "./registry-fixture.js";
 
-const entry = { label: "infra", channels: ["dev", "preview"], source_dir: "~/workspace/casu",
-  canonical_host: "infra.casuconsulto.click", preview_host: "infra.preview.casuconsulto.click",
-  dev_host: "infra.dev.casuconsulto.click",
-  dev_service: { ssh_host: "tacitus@cloud.casuconsulto.click", unit: { exec_start: ["x", "--port", "8096"] } } };
+const entry = proj("infra", {
+  prod: env("infra.casuconsulto.click"),
+  preview: env("infra.preview.casuconsulto.click", { tenancy: "on-demand" }),
+  dev: env("infra.dev.casuconsulto.click", { tenancy: "on-demand",
+    service: { ssh_host: "tacitus@cloud.casuconsulto.click",
+      unit: { exec_start: ["x", "--port", "8096"] } } }) },
+  { label: "infra", source_dir: "~/workspace/casu" });
 const registry = { projects: { infra: entry } };
 const green = { ran: true, pass: 20, fail: 0, suites: [{ suite: "bun", pass: 20, fail: 0 }] };
 const red = { ran: true, pass: 19, fail: 1, suites: [{ suite: "bun", pass: 19, fail: 1 }] };
@@ -25,7 +29,7 @@ test("dev unlimited nag, never blocks on tests/docs", () => {
   expect(g.blockers).toEqual([]);
   expect(g.nags.map((n) => n.kind)).toContain("failing-tests");
   expect(g.nags.map((n) => n.kind)).toContain("stale-docs");
-  const noChannel = gateEvaluation({ env: "dev", entry: { channels: ["preview"] }, flags: [], tests: green, docs: docsOk });
+  const noChannel = gateEvaluation({ env: "dev", entry: proj("x", { preview: env("x.preview.example", { tenancy: "on-demand" }) }), flags: [], tests: green, docs: docsOk });
   expect(noChannel.blockers[0].kind).toBe("no-dev-channel");
 });
 test("preview requires oz approval, flags generous deadline", () => {

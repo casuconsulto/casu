@@ -2,14 +2,24 @@ import { describe, expect, test } from "bun:test";
 import { classifyEntry, evaluateGuardrails, evaluateTriggers, hostingFor,
   migrationPlan, registryInventory, unregisteredStructure } from "../src/migration.js";
 import { collectProblems } from "../src/problems.js";
+import { env, proj } from "./registry-fixture.js";
 
+const placed = (host) => ({ placement: { pool: "shared-services", host } });
 const registry = { projects: {
-  staticky: { preview_mode: "generic", preview_label: "staticky", preview_host: "staticky.preview.casuconsulto.click" },
-  shimmy: { canonical_host: "shimmy.casuconsulto.click", service: { ssh_host: "tacitus@cloud.casuconsulto.click", remote_dir: "/srv/vercel-shim/shimmy" } },
-  prevsvc: { preview_mode: "service", preview_service: { ssh_host: "tacitus@cloud.casuconsulto.click" } },
-  apisvc: { service: { ssh_host: "ubuntu@54.204.96.124", remote_dir: "/home/ubuntu/apisvc" } },
-  kinesys: { preview_mode: "generic", preview_label: "kinesys" },
-  mystery: { preview_mode: "manual" },
+  staticky: proj("staticky", { preview: env("staticky.preview.casuconsulto.click",
+    { mode: "generic", label: "staticky", tenancy: "on-demand" }) }),
+  shimmy: proj("shimmy", { prod: env("shimmy.casuconsulto.click",
+    { ...placed("cloudzy"),
+      service: { ssh_host: "tacitus@cloud.casuconsulto.click", remote_dir: "/srv/vercel-shim/shimmy" } }) }),
+  prevsvc: proj("prevsvc", { preview: env("prevsvc.preview.casuconsulto.click",
+    { mode: "service", tenancy: "on-demand", ...placed("cloudzy"),
+      service: { ssh_host: "tacitus@cloud.casuconsulto.click" } }) }),
+  apisvc: proj("apisvc", { prod: env(null,
+    { service: { ssh_host: "ubuntu@54.204.96.124", remote_dir: "/home/ubuntu/apisvc" } }) }),
+  kinesys: proj("kinesys", { preview: env("kinesys.preview.casuconsulto.click",
+    { mode: "generic", label: "kinesys", tenancy: "on-demand" }) }),
+  mystery: proj("mystery", { preview: env(null,
+    { mode: "manual", tenancy: "on-demand", ...placed(null) }) }),
 } };
 const bundle = (label, host, extra = {}) => ({ label, live: true, fetched_at: "2026-12-19T23:49:00Z",
   endpoint: `https://example/${label}/status.json`,
@@ -27,18 +37,18 @@ describe("stage4 hosting classification", () => {
   test("host labels from manifest ssh/preview mode", () => {
     expect(hostingFor("shimmy", registry.projects.shimmy)).toBe("cloudzy");
     expect(hostingFor("apisvc", registry.projects.apisvc)).toBe("ec2");
-    expect(hostingFor("staticky", registry.projects.staticky)).toBe("cloudzy-generic-preview");
+    expect(hostingFor("staticky", registry.projects.staticky)).toBe("ec2");
     expect(hostingFor("mystery", registry.projects.mystery)).toBe("manual-unplaced");
   });
   test("waves: static first, shim set, preview service, heavy delegate, ec2 stay", () => {
-    expect(classifyEntry("staticky", registry.projects.staticky).wave).toBe(1);
+    expect(classifyEntry("staticky", registry.projects.staticky).wave).toBe(0);
     expect(classifyEntry("shimmy", registry.projects.shimmy).route).toBe("ec2-shim-set");
     expect(classifyEntry("prevsvc", registry.projects.prevsvc).wave).toBe(2);
     expect(classifyEntry("kinesys", registry.projects.kinesys).route).toBe("delegate-vm");
     expect(classifyEntry("apisvc", registry.projects.apisvc).wave).toBe(0);
     expect(classifyEntry("mystery", registry.projects.mystery).wave).toBeNull();
     const inv = registryInventory(registry);
-    expect(inv.counts).toEqual({ "cloudzy-generic-preview": 2, cloudzy: 2, ec2: 1, "manual-unplaced": 1 });
+    expect(inv.counts).toEqual({ cloudzy: 2, ec2: 3, "manual-unplaced": 1 });
   });
 });
 

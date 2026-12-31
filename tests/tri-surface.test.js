@@ -5,11 +5,13 @@ import { join } from "node:path";
 import {
   formatTriSurface, triSurfaceCli, triSurfaceDebt,
 } from "../src/tri-surface.js";
+import { env, proj } from "./registry-fixture.js";
 
 /** casu tri-surface stub: registry debt + known-extension
  * enumeration + manifest freshness. all local, no network. */
-const ENTRY = { label: "tri-surface", preview_mode: "manual",
-  lazy: { mode: "static", cap_mb: 0 } };
+const ENTRY = proj("tri-surface", { prod: env(null) },
+  { label: "tri-surface" }, { kind: "library",
+    lazy: { mode: "static", cap_mb: 0 } });
 const reg = (entry) => ({ projects: entry ? { "tri-surface": entry } : {} });
 
 const fakeExtension = (service, ops) => ({
@@ -38,8 +40,10 @@ describe("casu tri-surface registry debt", () => {
       .toEqual(["tri-surface-unregistered"]);
   });
   test("non-static laziness flagged: library has no process", () => {
-    const d = triSurfaceDebt(reg({ label: "tri-surface",
-      lazy: { mode: "always-on", reason: "no" } }), { extensions: [] });
+    const d = triSurfaceDebt(reg(proj("tri-surface", { prod: env(null) },
+      { label: "tri-surface" },
+      { kind: "library", lazy: { mode: "always-on", reason: "no" } })),
+      { extensions: [] });
     expect(d.flags.map((f) => f.kind))
       .toEqual(["tri-surface-lazy-unjustified"]);
   });

@@ -2,15 +2,16 @@ import { test, expect } from "bun:test";
 import { authDebt, evaluateAuthSurface, authProbe,
   evaluateUnifiedAuth, legacyOzSessionFlags, authRun,
   AUTH_ISSUER } from "../src/auth.js";
+import { env, proj } from "./registry-fixture.js";
 
 const registry = { projects: {
-  infra: { canonical_host: "infra.casuconsulto.click",
-    auth: { mode: "passkey+passcode", surfaces: [
+  infra: proj("infra", { prod: env("infra.casuconsulto.click") }, {},
+    { auth: { mode: "passkey+passcode", surfaces: [
       { host: "infra.casuconsulto.click", store: "/srv/passkeys.json",
         status_url: "https://infra.casuconsulto.click/api/auth",
-        passkey_url: "https://infra.casuconsulto.click/api/auth/passkey" }] } },
-  ransom: { canonical_host: "ransom.casuconsulto.click",
-    notes: "RANSOM_PASSCODE_HASH" },
+        passkey_url: "https://infra.casuconsulto.click/api/auth/passkey" }] } }),
+  ransom: proj("ransom", { prod: env("ransom.casuconsulto.click") },
+    { notes: "RANSOM_PASSCODE_HASH" }),
 } };
 
 test("sync debt: undeclared passcode surface flagged", () => {
@@ -20,7 +21,7 @@ test("sync debt: undeclared passcode surface flagged", () => {
 });
 
 test("evaluate: apex rpId is mismatch, legacy + unenrolled named", () => {
-  const s = registry.projects.infra.auth.surfaces[0];
+  const s = registry.projects.infra.components[0].auth.surfaces[0];
   const res = evaluateAuthSurface(s,
     { auth: { configured: true,
       enrolled_by_rp: { "casuconsulto.click (legacy apex)": 2 } } },
@@ -97,10 +98,13 @@ test("unified: unreachable healthz and empty jwks flag", () => {
 
 test("legacy oz-session: mode + notes flag, removed does not", () => {
   const reg = { projects: {
-    store: { auth: { mode: "oz-session" } },
-    vault: { notes: "agent proposals versioned, accept oz-session only" },
-    cutover: { notes: "unified auth live; oz-session removed" },
-    clean: { auth: { mode: "passkey+passcode" }, notes: "nothing here" },
+    store: proj("store", { prod: env(null) }, {}, { auth: { mode: "oz-session" } }),
+    vault: proj("vault", { prod: env(null) },
+      { notes: "agent proposals versioned, accept oz-session only" }),
+    cutover: proj("cutover", { prod: env(null) },
+      { notes: "unified auth live; oz-session removed" }),
+    clean: proj("clean", { prod: env(null) }, { notes: "nothing here" },
+      { auth: { mode: "passkey+passcode" } }),
   } };
   const flags = legacyOzSessionFlags(reg);
   expect(flags.map(f => f.kind)).toEqual(
@@ -112,7 +116,7 @@ test("legacy oz-session: mode + notes flag, removed does not", () => {
   expect(d.legacy_oz_session).toEqual(["store", "vault"]);
   expect(d.unified.declared).toBe(false);
   const declared = authDebt({ projects: {
-    auth: { canonical_host: "auth.casuconsulto.click" } } });
+    auth: proj("auth", { prod: env("auth.casuconsulto.click") }) } });
   expect(declared.unified.declared).toBe(true);
 });
 
@@ -208,10 +212,10 @@ test("verb: idp error and bad subcommand fail without leaking token", async () =
 test("doctor: declared auth host probes idp into the debt ledger", async () => {
   const { doctorWithDns } = await import("../src/casu.js");
   const registry = { path: "fixture", meta: {}, projects: {
-    auth: { canonical_host: "auth.casuconsulto.click",
-      source_dir: "/nonexistent/auth" },
-    store: { auth: { mode: "oz-session" },
-      source_dir: "/nonexistent/store" },
+    auth: proj("auth", { prod: env("auth.casuconsulto.click") },
+      { source_dir: "/nonexistent/auth" }),
+    store: proj("store", { prod: env(null) },
+      { source_dir: "/nonexistent/store" }, { auth: { mode: "oz-session" } }),
   } };
   const fetchImpl = mockFetch({
     "/healthz": { body: { ok: true, signup_mode: "open" } },

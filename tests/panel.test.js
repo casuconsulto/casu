@@ -6,10 +6,14 @@ import { authUiState, collectPanelData, createPanelHandler, esc, readAudit, rend
 import { ROOT } from "../src/casu.js";
 import { buildPanelPreview } from "../scripts/build-panel-preview.js";
 import { readFileSync, existsSync } from "node:fs";
+import { env, proj } from "./registry-fixture.js";
 
 const registry = { path: "fixture", meta: { manifest_version: 1 }, projects: {
-  dashboard: { canonical_host: "dashboard.casuconsulto.click", preview_host: "dashboard.preview.casuconsulto.click", source_dir: ROOT, vercel_project: "dashboard" },
-  casu: { canonical_host: "casu.example", source_dir: ROOT },
+  dashboard: proj("dashboard", {
+    prod: env("dashboard.casuconsulto.click"),
+    preview: env("dashboard.preview.casuconsulto.click", { tenancy: "on-demand" }) },
+    { source_dir: ROOT }),
+  casu: proj("casu", { prod: env("casu.example") }, { source_dir: ROOT }),
 }};
 function auditFixture() {
   const dir = mkdtempSync(join(tmpdir(), "casu-panel-"));

@@ -19,18 +19,20 @@ import { appendAudit, expandHome, flagProject, inferTier, inferType } from "./ca
 import { evaluateEmbed, parseEmbedMetadata } from "./embed.js";
 import { KNOWN_HOSTS_FILE } from "./ssh.js";
 import { canonicalDnsGate } from "./dns.js";
+import { addressOf, channelsOf, envOf, hostOf, resolveAddress } from "./registry.js";
 
 export const ENVS = ["dev", "preview", "prod"];
 export const DRIVER = process.env.CASU_DRIVER ||
   join(homedir(), "workspace/deploy-budget/driver/deploy.py");
 export const PREVIEW_FLAG_DEADLINE_DAYS = 14;
 
-/** public host for a property in an environment: <property>.dev /
- * <property>.preview / <property> (prod canonical). manifest
- * dev_host/preview_host/canonical_host win when declared. */
-export function hostFor(entry, label, env) {
-  if (env === "prod") return entry?.canonical_host || `${label}.casuconsulto.click`;
-  return entry?.[`${env}_host`] || `${label}.${env}.casuconsulto.click`;
+/** public host for a property in an environment: the component
+ * environment's declared host wins, else <label>.<env> naming. */
+export function hostFor(entry, label, env, comp = null) {
+  const declared = entry && envOf(label, entry, env, comp)?.host;
+  if (declared) return declared;
+  return env === "prod" ? `${label}.casuconsulto.click`
+    : `${label}.${env}.casuconsulto.click`;
 }
 
 /** docs/index presence + staleness. stale = generated docs/code.md
@@ -133,8 +135,8 @@ export function gateEvaluation({ env, entry, flags = [], tests, docs, embed = nu
     if (!problems.some((p) => p.kind === f.kind)) problems.push(f);
   }
   if (env === "dev") {
-    if (entry && Array.isArray(entry.channels) && !entry.channels.includes("dev")) {
-      blockers.push({ kind: "no-dev-channel", detail: `manifest channels ${entry.channels} lack dev; add dev manifest fields first` });
+    if (entry && entry.components && !channelsOf(entry).includes("dev")) {
+      blockers.push({ kind: "no-dev-channel", detail: `registry environments ${channelsOf(entry)} lack dev; add a dev environment first` });
     }
     nags.push(...problems.map((p) => ({ ...p, severity: "nag" })));
   } else if (env === "preview") {
@@ -164,12 +166,23 @@ export function gateEvaluation({ env, entry, flags = [], tests, docs, embed = nu
 
 /** evaluate gates for a registry project (or --source fixture). */
 export function evaluateDeploy(registry, project, env, opts = {}) {
-  const entry = opts.entry || registry.projects[project];
+  // addressing: project | project/component | project/component@env
+  // | former entry name; explicit env arg wins over @env only when
+  // they agree or env is unset
+  const resolved = opts.entry ? null : resolveAddress(registry, project);
+  const entry = opts.entry || resolved?.projectEntry;
+  const comp = opts.comp || resolved?.comp || null;
+  if (resolved?.environment && env && resolved.environment !== env) {
+    return { project, env,
+      error: `address ${project} names environment ${resolved.environment}, not ${env}` };
+  }
+  env = env || resolved?.environment || "preview";
+  project = resolved?.project || project;
   if (!entry && !opts.source) {
     return { project, env, error: `unknown project ${project}; not in registry manifest` };
   }
-  const sourceDir = opts.source || entry.source_dir;
-  const label = entry?.label || entry?.preview_label || project;
+  const sourceDir = opts.source || comp?.source_dir || entry.source_dir;
+  const label = entry?.label || envOf(project, entry, "preview", comp)?.label || project;
   const flags = opts.flags ?? (entry
     ? flagProject(project, { ...entry, source_dir: sourceDir }, opts.flagOpts || {})
     : []);
@@ -180,11 +193,13 @@ export function evaluateDeploy(registry, project, env, opts = {}) {
   const embed = opts.embed ?? evaluateEmbed({
     name: project, type: opts.type || (entry ? inferType(project, entry) : null),
     tier: opts.tier || (entry ? inferTier(project, entry) : null),
-    sourceDir, entry: entry || {}, canonicalHost: entry?.canonical_host });
+    sourceDir, entry: entry || {}, canonicalHost: entry && hostOf(project, entry, "prod", comp) });
   const gates = gateEvaluation({ env, entry, flags, tests, docs, embed, approved: opts.approved, now: opts.now });
   return {
-    project, env, label, host: hostFor(entry || {}, label, env),
-    url: `https://${hostFor(entry || {}, label, env)}/`,
+    project, component: comp?.name || null,
+    address: comp ? addressOf(project, comp.name, env) : project,
+    env, label, host: hostFor(entry || {}, label, env, comp),
+    url: `https://${hostFor(entry || {}, label, env, comp)}/`,
     source_dir: sourceDir, tests, docs, embed, ...gates,
     blocked: gates.blockers.length > 0,
   };
@@ -236,7 +251,7 @@ export async function verifyRenderedEmbed(url, fetchImpl) {
  * (dev before *.dev wildcard): ssh to the manifest spec host,
  * curl 127.0.0.1:<unit port>. labeled local, never public. */
 export function localVerify(entry, env, opts = {}) {
-  const spec = entry?.[`${env}_service`];
+  const spec = entry && envOf(entry.label || "", entry, env)?.service;
   const execStart = spec?.unit?.exec_start || [];
   const port = execStart[execStart.indexOf("--port") + 1];
   if (!spec?.ssh_host || !port) return { attempted: false, reason: "no service spec ssh_host/port in manifest" };
@@ -305,7 +320,7 @@ export async function deployProject(registry, project, env, opts = {}) {
   }
   if (opts.dryRun) {
     return { ok: true, deployed: false, dry_run: true, ...evaluation,
-      driver: `driver/deploy.py ${project} --channel ${env}` };
+      driver: `driver/deploy.py ${evaluation.address} --channel ${env}` };
   }
   const what = opts.what || `casu deploy ${project} ${env} (stage1 route proof)`;
   const verified = opts.verified ||
@@ -314,7 +329,7 @@ export async function deployProject(registry, project, env, opts = {}) {
     `embed applicable=${evaluation.embed.applicable} problems=${evaluation.embed.problems.length}, ` +
     `nags=${evaluation.nags.length} flags=${evaluation.flags.length}` +
     (evaluation.approved ? `, oz approval: ${evaluation.approved}` : "");
-  const driverArgs = [project, "--channel", env,
+  const driverArgs = [evaluation.address, "--channel", env,
     "--what", what,
     "--why-prod", opts.why || `${env} route through casu deploy module; canonical not touched`,
     "--verified", verified,
@@ -325,7 +340,7 @@ export async function deployProject(registry, project, env, opts = {}) {
   const proc = run("python3", [opts.driver || DRIVER, ...driverArgs]);
   let driver = null;
   try { driver = JSON.parse(proc.stdout || ""); } catch { /* surfaced below */ }
-  const entry = opts.entry || registry.projects[project];
+  const entry = opts.entry || registry.projects[evaluation.project];
   const publicToken = await fetchText(`${evaluation.url}.deploy-token`, opts.fetchImpl);
   const publicHealth = await fetchText(`${evaluation.url}healthz`, opts.fetchImpl);
   const publicTokenObserved = /token=(\S+)/.exec(publicToken.text || "")?.[1] || null;
@@ -370,7 +385,7 @@ export async function deployProject(registry, project, env, opts = {}) {
     },
     driver_stderr_tail: driver ? undefined : String(proc.stderr || "").slice(-500),
     verification,
-    rollback: `casu deploy rollback ${project} ${env} (redeploy previous known-good through driver, autonomous ${env})`,
+    rollback: `casu deploy rollback ${evaluation.address} ${env} (redeploy previous known-good through driver, autonomous ${env})`,
     verdict: driver?.deployed
       ? (verification.public.token_matches_driver
         ? `${env} deployed, token observed live public`
@@ -395,12 +410,15 @@ export async function deployProject(registry, project, env, opts = {}) {
  * spec; prod rollback is verification-failure only, not stage1.
  */
 export async function rollbackProject(registry, project, env = "preview", opts = {}) {
+  const resolved = opts.entry ? null : resolveAddress(registry, project);
+  if (resolved?.environment) env = resolved.environment;
   if (env === "prod") {
     return { ok: false, project, env, error: "prod rollback: verification-failure only; canonical rollback = service redeploy previous bundle or caddy/dns revert + switch preview (workpath canonical-flip)" };
   }
-  const entry = opts.entry || registry.projects[project];
-  const label = entry?.label || entry?.preview_label || project;
-  const host = hostFor(entry || {}, label, env);
+  const entry = opts.entry || resolved?.projectEntry;
+  const comp = opts.comp || resolved?.comp || null;
+  const label = entry?.label || envOf(resolved?.project || project, entry, "preview", comp)?.label || project;
+  const host = hostFor(entry || {}, label, env, comp);
   const before = await fetchText(`https://${host}/.deploy-token`, opts.fetchImpl);
   const previousToken = /token=(\S+)/.exec(before.text || "")?.[1] || null;
   const result = await deployProject(registry, project, env, {

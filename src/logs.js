@@ -11,6 +11,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fingerprint, redact } from "./errors.js";
+import { channelsOf, hostOf } from "./registry.js";
 
 export const STORE = process.env.CASU_LOGS_STORE ||
   join(import.meta.dirname, "..", "snapshots", "logs.db");
@@ -556,8 +557,8 @@ export function acknowledgeKind({ kind, knownPath = KNOWN_KINDS } = {}) {
  * not retired. registry order preserved. */
 export function topProperties(registry) {
   return Object.entries(registry?.projects || {})
-    .filter(([, p]) => !p.retired && p.canonical_host &&
-      (p.channels || []).includes("service"))
+    .filter(([name, p]) => !p.retired && hostOf(name, p, "prod") &&
+      channelsOf(p).includes("service"))
     .map(([slug]) => slug);
 }
 

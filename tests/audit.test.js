@@ -4,6 +4,7 @@ import { registryDoctorPayload } from "../src/live.js";
 import { evaluateWatch } from "../src/migration.js";
 import { renderAuditSection, sparkText } from "../src/panel.js";
 import { ROOT } from "../src/casu.js";
+import { env, proj } from "./registry-fixture.js";
 
 test("collector ids match spec, heavy labeled", () => {
   expect(COLLECTOR_IDS).toEqual(["specs", "memory", "cpu", "load", "uptime",
@@ -20,7 +21,7 @@ test("audit report cached latest, advice present", async () => {
 
 test("registry doctor payload shape, stale threshold", () => {
   const registry = { path: "fixture", meta: { manifest_version: 1 }, projects: {
-    casu: { canonical_host: "infra.casuconsulto.click", source_dir: ROOT } } };
+    casu: proj("casu", { prod: env("infra.casuconsulto.click") }, { source_dir: ROOT }) } };
   const payload = registryDoctorPayload(registry);
   expect(payload.stale_after_seconds).toBe(7200);
   expect(payload.status.projects).toBe(1);

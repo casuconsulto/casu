@@ -5,6 +5,7 @@
  * `lazy` declaration ({mode, idle_eviction, reason}) are
  * flagged aggregated/advisory. kb/laziness.md.
  */
+import { primaryComponent, specsOf } from "./registry.js";
 export const LAZY_MODES = ["static", "lazy-module",
   "socket-activated", "always-on"];
 
@@ -17,8 +18,9 @@ export function lazinessDebt(registry) {
   const unjustified = [];
   const invalid = [];
   for (const [name, p] of entries) {
-    if (!p || !p.service) continue;
-    const lazy = p.lazy;
+    const comp = p && primaryComponent(name, p);
+    if (!comp || !specsOf(name, p).length) continue;
+    const lazy = comp.lazy;
     if (!lazy || !lazy.mode) { undeclared.push(name); continue; }
     if (!LAZY_MODES.includes(lazy.mode)) {
       invalid.push(name); continue;

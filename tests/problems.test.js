@@ -3,6 +3,7 @@ import {
   DECISION_RULES, RANK_BANDS, advisoryAssignments, collectProblems,
   decide, doctorProblems, liveProblems, rankProblems,
 } from "../src/problems.js";
+import { env, proj } from "./registry-fixture.js";
 
 const doctorFixture = { items: [
   { name: "prodproj", type: "static", tier: "personal-canonical",
@@ -156,7 +157,7 @@ test("central logs aggregate ranks into problems + advisory", () => {
       count: 3, first: "2026-12-28T00:00:00Z", last: "2026-12-29T00:00:00Z",
       levels: ["warning"], sample: "p95 high" },
   ] };
-  const reg = { projects: { hub: { canonical_host: "hub.example" } } };
+  const reg = { projects: { hub: proj("hub", { prod: env("hub.example") }) } };
   const r = collectProblems({ doctorResult: { items: [] }, registry: reg,
     live: false, logAggregate: aggregate });
   expect(r.counts.log_problems).toBe(2);

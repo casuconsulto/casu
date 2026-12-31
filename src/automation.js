@@ -9,6 +9,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
+import { projectEnvironments, specsOf } from "./registry.js";
 
 export const AUTOMATION_ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
 export const AUTOMATION_SNAPSHOT = join(AUTOMATION_ROOT, "snapshots", "automation.json");
@@ -127,7 +128,7 @@ export function envNameClass(name) {
   return { class: name, needles: [name] };
 }
 
-/** host classes from registry canonical/preview/dev hosts + service ssh hosts. */
+/** host classes from registry environment hosts + service ssh hosts. */
 export function registryHostClasses(projects) {
   const classes = new Map();
   const add = (cls, needle, example) => {
@@ -135,8 +136,8 @@ export function registryHostClasses(projects) {
     classes.get(cls).examples.push(example);
   };
   for (const [name, p] of Object.entries(projects || {})) {
-    for (const f of ["canonical_host", "preview_host", "dev_host"]) {
-      const h = p?.[f];
+    for (const { env } of projectEnvironments(name, p)) {
+      const h = env.host;
       if (!h) continue;
       if (h === "casuconsulto.click") add("apex casuconsulto.click", "casuconsulto.click", `${name}:${h}`);
       else if (h.endsWith(".preview.casuconsulto.click")) add("*.preview.casuconsulto.click", ".preview.casuconsulto.click", `${name}:${h}`);
@@ -144,7 +145,7 @@ export function registryHostClasses(projects) {
       else if (h.endsWith(".casuconsulto.click")) add("*.casuconsulto.click prod", ".casuconsulto.click", `${name}:${h}`);
       else add(`host suffix ${h.split(".").slice(1).join(".") || h}`, h.split(".").slice(1).join(".") || h, `${name}:${h}`);
     }
-    const ssh = p?.service?.ssh_host || p?.preview_service?.ssh_host || p?.dev_service?.ssh_host;
+    const ssh = specsOf(name, p).map(({ spec }) => spec.ssh_host).find(Boolean);
     if (ssh) {
       if (ssh.includes("cloud.casuconsulto.click")) add("cloudzy box", "cloudzy", `${name}:${ssh}`);
       else if (ssh.startsWith("ubuntu@")) add("ec2 box", "ec2", `${name}:ubuntu@ec2`);

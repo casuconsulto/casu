@@ -8,6 +8,7 @@ import {
 } from "../src/embed.js";
 import { gateEvaluation, verifyRenderedEmbed } from "../src/deploy.js";
 import { ROOT, deadlineFor, explain, flagProject, workpath } from "../src/casu.js";
+import { env, proj } from "./registry-fixture.js";
 
 const ogPng = join(ROOT, "assets/og.png");
 function fixture(html, declaration) {
@@ -168,15 +169,15 @@ test("infra panel itself passes declared-web gate", () => {
 
 test("doctor flag + deploy gates dev nag preview flag prod block", () => {
   const dir = fixture("<html><head><title>x</title></head></html>");
-  const flags = flagProject("x", { type: "static", source_dir: dir,
-    canonical_host: "x.casuconsulto.click" },
+  const flags = flagProject("x", proj("x",
+    { prod: env("x.casuconsulto.click") }, { source_dir: dir }),
     { git: false, slug: "ozmos343/casu",
       discordFeeds: { registry: new Set(), misc: new Set(["ozmos343/casu"]) } });
   expect(flags.map((f) => f.kind)).toContain("embed-invalid");
   const embed = evaluateEmbed({ name: "x", type: "static", sourceDir: dir });
   const green = { ran: true, pass: 1, fail: 0 };
   const docs = { index: true, readme: true, docs: true, stale: false };
-  const dev = gateEvaluation({ env: "dev", entry: { channels: ["dev"] },
+  const dev = gateEvaluation({ env: "dev", entry: proj("x", { dev: env("x.dev.example", { tenancy: "on-demand" }) }),
     flags: [], tests: green, docs, embed });
   expect(dev.blockers).toEqual([]);
   expect(dev.nags.map((n) => n.kind)).toContain("embed-invalid");

@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
+import { channelsOf, hostOf, primaryComponent } from "./registry.js";
 
 export const UNDEPLOYED_KIND = "built-undeployed";
 export const AGED_BUSINESS_DAYS = 5;
@@ -113,7 +114,7 @@ export function scanUndeployed(registry, opts = {}) {
   const rows = [];
   for (const [name, p] of Object.entries(registry?.projects || {})) {
     if (p.retired) continue;
-    const deployable = (p.channels?.length) || p.canonical_host || p.deploy_set;
+    const deployable = channelsOf(p).length || hostOf(name, p, "prod") || primaryComponent(name, p)?.deploy_set;
     if (!deployable || !p.source_dir) continue;
     const touched = opts.lastTouched
       ? opts.lastTouched(name, p) : lastTouched(p.source_dir);

@@ -2,13 +2,20 @@ import { test, expect } from "bun:test";
 import { businessDaysBetween, scanUndeployed, undeployedDebt,
   renderUndeployed, undeployedLine } from "../src/undeployed.js";
 
+const svc = { service: { ssh_host: "ubuntu@54.204.96.124" } };
+import { env, proj } from "./registry-fixture.js";
 const registry = { projects: {
-  aged: { channels: ["service"], source_dir: "~/x/aged" },
-  fresh: { canonical_host: "fresh.casuconsulto.click", source_dir: "~/x/fresh" },
-  current: { channels: ["prod"], source_dir: "~/x/current" },
-  unknown: { channels: ["prod"], source_dir: "~/x/unknown" },
-  retired: { retired: true, channels: ["prod"], source_dir: "~/x/retired" },
-  library: { source_dir: "~/x/library" },
+  aged: proj("aged", { prod: env(null, svc) }, { source_dir: "~/x/aged" }),
+  fresh: proj("fresh", { prod: env("fresh.casuconsulto.click") },
+    { source_dir: "~/x/fresh" }),
+  current: proj("current", { prod: env("current.example") },
+    { source_dir: "~/x/current" }),
+  unknown: proj("unknown", { prod: env("unknown.example") },
+    { source_dir: "~/x/unknown" }),
+  retired: proj("retired", { prod: env("retired.example") },
+    { retired: true, source_dir: "~/x/retired" }),
+  library: proj("library", { prod: env(null) },
+    { source_dir: "~/x/library" }),
 } };
 const touched = {
   aged: { hash: "a1", date: "2026-12-01T12:00:00Z", subject: "add widget", dirty: 2 },

@@ -122,7 +122,7 @@ test("hub iop error named, daily summaries only, retention shape", async () => {
 });
 
 test("health registry host + healthz, unknown named", async () => {
-  const projects = { euthymia: { canonical_host: "euthymia.example" } };
+  const projects = { euthymia: proj("euthymia", { prod: env("euthymia.example") }) };
   const fetch = async (u) => u.includes("healthz") ? res({ ok: true, service: "euthymia" }) : res("<html>");
   const out = await healthCmd("euthymia", { projects, fetch });
   expect(out.results[0].healthz.service).toBe("euthymia");
@@ -140,7 +140,7 @@ test("search suno/lyrics metadata, wordspace named exception", async () => {
 });
 
 test("games host reachability, no-save-api note", async () => {
-  const projects = { sigsegv: { canonical_host: "sig.example" }, cybergnosis: { canonical_host: "cy.example" }, game: {} };
+  const projects = { sigsegv: proj("sigsegv", { prod: env("sig.example") }), cybergnosis: proj("cybergnosis", { prod: env("cy.example") }), game: proj("game", { prod: env(null) }) };
   const out = await gamesCmd("list", { projects, fetch: async () => res("<html>") });
   expect(out.games[0].ok).toBe(true);
   expect(out.games[2].error).toContain("no canonical host");
@@ -148,6 +148,7 @@ test("games host reachability, no-save-api note", async () => {
 });
 
 import { cadsCmd, parseCadsLog } from "../src/api-verbs.js";
+import { env, proj } from "./registry-fixture.js";
 test("cads log parses indicators, rejects bare/out-of-range/empty", async () => {
   expect(parseCadsLog(["c=3", "a=0", "note=x"])).toEqual({ c: 3, a: 0, note: "x" });
   expect(() => parseCadsLog(["3"])).toThrow("unknown cads token");

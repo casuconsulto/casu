@@ -458,10 +458,17 @@ test("inventory batch2: snapshot/spec/repo/rider/api/registry/readme/lang",()=>{
 
   // registry.manifest-valid -> registry.enroll-check
   assert.equal(lc.CONDITIONS["registry.manifest-valid"].test({manifest:{
-    source_dir:"~/workspace/x",preview_mode:"generic",channels:["preview","service"],
-    canonical_host:"x.casuconsulto.click",verify_urls:["https://x.casuconsulto.click/"]}}),true);
-  const badManifest={preview_mode:"weird",channels:["prod"],build:"make all",
-    deploy_script:"x.sh",verify_urls:["not-a-url"]};
+    source_dir:"~/workspace/x",components:[{name:"x",kind:"frontend",
+      environments:{prod:{host:"x.casuconsulto.click",tenancy:"resident",
+        placement:{pool:"shared-services",host:"ec2"},
+        verify_urls:["https://x.casuconsulto.click/"]},
+        preview:{host:"x.preview.casuconsulto.click",tenancy:"on-demand",
+          mode:"generic",placement:{pool:"shared-services",host:"ec2"}}}}]}}),true);
+  const badManifest={deploy_script:"x.sh",preview_script:"y.sh",
+    components:[{name:"x",build:"make all",environments:{
+      prod:{host:"x",verify_urls:["not-a-url"]},
+      preview:{host:"x.preview",mode:"weird",
+        verify_urls:["also-not-a-url"]}}}]};
   assert.equal(lc.CONDITIONS["registry.manifest-valid"].test({manifest:badManifest}),false);
   const enroll=lc.ACTIONS["registry.enroll-check"].run({manifest:badManifest});
   assert.equal(enroll.valid,false); assert.ok(enroll.errors.length>=5);
