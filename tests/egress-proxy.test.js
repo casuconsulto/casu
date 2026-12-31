@@ -3,11 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import net from 'node:net';
 import { parsePattern, matchPattern, hardDenyReason, emptyStore,
   loadStore, saveStore, checkUrl, enqueuePending, addGrant,
   approvePending, denyPending, revokeGrant, proxyFetch,
   createEgressHandler, egressRun, isTailnetHost, isTailnetUrl,
-  suggestedPattern, egressRoutedFetch } from '../src/egress-proxy.js';
+  suggestedPattern, egressRoutedFetch, checkDestination,
+  createEgressTunnel, startEgressBridge } from '../src/egress-proxy.js';
 
 const tmpStore = () => path.join(
   fs.mkdtempSync(path.join(os.tmpdir(), 'egress-')), 'store.json');
@@ -49,36 +51,30 @@ test('deny-default: empty store allows nothing, pending coalesces with context',
   expect(e2.context.reason).toBe('asset2');
 });
 
-test('grant lifecycle: forever default, finite opt-in, expired matches nothing, revoke', () => {
+test('grant lifecycle: expiry never an option, always means always, revoke ends it', () => {
   const store = emptyStore();
   const now = Date.now();
-  expect(() => addGrant(store, { pattern: 'example.com',
-    expires_at: new Date(now - 1000).toISOString() }, now))
-    .toThrow('expiry');
-  const g = addGrant(store, { pattern: '*.example.com', days: 7 }, now);
+  // finite windows are not accepted as a concept: any days/expiry
+  // input is ignored, the grant is forever
+  const g = addGrant(store, { pattern: '*.example.com', days: 7,
+    expires_at: new Date(now - 1000).toISOString() }, now);
   expect(g.created_by).toBe('oz-web');
-  expect(checkUrl(store, 'https://a.example.com/', now).allowed).toBe(true);
-  expect(checkUrl(store, 'https://a.example.com/',
-    now + 8 * 86400000).allowed).toBe(false);
+  expect(g.expires_at).toBeNull();
+  expect(checkUrl(store, 'https://a.example.com/').allowed).toBe(true);
+  // legacy row with an expires_at in the past still allows
+  store.grants.push({ id: 'legacy', pattern: 'legacy.example.com',
+    expires_at: new Date(now - 1000).toISOString() });
+  expect(checkUrl(store, 'https://legacy.example.com/').allowed).toBe(true);
   revokeGrant(store, g.id, now);
-  expect(checkUrl(store, 'https://a.example.com/', now).allowed).toBe(false);
+  expect(checkUrl(store, 'https://a.example.com/').allowed).toBe(false);
   expect(store.audit.map((a) => a.kind)).toContain('grant-revoked');
-  // always allowed means forever: no expiry given = never expires
-  const f = addGrant(store, { pattern: '*.example.com' }, now);
-  expect(f.expires_at).toBeNull();
-  expect(checkUrl(store, 'https://a.example.com/',
-    now + 100 * 365 * 86400000).allowed).toBe(true);
-  const f2 = addGrant(store, { pattern: 'other.com', days: 'forever' }, now);
-  expect(f2.expires_at).toBeNull();
-  expect(() => addGrant(store, { pattern: 'x.com', days: 'soon' }, now))
-    .toThrow('expiry');
 });
 
 test('approve/deny pending; denied reopens on re-request', () => {
   const store = emptyStore();
   const e = enqueuePending(store, { url: 'https://x.example.com/' });
   const { grant } = approvePending(store, e.id,
-    { pattern: '*.example.com', days: 30 });
+    { pattern: '*.example.com' });
   expect(e.state).toBe('approved');
   expect(grant.source_pending_id).toBe(e.id);
   const e2 = enqueuePending(store, { url: 'https://y.other.com/' });
@@ -106,7 +102,7 @@ test('proxyFetch: denied queues, granted fetches, redirect hop re-checked', asyn
   expect(denied.error).toBe('egress-denied');
   expect(denied.pending_id).toBeTruthy();
   expect(calls.length).toBe(0);
-  addGrant(store, { pattern: '*.example.com', days: 1 });
+  addGrant(store, { pattern: '*.example.com' });
   const ok = await proxyFetch(store,
     { url: 'https://a.example.com/x' }, { fetchImpl });
   expect(ok.ok).toBe(true);
@@ -220,9 +216,10 @@ test('web handler: oidc login tap grants, csrf, batch, revoke', async () => {
   expect(page).toContain('a.example.com');
   expect(page).toContain('signed in as oz');
   expect(page).not.toContain('passcode');
-  // forever is the default expiry everywhere; no nested forms
-  // (nested form submit = outer batch form, action null bug)
-  expect(page).toContain('<option value="forever" selected>forever</option>');
+  // expiry is never an option: no expiry control anywhere;
+  // no nested forms (nested form submit = outer batch form bug)
+  expect(page).not.toContain('expiry <select');
+  expect(page).not.toContain('name="days');
   expect(page).not.toContain('action="approve"');
   expect(page).toContain(`name="single" value="approve:${deniedBody.pending_id}"`);
   const csrf = page.match(/name="csrf"\s+value="([^"]+)"/)[1];
@@ -237,7 +234,6 @@ test('web handler: oidc login tap grants, csrf, batch, revoke', async () => {
   approve.set('csrf', csrf);
   approve.set('id', deniedBody.pending_id);
   approve.set('pattern', '*.example.com');
-  approve.set('days', '7');
   res = await call('/egress/approve',
     { method: 'POST', body: approve, headers: { cookie } });
   expect(res.status).toBe(200);
@@ -260,7 +256,6 @@ test('web handler: oidc login tap grants, csrf, batch, revoke', async () => {
   single.set('csrf', csrf);
   single.set('single', `approve:${denied2.pending_id}`);
   single.set(`pattern:${denied2.pending_id}`, '*.other.com');
-  single.set(`days:${denied2.pending_id}`, 'forever');
   res = await call('/egress/batch',
     { method: 'POST', body: single, headers: { cookie } });
   expect(res.status).toBe(200);
@@ -347,9 +342,9 @@ test('tailnet class: grantable exact-host, other private stays hard', async () =
   expect(hardDenyReason('http://lenovo.tail1234.ts.net/x')).toBeNull();
   expect(hardDenyReason('http://192.168.1.5/x')).toBeTruthy();
   expect(hardDenyReason('http://10.0.0.5/x')).toBeTruthy();
-  // suggested grant scopes scheme+host+port
+  // suggested grant is the bare destination host, port-agnostic
   expect(suggestedPattern('http://100.83.193.83:47835/capabilities'))
-    .toBe('http://100.83.193.83:47835/');
+    .toBe('100.83.193.83');
   // whole-tailnet wildcard refused
   expect(() => parsePattern('*.ts.net')).toThrow('tailnet wildcard');
   expect(() => parsePattern('*.tail1234.ts.net')).toThrow('tailnet wildcard');
@@ -359,7 +354,7 @@ test('tailnet class: grantable exact-host, other private stays hard', async () =
   expect(verdict.allowed).toBe(false);
   expect(verdict.hard_denied).toBe(false);
   expect(verdict.tailnet).toBe(true);
-  expect(verdict.suggested_pattern).toBe('http://100.83.193.83:47835/');
+  expect(verdict.suggested_pattern).toBe('100.83.193.83');
   const calls = [];
   const fetchImpl = async (url) => { calls.push(url);
     return new Response('{"version":"0.3.0"}', { status: 200,
@@ -369,17 +364,19 @@ test('tailnet class: grantable exact-host, other private stays hard', async () =
       context: { actor: 'casu', task: 'delegate-list' } }, { fetchImpl });
   expect(denied.error).toBe('egress-denied');
   expect(calls.length).toBe(0);
-  // oz tap: approve with no pattern edit takes suggested scope,
-  // forever by default; other port/path-host still denied
+  // oz tap: approve with no pattern edit takes the destination
+  // host, forever; whitelist governs destinations, not ports
   const { grant } = approvePending(store, denied.pending_id, {});
-  expect(grant.pattern).toBe('http://100.83.193.83:47835/');
+  expect(grant.pattern).toBe('100.83.193.83');
   expect(grant.expires_at).toBeNull();
   const ok = await proxyFetch(store,
     { url: 'http://100.83.193.83:47835/capabilities' }, { fetchImpl });
   expect(ok.ok).toBe(true);
-  expect(checkUrl(store, 'http://100.83.193.83:22/').allowed).toBe(false);
+  expect(checkUrl(store, 'http://100.83.193.83:22/').allowed).toBe(true);
+  expect(checkDestination(store, '100.83.193.83', 2222).allowed).toBe(true);
   expect(checkUrl(store, 'http://100.67.106.48:47835/').allowed).toBe(false);
-  expect(checkUrl(store, 'https://100.83.193.83:47835/').allowed).toBe(false);
+  expect(checkDestination(store, '100.67.106.48', 22).allowed).toBe(false);
+  expect(checkDestination(store, '192.168.1.5', 22).hard_denied).toBe(true);
 });
 
 test('egressRoutedFetch: tailnet via proxy, loopback direct, denial names tap', async () => {
@@ -411,4 +408,63 @@ test('egressRoutedFetch: tailnet via proxy, loopback direct, denial names tap', 
   // unconfigured: direct, flagged
   const bare = egressRoutedFetch({ env: {}, direct });
   expect(bare.egressConfigured).toBe(false);
+});
+
+test('tunnel + bridge: socks5 through websocket, denial queues pending', async () => {
+  const storePath = tmpStore();
+  const store = emptyStore();
+  addGrant(store, { pattern: '127.0.0.1' }); // test destination only
+  // hard-deny would refuse loopback; grant a tailnet-shaped host
+  // and dial the echo server via injected dial instead
+  store.grants = [];
+  addGrant(store, { pattern: '100.83.193.83' });
+  saveStore(storePath, store);
+  const echo = net.createServer((c) => c.pipe(c));
+  await new Promise((r) => echo.listen(0, '127.0.0.1', r));
+  const echoPort = echo.address().port;
+  const tunnel = createEgressTunnel(
+    { CASU_EGRESS_STORE: storePath, CASU_EGRESS_TOKEN: 'tok' },
+    { dial: (host, port) => net.connect(echoPort, '127.0.0.1') });
+  const srv = Bun.serve({ hostname: '127.0.0.1', port: 0,
+    fetch: (req, server) => tunnel.upgrade(req, server),
+    websocket: tunnel.websocket });
+  const bridge = await startEgressBridge({ port: 0, env: {
+    CASU_EGRESS_URL: `http://127.0.0.1:${srv.port}/casu/egress`,
+    CASU_EGRESS_TOKEN: 'tok' } });
+  try {
+    const roundTrip = (host, payload) => new Promise((resolve, reject) => {
+      const c = net.connect(bridge.port, '127.0.0.1');
+      const timer = setTimeout(() => reject(new Error('timeout')), 5000);
+      let stage = 0; let got = Buffer.alloc(0);
+      c.on('error', reject);
+      c.on('connect', () => c.write(Buffer.from([5, 1, 0])));
+      c.on('data', (chunk) => {
+        got = Buffer.concat([got, chunk]);
+        if (stage === 0 && got.length >= 2) {
+          stage = 1; got = Buffer.alloc(0);
+          const ip = host.split('.').map(Number);
+          c.write(Buffer.from([5, 1, 0, 1, ...ip,
+            (echoPort >> 8) & 255, echoPort & 255]));
+        } else if (stage === 1 && got.length >= 10) {
+          stage = 2; got = Buffer.alloc(0);
+          c.write(payload);
+        } else if (stage === 2 && got.length >= payload.length) {
+          clearTimeout(timer); c.destroy();
+          resolve(got.subarray(0, payload.length).toString());
+        }
+      });
+      c.on('close', () => { if (stage < 2) {
+        clearTimeout(timer); reject(new Error(`closed at stage ${stage}`)); } });
+    });
+    expect(await roundTrip('100.83.193.83', 'ping-through-tunnel'))
+      .toBe('ping-through-tunnel');
+    // ungranted destination: bridge connection dies, pending queued
+    await expect(roundTrip('100.67.106.48', 'nope')).rejects.toThrow();
+    const after = loadStore(storePath);
+    expect(after.pending.some((x) => x.host === '100.67.106.48'
+      && x.method === 'CONNECT'
+      && x.suggested_pattern === '100.67.106.48')).toBe(true);
+  } finally {
+    bridge.close(); srv.stop(true); echo.close();
+  }
 });

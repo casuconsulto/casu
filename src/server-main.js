@@ -27,6 +27,7 @@ if (vars.CASU_AUDIT_SCHEDULER !== '0') {
 const port = parseInt(vars.CASU_PORT || '8034', 10);
 Bun.serve({
   hostname: '127.0.0.1', port, idleTimeout: 0,
-  fetch: (req) => server.handle(req, {}),
+  fetch: (req, bunServer) => server.handle(req, { server: bunServer }),
+  websocket: server.egressWebsocket,
 });
 console.log(`casu-server :${port} base=${vars.CASU_BASE ?? '/casu'}`);

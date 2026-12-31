@@ -1,7 +1,8 @@
 // egress proxy (spec egress-proxy): deny-default outbound fetch
-// surface. grants match wildcard host patterns; expiry defaults
-// to forever (always allowed means forever, oz 2026-12-30), a
-// finite window is opt-in. unmatched fetches queue as pending for
+// surface. grants match wildcard host patterns; expiry is never
+// an option (always allowed means always, oz 2026-12-31): every
+// grant is forever, revocation is the only end. unmatched fetches
+// queue as pending for
 // oz's web tap. no seed grants: grant creation happens only in
 // the authenticated web interface (created_by = the session
 // principal_id); the cli verb reads and requests, never grants.
@@ -13,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { randomBytes } from 'node:crypto';
+import net from 'node:net';
 import { oidcConfig, beginLogin, handleCallback, liveSession,
   requireScope, csrfOk, endSession } from './oidc.js';
 
@@ -94,10 +96,8 @@ export const isTailnetUrl = (url) => {
 // suggested grant for a pending url: tailnet checks scope to
 // scheme+host+port (the service being probed), public exact host.
 export function suggestedPattern(url) {
-  const u = new URL(url);
-  if (!isTailnetHost(u.hostname)) return u.hostname.toLowerCase();
-  const port = u.port ? `:${u.port}` : '';
-  return `${u.protocol}//${u.hostname.toLowerCase()}${port}/`;
+  // destination grant: bare host, port-agnostic (oz 2026-12-31)
+  return new URL(url).hostname.toLowerCase();
 }
 
 // ---- hard deny: never queueable, never grantable ----
@@ -160,24 +160,52 @@ function audit(store, kind, detail, now) {
     store.audit = store.audit.slice(-AUDIT_CAP);
 }
 
-export function activeGrants(store, now = Date.now()) {
-  // expires_at null = forever grant, never expires
-  return store.grants.filter((g) => !g.expires_at ||
-    Date.parse(g.expires_at) > now);
+export function activeGrants(store) {
+  // expiry is never an option: every grant is forever, including
+  // any legacy row carrying an expires_at. revoke ends a grant.
+  return store.grants;
 }
-export const expiryLabel = (grant) => grant.expires_at
-  ? `until ${grant.expires_at}` : 'forever';
-export function checkUrl(store, url, now = Date.now()) {
+export const expiryLabel = () => 'forever';
+export function grantForHost(store, host) {
+  const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+  return activeGrants(store).find((g) => {
+    const p = parsePattern(g.pattern);
+    return p.wild ? h !== p.suffix && h.endsWith('.' + p.suffix)
+      : h === p.host;
+  });
+}
+export function checkUrl(store, url) {
   const hard = hardDenyReason(url);
   if (hard) return { allowed: false, hard_denied: true, reason: hard };
   const u = new URL(url);
-  const grant = activeGrants(store, now)
-    .find((g) => matchPattern(g.pattern, u));
+  // whitelist governs destinations, not ports/scheme/path
+  const grant = grantForHost(store, u.hostname);
   const tailnet = isTailnetHost(u.hostname);
   return grant
     ? { allowed: true, grant_id: grant.id, pattern: grant.pattern, tailnet }
     : { allowed: false, hard_denied: false, host: u.hostname, tailnet,
         suggested_pattern: suggestedPattern(u.href) };
+}
+
+// port-agnostic destination check for the tunnel (oz 2026-12-31):
+// the whitelist governs destinations, not ports. a grant matches
+// by host (exact or *.suffix) whatever scheme/port/path it was
+// written with, so one oz tap covers every port on that host.
+export function checkDestination(store, host, port) {
+  const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h || !Number.isInteger(port) || port < 1 || port > 65535)
+    return { allowed: false, hard_denied: true,
+      reason: 'destination host:port required' };
+  const hard = hardDenyReason(
+    `http://${h.includes(':') ? `[${h}]` : h}/`);
+  if (hard) return { allowed: false, hard_denied: true, reason: hard };
+  const grant = grantForHost(store, h);
+  const tailnet = isTailnetHost(h);
+  return grant
+    ? { allowed: true, grant_id: grant.id, pattern: grant.pattern,
+        host: h, port, tailnet }
+    : { allowed: false, hard_denied: false, host: h, port, tailnet,
+        suggested_pattern: h };
 }
 
 export function enqueuePending(store, { url, method = 'GET', context = {} },
@@ -211,27 +239,14 @@ export function enqueuePending(store, { url, method = 'GET', context = {} },
   return entry;
 }
 
-function resolveExpiry({ expires_at, days }, now) {
-  // default forever: no expiry given, or explicit "forever",
-  // stores expires_at null. finite windows are opt-in.
-  if (expires_at === 'forever' || days === 'forever' ||
-      (expires_at == null && (days == null || days === '')))
-    return null;
-  const t = expires_at ? Date.parse(expires_at)
-    : now + Number(days) * 86400000;
-  if (!t || Number.isNaN(t) || t <= now)
-    throw new Error('expiry must be forever or a future instant');
-  return new Date(t).toISOString();
-}
-
 // grant creation: web tap only. actor is fixed by the caller in
 // the web handler; nothing else in the system calls this.
-export function addGrant(store, { pattern, expires_at, days, note,
+export function addGrant(store, { pattern, note,
     source_pending_id = null, actor = 'oz-web' }, now = Date.now()) {
   const p = parsePattern(pattern);
   const grant = { id: newId(), pattern: p.raw,
     created_at: nowIso(now),
-    expires_at: resolveExpiry({ expires_at, days }, now),
+    expires_at: null, // never an option: always means always
     created_by: actor, source_pending_id,
     note: String(note || '').slice(0, 500) };
   store.grants.push(grant);
@@ -248,8 +263,7 @@ export function approvePending(store, id, opts = {}, now = Date.now()) {
     throw new Error(`pending ${id} already approved`);
   const grant = addGrant(store, {
     pattern: opts.pattern || entry.suggested_pattern || entry.host,
-    days: opts.days,
-    expires_at: opts.expires_at, note: opts.note,
+    note: opts.note,
     source_pending_id: id, actor: opts.actor }, now);
   entry.state = 'approved';
   entry.grant_id = grant.id;
@@ -352,20 +366,13 @@ function renderPage(store, { session, page = 1, flash = '' }) {
     value="${esc(session.csrf)}">`;
   const pending = store.pending.filter((p) => p.state === 'pending');
   const denied = store.pending.filter((p) => p.state === 'denied');
-  const active = activeGrants(store, now);
-  const expired = store.grants.filter(
-    (g) => g.expires_at && Date.parse(g.expires_at) <= now);
+  const active = activeGrants(store);
   const paginate = (rows) => rows.slice((page - 1) * PAGE_SIZE,
     page * PAGE_SIZE);
-  const expirySelect = (name = 'days') =>
-    `<label>expiry <select name="${name}">
-    <option value="forever" selected>forever</option>
-    <option value="1">1 day</option><option value="7">7 days</option>
-    <option value="30">30 days</option>
-    <option value="90">90 days</option></select></label>`;
+  // no expiry control anywhere: always allowed means always.
   // no nested forms: rows live inside the batch form, per-row
   // buttons dispatch via name="single" value="<verb>:<id>" and
-  // per-row fields are named pattern:<id> / days:<id>. nested
+  // per-row fields are named pattern:<id>. nested
   // forms are invalid html — browsers submit the outer form,
   // which is how "unknown batch action null" happened.
   const pendingRows = paginate(pending).map((p) => `
@@ -379,7 +386,6 @@ function renderPage(store, { session, page = 1, flash = '' }) {
     · last ${esc(p.last_seen)}</small>${canWrite ? `<br>
     <label>pattern <input name="pattern:${p.id}"
       value="${esc(p.suggested_pattern || p.host)}"></label>
-    ${expirySelect(`days:${p.id}`)}
     <button name="single" value="approve:${p.id}" type="submit">
       approve</button>
     <button name="single" value="deny:${p.id}" type="submit">
@@ -388,7 +394,7 @@ function renderPage(store, { session, page = 1, flash = '' }) {
     <li>${canWrite ? `<label><input type="checkbox" name="ids"
       value="${g.id}">` : ''}<strong>${esc(g.pattern)}</strong>${canWrite
       ? '</label>' : ''}<br>
-    <small>expires ${esc(g.expires_at || 'forever')} ·
+    <small>forever ·
     created ${esc(g.created_at)}
     by ${esc(g.created_by)}${g.note ? ` · ${esc(g.note)}` : ''}</small>
     ${canWrite ? `<button name="single" value="revoke:${g.id}"
@@ -407,7 +413,6 @@ function renderPage(store, { session, page = 1, flash = '' }) {
     ${flash ? `<p role="status">${esc(flash)}</p>` : ''}
     <details open><summary>pending queue (${pending.length})</summary>
       ${batchForm(pendingRows || '<li>empty</li>', `
-        ${expirySelect()}
         <button name="action" value="approve" type="submit">
           approve selected</button>
         <button name="action" value="deny" type="submit">
@@ -419,17 +424,14 @@ function renderPage(store, { session, page = 1, flash = '' }) {
       <form method="post" action="whitelist">${csrfField}
         <label>pattern <input name="pattern"
           placeholder="*.example.com"></label>
-        ${expirySelect()}
         <label>note <input name="note"></label>
         <button type="submit">add grant</button>
       </form>
     </details>` : ''}
-    <details><summary>grants (${active.length} active,
-      ${expired.length} expired)</summary>
-      ${batchForm(grantRows(active) || '<li>none active</li>', `
+    <details><summary>grants (${active.length}, all forever)</summary>
+      ${batchForm(grantRows(active) || '<li>none</li>', `
         <button name="action" value="revoke" type="submit">
           revoke selected</button>`)}
-      ${expired.length ? batchForm(grantRows(expired), '') : ''}
     </details>
     <details><summary>audit (${store.audit.length})</summary>
       <ul>${auditRows}</ul></details>
@@ -469,16 +471,24 @@ export function createEgressHandler(vars = {}, opts = {}) {
     { status, headers: { 'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store', ...extra } });
 
-  return async function handleEgress(req, rel, url) {
+  return async function handleEgress(req, rel, url, ctx = {}) {
     const store = loadStore(storePath());
     const save = () => saveStore(storePath(), store);
     const c = oidc();
     if (rel === '/egress/health')
       return json(200, { ok: true, service: 'egress-proxy',
+        expiry: 'never', tunnel: true, port_agnostic: true,
         grants_active: activeGrants(store).length,
         pending: store.pending.filter((p) => p.state === 'pending').length,
         auth_configured: !!c.secret,
         client_configured: !!vars.CASU_EGRESS_TOKEN });
+    if (rel === '/egress/tunnel') {
+      // port-agnostic tcp tunnel over websocket (see tunnel below).
+      // needs the bun server object to upgrade; tenant hosts that
+      // do not pass one get a named refusal, never a silent 404.
+      const tunnel = opts.tunnel || createEgressTunnel(vars, opts);
+      return tunnel.upgrade(req, ctx.server);
+    }
     if (rel === '/egress/auth/callback' && req.method === 'GET')
       return handleCallback(req, c);
     // client api: bearer token, closed when unconfigured
@@ -551,8 +561,7 @@ export function createEgressHandler(vars = {}, opts = {}) {
       const actions = {
         '/egress/approve': () => {
           const { grant } = approvePending(store, form.get('id'),
-            { pattern: form.get('pattern'), days: form.get('days'),
-              actor });
+            { pattern: form.get('pattern'), actor });
           flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
         },
         '/egress/deny': () => {
@@ -560,7 +569,7 @@ export function createEgressHandler(vars = {}, opts = {}) {
         },
         '/egress/whitelist': () => {
           const grant = addGrant(store, { pattern: form.get('pattern'),
-            days: form.get('days'), note: form.get('note'), actor });
+            note: form.get('note'), actor });
           flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
         },
         '/egress/revoke': () => {
@@ -574,8 +583,7 @@ export function createEgressHandler(vars = {}, opts = {}) {
             const [verb, id] = String(single).split(':');
             if (verb === 'approve') {
               const { grant } = approvePending(store, id, {
-                pattern: form.get(`pattern:${id}`),
-                days: form.get(`days:${id}`), actor });
+                pattern: form.get(`pattern:${id}`), actor });
               flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
             } else if (verb === 'deny') {
               denyPending(store, id, { actor }); flash = 'denied';
@@ -590,7 +598,7 @@ export function createEgressHandler(vars = {}, opts = {}) {
           if (!ids.length) throw new Error('nothing selected');
           for (const id of ids) {
             if (action === 'approve')
-              approvePending(store, id, { days: form.get('days'), actor });
+              approvePending(store, id, { actor });
             else if (action === 'deny') denyPending(store, id, { actor });
             else revokeGrant(store, id, { actor });
           }
@@ -663,9 +671,221 @@ export function egressRoutedFetch(opts = {}) {
   return impl;
 }
 
+// ---- port-agnostic tunnel (oz 2026-12-31) ----
+// egress should facilitate any egress, not just http fetch: a
+// tcp tunnel over websocket at /casu/egress/tunnel. the whitelist
+// governs destinations, not ports (checkDestination); one muse
+// approval for the egress surface itself, never per destination
+// host again. protocol: bearer on upgrade, first message json
+// {host, port, context}, server replies json {ok,...} (denial
+// queues pending for oz's tap), then binary frames are the tcp
+// stream both ways.
+export function createEgressTunnel(vars = {}, opts = {}) {
+  const storePath = () => vars.CASU_EGRESS_STORE ||
+    path.join(os.homedir(), '.cache/casu/egress.json');
+  const dial = opts.dial || ((host, port) => net.connect(port, host));
+  return {
+    upgrade(req, server) {
+      if (!bearerOk(req, vars.CASU_EGRESS_TOKEN))
+        return new Response(JSON.stringify(
+          { ok: false, error: 'egress client bearer required' }),
+          { status: 401, headers: { 'content-type': 'application/json' } });
+      if (!server?.upgrade)
+        return new Response(JSON.stringify({ ok: false,
+          error: 'tunnel-unavailable',
+          reason: 'host did not pass a websocket-capable server' }),
+          { status: 501, headers: { 'content-type': 'application/json' } });
+      const ok = server.upgrade(req, { data: { sock: null, ready: false,
+        queue: [] } });
+      return ok ? undefined : new Response('upgrade failed',
+        { status: 400 });
+    },
+    websocket: {
+      open() {},
+      message(ws, msg) {
+        const d = ws.data;
+        if (!d.ready) {
+          let dest;
+          try { dest = JSON.parse(String(msg)); }
+          catch { ws.send(JSON.stringify({ ok: false,
+            error: 'destination json required' })); ws.close(); return; }
+          const store = loadStore(storePath());
+          const verdict = checkDestination(store,
+            dest.host, Number(dest.port));
+          if (!verdict.allowed) {
+            if (verdict.hard_denied) {
+              ws.send(JSON.stringify({ ok: false, error: 'hard-denied',
+                reason: verdict.reason }));
+            } else {
+              const entry = enqueuePending(store, {
+                url: `tcp://${verdict.host.includes(':')
+                  ? `[${verdict.host}]` : verdict.host}:${verdict.port}`,
+                method: 'CONNECT',
+                context: dest.context || { actor: 'egress-tunnel' } });
+              saveStore(storePath(), store);
+              ws.send(JSON.stringify({ ok: false,
+                error: 'egress-denied', pending_id: entry.id,
+                host: verdict.host,
+                queue_url: '/casu/egress/' }));
+            }
+            ws.close();
+            return;
+          }
+          const sock = dial(verdict.host, verdict.port);
+          d.sock = sock;
+          sock.on('connect', () => {
+            d.ready = true;
+            ws.send(JSON.stringify({ ok: true, host: verdict.host,
+              port: verdict.port, grant_id: verdict.grant_id }));
+            for (const chunk of d.queue) sock.write(chunk);
+            d.queue = [];
+          });
+          sock.on('data', (chunk) => { try { ws.send(chunk); }
+            catch { sock.destroy(); } });
+          sock.on('error', (e) => {
+            try { ws.send(JSON.stringify({ ok: false,
+              error: 'upstream-failed', reason: e.message })); }
+            catch {}
+            try { ws.close(); } catch {}
+          });
+          sock.on('close', () => { try { ws.close(); } catch {} });
+          return;
+        }
+        const buf = Buffer.isBuffer(msg) ? msg
+          : Buffer.from(msg instanceof ArrayBuffer
+            ? new Uint8Array(msg) : String(msg));
+        if (d.sock?.writable) d.sock.write(buf);
+        else d.queue.push(buf);
+      },
+      close(ws) { ws.data?.sock?.destroy(); },
+    },
+  };
+}
+
+// local bridge: socks5 + http CONNECT on loopback, forwarded over
+// the tunnel websocket. tools point ALL_PROXY at the bridge; the
+// only outbound surface they ever touch is the egress host.
+export function startEgressBridge(opts = {}) {
+  const env = opts.env || process.env;
+  if (!env.CASU_EGRESS_URL || !env.CASU_EGRESS_TOKEN)
+    throw new Error('bridge needs CASU_EGRESS_URL + CASU_EGRESS_TOKEN');
+  const tunnelUrl = env.CASU_EGRESS_URL.replace(/^http/, 'ws')
+    + '/tunnel';
+  const openTunnel = (host, port, onReady, onData, onClose) => {
+    const ws = new WebSocket(tunnelUrl, {
+      headers: { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}` } });
+    ws.binaryType = 'arraybuffer';
+    let ready = false;
+    const queue = [];
+    ws.onopen = () => ws.send(JSON.stringify({ host, port,
+      context: opts.context || { actor: 'egress-bridge',
+        task: 'tunnel', reason: 'port-agnostic egress via bridge' } }));
+    ws.onmessage = (ev) => {
+      if (!ready) {
+        let out = {};
+        try { out = JSON.parse(String(ev.data)); } catch {}
+        if (!out.ok) { onClose(new Error(
+          `egress ${out.error || 'denied'} for ${host}:${port}`
+          + (out.pending_id ? ` (pending ${out.pending_id}, oz tap at `
+            + 'https://api.casuconsulto.click/casu/egress/)' : '')));
+          ws.close(); return; }
+        ready = true;
+        onReady();
+        for (const chunk of queue) ws.send(chunk);
+        queue.length = 0;
+        return;
+      }
+      onData(Buffer.from(ev.data));
+    };
+    ws.onerror = () => onClose(new Error('tunnel websocket error'));
+    ws.onclose = () => onClose();
+    return { write: (chunk) => {
+        if (ready && ws.readyState === 1) ws.send(chunk);
+        else queue.push(chunk); },
+      close: () => { try { ws.close(); } catch {} } };
+  };
+  const server = net.createServer((client) => {
+    let buf = Buffer.alloc(0);
+    let tunnel = null;
+    const fail = () => { tunnel?.close(); client.destroy(); };
+    client.on('error', fail);
+    client.on('close', () => tunnel?.close());
+    const begin = (host, port, replyOk, rest) => {
+      tunnel = openTunnel(host, port,
+        () => { client.write(replyOk);
+          if (rest?.length) tunnel.write(rest); },
+        (chunk) => client.write(chunk),
+        () => client.destroy());
+    };
+    client.on('data', (chunk) => {
+      if (tunnel) { tunnel.write(chunk); return; }
+      buf = Buffer.concat([buf, chunk]);
+      if (buf[0] === 0x05) { // socks5
+        if (buf.length < 2) return;
+        const nMethods = buf[1];
+        if (buf.length < 2 + nMethods) return;
+        if (!client._socksGreeted) {
+          client._socksGreeted = true;
+          client.write(Buffer.from([0x05, 0x00]));
+          buf = buf.subarray(2 + nMethods);
+          if (!buf.length) return;
+        }
+        if (buf.length < 4) return;
+        if (buf[1] !== 0x01) return fail(); // CONNECT only
+        const atyp = buf[3];
+        let host, off;
+        if (atyp === 0x01) {
+          if (buf.length < 10) return;
+          host = [...buf.subarray(4, 8)].join('.'); off = 8;
+        } else if (atyp === 0x03) {
+          if (buf.length < 5) return;
+          const len = buf[4];
+          if (buf.length < 5 + len + 2) return;
+          host = buf.subarray(5, 5 + len).toString(); off = 5 + len;
+        } else if (atyp === 0x04) {
+          if (buf.length < 22) return;
+          host = [...Array(8)].map((_, i) =>
+            buf.readUInt16BE(4 + i * 2).toString(16)).join(':');
+          off = 20;
+        } else return fail();
+        const port = buf.readUInt16BE(off);
+        const rest = buf.subarray(off + 2);
+        begin(host, port,
+          Buffer.from([0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0]),
+          rest);
+      } else { // http CONNECT
+        const head = buf.toString('latin1');
+        const end = head.indexOf('\r\n\r\n');
+        if (end < 0) { if (buf.length > 16384) fail(); return; }
+        const m = head.match(/^CONNECT\s+(\[[^\]]+\]|[^:\s]+):(\d+)/i);
+        if (!m) return fail();
+        begin(m[1].replace(/^\[|\]$/g, ''), Number(m[2]),
+          'HTTP/1.1 200 Connection Established\r\n\r\n',
+          buf.subarray(end + 4));
+      }
+    });
+  });
+  const port = opts.port ?? 47836;
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve({
+      server, port: server.address().port,
+      url: `socks5://127.0.0.1:${server.address().port}`,
+      close: () => server.close() }));
+  });
+}
+
 // ---- cli verb: read + request only, never grants ----
 export async function egressRun({ arg, args }, env = process.env) {
   const sub = arg || 'status';
+  if (sub === 'bridge') {
+    const i = args.indexOf('--port');
+    const bridge = await startEgressBridge({ env,
+      port: i >= 0 ? Number(args[i + 1]) : undefined });
+    console.error(`egress bridge ${bridge.url} `
+      + '(socks5 + http CONNECT, loopback)');
+    await new Promise(() => {}); // serve until killed
+  }
   const flag = (n) => { const i = args.indexOf(n);
     return i >= 0 ? args[i + 1] : null; };
   const remote = env.CASU_EGRESS_URL && env.CASU_EGRESS_TOKEN;
@@ -696,7 +916,7 @@ export async function egressRun({ arg, args }, env = process.env) {
   }
   const url = args[2] || args[1];
   if (!url) throw new Error('usage: casu egress status|pending|'
-    + 'check <url>|request <url>|tailnet-check <url>');
+    + 'check <url>|request <url>|tailnet-check <url>|bridge [--port N]');
   if (sub === 'tailnet-check') {
     if (!isTailnetUrl(url))
       throw new Error(`not a tailnet url: ${url} `
@@ -738,5 +958,5 @@ export async function egressRun({ arg, args }, env = process.env) {
     return call('/request', { url, context });
   }
   throw new Error('usage: casu egress status|pending|'
-    + 'check <url>|request <url>|tailnet-check <url>');
+    + 'check <url>|request <url>|tailnet-check <url>|bridge [--port N]');
 }

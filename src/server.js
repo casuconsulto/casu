@@ -35,7 +35,7 @@ import { report as reportProgress, list as listProgress,
   authorizeWrite as authorizeProgressWrite,
   authorizeRead as authorizeProgressRead,
   sweepStaleQueries } from './progress.js';
-import { createEgressHandler } from './egress-proxy.js';
+import { createEgressHandler, createEgressTunnel } from './egress-proxy.js';
 
 const round = (x, n) => {
   const f = 10 ** n;
@@ -61,6 +61,7 @@ export const COLLECTORS = {
 };
 
 export function createCasuServer(vars = {}, opts = {}) {
+  const egressTunnel = createEgressTunnel(vars, opts);
   const base = () => vars.CASU_BASE ?? '/casu';
   const hostLabel = () => vars.CASU_HOST_LABEL || 'ec2';
   const tokenFile = () => vars.CASU_DEPLOY_TOKEN_FILE || '';
@@ -827,8 +828,9 @@ export function createCasuServer(vars = {}, opts = {}) {
     if (rel0 === '/egress' || rel0.startsWith('/egress/')) {
       // egress proxy (spec egress-proxy): deny-default fetch +
       // oz tap web interface; own auth inside the handler.
-      if (!handle.egress) handle.egress = createEgressHandler(vars, opts);
-      return handle.egress(req, rel0, url);
+      if (!handle.egress) handle.egress = createEgressHandler(vars,
+        { ...opts, tunnel: egressTunnel });
+      return handle.egress(req, rel0, url, ctx);
     }
     if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
       let body = {};
@@ -990,6 +992,7 @@ export function createCasuServer(vars = {}, opts = {}) {
   return { handle, structure, processes, units, stores, logs, status,
     manifest, runCollectors, auditPayload, auditHistoryPayload,
     registryDoctor, readAuditHistory, runDueOnce, cacheStats,
+    egressWebsocket: egressTunnel.websocket,
     cachedPayload, cacheDrop, collectStorageAudit, vars };
 }
 
