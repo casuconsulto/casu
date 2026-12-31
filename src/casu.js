@@ -807,7 +807,12 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         else if (arg === "scope") out = await tx.touchScope(flag("--tx"), flag("--kind"), flag("--target") || "all");
         else if (arg === "close") { await tx.refreshScopes(flag("--tx")); out = tx.close(flag("--tx"), { message: flag("--message") }); }
         else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
-        else if (arg === "list") out = tx.list().filter((t) => !args.includes("--autonomous") || t.autonomous).map((t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length, parent: t.parent || null, sharedScope: t.sharedScope || null }));
+        else if (arg === "list") { const lean = (t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length, parent: t.parent || null, sharedScope: t.sharedScope || null });
+          if (flag("--view") || flag("--search") || flag("--limit") || flag("--offset")) {
+            const q = tx.queryTx({ view: flag("--view") || "all", search: flag("--search"),
+              limit: Number(flag("--limit")) || 20, offset: Number(flag("--offset")) || 0 });
+            out = { ...q, rows: q.rows.filter((t) => !args.includes("--autonomous") || t.autonomous).map(lean) };
+          } else out = tx.list().filter((t) => !args.includes("--autonomous") || t.autonomous).map(lean); }
         else if (arg === "show") out = tx.load(flag("--tx"));
         else if (arg === "children") out = tx.children(flag("--tx"));
         else if (arg === "reconcile") out = tx.reconcile(flag("--tx"));
@@ -968,7 +973,8 @@ const progressRun = async ({ arg, args }) => {
     "--note", "--done", "--total", "--terminal", "--heartbeat",
     "--source", "--endpoint", "--query-address", "--timeout-ms", "--kind",
     "--active", "--stale", "--include-test", "--history", "--tx-id",
-    "--retention-days", "--apply", "--no-push"];
+    "--retention-days", "--apply", "--no-push", "--view", "--search",
+    "--limit", "--offset", "--test"];
   for (const a of args.slice(1))
     if (a.startsWith("--") && !KNOWN.includes(a))
       return { error: `progress unknown flag: ${a} (known: ${KNOWN.join(" ")})` };
@@ -981,7 +987,8 @@ const progressRun = async ({ arg, args }) => {
       source: flag("--source") || undefined, endpoint: flag("--endpoint"),
       query_address: flag("--query-address"),
       tx_id: flag("--tx-id"),
-      update_kind: flag("--kind") || undefined });
+      update_kind: flag("--kind") || undefined,
+      test: args.includes("--test") });
     // push records needing central visibility (direct-source
     // records are read at their endpoint; the declaration
     // itself still pushes so infra knows where to look).
@@ -991,11 +998,17 @@ const progressRun = async ({ arg, args }) => {
     const { history, ...leanRec } = rec;
     return { ...(args.includes("--history") ? rec : leanRec), central };
   }
-  if (arg === "list") return progress.list({
-    class: flag("--class"), active: args.includes("--active"),
-    stale: args.includes("--stale"),
-    includeHistory: args.includes("--history"),
-    includeTest: args.includes("--include-test") });
+  if (arg === "list") {
+    const opts = { class: flag("--class"),
+      active: args.includes("--active"), stale: args.includes("--stale"),
+      includeHistory: args.includes("--history"),
+      includeTest: args.includes("--include-test") };
+    if (flag("--view") || flag("--search") || flag("--limit") || flag("--offset"))
+      return progress.query({ ...opts, view: flag("--view") || "all",
+        search: flag("--search"), limit: Number(flag("--limit")) || 20,
+        offset: Number(flag("--offset")) || 0 });
+    return progress.list(opts);
+  }
   if (arg === "show") return progress.show(flag("--id") || args[2],
     { includeHistory: args.includes("--history") });
   if (arg === "query") return progress.queryProducer(
@@ -1005,7 +1018,7 @@ const progressRun = async ({ arg, args }) => {
   if (arg === "prune") return progress.prune({
     retentionDays: Number(flag("--retention-days")) || undefined,
     apply: args.includes("--apply") });
-  return { error: "usage: casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint --query-address --tx-id] | list [--class --active --stale --include-test --history] | show <id> [--history] | query <id> [--timeout-ms n] | prune [--retention-days n] [--apply]" };
+  return { error: "usage: casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint --query-address --tx-id] | list [--class --active --stale --include-test --history --view live|history|all --search q --limit n --offset n] | show <id> [--history] | query <id> [--timeout-ms n] | prune [--retention-days n] [--apply]" };
 };
 
 const queueRun = async ({ arg, args }) => {

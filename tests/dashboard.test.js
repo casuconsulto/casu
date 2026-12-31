@@ -7,7 +7,7 @@ test("summary composes owning module shapes", () => {
     archiveEligible: 4, progress: [{ terminal: null, stale: true }, { terminal: "done" }],
     limits: { entries: 10, drift: 1, unreadable: 2 },
     errors: { flags: [{ count: 5 }] }, queue: { open: 2, parked: 1, held: 0, done: 3 } });
-  expect(s.progress).toEqual({ active: 1, stale: 1, total: 2 });
+  expect(s.progress).toEqual({ active: 1, live: 1, history: 1, stale: 1, total: 2 });
   expect(s.doctor.flags).toBe(12);
   expect(s.doctor.top[0].kind).toBe("b");
   expect(s.archive.candidates).toBe(4);

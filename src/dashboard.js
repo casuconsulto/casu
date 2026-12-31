@@ -1,7 +1,7 @@
 // infra dashboard (seed 9): composition over owning modules only.
 // every number comes from progress/limits/errors/queue/doctor/archive;
 // dashboard aggregates + renders, duplicates no logic.
-import { list as progressList } from "./progress.js";
+import { list as progressList, splitLiveHistory } from "./progress.js";
 import { limitsDebt } from "./limits.js";
 import { errorsDebt } from "./errors.js";
 import { counts as queueCounts } from "./queue.js";
@@ -14,8 +14,9 @@ export function dashboardSummary({ doctorLedger = [], archiveEligible = null,
   const err = errors ?? errorsDebt();
   const q = queue ?? queueCounts();
   return {
-    progress: { active: prog.filter((r) => !r.terminal).length,
-      stale: prog.filter((r) => r.stale).length, total: prog.length },
+    progress: { ...splitLiveHistory(prog).counts,
+      active: prog.filter((r) => !r.terminal).length,
+      stale: prog.filter((r) => r.stale).length },
     limits: { entries: lim.entries, drift: lim.drift, unreadable: lim.unreadable },
     errors: { newKinds: err.flags.length,
       reports: err.flags.reduce((n, f) => n + f.count, 0) },
@@ -35,7 +36,7 @@ export function renderDashboardSection(summary) {
   const s = summary;
   const card = (title, body) => `<div class="card"><strong>${esc(title)}</strong><br>${body}</div>`;
   return `<div class="cards">` +
-    card("■ progress", `${s.progress.active} active · ${s.progress.stale} stale · ${s.progress.total} total`) +
+    card("■ progress", `${s.progress.live ?? s.progress.active} live · ${s.progress.stale} stale · ${s.progress.history ?? 0} history`) +
     card("◆ limits", `${s.limits.entries} entries · ${s.limits.drift ? `▲ ${s.limits.drift} drift` : "● no drift"} · ${s.limits.unreadable} unreadable`) +
     card("▲ errors", `${s.errors.newKinds} new kinds · ${s.errors.reports} reports`) +
     card("◆ queue", Object.entries(s.queue).map(([k, v]) => `${esc(k)} ${v}`).join(" · ")) +

@@ -45,19 +45,28 @@ import { list as progressList, aggregate as progressAggregate } from "./progress
 // /api/progress.json only while the section is visible.
 export function renderProgressSection(rows) {
   const agg = progressAggregate(rows || []);
-  const page = (list) => list.slice(0, 20)
-    .map((r) => renderComponent("progress-viewer", { report: r })).join("")
-    + (list.length > 20
-      ? `<details><summary>▸ ${list.length - 20} more</summary>${list.slice(20).map((r) => renderComponent("progress-viewer", { report: r })).join("")}</details>`
-      : "");
+  const row = (r) => renderComponent("progress-viewer", { report: r });
+  // pagination folds of 20, labeled ranges (oz 2026-12-31
+  // live/history split: live pane machine+agent, history
+  // pane terminal, search filters rows in place, expandable
+  // history timeline inside each row).
+  const page = (list) => {
+    let out = list.slice(0, 20).map(row).join("");
+    for (let i = 20; i < list.length; i += 20)
+      out += `<details><summary>▸ ${i + 1}–${Math.min(i + 20, list.length)} of ${list.length}</summary>${list.slice(i, i + 20).map(row).join("")}</details>`;
+    return out;
+  };
   const group = (title, list, open) =>
     `<details${open ? " open" : ""}><summary>${title} (${list.length})</summary>${list.length ? page(list) : "<p>■ none</p>"}</details>`;
-  return `<div data-progress-aggregate><p>■ ${agg.total} producers · ◆ machine ${agg.machine.length} · ■ agent ${agg.agent.length} · ● terminal ${agg.terminal.length}${agg.stale ? ` · ◆ stale ${agg.stale}` : ""} <span class="muted" data-progress-live></span></p>`
+  return `<div data-progress-aggregate><p>■ ${agg.counts.live} live · ● ${agg.counts.history} history · ◆ machine ${agg.machine.length} · ■ agent ${agg.agent.length}${agg.stale ? ` · ◆ stale ${agg.stale}` : ""} <span class="muted" data-progress-live></span></p>`
+    + `<p><label>search <input type="search" data-progress-search placeholder="id, owner, label, phase"></label></p>`
+    + `<div data-progress-pane="live"><h3>■ live (${agg.counts.live})</h3>`
     + group("◆ machine — realtime/direct-query", agg.machine, true)
-    + group("■ agent — last-known", agg.agent, true)
-    + group("● terminal", agg.terminal, false)
-    + `<script>(function(){var el=document.querySelector("[data-progress-live]");if(!el)return;var t=null;function poll(){if(document.hidden)return;fetch("/api/progress.json").then(function(r){return r.json()}).then(function(d){if(d&&d.ok){el.textContent="· central "+d.records.length+" records, fetched "+new Date().toLocaleTimeString()}}).catch(function(){el.textContent="· central unreachable, showing build snapshot"})}
-var sec=el.closest("[data-panel-section]");function arm(){if(t)return;t=setInterval(poll,15000);poll()}
+    + group("■ agent — last-known", agg.agent, true) + `</div>`
+    + `<div data-progress-pane="history"><h3>● history (${agg.counts.history})</h3>`
+    + group("● terminal — history", agg.history, false) + `</div>`
+    + `<script>(function(){var root=document.querySelector("[data-progress-aggregate]");if(!root)return;var input=root.querySelector("[data-progress-search]");if(input)input.addEventListener("input",function(){var q=input.value.toLowerCase();root.querySelectorAll(".progress-report").forEach(function(el){var hay=((el.getAttribute("data-search")||"")+" "+el.textContent).toLowerCase();el.style.display=!q||hay.indexOf(q)>=0?"":"none";if(q&&el.style.display===""){var d=el.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}}})});var el=root.querySelector("[data-progress-live]");if(!el)return;var t=null;function poll(){if(document.hidden)return;fetch("/api/progress.json?view=live").then(function(r){return r.json()}).then(function(d){if(d&&d.ok){el.textContent="· central "+d.counts.live+" live / "+d.counts.history+" history, fetched "+new Date().toLocaleTimeString()}}).catch(function(){el.textContent="· central unreachable, showing build snapshot"})}
+var sec=root.closest("[data-panel-section]");function arm(){if(t)return;t=setInterval(poll,15000);poll()}
 if(sec&&"IntersectionObserver" in window){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)arm();else if(t){clearInterval(t);t=null}})}).observe(sec)}else arm()})()</script></div>`;
 }
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";

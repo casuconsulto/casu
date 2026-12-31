@@ -34,7 +34,8 @@ import { report as reportProgress, list as listProgress,
   aggregate as aggregateProgress, loadTokens as loadProgressTokens,
   authorizeWrite as authorizeProgressWrite,
   authorizeRead as authorizeProgressRead,
-  sweepStaleQueries } from './progress.js';
+  sweepStaleQueries, query as queryProgress,
+  classifyRecord as classifyProgress } from './progress.js';
 import { createEgressHandler, createEgressTunnel } from './egress-proxy.js';
 
 const round = (x, n) => {
@@ -866,6 +867,9 @@ export function createCasuServer(vars = {}, opts = {}) {
         if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
         if (!intakeRateOk(`progress:${body.owner}`))
           return send(429, dumps({ ok: false, error: 'intake rate bound' }));
+        if (classifyProgress(body) === 'test')
+          return send(400, dumps({ ok: false,
+            error: 'test-classified progress record refused for prod store' }));
         try {
           const { age_seconds, heartbeat_age_seconds, stale, percent,
             central, last_query_at, last_query_outcome, query_attempts,
@@ -922,16 +926,21 @@ export function createCasuServer(vars = {}, opts = {}) {
       // render never blocks on a query attempt.
       sweepStaleQueries({ store }).catch(() => {});
       try {
-        const rows = listProgress({ store,
+        const q = queryProgress({ store,
+          view: url.searchParams.get('view') || 'all',
+          search: url.searchParams.get('q') || null,
+          limit: Number(url.searchParams.get('limit')) || 200,
+          offset: Number(url.searchParams.get('offset')) || 0,
           class: url.searchParams.get('class') || null,
           active: url.searchParams.get('active') === '1',
           stale: url.searchParams.get('stale') === '1',
-          // history only when asked: list payloads stay lean
           includeHistory: url.searchParams.get('history') === '1',
           includeTest: url.searchParams.get('include_test') === '1' });
         return send(200, dumps({ ok: true, generated_at: nowIso(),
-          host_label: hostLabel(), records: rows,
-          aggregate: aggregateProgress(rows) }));
+          host_label: hostLabel(), records: q.rows, view: q.view,
+          search: q.search, total: q.total, counts: q.counts,
+          limit: q.limit, offset: q.offset,
+          aggregate: aggregateProgress(q.rows) }));
       } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
     }
     if (rel === '/logs/events.json' || rel === '/logs/problems.json' ||

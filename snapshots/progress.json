@@ -1,24 +1,4 @@
 {
-  "a": {
-    "id": "a",
-    "owner": "test",
-    "label": "job a",
-    "done": 3,
-    "total": 10,
-    "started": "2026-12-28T23:49:33.493Z",
-    "updated": "2026-12-30T20:32:08.209Z",
-    "terminal": null
-  },
-  "b": {
-    "id": "b",
-    "owner": "test",
-    "label": "job b",
-    "done": 10,
-    "total": 10,
-    "started": "2026-12-28T23:49:33.494Z",
-    "updated": "2026-12-30T20:32:08.209Z",
-    "terminal": "done"
-  },
   "unified-auth-slice1": {
     "id": "unified-auth-slice1",
     "owner": "unified-auth",
@@ -1661,135 +1641,6 @@
     "terminal": "aborted (tx aborted)",
     "test": false
   },
-  "tx:tx-f9fcb4466ae9": {
-    "id": "tx:tx-f9fcb4466ae9",
-    "owner": "tx",
-    "label": "proof feature",
-    "class": "agent",
-    "source": "push",
-    "tx_id": "tx-f9fcb4466ae9",
-    "history": [
-      {
-        "at": "2026-12-31T07:34:04.014Z",
-        "phase": "done",
-        "done": 0,
-        "total": 0,
-        "note": "done (tx sealed by exec.post)",
-        "kind": "advancing",
-        "terminal": "done (tx sealed by exec.post)"
-      }
-    ],
-    "history_dropped": 0,
-    "endpoint": null,
-    "query_address": null,
-    "last_query_at": null,
-    "last_query_outcome": null,
-    "query_attempts": 0,
-    "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T07:34:04.014Z",
-    "last_state_at": null,
-    "phase": "done",
-    "note": "done (tx sealed by exec.post)",
-    "done": 0,
-    "total": 0,
-    "started": "2026-12-31T07:34:04.014Z",
-    "updated": "2026-12-31T07:34:04.014Z",
-    "heartbeat_at": null,
-    "terminal": "done (tx sealed by exec.post)",
-    "test": false
-  },
-  "tx:tx-e60066d3a9a1": {
-    "id": "tx:tx-e60066d3a9a1",
-    "owner": "tx",
-    "label": "auto commit feature",
-    "class": "agent",
-    "source": "push",
-    "tx_id": "tx-e60066d3a9a1",
-    "history": [
-      {
-        "at": "2026-12-31T07:34:04.803Z",
-        "phase": null,
-        "done": 0,
-        "total": 0,
-        "note": "command stream: touch touched.txt exit 0 in auto-i5olkC",
-        "kind": "state",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T07:34:07.037Z",
-        "phase": "done",
-        "done": 0,
-        "total": 0,
-        "note": "done (tx closed)",
-        "kind": "advancing",
-        "terminal": "done (tx closed)"
-      }
-    ],
-    "history_dropped": 0,
-    "endpoint": null,
-    "query_address": null,
-    "last_query_at": null,
-    "last_query_outcome": null,
-    "query_attempts": 0,
-    "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T07:34:07.037Z",
-    "last_state_at": "2026-12-31T07:34:04.803Z",
-    "phase": "done",
-    "note": "done (tx closed)",
-    "done": 0,
-    "total": 0,
-    "started": "2026-12-31T07:34:04.803Z",
-    "updated": "2026-12-31T07:34:07.037Z",
-    "heartbeat_at": null,
-    "terminal": "done (tx closed)",
-    "test": false
-  },
-  "tx:tx-83d9bcc35afa": {
-    "id": "tx:tx-83d9bcc35afa",
-    "owner": "tx",
-    "label": "dyn feature",
-    "class": "agent",
-    "source": "push",
-    "tx_id": "tx-83d9bcc35afa",
-    "history": [
-      {
-        "at": "2026-12-31T07:34:07.394Z",
-        "phase": null,
-        "done": 0,
-        "total": 0,
-        "note": "command stream: touch a.txt exit 0 in dyn-beA0Rp",
-        "kind": "state",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T07:34:09.079Z",
-        "phase": "done",
-        "done": 0,
-        "total": 0,
-        "note": "done (tx closed)",
-        "kind": "advancing",
-        "terminal": "done (tx closed)"
-      }
-    ],
-    "history_dropped": 0,
-    "endpoint": null,
-    "query_address": null,
-    "last_query_at": null,
-    "last_query_outcome": null,
-    "query_attempts": 0,
-    "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T07:34:09.079Z",
-    "last_state_at": "2026-12-31T07:34:07.394Z",
-    "phase": "done",
-    "note": "done (tx closed)",
-    "done": 0,
-    "total": 0,
-    "started": "2026-12-31T07:34:07.394Z",
-    "updated": "2026-12-31T07:34:09.079Z",
-    "heartbeat_at": null,
-    "terminal": "done (tx closed)",
-    "test": false
-  },
   "unified-auth-slice2-f": {
     "id": "unified-auth-slice2-f",
     "owner": "tacitus",
@@ -1980,6 +1831,43 @@
     "updated": "2026-12-31T08:46:21.637Z",
     "heartbeat_at": null,
     "terminal": "done",
+    "test": false
+  },
+  "tx:tx-76039e62e6c0": {
+    "id": "tx:tx-76039e62e6c0",
+    "owner": "tx",
+    "label": "wiki candidates promotion cohort dec 24-30",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T08:55:20.291Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "10 wiki nodes + 2 casu kb promoted, 10 merges applied (tri-surface body already-present), validated, pushed living-wiki a756c11 casu 6dd2b92",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T08:55:20.291Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "10 wiki nodes + 2 casu kb promoted, 10 merges applied (tri-surface body already-present), validated, pushed living-wiki a756c11 casu 6dd2b92",
+    "done": 0,
+    "total": 0,
+    "started": "2026-12-31T08:55:20.291Z",
+    "updated": "2026-12-31T08:55:20.291Z",
+    "heartbeat_at": null,
+    "terminal": null,
     "test": false
   }
 }

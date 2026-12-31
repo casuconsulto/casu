@@ -14,7 +14,16 @@ import { report as progressReport, maybePush, show as progressShow,
 // itself. tx close/abort/seal terminalizes bound progress
 // records through the history append path; failure is named
 // on the tx, never blocks the close.
+/** test-context guard: a tmp CASU_TX_STORE with no explicit
+ * progress store is a test run — its feed must not write the
+ * prod progress store (fixture tx rows leaked that way). */
+const progressFeedEnabled = () =>
+  !(process.env.CASU_TX_STORE && !process.env.CASU_PROGRESS_STORE);
 function feedTerminal(tx, terminal) {
+  if (!progressFeedEnabled()) {
+    tx.progressFeed = { skipped: "test tx store, no progress store" };
+    return;
+  }
   try {
     const rows = terminalizeForTx(tx.id, terminal, { label: tx.title });
     for (const row of rows) maybePush(row);
@@ -67,6 +76,35 @@ export function inferTypes(path = "", title = "") {
 // shared scope (spec concurrency, oz 2026-12-28): parallel transactions
 // touching one scope nest under a common scope parent; attribution by
 // action record; parent close reconciles the union footprint.
+/** live/history split (oz 2026-12-31): live = open,
+ * history = sealed/aborted newest-closed first. consumers
+ * render from this, never re-derive. */
+export function splitTx(txs = list()) {
+  const live = txs.filter((t) => t.state === "open");
+  const history = txs.filter((t) => t.state !== "open")
+    .sort((a, b) => String(b.closed || b.opened || "")
+      .localeCompare(String(a.closed || a.opened || "")));
+  return { live, history, counts: { live: live.length,
+    history: history.length, total: txs.length } };
+}
+export function queryTx({ view = "all", search = null, limit = 20,
+  offset = 0, txs = null } = {}) {
+  if (!["live", "history", "all"].includes(view))
+    throw new Error(`tx view unknown: ${view} (live|history|all)`);
+  const split = splitTx(txs || list());
+  let pane = view === "all" ? [...split.live, ...split.history] : split[view];
+  if (search) {
+    const q = String(search).toLowerCase();
+    pane = pane.filter((t) => [t.id, t.title, t.kind, t.state,
+      ...(t.progress || []).flatMap((e) => [e.phase, e.note])]
+      .filter(Boolean).join(" ").toLowerCase().includes(q));
+  }
+  const lim = Math.max(1, Math.min(200, Number(limit) || 20));
+  const off = Math.max(0, Number(offset) || 0);
+  return { view, search: search || null, total: pane.length,
+    counts: split.counts, limit: lim, offset: off,
+    rows: pane.slice(off, off + lim) };
+}
 export function children(txId) { return list().filter((t) => t.parent === txId); }
 export function descendants(txId) {
   const out = [];
@@ -134,6 +172,7 @@ export function progress(txId, { phase, done = null, total = null, note = "", st
   // store failure must not lose the tx event — named, not silent.
   let feed;
   try {
+    if (!progressFeedEnabled()) throw new Error("test tx store, no progress store");
     const row = progressReport({ id: `tx:${txId}`, owner: "tx",
       label: tx.title, class: "agent", source: "push", phase,
       note: note || next || null,
@@ -932,6 +971,7 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
     // update — command identity only, no args/secrets —
     // throttled 60s and deduped by note. meter untouched.
     try {
+      if (!progressFeedEnabled()) throw new Error("test tx store");
       const ident = String(command || "").trim().split(/\s+/)
         .slice(0, 2).map((t) => t.split("/").pop())
         .filter((t) => /^[a-z0-9._-]+$/i.test(t)).join(" ");

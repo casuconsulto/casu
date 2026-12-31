@@ -313,3 +313,63 @@ test("panel tx rows expand in place to progress elements", async () => {
   expect(html).toContain("● closed");
   expect(html).toContain("no progress elements yet");
 });
+
+test("live/history split: query panes, search, pagination, panel+tx surfaces", async () => {
+  const { query, splitLiveHistory, classifyRecord } =
+    await import("../src/progress.js");
+  const { renderProgressSection } = await import("../src/panel.js");
+  const { renderLifecycleSection } = await import("../src/tx-lifecycle.js");
+  const rows = list({ includeTest: true });
+  const split = splitLiveHistory(rows);
+  expect(split.counts.live + split.counts.history).toBe(rows.length);
+  expect(split.live.every((r) => !r.terminal)).toBe(true);
+  expect(split.history.every((r) => r.terminal)).toBe(true);
+  const live = query({ view: "live", includeTest: true, limit: 2 });
+  expect(live.rows.length).toBeLessThanOrEqual(2);
+  expect(live.rows.every((r) => !r.terminal)).toBe(true);
+  const hist = query({ view: "history", search: "job b", includeTest: true });
+  expect(hist.rows.map((r) => r.id)).toContain("b");
+  expect(() => query({ view: "sideways" })).toThrow(/view unknown/);
+  const html = renderProgressSection(rows);
+  expect(html).toContain('data-progress-pane="live"');
+  expect(html).toContain('data-progress-pane="history"');
+  expect(html).toContain("data-progress-search");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const many = Array.from({ length: 45 }, (_, i) => ({
+    id: `tx-h${i}`, title: `sealed ${i}`, kind: "task", state: "closed",
+    closed: `2026-12-31T00:${String(i).padStart(2, "0")}:00.000Z`,
+    turns: [], actions: [], progress: [] }));
+  const txHtml = renderLifecycleSection(esc, { jobs: [], txs: many });
+  expect(txHtml).toContain('data-tx-pane="live"');
+  expect(txHtml).toContain('data-tx-pane="history"');
+  expect(txHtml).toContain("data-tx-search");
+  expect(txHtml).toContain("tx 21–40 of 45");
+  expect(classifyRecord({ owner: "test" })).toBe("test");
+  expect(classifyRecord({ id: "test:x", owner: "o" })).toBe("test");
+  expect(classifyRecord({ id: "x", owner: "o" })).toBe("prod");
+});
+
+test("test records refused prod store + central push", async () => {
+  const { DEFAULT_STORE, pushCentral: push, maybePush } =
+    await import("../src/progress.js");
+  expect(() => report({ id: "a", owner: "test", label: "job a" },
+    { store: DEFAULT_STORE })).toThrow(/refused for prod store/);
+  const no = await push({ id: "a", owner: "test", label: "job a" },
+    { config: { url: "https://api.example/casu", token: "t" },
+      fetchFn: async () => { throw new Error("must not fetch"); } });
+  expect(no.pushed).toBe(false);
+  expect(no.reason).toContain("test-classified");
+  expect(maybePush({ id: "test:x", owner: "o" }).pushed).toBe(false);
+});
+
+test("tx query split search pagination", async () => {
+  const { queryTx, splitTx } = await import("../src/transactions.js");
+  const txs = [
+    { id: "tx-1", title: "alpha build", kind: "task", state: "open", progress: [] },
+    { id: "tx-2", title: "beta ship", kind: "task", state: "closed", closed: "2026-12-31T01:00:00Z", progress: [{ phase: "deploy", note: "landed" }] },
+    { id: "tx-3", title: "gamma", kind: "task", state: "aborted", closed: "2026-12-31T02:00:00Z", progress: [] }];
+  expect(splitTx(txs).counts).toEqual({ live: 1, history: 2, total: 3 });
+  expect(queryTx({ view: "history", search: "landed", txs }).rows[0].id).toBe("tx-2");
+  expect(queryTx({ view: "history", limit: 1, offset: 1, txs }).rows[0].id).toBe("tx-2");
+  expect(() => queryTx({ view: "nope", txs })).toThrow(/view unknown/);
+});

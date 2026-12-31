@@ -10,10 +10,26 @@
 // gated, fail closed server-side; push failure is labeled in
 // the verb output, never silent, local record still lands).
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 
-export const STORE = process.env.CASU_PROGRESS_STORE || join(import.meta.dirname, "..", "snapshots", "progress.json");
+export const DEFAULT_STORE = join(import.meta.dirname, "..", "snapshots", "progress.json");
+export const STORE = process.env.CASU_PROGRESS_STORE || DEFAULT_STORE;
+/** test classification (oz 2026-12-31): explicit test flag,
+ * owner "test", or test: id prefix. test records never land
+ * in the prod store and never push central — they belong in
+ * an explicit test store only. */
+export const classifyRecord = (r = {}) =>
+  (r.test === true || r.owner === "test"
+    || String(r.id || "").startsWith("test:")) ? "test" : "prod";
+export const isProdStore = (store = defaultStore()) =>
+  resolve(store) === resolve(DEFAULT_STORE);
+/** store resolves at call time, not import time: a consumer
+ * importing progress before CASU_PROGRESS_STORE is set must
+ * not pin the prod store (that import-order leak put test
+ * rows a/b in prod). explicit store arg always wins. */
+export const defaultStore = () =>
+  process.env.CASU_PROGRESS_STORE || DEFAULT_STORE;
 export const CLASSES = ["machine", "agent"];
 // read path per producer (oz correction 2026-12-30): push =
 // producer reports through casu progress to central (agent
@@ -66,14 +82,14 @@ export function mergeHistory(prevHist, incoming, droppedBase = 0) {
     history_dropped: droppedBase + excess };
 }
 
-function load(store = STORE) {
+function load(store = defaultStore()) {
   if (!existsSync(store)) return {};
   const all = JSON.parse(readFileSync(store, "utf8"));
   if (!all || typeof all !== "object" || Array.isArray(all))
     throw new Error("progress store malformed: expected object keyed by id");
   return all;
 }
-function save(all, store = STORE) {
+function save(all, store = defaultStore()) {
   mkdirSync(dirname(store), { recursive: true });
   const tmp = `${store}.tmp-${process.pid}`;
   writeFileSync(tmp, JSON.stringify(all, null, 2) + "\n");
@@ -104,7 +120,7 @@ export function normalize(r, now = Date.now()) {
     history_dropped: Number(r.history_dropped) || 0,
     history_count: (Array.isArray(r.history) ? r.history.length : 0)
       + (Number(r.history_dropped) || 0),
-    test: r.test === true || r.owner === "test",
+    test: classifyRecord(r) === "test",
     age_seconds: Number.isFinite(ageMs) ? Math.max(0, Math.round(ageMs / 1000)) : null,
     heartbeat_age_seconds: hbMs == null || !Number.isFinite(hbMs) ? null
       : Math.max(0, Math.round(hbMs / 1000)),
@@ -112,7 +128,10 @@ export function normalize(r, now = Date.now()) {
     percent: r.total > 0 ? Math.round((r.done / r.total) * 100) : 0 };
 }
 
-export function report(input = {}, { store = STORE, now = Date.now() } = {}) {
+export function report(input = {}, { store = defaultStore(), now = Date.now(),
+  allowTest = process.env.CASU_PROGRESS_ALLOW_TEST === "1" } = {}) {
+  if (classifyRecord(input) === "test" && isProdStore(store) && !allowTest)
+    throw new Error(`test-classified progress record refused for prod store: ${input.id || "?"} (use an explicit test store via CASU_PROGRESS_STORE)`);
   for (const k of Object.keys(input))
     if (!FIELDS.includes(k)) throw new Error(`progress report unknown field: ${k} (known: ${FIELDS.join(", ")})`);
   const { id, owner, label, phase = null, note = null,
@@ -193,13 +212,13 @@ export function report(input = {}, { store = STORE, now = Date.now() } = {}) {
     note: curNote,
     done, total, started: prev?.started || iso, updated: iso,
     heartbeat_at: prev?.heartbeat_at || null,
-    terminal: terminal || null, test: test === true || owner === "test" };
+    terminal: terminal || null, test: classifyRecord({ test, owner, id }) === "test" };
   all[id] = rec; save(all, store);
   return normalize(rec, now);
 }
 
 const lean = (r) => { const { history, ...rest } = r; return rest; };
-export function list({ now = Date.now(), store = STORE, class: cls = null,
+export function list({ now = Date.now(), store = defaultStore(), class: cls = null,
   active = false, stale = false, includeTest = false,
   includeHistory = true } = {}) {
   if (cls && !CLASSES.includes(cls))
@@ -214,7 +233,40 @@ export function list({ now = Date.now(), store = STORE, class: cls = null,
       || b.updated.localeCompare(a.updated));
 }
 
-export function show(id, { now = Date.now(), store = STORE,
+/** live/history split (oz 2026-12-31): live = non-terminal,
+ * history = terminal, newest first. every consumer renders
+ * from this split, never re-derives it. */
+export function splitLiveHistory(rows = []) {
+  const live = rows.filter((r) => !r.terminal);
+  const history = rows.filter((r) => r.terminal)
+    .sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+  return { live, history,
+    counts: { live: live.length, history: history.length,
+      total: rows.length } };
+}
+export const VIEWS = ["live", "history", "all"];
+/** paginated/searchable query over one pane. */
+export function query({ view = "all", search = null, limit = 20,
+  offset = 0, ...listOpts } = {}) {
+  if (!VIEWS.includes(view))
+    throw new Error(`progress view unknown: ${view} (${VIEWS.join("|")})`);
+  const rows = list(listOpts);
+  const split = splitLiveHistory(rows);
+  let pane = view === "all" ? rows : split[view];
+  if (search) {
+    const q = String(search).toLowerCase();
+    pane = pane.filter((r) => [r.id, r.owner, r.label, r.phase,
+      r.note, r.terminal, r.class].filter(Boolean).join(" ")
+      .toLowerCase().includes(q));
+  }
+  const lim = Math.max(1, Math.min(200, Number(limit) || 20));
+  const off = Math.max(0, Number(offset) || 0);
+  return { view, search: search || null, total: pane.length,
+    counts: split.counts, limit: lim, offset: off,
+    rows: pane.slice(off, off + lim) };
+}
+
+export function show(id, { now = Date.now(), store = defaultStore(),
   includeHistory = true } = {}) {
   const rec = load(store)[id];
   if (!rec) throw new Error(`progress unknown id: ${id}`);
@@ -228,7 +280,7 @@ export function show(id, { now = Date.now(), store = STORE,
  * so the terminal step lands in history. already-terminal
  * records are left alone. returns updated rows for push. */
 export function terminalizeForTx(txId, terminal,
-  { store = STORE, now = Date.now(), label = null } = {}) {
+  { store = defaultStore(), now = Date.now(), label = null } = {}) {
   const bound = Object.values(load(store))
     .filter((r) => !r.terminal
       && (r.id === `tx:${txId}` || r.tx_id === txId));
@@ -251,7 +303,7 @@ export function terminalizeForTx(txId, terminal,
 
 /** prune terminal records older than retention. dry-run unless apply. */
 export function prune({ retentionDays = RETENTION_DAYS, apply = false,
-  now = Date.now(), store = STORE } = {}) {
+  now = Date.now(), store = defaultStore() } = {}) {
   const cutoff = now - retentionDays * 86400_000;
   const all = load(store);
   const doomed = Object.values(all)
@@ -266,7 +318,7 @@ export function prune({ retentionDays = RETENTION_DAYS, apply = false,
 }
 
 /** doctor surface: store readable + stale active, informational. */
-export function progressDebt({ store = STORE, now = Date.now() } = {}) {
+export function progressDebt({ store = defaultStore(), now = Date.now() } = {}) {
   try {
     const rows = list({ now, store });
     const staleRows = rows.filter((r) => r.stale);
@@ -342,6 +394,8 @@ export async function flushOutbox({ config = centralConfig(),
  * flush itself). */
 export async function pushCentral(record, { config = centralConfig(),
   fetchFn = fetch, outbox = OUTBOX } = {}) {
+  if (classifyRecord(record) === "test")
+    return { pushed: false, reason: "test-classified record never pushes central", outbox_queued: null };
   const fail = (reason) => ({ pushed: false, reason,
     outbox_queued: outbox ? queueOutbox(record, outbox) : null });
   if (!config) return fail("central not configured (CASU_PROGRESS_URL+TOKEN or ~/.config/casu/progress-tokens.json)");
@@ -360,6 +414,8 @@ export async function pushCentral(record, { config = centralConfig(),
 
 /** fire-and-forget push for sync callers (tx progress). */
 export function maybePush(record) {
+  if (classifyRecord(record) === "test")
+    return { pushed: false, reason: "test-classified record never pushes central" };
   const config = centralConfig();
   if (!config) return { pushed: false, reason: "central not configured" };
   pushCentral(record, { config }).catch(() => {});
@@ -370,7 +426,7 @@ export function maybePush(record) {
  * json {owner: token}, CASU_PROGRESS_TOKEN single (write+read),
  * CASU_PROGRESS_READ_TOKEN, or token file beside the store
  * {tokens:{}, read_token}. fail closed when none configured. */
-export function loadTokens(vars = {}, store = STORE) {
+export function loadTokens(vars = {}, store = defaultStore()) {
   let tokens = {}, readToken = vars.CASU_PROGRESS_READ_TOKEN || null;
   try { tokens = JSON.parse(vars.CASU_PROGRESS_TOKENS || "{}"); } catch { tokens = {}; }
   if (vars.CASU_PROGRESS_TOKEN) {
@@ -416,7 +472,7 @@ export function authorizeRead(header, readToken) {
  * + age labeled, outcome recorded on the record. plain
  * machine jobs answer directly at their endpoint. never
  * blocks aggregate render — callers opt in per record. */
-export async function queryProducer(id, { store = STORE,
+export async function queryProducer(id, { store = defaultStore(),
   fetchFn = fetch, timeoutMs = 5000, now = Date.now() } = {}) {
   const all = load(store);
   const prev = all[id];
@@ -469,7 +525,7 @@ export async function queryProducer(id, { store = STORE,
  * attempts recorded on the record, exponential backoff
  * 15m -> 4h cap, no hammer loop. returns per-record outcomes;
  * callers fire it without blocking aggregate render. */
-export async function sweepStaleQueries({ store = STORE,
+export async function sweepStaleQueries({ store = defaultStore(),
   fetchFn = fetch, now = Date.now(), timeoutMs = 5000 } = {}) {
   const due = list({ store, now, class: "agent", active: true,
     stale: true })
@@ -493,9 +549,11 @@ export async function sweepStaleQueries({ store = STORE,
  * doctor feed in as records), grouped machine/agent/terminal. */
 export function aggregate(rows) {
   const active = rows.filter((r) => !r.terminal);
+  const split = splitLiveHistory(rows);
   return { machine: active.filter((r) => r.class === "machine"),
     agent: active.filter((r) => r.class !== "machine"),
-    terminal: rows.filter((r) => r.terminal),
+    live: split.live, history: split.history, counts: split.counts,
+    terminal: split.history,
     stale: active.filter((r) => r.stale).length,
     total: rows.length };
 }
