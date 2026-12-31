@@ -1,0 +1,122 @@
+{
+  "id": "tx-69584c735133",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "unified auth design + spec draft",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/specs",
+  "sharedScope": null,
+  "taskTypes": [
+    "auth"
+  ],
+  "inferredTypes": [
+    "auth"
+  ],
+  "conventions": {
+    "task_types": [
+      "auth"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "passkeys-per-host",
+      "autocomplete-never-off",
+      "consent-yes-binds-shown",
+      "visibility-is-correctness"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T04:16:59.620Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T04:17:58.719Z",
+      "phase": "spec-draft",
+      "done": null,
+      "total": null,
+      "note": "spec + provenance written, fork 1 to oz, no build",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T04:18:43.309Z",
+      "phase": "spec-draft",
+      "done": null,
+      "total": null,
+      "note": "deck client folded in (fork 9), fork 1 still open",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T04:23:36.954Z",
+      "phase": "spec-draft",
+      "done": null,
+      "total": null,
+      "note": "symmetric initiation folded in, fork 1 still open",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:auth"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T04:16:59.621Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 34
+      },
+      "ms": 4.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T04:16:59.626Z"
+    }
+  ]
+}
