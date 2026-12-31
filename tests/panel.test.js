@@ -32,7 +32,7 @@ test("collect panel data from casu core", () => {
 });
 test("render html markers, expandable, auth gate controls, no forms", () => {
   const html = renderPanelHtml(fixtureData());
-  for (const marker of ["casu admin panel", '<h2 class="unit-title">doctor</h2>', '<h2 class="unit-title">git / discord</h2>', '<h2 class="unit-title">projects</h2>', '<h2 class="unit-title">reference</h2>', '<h2 class="unit-title">audit log</h2>', "dashboard", "◆ auth", "unlock with passkey", "enroll passkey on this device", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
+  for (const marker of ["casu admin panel", '<h2 class="unit-title">doctor</h2>', '<h2 class="unit-title">git / discord</h2>', '<h2 class="unit-title">projects</h2>', '<h2 class="unit-title">reference</h2>', '<h2 class="unit-title">audit log</h2>', "dashboard", "◆ auth", "◆ log in", "◆ log out", "og:image", "twitter:card", "manifest.webmanifest", "theme-color"]) expect(html).toContain(marker);
   // oz 2026-12-22: header/footer chrome plain — canonical/preview +
   // generated local time, no mockup/implementation narration
   const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
@@ -44,11 +44,9 @@ test("render html markers, expandable, auth gate controls, no forms", () => {
     expect(header + footer).not.toContain(leak);
   expect(html).toContain("data-catalog-open");
   expect(html).not.toContain("<form");
-  expect(html).toContain('id="auth-passcode-login"');
-  // oz 2026-12-22 login order: passcode entry, unlock passcode
-  // beneath it, passkey second
-  expect(html.indexOf('id="auth-passcode"')).toBeLessThan(html.indexOf('id="auth-passcode-login"'));
-  expect(html.indexOf('id="auth-passcode-login"')).toBeLessThan(html.indexOf('id="auth-passkey-login"'));
+  expect(html).toContain('id="auth-login"');
+  expect(html).not.toContain('id="auth-passcode"');
+  expect(html).not.toContain('id="auth-passkey-login"');
   expect(html).toContain('class="auth-actions"');
   expect(html).toContain('.auth-actions{display:grid;grid-template-columns:minmax(0,1fr)');
   expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
@@ -59,11 +57,12 @@ test("render html markers, expandable, auth gate controls, no forms", () => {
   expect(html).not.toContain('☰ menu');
   expect(html).toContain('.hamburger{display:block;width:52px;height:52px;flex:0 0 auto}');
   expect(html).not.toContain('.hamburger{display:block;position:fixed;');
-  expect(html).toContain('checking passcode');
-  expect(html).toContain('unauthorized — passcode not accepted');
-  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
-  expect(() => new Function(script)).not.toThrow();
-  expect(script).not.toContain('replace(/+/g');
+  expect(html).toContain("ensureCasusCsrf");
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((m) => m[1]);
+  for (const script of scripts)
+    expect(() => new Function(script)).not.toThrow();
+  expect(scripts.join("\n")).not.toContain('replace(/+/g');
 });
 test("escape data, never markup", () => {
   expect(esc('<script>"x"</script>')).toBe("&lt;script&gt;&quot;x&quot;&lt;/script&gt;");
@@ -116,42 +115,40 @@ test("preview snapshot build pill markers no actions", () => {
   expect(JSON.parse(readFileSync(join(dir, "healthz.json"), "utf8")).ok).toBe(true);
   const login = readFileSync(join(dir, "login.html"), "utf8");
   expect(login).toContain("casu admin panel — login");
-  expect(login).toContain("enroll passkey on this device");
+  expect(login).toContain("◆ log in");
+  expect(login).not.toContain("passkey");
   expect(login).not.toContain("unit-title");
   expect(existsSync(join(dir, "assets/og.png"))).toBe(true);
   expect(existsSync(join(dir, "assets/manifest.webmanifest"))).toBe(true);
   expect(existsSync(join(ROOT, "scripts/preview-server.py"))).toBe(true);
 });
 
-test("auth ui state matrix: only applicable controls, passcode field hidden when logged in", () => {
-  // logged in: enroll-this-device + log out always (oz 2026-12-22:
-  // store count is not this device; 2 enrolled hid enroll on iphone)
-  expect(authUiState(true, 1, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · 1 passkey enrolled for this host" });
-  expect(authUiState(true, 2, true).buttons).toEqual(["enroll", "logout"]);
-  expect(authUiState(true, 0, true)).toEqual({ showPasscodeField: false, buttons: ["enroll", "logout"], status: "● logged in · no passkey enrolled for this host" });
-  // logged out: discoverable passkey + passcode fallback regardless
-  // of store count (empty allowCredentials server-side)
-  expect(authUiState(false, 2, true)).toEqual({ showPasscodeField: true, buttons: ["passcode", "passkey"], status: "▲ locked" });
-  expect(authUiState(false, 0, true)).toEqual({ showPasscodeField: true, buttons: ["passcode", "passkey"], status: "▲ locked" });
-  // unconfigured: nothing offered
-  expect(authUiState(false, 0, false)).toEqual({ showPasscodeField: false, buttons: [], status: "▲ auth not configured" });
+test("auth ui state matrix: unified auth login/logout only", () => {
+  // logged in: log out; logged out: log in (redirect to the IdP);
+  // no passcode field, no per-host passkey ceremony
+  expect(authUiState(true, true, "oz")).toEqual({ buttons: ["logout"], status: "● logged in as oz" });
+  expect(authUiState(true, true, null).status).toBe("● logged in");
+  expect(authUiState(false, true, null)).toEqual({ buttons: ["login"], status: "▲ locked" });
+  expect(authUiState(false, false, null)).toEqual({ buttons: [], status: "▲ auth not configured" });
   const html = renderPanelHtml(fixtureData());
-  // initial render: field + every button hidden until status known (no wrong-state flash)
-  expect(html).toContain('<div id="auth-passcode-field" hidden>');
-  for (const id of ["auth-passkey-login", "auth-passcode-login", "auth-passkey-enroll", "auth-logout"])
+  for (const id of ["auth-login", "auth-logout"])
     expect(html).toContain(`id="${id}" type="button" hidden`);
+  expect(html).not.toContain("auth-passcode");
+  expect(html).not.toContain("auth-passkey");
   expect(html).toContain("[hidden]{display:none!important}");
-  expect(html).not.toContain("none enrolled yet");
-  expect(html).not.toContain("unlock first");
-  // inline script carries the same state function and applies field visibility
-  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
-  expect(script).toContain("authUiState");
-  expect(script).toContain("$('#auth-passcode-field').hidden=!st.showPasscodeField");
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((m) => m[1]).find((x) => x.includes("authUiState"));
+  expect(script).toBeTruthy();
+  expect(script).toContain("ensureCasusCsrf");
+  expect(script).not.toContain("passkeyCall");
+  expect(script).not.toContain("auth-passcode");
   expect(() => new Function(script)).not.toThrow();
-  // login page (oz 2026-12-22): own slug surface, no sensitive data
+  // login page: fallback shell, no sensitive data, no passcode form
   const login = renderLoginHtml({ preview: true });
-  for (const marker of ["casu admin panel — login", "unlock with passkey", "unlock with passcode", "enroll passkey on this device", 'aria-label="preview">◆ preview</div>'])
+  for (const marker of ["casu admin panel — login", "log in", 'aria-label="preview">◆ preview</div>'])
     expect(login).toContain(marker);
+  expect(login).not.toContain("passcode");
+  expect(login).not.toContain("passkey");
   for (const sensitive of ['<h2 class="unit-title">doctor</h2>', '<h2 class="unit-title">projects</h2>', "host audit", "audit log", '<h2 class="unit-title">reference</h2>'])
     expect(login).not.toContain(sensitive);
   const loginScript = login.match(/<script>([\s\S]*)<\/script>/)[1];
@@ -218,7 +215,7 @@ test("mobile viewport: page fits, tables stack labeled, scroll only contained", 
   expect(html).toContain('input{width:100%;max-width:100%;min-height:52px');
   expect(html).toContain('.under-dev{position:fixed;right:14px;bottom:14px;max-width:calc(100vw - 28px)');
   expect(html).toContain('.auth-actions button{display:block;width:100%;max-width:100%;min-height:58px');
-  expect(html).toContain('<div id="auth-passcode-field" hidden>');
+  expect(html).toContain('<button id="auth-login" type="button" hidden>');
 });
 
 test("unit sections, env/gates split, global search only", () => {
@@ -294,7 +291,7 @@ test("unit sections, env/gates split, global search only", () => {
   expect(() => new Function(script)).not.toThrow();
   // mobile/auth preserved
   expect(html).toContain('html,body{height:100%;max-width:100%;overflow:hidden}');
-  expect(html).toContain('<div id="auth-passcode-field" hidden>');
+  expect(html).toContain('<button id="auth-login" type="button" hidden>');
   expect(html).toContain(".panel-section>summary");
 });
 

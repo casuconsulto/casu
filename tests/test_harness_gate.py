@@ -1,14 +1,14 @@
-import hashlib, http.client, importlib.util, json, os, tempfile, threading, unittest
+import http.client, importlib.util, json, os, sys, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+sys.path.insert(0, str(Path(__file__).parent))
+from test_oidc_client import FakeIdP
 
 spec = importlib.util.spec_from_file_location(
     "harness_gate", Path(__file__).parent.parent / "scripts" / "harness-gate.py")
 gate = importlib.util.module_from_spec(spec); spec.loader.exec_module(gate)
-tspec = importlib.util.spec_from_file_location(
-    "test_preview_server", Path(__file__).parent / "test_preview_server.py")
-# only need SyntheticAuthenticator; loading runs no tests
-tmod = importlib.util.module_from_spec(tspec); tspec.loader.exec_module(tmod)
 
 SEEN = []
 
@@ -38,14 +38,13 @@ class GateTest(unittest.TestCase):
         cls.up = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
         threading.Thread(target=cls.up.serve_forever, daemon=True).start()
         cls.tmp = tempfile.TemporaryDirectory()
+        cls.idp = FakeIdP(scopes="openid profile harness:shell:use "
+                                 "harness:approvals:write")
         env = {
-            "CASU_UI_PASSCODE_HASH": hashlib.sha256(b"1234").hexdigest(),
-            "CASU_UI_SECRET": "test-secret",
+            "AUTH_CLIENT_HARNESS_SECRET": "test-secret",
             "CASU_AUTH_STORE": str(Path(cls.tmp.name) / "passkeys.json"),
-            "CASU_PASSKEY_ORIGINS": "https://harness.casuconsulto.click",
-            "CASU_PANEL_ENV": "prod",
         }
-        cls.auth = gate.Auth(env=env)
+        cls.auth = gate.make_auth(env=env, transport=cls.idp.transport)
         os.environ["HARNESS_OPERATOR_TOKEN"] = "test-operator-token"
         cls.srv = ThreadingHTTPServer(
             ("127.0.0.1", 0),
@@ -64,36 +63,114 @@ class GateTest(unittest.TestCase):
         raw = None
         if body is not None:
             raw = json.dumps(body).encode(); h["content-type"] = "application/json"
+            if cookie and getattr(self, "csrf", None) \
+                    and "x-csrf-token" not in h:
+                h["x-csrf-token"] = self.csrf
         conn.request(method, path, body=raw, headers=h)
-        r = conn.getresponse(); data = r.read(); hdrs = dict(r.getheaders())
+        r = conn.getresponse(); data = r.read()
+        hdrs = {}
+        for k, v in r.getheaders():
+            hdrs.setdefault(k.lower(), []).append(v)
+        hdrs = {k: (v[0] if len(v) == 1 else v) for k, v in hdrs.items()}
         conn.close()
         return r.status, hdrs, data
 
-    def login_cookie(self):
-        code, hdrs, _ = self.req("POST", "/gate/auth", {"passcode": "1234"})
-        self.assertEqual(code, 200)
-        return hdrs["set-cookie"].split(";")[0]
+    def login_cookie(self, scopes=None):
+        if scopes is not None:
+            self.idp.scopes = scopes
+        try:
+            code, hdrs, _ = self.req("GET", "/login?next=/views")
+            self.assertEqual(code, 303)
+            q = {k: v[0] for k, v in parse_qs(
+                urlsplit(hdrs["location"]).query).items()}
+            self.idp.challenge = q["code_challenge"]
+            self.idp.nonce = q["nonce"]
+            pending = hdrs["set-cookie"].split(";")[0]
+            code, hdrs, _ = self.req(
+                "GET", f"/auth/callback?code=test-code&state={q['state']}",
+                cookie=pending)
+            self.assertEqual(code, 303)
+            self.assertEqual(hdrs["location"], "/views")
+            cookies = hdrs["set-cookie"]
+            if isinstance(cookies, str): cookies = [cookies]
+            cookie = next(c.split(";")[0] for c in cookies
+                          if c.startswith("__Host-harness_session="))
+            code, _, body = self.req("GET", "/gate/auth", cookie=cookie)
+            self.assertEqual(code, 200)
+            self.csrf = json.loads(body)["csrf"]
+            return cookie
+        finally:
+            self.idp.scopes = ("openid profile harness:shell:use "
+                               "harness:approvals:write")
 
     def test_unauth_refused(self):
         code, hdrs, _ = self.req("GET", "/views")
-        self.assertEqual(code, 302); self.assertIn("/login?next=/views", hdrs["location"])
+        self.assertEqual(code, 303)
+        loc = urlsplit(hdrs["location"])
+        self.assertEqual(loc.hostname, "auth.casuconsulto.click")
+        q = {k: v[0] for k, v in parse_qs(loc.query).items()}
+        self.assertEqual(q["client_id"], "harness")
+        self.assertEqual(q["redirect_uri"],
+                         "https://harness.casuconsulto.click/auth/callback")
+        self.assertIn("harness:shell:use", q["scope"])
+        self.assertEqual(q["code_challenge_method"], "S256")
         code, _, body = self.req("GET", "/api/views/snapshot")
         self.assertEqual(code, 401)
         code, _, _ = self.req("POST", "/v1/chat/completions", {"x": 1})
         self.assertEqual(code, 401)
-        code, _, body = self.req("GET", "/login")
-        self.assertEqual(code, 200); self.assertIn(b"unlock with passkey", body)
+        # old passcode-era cookie never accepted
+        code, _, _ = self.req("GET", "/api/views/snapshot",
+                              cookie="infra_session=whatever")
+        self.assertEqual(code, 401)
         code, _, body = self.req("GET", "/healthz")
         self.assertEqual(code, 200)
         self.assertTrue(json.loads(body)["auth_configured"])
 
-    def test_passcode_wrong_and_right(self):
-        code, _, _ = self.req("POST", "/gate/auth", {"passcode": "nope"})
-        self.assertEqual(code, 401)
+    def test_oidc_login_and_old_surfaces_gone(self):
+        code, _, _ = self.req("POST", "/gate/auth", {"passcode": "1234"})
+        self.assertEqual(code, 410)
+        code, _, _ = self.req("POST", "/gate/auth/passkey",
+                              {"action": "login-options"})
+        self.assertEqual(code, 410)
         cookie = self.login_cookie()
         code, _, body = self.req("GET", "/views", cookie=cookie)
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["upstream"], "/views")
+        code, _, body = self.req("GET", "/gate/auth", cookie=cookie)
+        d = json.loads(body)
+        self.assertTrue(d["authed"])
+        self.assertEqual(d["principal_id"], "principal-1")
+
+    def test_scope_and_csrf_gates(self):
+        # shell-only session: approvals write refused, shell ok
+        cookie = self.login_cookie(
+            scopes="openid profile harness:shell:use")
+        code, _, _ = self.req("POST", "/api/approvals/x/decide", {},
+                              cookie=cookie)
+        self.assertEqual(code, 403)
+        code, _, _ = self.req("POST", "/api/agent/approve", {},
+                              cookie=cookie)
+        self.assertEqual(code, 403)
+        code, _, _ = self.req("POST", "/api/agent/turn", {},
+                              cookie=cookie)
+        self.assertEqual(code, 200)
+        # full session but no csrf evidence: mutation refused
+        cookie = self.login_cookie()
+        self.csrf = None
+        code, _, _ = self.req("POST", "/api/approvals/x/decide", {},
+                              cookie=cookie)
+        self.assertEqual(code, 403)
+        # same-origin fetch metadata is csrf evidence
+        code, _, _ = self.req("POST", "/api/approvals/x/decide", {},
+                              cookie=cookie,
+                              headers={"sec-fetch-site": "same-origin"})
+        self.assertEqual(code, 200)
+        # cross-site fetch metadata is not
+        code, _, _ = self.req("POST", "/api/approvals/x/decide", {},
+                              cookie=cookie,
+                              headers={"sec-fetch-site": "cross-site",
+                                       "origin": "https://evil.example"})
+        self.assertEqual(code, 403)
 
     def test_allowlist_denies_operator_surfaces(self):
         cookie = self.login_cookie()
@@ -167,49 +244,6 @@ class GateTest(unittest.TestCase):
         self.assertIn("text/event-stream", hdrs["content-type"])
         self.assertIn(b"data: {}", body)
 
-    def test_passkey_enroll_and_login(self):
-        cookie = self.login_cookie()
-        # register requires session
-        code, _, _ = self.req("POST", "/gate/auth/passkey",
-                              {"action": "register-options"})
-        self.assertEqual(code, 401)
-        code, _, body = self.req("POST", "/gate/auth/passkey",
-                                 {"action": "register-options"}, cookie=cookie)
-        self.assertEqual(code, 200)
-        opts = json.loads(body)
-        self.assertEqual(opts["options"]["rp"]["id"], "harness.casuconsulto.click")
-        authr = tmod.SyntheticAuthenticator(rp_id="harness.casuconsulto.click")
-        cred = authr.register_credential(opts["options"]["challenge"],
-                              "https://harness.casuconsulto.click")
-        code, _, body = self.req("POST", "/gate/auth/passkey",
-                                 {"action": "register", "token": opts["token"],
-                                  "credential": cred, "label": "test"},
-                                 cookie=cookie)
-        self.assertEqual(code, 200, body)
-        # login without cookie
-        code, _, body = self.req("POST", "/gate/auth/passkey",
-                                 {"action": "login-options"})
-        opts = json.loads(body)
-        self.assertEqual(opts["options"]["rpId"], "harness.casuconsulto.click")
-        self.assertEqual(opts["options"]["allowCredentials"], [])  # discoverable, per-host rp
-        cred = authr.login_credential(opts["options"]["challenge"],
-                           "https://harness.casuconsulto.click")
-        code, hdrs, body = self.req("POST", "/gate/auth/passkey",
-                                    {"action": "login", "token": opts["token"],
-                                     "credential": cred})
-        self.assertEqual(code, 200, body)
-        self.assertIn("set-cookie", hdrs)
-        # wrong origin refused
-        code, _, body = self.req("POST", "/gate/auth/passkey",
-                                 {"action": "login-options"})
-        opts = json.loads(body)
-        cred = authr.login_credential(opts["options"]["challenge"],
-                           "https://evil.example")
-        code, _, _ = self.req("POST", "/gate/auth/passkey",
-                              {"action": "login", "token": opts["token"],
-                               "credential": cred})
-        self.assertEqual(code, 400)
-
 class SocketActivationTest(unittest.TestCase):
     def test_activity_idle(self):
         import time
@@ -227,15 +261,10 @@ class SocketActivationTest(unittest.TestCase):
         lsock.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
         lsock.bind(("127.0.0.1", 0)); lsock.listen(5)
         port = lsock.getsockname()[1]
-        env = {
-            "CASU_UI_PASSCODE_HASH": hashlib.sha256(b"1234").hexdigest(),
-            "CASU_UI_SECRET": "test-secret",
-            "CASU_AUTH_STORE": "/nonexistent/passkeys.json",
-            "CASU_PASSKEY_ORIGINS": "https://harness.casuconsulto.click",
-            "CASU_PANEL_ENV": "prod",
-        }
+        env = {"AUTH_CLIENT_HARNESS_SECRET": "test-secret",
+               "CASU_AUTH_STORE": "/nonexistent/passkeys.json"}
         srv = gate._FdServer(
-            lsock, gate.make_handler(gate.Auth(env=env),
+            lsock, gate.make_handler(gate.make_auth(env=env),
                                      ("127.0.0.1", 1),
                                      activity=gate.Activity()))
         threading.Thread(target=srv.serve_forever, daemon=True).start()

@@ -2,13 +2,13 @@
  * casu canonical/auth flip criterion (stage5, oz approved order
  * 2026-12-19 17:29 cst): flip infra.casuconsulto.click only when
  * fully functional and working as supposed — live panel data,
- * preview proof, auth passkey/passcode gating private/actions,
+ * preview proof, unified auth gating private/actions,
  * rollback known, tests/docs current, registry/doctor source
  * labeled, missing-plugin clear, dev dns + cloudzy load assessed.
  * evaluateCanonical is pure over gathered facts; gatherCanonical
  * reads live preview/auth/dns/doctor/audit. blockers stop the flip,
  * warnings are named owed items that do not (snapshot registry,
- * dev dns, oz passkey enrollment device act, cloudzy watch).
+ * dev dns, oz IdP login device act, cloudzy watch).
  * no fake flip: dns absent or auth unconfigured = not ready.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -38,12 +38,13 @@ export function evaluateCanonical(facts = {}) {
       ? `preview deploy token observed live ${facts.previewToken}, health ok=${!!h.ok}`
       : "no preview deploy token observed; casu deploy infra preview first");
   const a = facts.auth || {};
-  add("auth-passkey-passcode",
-    a.configured && a.privateUnauthStatus === 401 && a.loginOptionsRp === CANONICAL_HOST
-      && a.registerOptionsUnauthStatus === 401 ? "pass" : "block",
+  add("auth-unified",
+    a.configured && a.privateUnauthStatus === 401
+      && a.loginRedirectHost === "auth.casuconsulto.click"
+      && a.passkeyEndpointStatus === 410 ? "pass" : "block",
     a.configured
-      ? `auth configured rp=${a.loginOptionsRp} enrolled=${a.enrolled} private unauth=${a.privateUnauthStatus} register-options unauth=${a.registerOptionsUnauthStatus}; mechanism synthetic-authenticator tested, oz login/enrollment is device proof owed`
-      : "auth not configured on preview (CASU_UI_PASSCODE_HASH env absent); provision via manifest env_files, redeploy preview, re-check");
+      ? `unified auth client=${a.clientId} private unauth=${a.privateUnauthStatus} login redirect host=${a.loginRedirectHost} passkey endpoint=${a.passkeyEndpointStatus}; oidc flow synthetic-IdP tested, oz login is device proof owed`
+      : "auth not configured on preview (AUTH_CLIENT_INFRA_PREVIEW_SECRET env absent); provision via manifest env_files, redeploy preview, re-check");
   add("rollback",
     facts.rollbackProof ? "pass" : "block",
     facts.rollbackProof
@@ -90,11 +91,11 @@ export function evaluateCanonical(facts = {}) {
   add("switch-state",
     facts.switchMode === "prod" ? "pass" : "warn",
     `budget switch infra mode=${facts.switchMode || "unknown"} (preview at birth, canonical reserved); flip sequence: dns -> driver service deploy (--force-target named, switch still preview) -> canonical token/health/auth verify -> switch.py flip infra prod --reason "<oz criterion proof>" -> re-verify; failure = switch back preview + rollback`);
-  add("oz-passkey-enrollment",
-    (a.enrolled || 0) > 0 ? "pass" : "warn",
-    (a.enrolled || 0) > 0
-      ? `${a.enrolled} passkey(s) enrolled on preview store`
-      : "no passkey enrolled yet: oz device act after flip (passcode login, then enroll passkey); passcode fallback works without it");
+  add("oz-idp-login",
+    a.loginRedirectHost === "auth.casuconsulto.click" ? "pass" : "warn",
+    a.loginRedirectHost === "auth.casuconsulto.click"
+      ? "preview /login redirects to the IdP; oz login through it is the device proof"
+      : "preview /login does not redirect to auth.casuconsulto.click yet");
   const blockers = items.filter((i) => i.status === "block");
   const warnings = items.filter((i) => i.status === "warn");
   return {
@@ -136,7 +137,7 @@ export async function gatherCanonical(opts = {}) {
   const registry = opts.registry || loadRegistry(opts.registryPath);
   const entry = registry.projects.infra || {};
   const preview = `https://${PREVIEW_HOST}`;
-  const [health, tokenRes, authRes, priv, loginOpts, regOpts, canonicalDns, devDns] =
+  const [health, tokenRes, authRes, priv, loginRedirect, passkeyEndpoint, canonicalDns, devDns] =
     await Promise.all([
       fetchJson(`${preview}/healthz`, {}, opts.fetchImpl),
       (async () => {
@@ -149,12 +150,18 @@ export async function gatherCanonical(opts = {}) {
       })(),
       fetchJson(`${preview}/api/auth`, {}, opts.fetchImpl),
       fetchJson(`${preview}/api/private.json`, {}, opts.fetchImpl),
+      (async () => {
+        try {
+          const r = await (opts.fetchImpl || fetch)(`${preview}/login`,
+            { redirect: "manual", signal: AbortSignal.timeout(10000) });
+          const loc = r.headers.get("location") || "";
+          return { status: r.status,
+            host: loc ? new URL(loc).hostname : null };
+        } catch { return { status: null, host: null }; }
+      })(),
       fetchJson(`${preview}/api/auth/passkey`,
         { method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "login-options" }) }, opts.fetchImpl),
-      fetchJson(`${preview}/api/auth/passkey`,
-        { method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "register-options" }) }, opts.fetchImpl),
       dnsA(CANONICAL_HOST, opts.fetchImpl),
       dnsA("infra.dev.casuconsulto.click", opts.fetchImpl),
     ]);
@@ -176,10 +183,10 @@ export async function gatherCanonical(opts = {}) {
     previewToken: tokenRes,
     auth: {
       configured: !!authRes.body?.auth?.configured,
-      enrolled: authRes.body?.auth?.enrolled ?? null,
+      clientId: authRes.body?.auth?.client_id ?? null,
       privateUnauthStatus: priv.status,
-      loginOptionsRp: loginOpts.body?.options?.rpId || null,
-      registerOptionsUnauthStatus: regOpts.status,
+      loginRedirectHost: loginRedirect.host,
+      passkeyEndpointStatus: passkeyEndpoint.status,
     },
     rollbackProof,
     tests: opts.tests || { ran: false, pass: 0, fail: 0 },

@@ -12,14 +12,16 @@ server structure/process/store/log/host/unit data is fetched per request
 api.casuconsulto.click/casu/*.json + cloudzy counterpart
 casu-host.preview.casuconsulto.click/*.json (stage4), injected into
 html/api/healthz.
-login required (oz 2026-12-22): /login own page is the only
-surface logged out; sensitive sections/payloads absent, not
-disabled — panel html, /api/panel.json, /api/audit.json,
-/api/audit/run, full /healthz all session-gated. passcode+passkey auth
-(stage5, dashboard pattern: sha256 passcode hash, hmac session cookie,
-webauthn rp per property host (oz 2026-12-22), attestation none, ES256/EdDSA/RS256
-verified stdlib-only). no secrets/log content/process args rendered;
-auth fails closed when hash/secret env is absent. same server serves
+login required (oz 2026-12-22): sensitive sections/payloads absent,
+not disabled — panel html, /api/panel.json, /api/audit.json,
+/api/audit/run, full /healthz all session-gated. unified auth
+(spec unified-auth slice 2): oidc-lite code+PKCE against
+auth.casuconsulto.click, client infra/infra-preview/infra-dev by
+CASU_PANEL_ENV, scopes infra:panel:read/write + infra:actions:run,
+opaque server-side session 24h; no passcode form, no per-host
+passkey ceremony, old infra_session cookie never accepted. no
+secrets/log content/process args rendered; auth fails closed when
+the client secret env is absent. same server serves
 dev/preview/canonical instances; CASU_PANEL_ENV=prod strips the
 under-development pill.
 actions (oz 2026-12-21, panel-actions wiring oz 2026-12-22):
@@ -46,7 +48,7 @@ from this host's env at request time, server-side only — never
 in any response or audit record; unconfigured/upstream failure
 is a named error state, never fabricated records.
 agent settings (oz 2026-12-24): GET/PUT /page/settings/<node>,
-session-gated (passkey/passcode session), proxies server-side to
+session-gated (unified-auth session), proxies server-side to
 the casu-mcp relay settings endpoint
 (CASU_SETTINGS_RELAY_URL, default
 https://mcp.casuconsulto.click/local-agent/relay/v1, +
@@ -73,6 +75,9 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from oidc_client import OidcClient, scope_allowed
 
 BASE = os.environ.get("CASU_SERVER_BASE", "https://api.casuconsulto.click/casu")
 CLOUDZY_BASE = os.environ.get("CASU_CLOUDZY_BASE", "https://casu-host.preview.casuconsulto.click")
@@ -1273,6 +1278,68 @@ def canonical_json(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"),
                       ensure_ascii=False).encode()
 
+# ed25519 constants for panel-action signing (approve-signing is a
+# separate trust domain from unified-auth login; it stays).
+_ED_Q = 2 ** 255 - 19
+_ED_L = 2 ** 252 + 27742317777372353535851937790883648493
+_ED_D = (-121665 * pow(121666, -1, _ED_Q)) % _ED_Q
+_ED_I = pow(2, (_ED_Q - 1) // 4, _ED_Q)
+
+def _ed_xrecover(y):
+    xx = (y * y - 1) * pow(_ED_D * y * y + 1, -1, _ED_Q) % _ED_Q
+    x = pow(xx, (_ED_Q + 3) // 8, _ED_Q)
+    if (x * x - xx) % _ED_Q != 0:
+        x = x * _ED_I % _ED_Q
+    if x % 2 != 0:
+        x = _ED_Q - x
+    return x
+
+_ED_BY = 4 * pow(5, -1, _ED_Q) % _ED_Q
+_ED_B = (_ed_xrecover(_ED_BY), _ED_BY)
+
+def _ed_add(p, q):
+    x1, y1 = p
+    x2, y2 = q
+    denom = pow(1 + _ED_D * x1 * x2 * y1 * y2, -1, _ED_Q)
+    x3 = (x1 * y2 + x2 * y1) * denom % _ED_Q
+    denom2 = pow(1 - _ED_D * x1 * x2 * y1 * y2, -1, _ED_Q)
+    y3 = (y1 * y2 + x1 * x2) * denom2 % _ED_Q
+    return x3, y3
+
+def _ed_mul(k, point):
+    result = (0, 1)
+    addend = point
+    while k:
+        if k & 1:
+            result = _ed_add(result, addend)
+        addend = _ed_add(addend, addend)
+        k >>= 1
+    return result
+
+def _ed_decode_point(data):
+    if len(data) != 32:
+        raise ValueError("bad ed25519 point")
+    y = int.from_bytes(data, "little") & ((1 << 255) - 1)
+    sign = data[31] >> 7
+    x = _ed_xrecover(y)
+    if x & 1 != sign:
+        x = _ED_Q - x
+    return x, y
+
+def verify_eddsa(pub, signed, sig):
+    if len(pub) != 32 or len(sig) != 64:
+        return False
+    try:
+        a_point = _ed_decode_point(pub)
+        r_point = _ed_decode_point(sig[:32])
+    except Exception:
+        return False
+    s = int.from_bytes(sig[32:], "little")
+    if s >= _ED_L:
+        return False
+    h = int.from_bytes(hashlib.sha512(sig[:32] + pub + signed).digest(), "little")
+    return _ed_mul(s, _ED_B) == _ed_add(r_point, _ed_mul(h, a_point))
+
 def _ed_encode_point(x, y):
     b = bytearray(y.to_bytes(32, "little"))
     if x & 1:
@@ -1976,33 +2043,26 @@ def run_action(action_id, body, root):
     raise ValueError(f"unknown action; catalog: {', '.join(ACTION_IDS)}")
 
 # ------------------------------------------------------------------ auth --
-# stage5 passcode+passkey, dashboard pattern (api/dashboard/_auth.js +
-# _passkey.js, dec 17 2026): passcode checked against sha256 hex hash env,
-# session is hmac-signed {v,exp} cookie 24h, passkey enrollment only from
-# a session (passcode is bootstrap + fallback forever), login mints the
-# identical session. rp id is the property host itself (oz 2026-12-22:
-# shared apex rp casuconsulto.click superseded — same rp + same user
-# handle means one resident-credential slot, so enrolling infra would
-# overwrite the harness credential and the picker offered the harness
-# passkey at infra). each surface host is its own rp
-# (infra.casuconsulto.click, infra.preview..., harness...); shared
-# auth shape stays (residentKey required, transports internal/hybrid),
-# credential store may be shared but records are keyed by rp_id and
-# every ceremony/list/remove is scoped to the request host's rp.
-# legacy records without rp_id are apex-rp credentials: dead for
-# per-host surfaces, re-enroll once per surface via passcode bootstrap.
-# origins allowlisted per property; rp derives from the allowlisted
-# origin/host, never from client-supplied rp fields.
-# python stdlib has no ecdsa/ed25519 verify, so ES256/EdDSA/RS256
-# verification is implemented here directly; synthetic-authenticator
-# tests in tests/test_preview_server.py prove register->login + refusals.
-SESSION_COOKIE = "infra_session"
-SESSION_TTL = 24 * 60 * 60
-CHALLENGE_TTL = 5 * 60
-PASSKEY_ALGS = [-7, -8, -257]
-DEFAULT_ORIGINS = ["https://infra.casuconsulto.click",
-                   "https://infra.preview.casuconsulto.click",
-                   "https://infra.dev.casuconsulto.click"]
+# unified auth (spec unified-auth slice 2, cluster A): this panel is
+# an oidc-lite client of auth.casuconsulto.click (code + PKCE, see
+# scripts/oidc_client.py). environment picks the client — prod /
+# preview / dev are separate clients, a preview session can never
+# mint a prod one. scopes: infra:panel:read (panel + read apis),
+# infra:panel:write (dns/settings mutations), infra:actions:run
+# (panel actions + audit run); mutations also require the session
+# csrf token. the old passcode form, per-host passkey ceremony, and
+# infra_session cookie are removed entirely, never accepted.
+SESSION_COOKIE = "__Host-infra_session"
+ENV_CLIENTS = {
+    "prod": ("infra", "AUTH_CLIENT_INFRA_SECRET",
+             "infra.casuconsulto.click"),
+    "preview": ("infra-preview", "AUTH_CLIENT_INFRA_PREVIEW_SECRET",
+                "infra.preview.casuconsulto.click"),
+    "dev": ("infra-dev", "AUTH_CLIENT_INFRA_DEV_SECRET",
+            "infra.dev.casuconsulto.click"),
+}
+PANEL_SCOPES = ["infra:panel:read", "infra:panel:write",
+                "infra:actions:run"]
 
 def b64u(b):
     return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
@@ -2013,519 +2073,72 @@ def unb64u(s):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 class Auth:
-    """passcode+passkey gate. configured only when passcode hash env set;
-    secret falls back to the hash (dashboard pattern), never a placeholder."""
-    def __init__(self, root=None, env=None):
+    """unified-auth gate. configured only when this environment's
+    client secret env is set; fail closed, never a placeholder."""
+    def __init__(self, root=None, env=None, transport=None):
         e = os.environ if env is None else env
-        self.passcode_hash = (e.get("CASU_UI_PASSCODE_HASH") or "").strip().lower()
-        self.secret = e.get("CASU_UI_SECRET") or self.passcode_hash
-        self.configured = bool(self.passcode_hash and self.secret)
         self.environment = e.get("CASU_PANEL_ENV", "preview")
-        # explicit CASU_RP_ID pins one rp (tests/localhost escape
-        # hatch); unset = per-host rp derived from allowlisted origin.
-        self.rp_pin = (e.get("CASU_RP_ID") or "").strip() or None
-        origins = (e.get("CASU_PASSKEY_ORIGINS") or "").strip()
-        self.origins = [o.strip() for o in origins.split(",") if o.strip()] or list(DEFAULT_ORIGINS)
+        client_id, secret_var, host = ENV_CLIENTS.get(
+            self.environment, (None, None, None))
+        self.client_id = client_id
+        # legacy store path retained only as the directory anchor for
+        # panel-actions/ + actions-audit.jsonl beside the instance;
+        # the passkeys.json file itself is retired, never read.
         store = e.get("CASU_AUTH_STORE")
         if not store and root is not None:
             store = str(Path(root).resolve().parent.parent / "passkeys.json")
         self.store = Path(store) if store else None
-        self._fails = {}  # ip -> [timestamps], passcode brute-force brake
+        origins = (e.get("CASU_PANEL_ORIGINS")
+                   or e.get("CASU_PASSKEY_ORIGINS") or "").strip()
+        self.origins = [o.strip() for o in origins.split(",")
+                        if o.strip()] or ([f"https://{host}"] if host else [])
+        session_file = e.get("CASU_OIDC_SESSION_STORE")
+        if not session_file:
+            base = self.store.parent if self.store else \
+                Path.home() / ".cache" / "casu"
+            session_file = str(base / f"oidc-sessions-{client_id}.json")
+        self.client = OidcClient(
+            client_id=client_id,
+            secret=e.get(secret_var) if secret_var else None,
+            redirect_uri=f"https://{host}/auth/callback",
+            scopes=PANEL_SCOPES, cookie=SESSION_COOKIE,
+            session_file=session_file,
+            issuer=e.get("AUTH_ISSUER") or "https://auth.casuconsulto.click",
+            old_cookies=["infra_session"], transport=transport) \
+            if client_id else None
 
-    def rp_for(self, origin=None, host=None):
-        """rp id for a request: pinned env, else the allowlisted
-        origin's hostname, else an allowlisted Host, else the first
-        allowlisted origin's hostname (direct/local calls)."""
-        if self.rp_pin:
-            return self.rp_pin
-        hosts = [urlsplit(o).hostname for o in self.origins]
-        if origin in self.origins:
-            return urlsplit(origin).hostname
-        h = (host or "").split(":")[0].strip().lower()
-        if h in hosts:
-            return h
-        return hosts[0]
-
-    def creds_for(self, rp_id):
-        return [c for c in self.load_creds() if c.get("rp_id") == rp_id]
+    @property
+    def configured(self):
+        return bool(self.client and self.client.configured)
 
     def summary(self):
-        creds = self.load_creds() if self.configured else []
-        by_rp = {}
-        for c in creds:
-            by_rp[c.get("rp_id") or "casuconsulto.click (legacy apex)"] = \
-                by_rp.get(c.get("rp_id") or "casuconsulto.click (legacy apex)", 0) + 1
-        return {"configured": self.configured, "environment": self.environment,
-                "rp_id": self.rp_pin or "per-host",
-                "rp_ids": [urlsplit(o).hostname for o in self.origins],
-                "origins": self.origins,
-                "enrolled": len(creds) if self.configured else None,
-                "enrolled_by_rp": by_rp,
-                "passcode": "sha256-hash env, fallback + enrollment bootstrap",
-                "session": f"{SESSION_COOKIE} hmac cookie {SESSION_TTL // 3600}h"}
+        base = self.client.summary() if self.client else {
+            "configured": False, "client_id": None}
+        return {**base, "environment": self.environment,
+                "origins": self.origins}
 
-    # session ------------------------------------------------------------
-    def sign_session(self, exp=None):
-        exp = exp or int(time.time()) + SESSION_TTL
-        payload = b64u(json.dumps({"v": 1, "exp": exp}, separators=(",", ":")).encode())
-        sig = b64u(hmac.new(self.secret.encode(), payload.encode(), hashlib.sha256).digest())
-        return f"{payload}.{sig}", exp
+    def session(self, headers):
+        return self.client.live_session(headers) if self.client else None
 
-    def verify_session(self, token):
-        if not token or not self.configured:
-            return False
-        try:
-            payload, sig = str(token).split(".", 1)
-        except ValueError:
-            return False
-        want = b64u(hmac.new(self.secret.encode(), payload.encode(), hashlib.sha256).digest())
-        if not hmac.compare_digest(sig, want):
-            return False
-        try:
-            d = json.loads(unb64u(payload))
-            return d.get("v") == 1 and isinstance(d.get("exp"), (int, float)) and d["exp"] > time.time()
-        except Exception:
-            return False
+    def authed(self, headers, scope="infra:panel:read"):
+        session = self.session(headers)
+        return bool(session) and scope_allowed(session.get("scopes"), scope)
 
-    def cookie(self, token, https):
-        return (f"{SESSION_COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; "
-                f"Max-Age={SESSION_TTL}" + ("; Secure" if https else ""))
+    def csrf_ok(self, headers, session):
+        return bool(self.client) and self.client.csrf_ok(headers, session)
 
-    def clear_cookie(self, https):
-        return (f"{SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
-                + ("; Secure" if https else ""))
+    def begin_login(self, return_to="/"):
+        if not self.client:
+            return 503, None, []
+        return self.client.begin_login(return_to)
 
-    def authed(self, headers):
-        cookies = {}
-        for part in (headers.get("cookie") or "").split(";"):
-            if "=" in part:
-                k, v = part.split("=", 1)
-                cookies[k.strip()] = v.strip()
-        if self.verify_session(cookies.get(SESSION_COOKIE)):
-            return True
-        auth = headers.get("authorization") or ""
-        return auth.startswith("Bearer ") and self.verify_session(auth[7:].strip())
+    def handle_callback(self, query, headers):
+        if not self.client:
+            return 503, None, [], "auth client unconfigured"
+        return self.client.handle_callback(query, headers)
 
-    # passcode -----------------------------------------------------------
-    def passcode_matches(self, passcode):
-        if not self.configured or not isinstance(passcode, str):
-            return False
-        code = passcode.strip()  # dashboard copy-paste hardening
-        if not code:
-            return False
-        digest = hashlib.sha256(code.encode()).hexdigest()
-        return hmac.compare_digest(digest, self.passcode_hash)
-
-    def rate_limited(self, ip):
-        now = time.time()
-        self._fails[ip] = [t for t in self._fails.get(ip, []) if now - t < 300]
-        return len(self._fails[ip]) >= 10
-
-    def note_fail(self, ip):
-        self._fails.setdefault(ip, []).append(time.time())
-
-    def note_success(self, ip):
-        self._fails.pop(ip, None)
-
-    # credential store (public keys only) --------------------------------
-    def load_creds(self):
-        if not self.store or not self.store.is_file():
-            return []
-        try:
-            arr = json.loads(self.store.read_text())
-            return arr if isinstance(arr, list) else []
-        except Exception:
-            return []
-
-    def save_creds(self, creds):
-        if not self.store:
-            raise ValueError("auth store not configured")
-        self.store.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.store.with_suffix(".tmp")
-        tmp.write_text(json.dumps(creds, indent=2) + "\n")
-        os.chmod(tmp, 0o600)
-        tmp.replace(self.store)
-
-    # challenge (stateless hmac token, dashboard pattern) -----------------
-    def challenge_token(self, purpose, rp_id=None):
-        nonce = secrets.token_bytes(32)
-        payload = b64u(json.dumps({"v": 1, "purpose": purpose, "rp": rp_id,
-                                   "exp": int(time.time()) + CHALLENGE_TTL,
-                                   "n": b64u(nonce)}, separators=(",", ":")).encode())
-        sig = b64u(hmac.new(self.secret.encode(), ("passkey:" + payload).encode(),
-                            hashlib.sha256).digest())
-        return b64u(nonce), f"{payload}.{sig}"
-
-    def verify_challenge(self, token, purpose, challenge, rp_id=None):
-        if not token or not self.configured:
-            return False
-        try:
-            payload, sig = str(token).split(".", 1)
-        except ValueError:
-            return False
-        want = b64u(hmac.new(self.secret.encode(), ("passkey:" + payload).encode(),
-                             hashlib.sha256).digest())
-        if not hmac.compare_digest(sig, want):
-            return False
-        try:
-            d = json.loads(unb64u(payload))
-            return (d.get("v") == 1 and d.get("purpose") == purpose
-                    and d.get("exp", 0) > time.time()
-                    and (rp_id is None or d.get("rp") == rp_id)
-                    and hmac.compare_digest(str(d.get("n")), str(challenge)))
-        except Exception:
-            return False
-
-    # webauthn ------------------------------------------------------------
-    def check_client_data(self, client_data, typ, token, purpose):
-        cd = json.loads(client_data)
-        if cd.get("type") != typ:
-            raise ValueError("wrong clientdata type")
-        if cd.get("origin") not in self.origins:
-            raise ValueError("origin not allowed")
-        # rp is the clientData origin's host: the ceremony the
-        # browser actually ran, bound into the challenge token.
-        rp_id = self.rp_for(origin=cd.get("origin"))
-        if not self.verify_challenge(token, purpose, cd.get("challenge"), rp_id):
-            raise ValueError("challenge invalid or expired")
-        return cd, rp_id
-
-    def check_rp_flags(self, auth, rp_id):
-        want = hashlib.sha256(rp_id.encode()).digest()
-        if not hmac.compare_digest(auth["rp_id_hash"], want):
-            raise ValueError("rp id mismatch")
-        if not auth["flags"] & 0x01:
-            raise ValueError("user presence missing")
-
-    def passkey_action(self, body, authed, origin=None, host=None):
-        """returns (status, payload). register/list/remove need session."""
-        if not self.configured:
-            return 503, {"ok": False, "error": "auth not configured"}
-        action = body.get("action")
-        rp_id = self.rp_for(origin=origin, host=host)
-        try:
-            if action == "login-options":
-                challenge, token = self.challenge_token("login", rp_id)
-                # discoverable/usernameless login (oz 2026-12-22
-                # iphone): empty allowCredentials; rpId is this
-                # host, so the platform offers only this surface's
-                # passkey — never a sibling's (harness at infra).
-                # server verifies against this rp's store records;
-                # unknown gets enroll guidance, never a session.
-                return 200, {"ok": True, "token": token, "options": {
-                    "challenge": challenge, "rpId": rp_id, "timeout": 60000,
-                    "userVerification": "preferred", "allowCredentials": []}}
-            if action == "login":
-                cred = body.get("credential") or {}
-                resp = cred.get("response") or {}
-                client_data = unb64u(resp.get("clientDataJSON"))
-                auth_data = unb64u(resp.get("authenticatorData"))
-                _cd, rp_id = self.check_client_data(client_data, "webauthn.get", body.get("token"), "login")
-                auth = parse_auth_data(auth_data, False)
-                self.check_rp_flags(auth, rp_id)
-                creds = self.load_creds()
-                stored = next((c for c in creds if c["id"] == cred.get("id")
-                               and c.get("rp_id") == rp_id), None)
-                if not stored:
-                    return 401, {"ok": False, "error": f"unknown passkey for {rp_id} — log in with passcode, then enroll passkey on this device"}
-                signed = auth_data + hashlib.sha256(client_data).digest()
-                if not verify_signature(stored, signed, unb64u(resp.get("signature"))):
-                    return 401, {"ok": False, "error": "passkey verification failed"}
-                if auth["counter"] > 0 and stored.get("counter", 0) > 0 \
-                        and auth["counter"] <= stored["counter"]:
-                    return 401, {"ok": False, "error": "passkey counter regression"}
-                stored["counter"] = auth["counter"]
-                stored["lastUsed"] = now_iso()
-                self.save_creds(creds)
-                return 200, {"ok": True, "login": True}
-            if not authed:
-                return 401, {"ok": False, "error": "unauthorized"}
-            if action == "register-options":
-                challenge, token = self.challenge_token("register", rp_id)
-                return 200, {"ok": True, "token": token, "options": {
-                    "challenge": challenge,
-                    "rp": {"id": rp_id, "name": rp_id},
-                    "user": {"id": b64u(hashlib.sha256(
-                        ("oz:" + rp_id).encode()).digest()[:16]),
-                        "name": "oz@" + rp_id,
-                        "displayName": "oz@" + rp_id},
-                    "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in PASSKEY_ALGS],
-                    "timeout": 60000, "attestation": "none",
-                    # discoverable (resident) required: one synced
-                    # passkey must be findable on any device signed into
-                    # the same passkey provider, no per-device enroll.
-                    "authenticatorSelection": {"residentKey": "required",
-                                               "requireResidentKey": True,
-                                               "userVerification": "preferred"},
-                    "excludeCredentials": [{"type": "public-key", "id": c["id"],
-                                            "transports": sorted(
-                                                set(c.get("transports") or [])
-                                                | {"internal", "hybrid"})}
-                                           for c in self.creds_for(rp_id)]}}
-            if action == "register":
-                cred = body.get("credential") or {}
-                resp = cred.get("response") or {}
-                client_data = unb64u(resp.get("clientDataJSON"))
-                _cd, rp_id = self.check_client_data(client_data, "webauthn.create", body.get("token"), "register")
-                att, _ = cbor_read(unb64u(resp.get("attestationObject")), 0)
-                if att.get("fmt") != "none":
-                    raise ValueError("attestation format unsupported")
-                auth = parse_auth_data(att["authData"], True)
-                self.check_rp_flags(auth, rp_id)
-                key = cose_key(auth["cose"])
-                if key["alg"] not in PASSKEY_ALGS:
-                    raise ValueError("unsupported alg")
-                cid = b64u(auth["cred_id"])
-                creds = self.load_creds()
-                if any(c["id"] == cid and c.get("rp_id") == rp_id for c in creds):
-                    return 200, {"ok": True, "id": cid, "already": True,
-                                 "count": len(self.creds_for(rp_id))}
-                transports = [t for t in (body.get("transports") or [])
-                              if t in ("internal", "hybrid", "usb", "nfc", "ble")]
-                creds.append({"id": cid, **key, "rp_id": rp_id,
-                              "counter": auth["counter"],
-                              "created": now_iso(), "transports": transports,
-                              "label": str(body.get("label") or "")[:80]})
-                self.save_creds(creds)
-                return 200, {"ok": True, "id": cid,
-                             "count": len(self.creds_for(rp_id))}
-            if action == "list":
-                return 200, {"ok": True, "rp_id": rp_id, "credentials": [
-                    {"id": c["id"], "alg": c["alg"], "rp_id": c.get("rp_id"),
-                     "created": c.get("created"),
-                     "transports": c.get("transports", []),
-                     "label": c.get("label", ""), "lastUsed": c.get("lastUsed")}
-                    for c in self.creds_for(rp_id)]}
-            if action == "remove":
-                creds = [c for c in self.load_creds()
-                         if not (c["id"] == body.get("id")
-                                 and c.get("rp_id") == rp_id)]
-                self.save_creds(creds)
-                return 200, {"ok": True, "count": len(self.creds_for(rp_id))}
-            return 400, {"ok": False, "error": "unknown action"}
-        except Exception as e:
-            return 400, {"ok": False, "error": str(e) or "passkey error"}
-
-# minimal cbor reader: attestation object + cose keys (dashboard port).
-def cbor_read(buf, off):
-    head = buf[off]
-    major, arg = head >> 5, head & 0x1F
-    off += 1
-    if arg == 24:
-        arg, off = buf[off], off + 1
-    elif arg == 25:
-        arg, off = int.from_bytes(buf[off:off + 2], "big"), off + 2
-    elif arg == 26:
-        arg, off = int.from_bytes(buf[off:off + 4], "big"), off + 4
-    elif arg == 27:
-        arg, off = int.from_bytes(buf[off:off + 8], "big"), off + 8
-    elif arg > 27:
-        raise ValueError("cbor: indefinite/reserved")
-    if major == 0:
-        return arg, off
-    if major == 1:
-        return -1 - arg, off
-    if major == 2:
-        return bytes(buf[off:off + arg]), off + arg
-    if major == 3:
-        return buf[off:off + arg].decode(), off + arg
-    if major == 4:
-        arr = []
-        for _ in range(arg):
-            v, off = cbor_read(buf, off)
-            arr.append(v)
-        return arr, off
-    if major == 5:
-        m = {}
-        for _ in range(arg):
-            k, off = cbor_read(buf, off)
-            v, off = cbor_read(buf, off)
-            m[k] = v
-        return m, off
-    if major == 7:
-        if arg == 20:
-            return False, off
-        if arg == 21:
-            return True, off
-        if arg == 22:
-            return None, off
-        raise ValueError("cbor: simple/float unsupported")
-    raise ValueError("cbor: bad major")
-
-def parse_auth_data(buf, with_credential):
-    if len(buf) < 37:
-        raise ValueError("authdata too short")
-    out = {"rp_id_hash": bytes(buf[:32]), "flags": buf[32],
-           "counter": int.from_bytes(buf[33:37], "big")}
-    if with_credential:
-        if not out["flags"] & 0x40:
-            raise ValueError("no attested credential data")
-        cred_len = int.from_bytes(buf[53:55], "big")
-        out["cred_id"] = bytes(buf[55:55 + cred_len])
-        out["cose"], _ = cbor_read(buf, 55 + cred_len)
-    return out
-
-def cose_key(cose):
-    """public key material from cose map, stored as base64url fields."""
-    kty, alg = cose.get(1), cose.get(3)
-    if kty == 2:  # EC2
-        crv = cose.get(-1)
-        if crv != 1:
-            raise ValueError("unsupported curve (es256 p-256 only)")
-        return {"alg": alg, "kty": "EC", "crv": "P-256",
-                "x": b64u(cose[-2]), "y": b64u(cose[-3])}
-    if kty == 1:  # OKP ed25519
-        return {"alg": alg, "kty": "OKP", "crv": "Ed25519", "x": b64u(cose[-2])}
-    if kty == 3:  # RSA
-        return {"alg": alg, "kty": "RSA", "n": b64u(cose[-1]), "e": b64u(cose[-2])}
-    raise ValueError("unsupported key type")
-
-# signature verification, stdlib only --------------------------------------
-_P256 = (0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF,
-         0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFC,
-         0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B,
-         0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
-         0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5,
-         0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551)
-
-def _ec_add(p, q, prime, a):
-    if p is None:
-        return q
-    if q is None:
-        return p
-    x1, y1 = p
-    x2, y2 = q
-    if x1 == x2 and (y1 + y2) % prime == 0:
-        return None
-    if p == q:
-        m = (3 * x1 * x1 + a) * pow(2 * y1, -1, prime) % prime
-    else:
-        m = (y2 - y1) * pow(x2 - x1, -1, prime) % prime
-    x3 = (m * m - x1 - x2) % prime
-    return x3, (m * (x1 - x3) - y1) % prime
-
-def _ec_mul(k, point, prime, a):
-    result = None
-    addend = point
-    while k:
-        if k & 1:
-            result = _ec_add(result, addend, prime, a)
-        addend = _ec_add(addend, addend, prime, a)
-        k >>= 1
-    return result
-
-def verify_es256(x_bytes, y_bytes, signed, sig_der):
-    prime, a, _b, gx, gy, n = _P256
-    # DER: 30 len 02 rlen r 02 slen s
-    try:
-        if sig_der[0] != 0x30:
-            return False
-        off = 2
-        if sig_der[1] & 0x80:
-            off += sig_der[1] & 0x7F
-        if sig_der[off] != 0x02:
-            return False
-        rlen = sig_der[off + 1]
-        r = int.from_bytes(sig_der[off + 2:off + 2 + rlen], "big")
-        off += 2 + rlen
-        if sig_der[off] != 0x02:
-            return False
-        slen = sig_der[off + 1]
-        s = int.from_bytes(sig_der[off + 2:off + 2 + slen], "big")
-    except (IndexError, ValueError):
-        return False
-    if not (1 <= r < n and 1 <= s < n):
-        return False
-    q = (int.from_bytes(x_bytes, "big"), int.from_bytes(y_bytes, "big"))
-    z = int.from_bytes(hashlib.sha256(signed).digest(), "big")
-    w = pow(s, -1, n)
-    point = _ec_add(_ec_mul(z * w % n, (gx, gy), prime, a),
-                    _ec_mul(r * w % n, q, prime, a), prime, a)
-    return point is not None and point[0] % n == r
-
-def verify_rs256(n_bytes, e_bytes, signed, sig):
-    n = int.from_bytes(n_bytes, "big")
-    e = int.from_bytes(e_bytes, "big")
-    k = (n.bit_length() + 7) // 8
-    if len(sig) != k:
-        return False
-    em = pow(int.from_bytes(sig, "big"), e, n).to_bytes(k, "big")
-    digest_info = bytes.fromhex("3031300d060960864801650304020105000420") \
-        + hashlib.sha256(signed).digest()
-    expected = b"\x00\x01" + b"\xff" * (k - len(digest_info) - 3) + b"\x00" + digest_info
-    return hmac.compare_digest(em, expected)
-
-_ED_Q = 2 ** 255 - 19
-_ED_L = 2 ** 252 + 27742317777372353535851937790883648493
-_ED_D = (-121665 * pow(121666, -1, _ED_Q)) % _ED_Q
-_ED_I = pow(2, (_ED_Q - 1) // 4, _ED_Q)
-
-def _ed_xrecover(y):
-    xx = (y * y - 1) * pow(_ED_D * y * y + 1, -1, _ED_Q) % _ED_Q
-    x = pow(xx, (_ED_Q + 3) // 8, _ED_Q)
-    if (x * x - xx) % _ED_Q != 0:
-        x = x * _ED_I % _ED_Q
-    if x % 2 != 0:
-        x = _ED_Q - x
-    return x
-
-_ED_BY = 4 * pow(5, -1, _ED_Q) % _ED_Q
-_ED_B = (_ed_xrecover(_ED_BY), _ED_BY)
-
-def _ed_add(p, q):
-    x1, y1 = p
-    x2, y2 = q
-    denom = pow(1 + _ED_D * x1 * x2 * y1 * y2, -1, _ED_Q)
-    x3 = (x1 * y2 + x2 * y1) * denom % _ED_Q
-    denom2 = pow(1 - _ED_D * x1 * x2 * y1 * y2, -1, _ED_Q)
-    y3 = (y1 * y2 + x1 * x2) * denom2 % _ED_Q
-    return x3, y3
-
-def _ed_mul(k, point):
-    result = (0, 1)
-    addend = point
-    while k:
-        if k & 1:
-            result = _ed_add(result, addend)
-        addend = _ed_add(addend, addend)
-        k >>= 1
-    return result
-
-def _ed_decode_point(data):
-    if len(data) != 32:
-        raise ValueError("bad ed25519 point")
-    y = int.from_bytes(data, "little") & ((1 << 255) - 1)
-    sign = data[31] >> 7
-    x = _ed_xrecover(y)
-    if x & 1 != sign:
-        x = _ED_Q - x
-    return x, y
-
-def verify_eddsa(pub, signed, sig):
-    if len(pub) != 32 or len(sig) != 64:
-        return False
-    try:
-        a_point = _ed_decode_point(pub)
-        r_point = _ed_decode_point(sig[:32])
-    except Exception:
-        return False
-    s = int.from_bytes(sig[32:], "little")
-    if s >= _ED_L:
-        return False
-    h = int.from_bytes(hashlib.sha512(sig[:32] + pub + signed).digest(), "little")
-    return _ed_mul(s, _ED_B) == _ed_add(r_point, _ed_mul(h, a_point))
-
-def verify_signature(stored, signed, sig):
-    try:
-        if stored.get("alg") == -7:
-            return verify_es256(unb64u(stored["x"]), unb64u(stored["y"]), signed, sig)
-        if stored.get("alg") == -8:
-            return verify_eddsa(unb64u(stored["x"]), signed, sig)
-        if stored.get("alg") == -257:
-            return verify_rs256(unb64u(stored["n"]), unb64u(stored["e"]), signed, sig)
-    except Exception:
-        return False
-    return False
+    def logout_cookies(self, headers):
+        return self.client.end_session(headers) if self.client else []
 
 def inject_environment(page, environment):
     """canonical instance serves the same dist without the preview
@@ -2575,18 +2188,46 @@ def make_handler(root, token, auth=None, dns_transport=None,
             self.send_response(code)
             self.send_header("content-type", "application/json")
             self.send_header("cache-control", "no-store")
-            if cookie:
-                self.send_header("set-cookie", cookie)
+            for c in ([cookie] if isinstance(cookie, str) else cookie or []):
+                self.send_header("set-cookie", c)
             self.send_header("content-length", str(len(body)))
             self.end_headers()
             if not head:
                 self.wfile.write(body)
-        def send_redirect(self, location, head=False):
-            self.send_response(302)
+        def send_redirect(self, location, head=False, cookies=(),
+                          status=303):
+            self.send_response(status)
             self.send_header("location", location)
             self.send_header("cache-control", "no-store")
+            for c in cookies:
+                self.send_header("set-cookie", c)
             self.send_header("content-length", "0")
             self.end_headers()
+        def begin_login(self, return_to, head=False):
+            status, location, cookies = auth.begin_login(return_to)
+            if status != 303:
+                return self.send_json(status, {"ok": False,
+                    "error": "auth not configured"}, head)
+            return self.send_redirect(location, head, cookies)
+        def gate(self, scope, head=False):
+            """(session, None) or (None, response-sent). read scope
+            failures on apis are 401 unauth / 403 missing scope."""
+            session = auth.session(self.headers)
+            if not session:
+                self.send_json(401, {"ok": False, "error": "unauthorized",
+                    "detail": "login required", "login": "/login"}, head)
+                return None, True
+            if not scope_allowed(session.get("scopes"), scope):
+                self.send_json(403, {"ok": False,
+                    "error": f"missing scope {scope}"}, head)
+                return None, True
+            return session, None
+        def csrf_denied(self, session):
+            if auth.csrf_ok(self.headers, session):
+                return False
+            self.send_json(403, {"ok": False,
+                "error": "csrf check failed"})
+            return True
         def handle_req(self, head=False):
             path = self.path.split("?", 1)[0]
             method = self.command
@@ -2609,62 +2250,52 @@ def make_handler(root, token, auth=None, dns_transport=None,
                 return self.send_json(200, health_payload(
                     bundles["ec2"], bundles, auth=auth.summary(),
                     snapshot_generated_at=snap), head)
+            if path == "/auth/callback" and method in ("GET", "HEAD"):
+                query = {k: v[0] for k, v in parse_qs(
+                    urlsplit(self.path).query).items()}
+                status, location, cookies, error = \
+                    auth.handle_callback(query, self.headers)
+                if status == 303:
+                    return self.send_redirect(location, head, cookies)
+                return self.send_json(status, {"ok": False,
+                    "error": f"login failed: {error}"}, head,
+                    cookie=cookies)
             if path == "/api/auth":
                 if method in ("GET", "HEAD"):
+                    session = auth.session(self.headers)
                     return self.send_json(200, {"ok": True,
-                        "authed": auth.authed(self.headers),
+                        "authed": bool(session) and scope_allowed(
+                            session.get("scopes"), "infra:panel:read"),
+                        "principal_id": session.get("principal_id")
+                            if session else None,
+                        "username": session.get("username")
+                            if session else None,
+                        "scopes": session.get("scopes") if session else [],
+                        "csrf": session.get("csrf") if session else None,
                         "auth": auth.summary()}, head)
                 if method == "DELETE":
                     return self.send_json(200, {"ok": True},
-                                          cookie=auth.clear_cookie(self.is_https()))
+                        cookie=auth.logout_cookies(self.headers))
                 if method == "POST":
-                    if not auth.configured:
-                        return self.send_json(503, {"ok": False, "error": "auth not configured"})
-                    ip = self.client_address[0]
-                    if auth.rate_limited(ip):
-                        return self.send_json(429, {"ok": False, "error": "too many attempts"})
-                    try:
-                        body = self.read_json()
-                    except Exception:
-                        return self.send_json(400, {"ok": False, "error": "invalid json"})
-                    if not auth.passcode_matches(body.get("passcode")):
-                        auth.note_fail(ip)
-                        return self.send_json(401, {"ok": False, "error": "unauthorized"})
-                    auth.note_success(ip)
-                    token_s, exp = auth.sign_session()
-                    return self.send_json(200, {"ok": True, "exp": exp},
-                                          cookie=auth.cookie(token_s, self.is_https()))
+                    return self.send_json(410, {"ok": False,
+                        "error": "passcode login removed; unified auth "
+                                 "via /login"})
                 return self.send_json(405, {"ok": False, "error": "method not allowed"})
             if path == "/api/auth/passkey":
-                if method != "POST":
-                    return self.send_json(405, {"ok": False, "error": "method not allowed"})
-                try:
-                    body = self.read_json()
-                except Exception:
-                    return self.send_json(400, {"ok": False, "error": "invalid json"})
-                code, payload = auth.passkey_action(
-                    body, auth.authed(self.headers),
-                    origin=self.headers.get("origin"),
-                    host=self.headers.get("host"))
-                cookie = None
-                if code == 200 and payload.pop("login", False):
-                    token_s, exp = auth.sign_session()
-                    payload["exp"] = exp
-                    cookie = auth.cookie(token_s, self.is_https())
-                return self.send_json(code, payload, cookie=cookie)
+                return self.send_json(410, {"ok": False,
+                    "error": "per-host passkey login removed; unified "
+                             "auth via /login"})
             if path in ("/api/private.json", "/api/actions"):
-                if not auth.authed(self.headers):
-                    return self.send_json(401, {"ok": False, "error": "unauthorized",
-                        "detail": "private/actions gated: passcode or passkey session required"})
+                session, denied = self.gate("infra:panel:read", head)
+                if denied:
+                    return
                 if path == "/api/private.json" and method in ("GET", "HEAD"):
                     return self.send_json(200, {"ok": True,
                         "mode": "private (session)", "environment": auth.environment,
                         "auth": auth.summary(),
-                        "credentials": [{"id": c["id"], "alg": c["alg"],
-                                         "rp_id": c.get("rp_id"),
-                                         "created": c.get("created"),
-                                         "label": c.get("label", "")}
-                                        for c in auth.load_creds()],
+                        "principal_id": session.get("principal_id"),
+                        "username": session.get("username"),
+                        "scopes": session.get("scopes"),
                         "actions": ACTION_CATALOG}, head)
                 if path == "/api/actions" and method in ("GET", "HEAD"):
                     # api hit materializes due schedules (60s thread
@@ -2685,8 +2316,14 @@ def make_handler(root, token, auth=None, dns_transport=None,
                                   "materialize due entries; no deploy/dns/"
                                   "secrets/canonical actions"}, head)
                 if path == "/api/actions" and method == "POST":
-                    # csrf brake: json content-type + origin allowlist
-                    # when present (session cookie is SameSite=Strict too)
+                    if not scope_allowed(session.get("scopes"),
+                                         "infra:actions:run"):
+                        return self.send_json(403, {"ok": False,
+                            "error": "missing scope infra:actions:run"})
+                    if self.csrf_denied(session):
+                        return
+                    # csrf brake: session csrf token (above) + json
+                    # content-type + origin allowlist when present
                     ctype = (self.headers.get("content-type") or "").split(";")[0].strip()
                     origin = self.headers.get("origin")
                     if ctype != "application/json" or \
@@ -2701,7 +2338,8 @@ def make_handler(root, token, auth=None, dns_transport=None,
                     record = {"ts": now_iso(), "verb": "panel-action",
                               "action": action_id if isinstance(action_id, str) else None,
                               "environment": auth.environment,
-                              "actor": "panel-session",
+                              "actor": session.get("principal_id"),
+                              "username": session.get("username"),
                               "params": {k: body.get(k) for k in
                                          ("host", "collectors", "embed",
                                           "kind", "schedule_id", "cadence",
@@ -2779,10 +2417,9 @@ def make_handler(root, token, auth=None, dns_transport=None,
             if path.startswith("/page/settings/"):
                 # session first: settings absent logged out, relay
                 # not even called for an unauth caller
-                if not auth.authed(self.headers):
-                    return self.send_json(401, {"ok": False,
-                        "error": "unauthorized",
-                        "detail": "login required"}, head)
+                session, denied = self.gate("infra:panel:read", head)
+                if denied:
+                    return
                 node_id = path[len("/page/settings/"):]
                 if method in ("GET", "HEAD"):
                     code, payload = settings_proxy(
@@ -2790,8 +2427,14 @@ def make_handler(root, token, auth=None, dns_transport=None,
                         transport=settings_transport)
                     return self.send_json(code, payload, head)
                 if method == "PUT":
-                    # csrf brake: json content-type + origin
-                    # allowlist when present, same as actions/dns
+                    if not scope_allowed(session.get("scopes"),
+                                         "infra:panel:write"):
+                        return self.send_json(403, {"ok": False,
+                            "error": "missing scope infra:panel:write"})
+                    if self.csrf_denied(session):
+                        return
+                    # csrf brake: session csrf token (above) + json
+                    # content-type + origin allowlist, as actions/dns
                     ctype = (self.headers.get("content-type")
                              or "").split(";")[0].strip()
                     origin = self.headers.get("origin")
@@ -2812,7 +2455,8 @@ def make_handler(root, token, auth=None, dns_transport=None,
                               "verb": "panel-settings",
                               "action": "put",
                               "environment": auth.environment,
-                              "actor": "panel-session",
+                              "actor": session.get("principal_id"),
+                              "username": session.get("username"),
                               "params": {"node_id": node_id,
                                          "settings":
                                          body.get("settings")}}
@@ -2841,15 +2485,21 @@ def make_handler(root, token, auth=None, dns_transport=None,
             if path in ("/api/dns.json", "/api/dns"):
                 # session first: zone data absent logged out, and
                 # porkbun is not even called for an unauth caller
-                if not auth.authed(self.headers):
-                    return self.send_json(401, {"ok": False, "error": "unauthorized",
-                        "detail": "login required"}, head)
+                session, denied = self.gate("infra:panel:read", head)
+                if denied:
+                    return
                 if path == "/api/dns.json" and method in ("GET", "HEAD"):
                     return self.send_json(
                         200, dns_payload(transport=dns_transport), head)
                 if path == "/api/dns" and method == "POST":
-                    # csrf brake: json content-type + origin
-                    # allowlist when present, same as actions
+                    if not scope_allowed(session.get("scopes"),
+                                         "infra:panel:write"):
+                        return self.send_json(403, {"ok": False,
+                            "error": "missing scope infra:panel:write"})
+                    if self.csrf_denied(session):
+                        return
+                    # csrf brake: session csrf token (above) + json
+                    # content-type + origin allowlist, as actions
                     ctype = (self.headers.get("content-type") or "").split(";")[0].strip()
                     origin = self.headers.get("origin")
                     if ctype != "application/json" or \
@@ -2866,7 +2516,8 @@ def make_handler(root, token, auth=None, dns_transport=None,
                     record = {"ts": now_iso(), "verb": "panel-dns",
                               "action": action if isinstance(action, str) else None,
                               "environment": auth.environment,
-                              "actor": "panel-session",
+                              "actor": session.get("principal_id"),
+                              "username": session.get("username"),
                               "params": {k: body.get(k) for k in
                                          ("id", "name", "type", "value",
                                           "ttl", "priority")
@@ -2927,6 +2578,11 @@ def make_handler(root, token, auth=None, dns_transport=None,
             if path == "/api/audit/run":
                 if method != "POST":
                     return self.send_json(405, {"ok": False, "error": "POST {host, collectors} partial preferred; full/storage-audit login-gated, advised against"})
+                session, denied = self.gate("infra:actions:run")
+                if denied:
+                    return
+                if self.csrf_denied(session):
+                    return
                 try:
                     body = self.read_json()
                 except Exception:
@@ -2934,8 +2590,16 @@ def make_handler(root, token, auth=None, dns_transport=None,
                 host = body.get("host"); collectors = body.get("collectors")
                 if host not in HOST_BASES or not collectors:
                     return self.send_json(400, {"ok": False, "error": "host ec2|cloudzy and collectors list or full required; partial preferred"})
-                if not auth.authed(self.headers):
-                    return self.send_json(401, {"ok": False, "error": "▲ login required. full battery / storage-audit are heavy, advised against ad hoc."})
+                try:
+                    append_actions_audit(root, auth,
+                        {"ts": now_iso(), "verb": "panel-audit-run",
+                         "environment": auth.environment,
+                         "actor": session.get("principal_id"),
+                         "username": session.get("username"),
+                         "params": {"host": host,
+                                    "collectors": collectors}})
+                except Exception:
+                    pass
                 coll = "full" if collectors == "full" else ",".join(str(c) for c in collectors)
                 try:
                     run = _fetch_json_url(f"{HOST_BASES[host]}/audit/run.json?collectors={coll}&trigger=panel", timeout=60)
@@ -2948,7 +2612,7 @@ def make_handler(root, token, auth=None, dns_transport=None,
                 return self.send_json(200, {"ok": True, "host": host, "run": run,
                     "cached": cached, "audit": bundles.get("audit")})
             if method not in ("GET", "HEAD"):
-                return self.send_bytes(405, b"login required; auth at /login and /api/auth\n",
+                return self.send_bytes(405, b"login required; unified auth at /login\n",
                                        "text/plain")
             if path == "/api/panel.json":
                 if not auth.authed(self.headers):
@@ -2972,14 +2636,23 @@ def make_handler(root, token, auth=None, dns_transport=None,
                     return self.send_file(target, mime, head)
                 return self.send_bytes(404, b"not found\n", "text/plain", head)
             if path == "/login":
-                login = root / "login.html"
-                if not login.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
-                page = inject_environment(login.read_text(), auth.environment)
-                return self.send_bytes(200, page.encode(), "text/html; charset=utf-8", head)
+                nxt = parse_qs(urlsplit(self.path).query).get(
+                    "next", ["overview"])[0]
+                if nxt not in TAB_SLUGS:
+                    nxt = "overview"
+                if auth.authed(self.headers):
+                    return self.send_redirect(f"/{nxt}", head)
+                return self.begin_login(f"/{nxt}", head)
             if path == "/" or path.strip("/") in TAB_SLUGS:
-                if not auth.authed(self.headers):
-                    nxt = path.strip("/") if path.strip("/") in TAB_SLUGS else "overview"
-                    return self.send_redirect(f"/login?next={nxt}", head)
+                session = auth.session(self.headers)
+                if not session:
+                    return self.begin_login(
+                        path if path != "/" else "/overview", head)
+                if not scope_allowed(session.get("scopes"),
+                                     "infra:panel:read"):
+                    return self.send_bytes(403,
+                        b"missing scope infra:panel:read\n",
+                        "text/plain", head)
                 index = root / "index.html"
                 if not index.is_file(): return self.send_bytes(404, b"not found\n", "text/plain", head)
                 bundles = fetch_live_bundles(); bundle = bundles["ec2"]

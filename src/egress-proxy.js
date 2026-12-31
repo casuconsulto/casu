@@ -3,13 +3,18 @@
 // to forever (always allowed means forever, oz 2026-12-30), a
 // finite window is opt-in. unmatched fetches queue as pending for
 // oz's web tap. no seed grants: grant creation happens only in
-// the authenticated web interface (created_by "oz-web"); the cli
-// verb reads and requests, never grants.
+// the authenticated web interface (created_by = the session
+// principal_id); the cli verb reads and requests, never grants.
+// web auth is unified-auth oidc-lite (spec unified-auth slice 2):
+// client "egress" at auth.casuconsulto.click, scopes
+// egress:grants:read/write; no passcode form, old egress_session
+// cookie never accepted.
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { createHash, createHmac, randomBytes, timingSafeEqual }
-  from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { oidcConfig, beginLogin, handleCallback, liveSession,
+  requireScope, csrfOk, endSession } from './oidc.js';
 
 export const BODY_CAP_BYTES = 2 * 1024 * 1024; // inference cap
 export const FETCH_TIMEOUT_MS = 30000; // inference cap
@@ -181,17 +186,17 @@ function resolveExpiry({ expires_at, days }, now) {
 // grant creation: web tap only. actor is fixed by the caller in
 // the web handler; nothing else in the system calls this.
 export function addGrant(store, { pattern, expires_at, days, note,
-    source_pending_id = null }, now = Date.now()) {
+    source_pending_id = null, actor = 'oz-web' }, now = Date.now()) {
   const p = parsePattern(pattern);
   const grant = { id: newId(), pattern: p.raw,
     created_at: nowIso(now),
     expires_at: resolveExpiry({ expires_at, days }, now),
-    created_by: 'oz-web', source_pending_id,
+    created_by: actor, source_pending_id,
     note: String(note || '').slice(0, 500) };
   store.grants.push(grant);
   audit(store, 'grant-created', { grant_id: grant.id,
     pattern: grant.pattern, expires_at: grant.expires_at,
-    actor: 'oz-web' }, now);
+    actor }, now);
   return grant;
 }
 
@@ -203,28 +208,32 @@ export function approvePending(store, id, opts = {}, now = Date.now()) {
   const grant = addGrant(store, {
     pattern: opts.pattern || entry.host, days: opts.days,
     expires_at: opts.expires_at, note: opts.note,
-    source_pending_id: id }, now);
+    source_pending_id: id, actor: opts.actor }, now);
   entry.state = 'approved';
   entry.grant_id = grant.id;
   audit(store, 'pending-approved',
-    { pending_id: id, grant_id: grant.id, actor: 'oz-web' }, now);
+    { pending_id: id, grant_id: grant.id,
+      actor: opts.actor || 'oz-web' }, now);
   return { entry, grant };
 }
 
-export function denyPending(store, id, now = Date.now()) {
+export function denyPending(store, id, opts = {}, now = Date.now()) {
+  if (typeof opts === 'number') { now = opts; opts = {}; }
   const entry = store.pending.find((p) => p.id === id);
   if (!entry) throw new Error(`unknown pending id ${id}`);
   entry.state = 'denied';
-  audit(store, 'pending-denied', { pending_id: id, actor: 'oz-web' }, now);
+  audit(store, 'pending-denied',
+    { pending_id: id, actor: opts.actor || 'oz-web' }, now);
   return entry;
 }
 
-export function revokeGrant(store, id, now = Date.now()) {
+export function revokeGrant(store, id, opts = {}, now = Date.now()) {
+  if (typeof opts === 'number') { now = opts; opts = {}; }
   const i = store.grants.findIndex((g) => g.id === id);
   if (i < 0) throw new Error(`unknown grant id ${id}`);
   const [grant] = store.grants.splice(i, 1);
   audit(store, 'grant-revoked', { grant_id: id,
-    pattern: grant.pattern, actor: 'oz-web' }, now);
+    pattern: grant.pattern, actor: opts.actor || 'oz-web' }, now);
   return grant;
 }
 
@@ -291,34 +300,14 @@ export async function proxyFetch(store, req, opts = {}) {
 }
 
 // ---- web interface + api handler ----
-function sessionCookie(secret, now = Date.now()) {
-  const exp = now + 24 * 3600000;
-  const sig = createHmac('sha256', secret).update(String(exp))
-    .digest('hex');
-  return `${exp}.${sig}`;
-}
-function sessionOk(req, secret, now = Date.now()) {
-  if (!secret) return false;
-  const cookie = req.headers.get('cookie') || '';
-  const m = cookie.match(/egress_session=([^;]+)/);
-  if (!m) return false;
-  const [exp, sig] = m[1].split('.');
-  if (!exp || Number(exp) < now) return false;
-  const want = createHmac('sha256', secret).update(exp).digest('hex');
-  return sig?.length === want.length &&
-    timingSafeEqual(Buffer.from(sig), Buffer.from(want));
-}
-function passcodeOk(given, hashHex) {
-  if (!given || !hashHex) return false;
-  const digest = createHash('sha256').update(given).digest('hex');
-  return digest.length === hashHex.length &&
-    timingSafeEqual(Buffer.from(digest), Buffer.from(hashHex));
-}
 const bearerOk = (req, token) => !!token &&
   req.headers.get('authorization') === `Bearer ${token}`;
 
-function renderPage(store, { authed, page = 1, flash = '' }) {
+function renderPage(store, { session, page = 1, flash = '' }) {
   const now = Date.now();
+  const canWrite = requireScope(session, 'egress:grants:write');
+  const csrfField = `<input type="hidden" name="csrf"
+    value="${esc(session.csrf)}">`;
   const pending = store.pending.filter((p) => p.state === 'pending');
   const denied = store.pending.filter((p) => p.state === 'denied');
   const active = activeGrants(store, now);
@@ -338,73 +327,72 @@ function renderPage(store, { authed, page = 1, flash = '' }) {
   // forms are invalid html — browsers submit the outer form,
   // which is how "unknown batch action null" happened.
   const pendingRows = paginate(pending).map((p) => `
-    <li><label><input type="checkbox" name="ids" value="${p.id}">
-    <strong>${esc(p.host)}</strong></label> ${esc(p.method)}
+    <li>${canWrite ? `<label><input type="checkbox" name="ids"
+      value="${p.id}">` : ''}<strong>${esc(p.host)}</strong>${canWrite
+      ? '</label>' : ''} ${esc(p.method)}
     ×${p.count}<br><small>${esc(p.url)}</small><br>
     <small>actor ${esc(p.context.actor || '—')} · task
     ${esc(p.context.task || '—')} · reason
     ${esc(p.context.reason || '—')}<br>first ${esc(p.first_seen)}
-    · last ${esc(p.last_seen)}</small><br>
+    · last ${esc(p.last_seen)}</small>${canWrite ? `<br>
     <label>pattern <input name="pattern:${p.id}"
       value="${esc(p.host)}"></label>
     ${expirySelect(`days:${p.id}`)}
     <button name="single" value="approve:${p.id}" type="submit">
       approve</button>
     <button name="single" value="deny:${p.id}" type="submit">
-      deny</button></li>`).join('');
+      deny</button>` : ''}</li>`).join('');
   const grantRows = (rows) => paginate(rows).map((g) => `
-    <li><label><input type="checkbox" name="ids" value="${g.id}">
-    <strong>${esc(g.pattern)}</strong></label><br>
+    <li>${canWrite ? `<label><input type="checkbox" name="ids"
+      value="${g.id}">` : ''}<strong>${esc(g.pattern)}</strong>${canWrite
+      ? '</label>' : ''}<br>
     <small>expires ${esc(g.expires_at || 'forever')} ·
     created ${esc(g.created_at)}
     by ${esc(g.created_by)}${g.note ? ` · ${esc(g.note)}` : ''}</small>
-    <button name="single" value="revoke:${g.id}" type="submit">
-      revoke</button></li>`).join('');
+    ${canWrite ? `<button name="single" value="revoke:${g.id}"
+      type="submit">revoke</button>` : ''}</li>`).join('');
   const auditRows = store.audit.slice(-30).reverse().map((a) =>
     `<li><small>${esc(a.at)} ${esc(a.kind)}
-     ${esc(a.pattern || a.host || '')}</small></li>`).join('');
-  const body = !authed ? `
-    <form method="post" action="login">
-      <label>passcode <input type="password" name="passcode"
-        autocomplete="current-password"></label>
-      <button type="submit">unlock</button>
-    </form>` : `
+     ${esc(a.pattern || a.host || '')}
+     ${a.actor ? `· ${esc(a.actor)}` : ''}</small></li>`).join('');
+  const batchForm = (inner, buttons) => canWrite
+    ? `<form method="post" action="batch">${csrfField}
+        <ul>${inner}</ul>${buttons}</form>`
+    : `<ul>${inner}</ul>`;
+  const body = `
+    <p><small>signed in as ${esc(session.username
+      || session.principal_id)}${canWrite ? '' : ' · read-only'}</small></p>
     ${flash ? `<p role="status">${esc(flash)}</p>` : ''}
     <details open><summary>pending queue (${pending.length})</summary>
-      <form method="post" action="batch">
-        <ul>${pendingRows || '<li>empty</li>'}</ul>
+      ${batchForm(pendingRows || '<li>empty</li>', `
         ${expirySelect()}
         <button name="action" value="approve" type="submit">
           approve selected</button>
         <button name="action" value="deny" type="submit">
-          deny selected</button>
-      </form>
+          deny selected</button>`)}
       ${denied.length ? `<p><small>denied: ${denied.map((p) =>
         esc(p.host)).join(', ')}</small></p>` : ''}
     </details>
-    <details><summary>whitelist</summary>
-      <form method="post" action="whitelist">
+    ${canWrite ? `<details><summary>whitelist</summary>
+      <form method="post" action="whitelist">${csrfField}
         <label>pattern <input name="pattern"
           placeholder="*.example.com"></label>
         ${expirySelect()}
         <label>note <input name="note"></label>
         <button type="submit">add grant</button>
       </form>
-    </details>
+    </details>` : ''}
     <details><summary>grants (${active.length} active,
       ${expired.length} expired)</summary>
-      <form method="post" action="batch">
-        <ul>${grantRows(active) || '<li>none active</li>'}</ul>
+      ${batchForm(grantRows(active) || '<li>none active</li>', `
         <button name="action" value="revoke" type="submit">
-          revoke selected</button>
-      </form>
-      ${expired.length ? `<form method="post" action="batch">
-        <ul>${grantRows(expired)}</ul></form>` : ''}
+          revoke selected</button>`)}
+      ${expired.length ? batchForm(grantRows(expired), '') : ''}
     </details>
     <details><summary>audit (${store.audit.length})</summary>
       <ul>${auditRows}</ul></details>
     <p><a href="?page=${page + 1}">next page</a> · page ${page}</p>
-    <form method="post" action="logout">
+    <form method="post" action="logout">${csrfField}
       <button type="submit">log out</button></form>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -421,6 +409,16 @@ details{border-top:1px solid #888;padding:.5rem 0}</style>
 export function createEgressHandler(vars = {}, opts = {}) {
   const storePath = () => vars.CASU_EGRESS_STORE ||
     path.join(os.homedir(), '.cache/casu/egress.json');
+  const oidc = () => oidcConfig(vars, {
+    clientId: 'egress', secretVar: 'AUTH_CLIENT_EGRESS_SECRET',
+    redirectUri: 'https://api.casuconsulto.click/casu/egress/auth/callback',
+    scopes: ['egress:grants:read', 'egress:grants:write'],
+    cookie: '__Host-egress_session',
+    sessionFile: vars.CASU_OIDC_SESSION_STORE ||
+      path.join(path.dirname(storePath()), 'oidc-sessions-egress.json'),
+    oldCookies: ['egress_session'],
+    fetchImpl: opts.authFetchImpl || opts.fetchImpl,
+  });
   const json = (status, obj) => new Response(
     JSON.stringify(obj, null, 1) + '\n',
     { status, headers: { 'content-type': 'application/json',
@@ -432,13 +430,15 @@ export function createEgressHandler(vars = {}, opts = {}) {
   return async function handleEgress(req, rel, url) {
     const store = loadStore(storePath());
     const save = () => saveStore(storePath(), store);
+    const c = oidc();
     if (rel === '/egress/health')
       return json(200, { ok: true, service: 'egress-proxy',
         grants_active: activeGrants(store).length,
         pending: store.pending.filter((p) => p.state === 'pending').length,
-        auth_configured: !!(vars.CASU_UI_PASSCODE_HASH &&
-          vars.CASU_UI_SECRET),
+        auth_configured: !!c.secret,
         client_configured: !!vars.CASU_EGRESS_TOKEN });
+    if (rel === '/egress/auth/callback' && req.method === 'GET')
+      return handleCallback(req, c);
     // client api: bearer token, closed when unconfigured
     if (['/egress/fetch', '/egress/check', '/egress/request',
         '/egress/status.json', '/egress/pending.json'].includes(rel)) {
@@ -471,47 +471,58 @@ export function createEgressHandler(vars = {}, opts = {}) {
       save();
       return json(out.ok ? 200 : out.status, out);
     }
-    // web interface: oz tap surface
-    if (!vars.CASU_UI_PASSCODE_HASH || !vars.CASU_UI_SECRET)
+    // web interface: oz tap surface, unified-auth session only.
+    // fail closed unconfigured; unauthed browser GET goes to the IdP.
+    if (!c.secret)
       return html(503, '<h1>egress</h1><p>auth unconfigured, closed.</p>');
-    const authed = sessionOk(req, vars.CASU_UI_SECRET);
-    if (rel === '/egress/login' && req.method === 'POST') {
-      const form = await req.formData();
-      if (!passcodeOk(form.get('passcode'), vars.CASU_UI_PASSCODE_HASH))
-        return html(401, renderPage(store, { authed: false,
-          flash: 'wrong passcode' }));
-      const secure = url.protocol === 'https:' ? '; Secure' : '';
-      return html(200, renderPage(store, { authed: true }),
-        { 'set-cookie': `egress_session=${sessionCookie(vars.CASU_UI_SECRET)}; HttpOnly; SameSite=Strict; Path=/casu/egress${secure}` });
+    const session = await liveSession(req, c);
+    if (!session) {
+      if (req.method === 'GET' || req.method === 'HEAD')
+        return beginLogin(c, { returnTo: '/casu/egress/' });
+      return json(401, { ok: false, error: 'login required' });
     }
+    if (!requireScope(session, 'egress:grants:read'))
+      return html(403, '<h1>egress</h1><p>missing scope '
+        + 'egress:grants:read.</p>');
     if (rel === '/egress/' || rel === '/egress') {
       const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
-      return html(authed ? 200 : 401,
-        renderPage(store, { authed, page }));
+      return html(200, renderPage(store, { session, page }));
     }
-    if (!authed) return json(401, { ok: false, error: 'login required' });
     if (req.method !== 'POST')
       return json(405, { ok: false, error: 'post only' });
     const form = await req.formData();
+    if (!csrfOk(req, session, form.get('csrf')))
+      return json(403, { ok: false, error: 'csrf check failed' });
+    if (rel === '/egress/logout')
+      return endSession(req, c, '/casu/egress/');
+    // grant writes are approval acts. step-up seam: the IdP does not
+    // expose a step-up claim to clients yet (id_token auth_time is
+    // recorded on the session), so write = scope + csrf + audit
+    // until a fresh-ceremony claim exists to check.
+    if (!requireScope(session, 'egress:grants:write'))
+      return json(403, { ok: false,
+        error: 'missing scope egress:grants:write' });
+    const actor = session.principal_id;
     const ids = form.getAll('ids').map(String);
     try {
       let flash = '';
       const actions = {
         '/egress/approve': () => {
           const { grant } = approvePending(store, form.get('id'),
-            { pattern: form.get('pattern'), days: form.get('days') });
+            { pattern: form.get('pattern'), days: form.get('days'),
+              actor });
           flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
         },
         '/egress/deny': () => {
-          denyPending(store, form.get('id')); flash = 'denied';
+          denyPending(store, form.get('id'), { actor }); flash = 'denied';
         },
         '/egress/whitelist': () => {
           const grant = addGrant(store, { pattern: form.get('pattern'),
-            days: form.get('days'), note: form.get('note') });
+            days: form.get('days'), note: form.get('note'), actor });
           flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
         },
         '/egress/revoke': () => {
-          const g = revokeGrant(store, form.get('id'));
+          const g = revokeGrant(store, form.get('id'), { actor });
           flash = `revoked ${g.pattern}`;
         },
         '/egress/batch': () => {
@@ -522,12 +533,12 @@ export function createEgressHandler(vars = {}, opts = {}) {
             if (verb === 'approve') {
               const { grant } = approvePending(store, id, {
                 pattern: form.get(`pattern:${id}`),
-                days: form.get(`days:${id}`) });
+                days: form.get(`days:${id}`), actor });
               flash = `granted ${grant.pattern} ${expiryLabel(grant)}`;
             } else if (verb === 'deny') {
-              denyPending(store, id); flash = 'denied';
+              denyPending(store, id, { actor }); flash = 'denied';
             } else if (verb === 'revoke') {
-              flash = `revoked ${revokeGrant(store, id).pattern}`;
+              flash = `revoked ${revokeGrant(store, id, { actor }).pattern}`;
             } else throw new Error(`unknown batch action ${verb}`);
             return;
           }
@@ -537,26 +548,21 @@ export function createEgressHandler(vars = {}, opts = {}) {
           if (!ids.length) throw new Error('nothing selected');
           for (const id of ids) {
             if (action === 'approve')
-              approvePending(store, id, { days: form.get('days') });
-            else if (action === 'deny') denyPending(store, id);
-            else revokeGrant(store, id);
+              approvePending(store, id, { days: form.get('days'), actor });
+            else if (action === 'deny') denyPending(store, id, { actor });
+            else revokeGrant(store, id, { actor });
           }
           flash = `${action} ×${ids.length} done`;
         },
-        '/egress/logout': () => { flash = 'logged out'; },
       };
       const fn = actions[rel];
       if (!fn) return json(404, { ok: false, error: 'unknown egress route' });
       fn();
       save();
-      const extra = rel === '/egress/logout'
-        ? { 'set-cookie': 'egress_session=; HttpOnly; SameSite=Strict; Path=/casu/egress; Max-Age=0' }
-        : {};
-      return html(200, renderPage(store,
-        { authed: rel !== '/egress/logout', flash }), extra);
+      return html(200, renderPage(store, { session, flash }));
     } catch (e) {
       return html(400, renderPage(store,
-        { authed: true, flash: `error: ${e.message}` }));
+        { session, flash: `error: ${e.message}` }));
     }
   };
 }

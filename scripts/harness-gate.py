@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """authenticated public gate for the 343-harness shell.
 
-oz 2026-12-20: harness.casuconsulto.click, passkey thing too.
-the harness itself stays loopback-only (127.0.0.1:8085); this gate is
-the only public surface. auth is the infra panel pattern reused, not
-reinvented: Auth from preview-server.py (passcode sha256 hash +
-passkey webauthn rp harness.casuconsulto.click (per-host rp, oz 2026-12-22), attestation none, stdlib
-verify, enrollment only from a session, hmac session cookie 24h).
-passcode is the enrollment bootstrap + fallback; passkey is the
-daily login once oz enrolls from phone/lenovo.
+oz 2026-12-20: harness.casuconsulto.click. the harness itself stays
+loopback-only (127.0.0.1:8085); this gate is the only public
+surface. auth is unified-auth oidc-lite (spec unified-auth slice 2,
+cluster A): client "harness" at auth.casuconsulto.click, code+PKCE
+via scripts/oidc_client.py, scopes harness:shell:use (shell + views
++ tasks/runs/processes/agent turn) and harness:approvals:write
+(approvals/grants/agent-approve mutations), opaque server-side
+session 24h. no passcode form, no per-host passkey ceremony, old
+infra_session cookie never accepted. unconfigured client secret =
+refuse to start (fail closed).
 
 exposure is an allowlist, fail-closed: shell + views api + the
 kernel read/command/approve surfaces the chat view needs. inference
@@ -19,9 +21,12 @@ operator-token territory server-side, never browser-reachable.
 operator token lives in this service's env
 (HARNESS_OPERATOR_TOKEN) and is injected server-side on every
 authenticated allowlisted proxied request (client authorization
-stripped first), so a passkey-authenticated oz never types it;
-it never reaches the browser, a url, or a bundle. client
-cookies/forwarding headers never reach upstream.
+stripped first), so a logged-in oz never types it; it never reaches
+the browser, a url, or a bundle. client cookies/forwarding headers
+never reach upstream. proxied mutations need csrf evidence (session
+csrf token header, or same-origin fetch metadata / origin+json —
+the upstream shell js is not ours to instrument); approval writes
+audit principal_id to stderr (journal).
 
 one-box wave4 (2026-12-25): socket-activated on ec2, idle exit
 after 10m with no active request (an open sse stream counts as
@@ -29,17 +34,36 @@ active the whole time) — the gate is a K tenant, not always-on;
 that demotion is the 8mb that brings the A bucket to 205.
 upstream on ec2 is the harness-tunnel port to cloudzy harness.
 """
-import argparse, http.client, importlib.util, json, os, re, socket
+import argparse, http.client, json, os, re, socket, sys
 import threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-_spec = importlib.util.spec_from_file_location(
-    "preview_server", Path(__file__).with_name("preview-server.py"))
-_ps = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_ps)
-Auth = _ps.Auth
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from oidc_client import OidcClient, scope_allowed
+
+HARNESS_SCOPES = ["harness:shell:use", "harness:approvals:write"]
+APPROVAL_WRITE = re.compile(r"^/api/(approvals|grants)(/.*)?$"
+                            r"|^/api/agent/approve$")
+
+
+def make_auth(env=None, transport=None):
+    e = os.environ if env is None else env
+    session_file = e.get("CASU_OIDC_SESSION_STORE")
+    if not session_file:
+        store = e.get("CASU_AUTH_STORE")
+        base = Path(store).parent if store else \
+            Path.home() / ".cache" / "casu"
+        session_file = str(base / "oidc-sessions-harness.json")
+    return OidcClient(
+        client_id="harness",
+        secret=e.get("AUTH_CLIENT_HARNESS_SECRET"),
+        redirect_uri="https://harness.casuconsulto.click/auth/callback",
+        scopes=HARNESS_SCOPES, cookie="__Host-harness_session",
+        session_file=session_file,
+        issuer=e.get("AUTH_ISSUER") or "https://auth.casuconsulto.click",
+        old_cookies=["infra_session"], transport=transport)
 
 UPSTREAM = ("127.0.0.1", 8085)
 
@@ -58,108 +82,13 @@ ALLOW = [
     (None, re.compile(r"^/api/agent/(turn|approve|cancel|events)$")),
 ]
 STRIP_REQ = {"host", "cookie", "connection", "content-length",
+             "x-csrf-token",
              "x-forwarded-for", "x-forwarded-proto", "x-forwarded-host",
              "x-real-ip", "forwarded"}
 STRIP_RESP = {"connection", "transfer-encoding", "content-length",
               "keep-alive"}
 
-LOGIN_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>343-harness</title>
-<meta name="description" content="343-harness shell, passkey gated">
-<meta property="og:title" content="343-harness">
-<meta property="og:description" content="343-harness shell, passkey gated">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0b0e11">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b0e11'/%3E%3Ctext x='8' y='12' font-size='10' text-anchor='middle' fill='%2339ff88'%3E343%3C/text%3E%3C/svg%3E">
-<style>
-body{background:#0b0e11;color:#e6edf3;font-family:system-ui,sans-serif;
-margin:0;display:grid;place-items:center;min-height:100dvh}
-main{width:min(92vw,24rem)}h1{font-size:1.4rem}
-button,input{width:100%;min-height:3.5rem;font-size:1.05rem;margin:.4rem 0;
-border-radius:.6rem;border:1px solid #30363d;background:#161b22;color:#e6edf3;
-box-sizing:border-box;padding:.6rem}
-button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #39ff88}
-#msg{min-height:1.4em;color:#ffb86b}.hidden{display:none}
-</style></head><body><main>
-<h1>343-harness</h1>
-<p id="state">checking session…</p>
-<div id="passcode-box" class="hidden">
-<label for="passcode">passcode</label>
-<input id="passcode" type="password" autocomplete="current-password">
-<button id="passcode-btn" type="button">unlock with passcode</button></div>
-<div id="passkey-box" class="hidden">
-<button id="passkey-btn" type="button">unlock with passkey</button></div>
-<div id="enroll-box" class="hidden">
-<button id="enroll-btn" type="button">enroll a passkey</button>
-<button id="enter-btn" type="button">enter the shell</button>
-<button id="logout-btn" type="button">log out</button></div>
-<p id="msg" aria-live="polite"></p>
-</main><script>
-const $=id=>document.getElementById(id);
-const msg=t=>{$('msg').textContent=t||''};
-const b64uToBuf=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');
-  while(s.length%4)s+='=';const bin=atob(s),buf=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return buf.buffer};
-const bufToB64u=b=>{const u=new Uint8Array(b);let s='';
-  for(const c of u)s+=String.fromCharCode(c);
-  return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')};
-async function post(path,body){const r=await fetch(path,{method:'POST',
-  headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.error||('http '+r.status));return d}
-const next=(()=>{const n=new URLSearchParams(location.search).get('next');
-  return n&&n.startsWith('/')&&!n.startsWith('//')?n:'/views'})();
-async function refresh(){
-  const r=await fetch('/gate/auth');const d=await r.json();
-  const enrolled=d.auth&&d.auth.enrolled>0;
-  $('passkey-box').classList.toggle('hidden',d.authed||!enrolled);
-  $('passcode-box').classList.toggle('hidden',d.authed);
-  $('enroll-box').classList.toggle('hidden',!d.authed);
-  $('state').textContent=d.authed
-    ?'logged in. enroll a passkey (synced, works across devices), or enter the shell.'
-    :(enrolled?'passkey enrolled — unlock with it, passcode as fallback.'
-              :'no passkey enrolled yet — passcode first, then enroll.');}
-$('passcode-btn').onclick=async()=>{msg('');
-  try{await post('/gate/auth',{passcode:$('passcode').value});
-    $('passcode').value='';await refresh();}
-  catch(e){msg(e.message)}};
-$('passkey-btn').onclick=async()=>{msg('');
-  try{const o=await post('/gate/auth/passkey',{action:'login-options'});
-    const opts=o.options;opts.challenge=b64uToBuf(opts.challenge);
-    opts.allowCredentials=(opts.allowCredentials||[]).map(c=>
-      ({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
-    const cred=await navigator.credentials.get({publicKey:opts});
-    await post('/gate/auth/passkey',{action:'login',token:o.token,
-      credential:{id:cred.id,response:{
-        clientDataJSON:bufToB64u(cred.response.clientDataJSON),
-        authenticatorData:bufToB64u(cred.response.authenticatorData),
-        signature:bufToB64u(cred.response.signature)}}});
-    location.href=next;}
-  catch(e){msg(e.message)}};
-$('enroll-btn').onclick=async()=>{msg('');
-  try{const o=await post('/gate/auth/passkey',{action:'register-options'});
-    const opts=o.options;opts.challenge=b64uToBuf(opts.challenge);
-    opts.user.id=b64uToBuf(opts.user.id);
-    opts.excludeCredentials=(opts.excludeCredentials||[]).map(c=>
-      ({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
-    const cred=await navigator.credentials.create({publicKey:opts});
-    await post('/gate/auth/passkey',{action:'register',token:o.token,
-      label:navigator.platform||'device',
-      transports:(cred.response.getTransports?cred.response.getTransports():[]),
-      credential:{id:cred.id,response:{
-        clientDataJSON:bufToB64u(cred.response.clientDataJSON),
-        attestationObject:bufToB64u(cred.response.attestationObject)}}});
-    msg('passkey enrolled — synced passkeys work on your other devices too.');await refresh();}
-  catch(e){msg(e.message)}};
-$('enter-btn').onclick=()=>{location.href=next};
-$('logout-btn').onclick=async()=>{await fetch('/gate/auth',{method:'DELETE'});
-  await refresh();};
-refresh().catch(e=>msg(e.message));
-</script></body></html>
-"""
+
 
 
 def allowed(method, path):
@@ -196,7 +125,7 @@ class Activity:
 
 def make_handler(auth=None, upstream=UPSTREAM, token_file=None,
                  activity=None):
-    auth = auth if auth is not None else Auth()
+    auth = auth if auth is not None else make_auth()
     operator_token = (os.environ.get("HARNESS_OPERATOR_TOKEN") or "").strip()
 
     class H(BaseHTTPRequestHandler):
@@ -211,12 +140,6 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None,
         def do_DELETE(self): self.handle_req()
         def do_PUT(self): self.handle_req()
         def do_PATCH(self): self.handle_req()
-
-        def is_https(self):
-            proto = self.headers.get("x-forwarded-proto") or ""
-            host = self.headers.get("host") or ""
-            return proto == "https" or not (
-                host.startswith("localhost") or host.startswith("127."))
 
         def read_body(self, limit=8 * 1024 * 1024):
             length = int(self.headers.get("content-length") or 0)
@@ -238,9 +161,38 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None,
                 self.wfile.write(body)
 
         def send_json(self, code, obj, head=False, cookie=None):
-            extra = [("set-cookie", cookie)] if cookie else []
+            extra = [("set-cookie", c) for c in
+                     ([cookie] if isinstance(cookie, str)
+                      else cookie or [])]
             self.send_bytes(code, (json.dumps(obj) + "\n").encode(),
                             "application/json", head, extra)
+
+        def redirect(self, location, head=False, cookies=()):
+            self.send_bytes(303, b"", "text/plain", head,
+                            [("location", location),
+                             *[("set-cookie", c) for c in cookies]])
+
+        def begin_login(self, return_to, head=False):
+            status, location, cookies = auth.begin_login(return_to)
+            if status != 303:
+                return self.send_json(status, {"ok": False,
+                    "error": "auth not configured"}, head)
+            return self.redirect(location, head, cookies)
+
+        def csrf_ok(self, session):
+            """proxied-mutation csrf evidence: session csrf token, or
+            same-origin fetch metadata, or matching origin + json
+            content-type (cross-site forms can produce none of
+            these; the upstream shell js is not ours to instrument)."""
+            if auth.csrf_ok(self.headers, session):
+                return True
+            if self.headers.get("sec-fetch-site") == "same-origin":
+                return True
+            origin = self.headers.get("origin") or ""
+            ctype = (self.headers.get("content-type") or "") \
+                .split(";")[0].strip()
+            return origin == "https://harness.casuconsulto.click" \
+                and ctype == "application/json"
 
         def handle_req(self, head=False):
             if activity is not None:
@@ -263,86 +215,97 @@ def make_handler(auth=None, upstream=UPSTREAM, token_file=None,
             if path == "/healthz" and method in ("GET", "HEAD"):
                 return self.send_json(200, {
                     "ok": True, "service": "harness-gate",
-                    "auth_configured": auth.configured,
-                    "enrolled": (len(auth.load_creds())
-                                 if auth.configured else None)}, head)
+                    "auth_configured": auth.configured}, head)
+            if path == "/auth/callback" and method in ("GET", "HEAD"):
+                query = {k: v[0] for k, v in
+                         parse_qs(parsed.query).items()}
+                status, location, cookies, error = \
+                    auth.handle_callback(query, self.headers)
+                if status == 303:
+                    return self.redirect(location, head, cookies)
+                return self.send_json(status, {"ok": False,
+                    "error": f"login failed: {error}"}, head,
+                    cookie=cookies)
             if path == "/login" and method in ("GET", "HEAD"):
-                return self.send_bytes(200, LOGIN_HTML.encode(),
-                                       "text/html; charset=utf-8", head)
+                nxt = parse_qs(parsed.query).get("next", ["/views"])[0]
+                if not (nxt.startswith("/") and not nxt.startswith("//")):
+                    nxt = "/views"
+                session = auth.live_session(self.headers)
+                if session and scope_allowed(session.get("scopes"),
+                                             "harness:shell:use"):
+                    return self.redirect(nxt, head)
+                return self.begin_login(nxt, head)
             if path == "/gate/auth":
                 return self.gate_auth(method, head)
             if path == "/gate/auth/passkey":
-                return self.gate_passkey(method)
-            # everything else: session first, allowlist second.
-            if not auth.authed(self.headers):
+                return self.send_json(410, {"ok": False,
+                    "error": "per-host passkey login removed; unified "
+                             "auth via /login"})
+            # everything else: session + scope first, allowlist second.
+            session = auth.live_session(self.headers)
+            if not session:
                 if method in ("GET", "HEAD") and not path.startswith(
                         ("/api/", "/v1/")):
-                    nxt = path + (("?" + parsed.query) if parsed.query else "")
-                    from urllib.parse import quote
-                    return self.send_bytes(
-                        302, b"", "text/plain", head,
-                        [("location", "/login?next=" + quote(nxt, safe="/"))])
+                    nxt = path + (("?" + parsed.query)
+                                  if parsed.query else "")
+                    return self.begin_login(nxt, head)
                 return self.send_json(401, {"ok": False,
-                                            "error": "unauthorized"})
+                                            "error": "unauthorized",
+                                            "login": "/login"})
             if path == "/" and method in ("GET", "HEAD"):
-                return self.send_bytes(302, b"", "text/plain", head,
-                                       [("location", "/views")])
+                return self.redirect("/views", head)
             if not allowed(method, path):
                 return self.send_json(404, {"ok": False,
                                             "error": "not exposed"})
+            if not scope_allowed(session.get("scopes"),
+                                 "harness:shell:use"):
+                return self.send_json(403, {"ok": False,
+                    "error": "missing scope harness:shell:use"})
+            if method not in ("GET", "HEAD"):
+                if APPROVAL_WRITE.match(path) and not scope_allowed(
+                        session.get("scopes"),
+                        "harness:approvals:write"):
+                    return self.send_json(403, {"ok": False,
+                        "error": "missing scope "
+                                 "harness:approvals:write"})
+                if not self.csrf_ok(session):
+                    return self.send_json(403, {"ok": False,
+                        "error": "csrf check failed"})
+                if APPROVAL_WRITE.match(path):
+                    print(json.dumps({
+                        "kind": "harness-approval-write",
+                        "principal_id": session.get("principal_id"),
+                        "username": session.get("username"),
+                        "method": method, "path": path}),
+                        file=sys.stderr, flush=True)
             return self.proxy(method, parsed, head)
 
         def gate_auth(self, method, head):
+            session = auth.live_session(self.headers)
             if method in ("GET", "HEAD"):
                 return self.send_json(200, {
-                    "ok": True, "authed": auth.authed(self.headers),
+                    "ok": True,
+                    "authed": bool(session) and scope_allowed(
+                        session.get("scopes"), "harness:shell:use"),
+                    "principal_id": session.get("principal_id")
+                        if session else None,
+                    "username": session.get("username")
+                        if session else None,
+                    "scopes": session.get("scopes") if session else [],
+                    "csrf": session.get("csrf") if session else None,
                     "auth": auth.summary()}, head)
             if method == "DELETE":
+                if session and not auth.csrf_ok(self.headers, session):
+                    return self.send_json(403, {"ok": False,
+                        "error": "csrf check failed"})
                 return self.send_json(200, {"ok": True},
-                                      cookie=auth.clear_cookie(self.is_https()))
-            if method != "POST":
-                return self.send_json(405, {"ok": False,
-                                            "error": "method not allowed"})
-            if not auth.configured:
-                return self.send_json(503, {"ok": False,
-                                            "error": "auth not configured"})
-            ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() \
-                or self.client_address[0]
-            if auth.rate_limited(ip):
-                return self.send_json(429, {"ok": False,
-                                            "error": "too many attempts"})
-            try:
-                body = json.loads(self.read_body(262144) or b"{}")
-            except Exception:
-                return self.send_json(400, {"ok": False,
-                                            "error": "invalid json"})
-            if not auth.passcode_matches(body.get("passcode")):
-                auth.note_fail(ip)
-                return self.send_json(401, {"ok": False,
-                                            "error": "unauthorized"})
-            auth.note_success(ip)
-            token, exp = auth.sign_session()
-            return self.send_json(200, {"ok": True, "exp": exp},
-                                  cookie=auth.cookie(token, self.is_https()))
-
-        def gate_passkey(self, method):
-            if method != "POST":
-                return self.send_json(405, {"ok": False,
-                                            "error": "method not allowed"})
-            try:
-                body = json.loads(self.read_body(262144) or b"{}")
-            except Exception:
-                return self.send_json(400, {"ok": False,
-                                            "error": "invalid json"})
-            code, payload = auth.passkey_action(body, auth.authed(self.headers),
-                                                origin=self.headers.get("origin"),
-                                                host=self.headers.get("host"))
-            cookie = None
-            if code == 200 and payload.pop("login", False):
-                token, exp = auth.sign_session()
-                payload["exp"] = exp
-                cookie = auth.cookie(token, self.is_https())
-            return self.send_json(code, payload, cookie=cookie)
+                                      cookie=auth.end_session(self.headers))
+            if method == "POST":
+                return self.send_json(410, {"ok": False,
+                    "error": "passcode login removed; unified auth "
+                             "via /login"})
+            return self.send_json(405, {"ok": False,
+                                        "error": "method not allowed"})
 
         def proxy(self, method, parsed, head):
             try:
@@ -452,10 +415,10 @@ def main():
                     help="idle exit seconds; default 600 when "
                          "socket-activated, off otherwise")
     a = ap.parse_args()
-    auth = Auth()
+    auth = make_auth()
     if not auth.configured:
         raise SystemExit("harness-gate: auth not configured "
-                         "(CASU_UI_PASSCODE_HASH/CASU_UI_SECRET); refusing")
+                         "(AUTH_CLIENT_HARNESS_SECRET); refusing")
     activity = Activity()
     handler = make_handler(auth, ("127.0.0.1", a.upstream_port),
                            a.token, activity)

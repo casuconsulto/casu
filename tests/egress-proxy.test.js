@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { parsePattern, matchPattern, hardDenyReason, emptyStore,
   loadStore, saveStore, checkUrl, enqueuePending, addGrant,
   approvePending, denyPending, revokeGrant, proxyFetch,
@@ -119,77 +119,149 @@ test('proxyFetch: denied queues, granted fetches, redirect hop re-checked', asyn
   expect(hard.error).toBe('hard-denied');
 });
 
-test('web handler: closed unconfigured, login tap grants, batch, revoke', async () => {
+// synthetic IdP stub: ES256 id_token signed in-process.
+function fakeIdp(scopes) {
+  const { privateKey, publicKey } = generateKeyPairSync('ec',
+    { namedCurve: 'P-256' });
+  const jwk = { ...publicKey.export({ format: 'jwk' }),
+    kid: 'test-key', alg: 'ES256' };
+  const idp = { scopes, challenge: null, nonce: null,
+    fetch: async (url, opts = {}) => {
+      const json = (status, obj) => new Response(JSON.stringify(obj),
+        { status, headers: { 'content-type': 'application/json' } });
+      if (url.endsWith('/jwks.json')) return json(200, { keys: [jwk] });
+      if (url.endsWith('/token')) {
+        const form = new URLSearchParams(opts.body);
+        const challenge = createHash('sha256')
+          .update(form.get('code_verifier')).digest('base64url');
+        if (form.get('code') !== 'test-code'
+            || challenge !== idp.challenge
+            || form.get('client_secret') !== 'egress-secret')
+          return json(400, { error: 'invalid_grant' });
+        const header = Buffer.from(JSON.stringify(
+          { alg: 'ES256', kid: 'test-key', typ: 'JWT' })).toString('base64url');
+        const claims = Buffer.from(JSON.stringify({
+          iss: 'https://auth.casuconsulto.click', aud: 'egress',
+          sub: 'principal-1', preferred_username: 'oz',
+          nonce: idp.nonce, auth_time: Math.floor(Date.now() / 1000),
+          exp: Math.floor(Date.now() / 1000) + 600 })).toString('base64url');
+        const sig = sign('sha256', Buffer.from(`${header}.${claims}`),
+          { key: privateKey, dsaEncoding: 'ieee-p1363' })
+          .toString('base64url');
+        return json(200, { access_token: 'at-1', scope: idp.scopes,
+          id_token: `${header}.${claims}.${sig}` });
+      }
+      if (url.endsWith('/userinfo'))
+        return json(200, { sub: 'principal-1',
+          preferred_username: 'oz', roles: ['admin'] });
+      if (url.endsWith('/introspect')) return json(200, { active: true });
+      return json(404, {});
+    } };
+  return idp;
+}
+
+test('web handler: oidc login tap grants, csrf, batch, revoke', async () => {
   const storePath = tmpStore();
+  const idp = fakeIdp('openid profile egress:grants:read egress:grants:write');
   const vars = { CASU_EGRESS_STORE: storePath,
     CASU_EGRESS_TOKEN: 'client-token',
-    CASU_UI_PASSCODE_HASH: createHash('sha256').update('pw').digest('hex'),
-    CASU_UI_SECRET: 'secret' };
+    AUTH_CLIENT_EGRESS_SECRET: 'egress-secret' };
   const handle = createEgressHandler(vars, {
-    fetchImpl: async () => new Response('up', { status: 200 }) });
+    fetchImpl: async () => new Response('up', { status: 200 }),
+    authFetchImpl: idp.fetch });
   const base = 'https://api.casuconsulto.click/casu';
+  const call = (path, opts) => handle(
+    new Request(`${base}${path}`, opts), path.split('?')[0],
+    new URL(`${base}${path}`));
   // client api closed without bearer, denied+queued with it
-  let res = await handle(new Request(`${base}/egress/fetch`,
-    { method: 'POST', body: JSON.stringify({ url: 'https://a.example.com/' }) }),
-    '/egress/fetch', new URL(`${base}/egress/fetch`));
+  let res = await call('/egress/fetch',
+    { method: 'POST', body: JSON.stringify({ url: 'https://a.example.com/' }) });
   expect(res.status).toBe(401);
-  res = await handle(new Request(`${base}/egress/fetch`, { method: 'POST',
+  res = await call('/egress/fetch', { method: 'POST',
     headers: { authorization: 'Bearer client-token' },
     body: JSON.stringify({ url: 'https://a.example.com/',
-      context: { actor: 'agent', reason: 'test' } }) }),
-    '/egress/fetch', new URL(`${base}/egress/fetch`));
+      context: { actor: 'agent', reason: 'test' } }) });
   expect(res.status).toBe(403);
   const deniedBody = await res.json();
   expect(deniedBody.pending_id).toBeTruthy();
-  // web locked until login; wrong passcode refused
-  res = await handle(new Request(`${base}/egress/`),
-    '/egress/', new URL(`${base}/egress/`));
-  expect(res.status).toBe(401);
-  const login = new FormData(); login.set('passcode', 'pw');
-  res = await handle(new Request(`${base}/egress/login`,
-    { method: 'POST', body: login }),
-    '/egress/login', new URL(`${base}/egress/login`));
+  // unauthed browser GET -> 303 to the IdP; old cookie refused too
+  res = await call('/egress/');
+  expect(res.status).toBe(303);
+  const authorize = new URL(res.headers.get('location'));
+  expect(authorize.hostname).toBe('auth.casuconsulto.click');
+  expect(authorize.searchParams.get('client_id')).toBe('egress');
+  expect(authorize.searchParams.get('redirect_uri'))
+    .toBe('https://api.casuconsulto.click/casu/egress/auth/callback');
+  expect(authorize.searchParams.get('scope'))
+    .toContain('egress:grants:write');
+  expect(authorize.searchParams.get('code_challenge_method')).toBe('S256');
+  const oldCookie = await call('/egress/',
+    { headers: { cookie: 'egress_session=x' } });
+  expect(oldCookie.status).toBe(303);
+  // callback mints the property session, clears the legacy cookie
+  idp.challenge = authorize.searchParams.get('code_challenge');
+  idp.nonce = authorize.searchParams.get('nonce');
+  const pending = res.headers.get('set-cookie').split(';')[0];
+  res = await call(
+    `/egress/auth/callback?code=test-code&state=${authorize.searchParams.get('state')}`,
+    { headers: { cookie: pending } });
+  expect(res.status).toBe(303);
+  expect(res.headers.get('location')).toBe('/casu/egress/');
+  const setCookies = res.headers.getSetCookie();
+  const cookie = setCookies.find((c) =>
+    c.startsWith('__Host-egress_session=')).split(';')[0];
+  expect(setCookies.some((c) => c.startsWith('egress_session=')
+    && c.includes('Max-Age=0'))).toBe(true);
+  res = await call('/egress/', { headers: { cookie } });
   expect(res.status).toBe(200);
-  const cookie = res.headers.get('set-cookie').split(';')[0];
   const page = await res.text();
   expect(page).toContain('pending queue (1)');
   expect(page).toContain('a.example.com');
+  expect(page).toContain('signed in as oz');
+  expect(page).not.toContain('passcode');
   // forever is the default expiry everywhere; no nested forms
   // (nested form submit = outer batch form, action null bug)
   expect(page).toContain('<option value="forever" selected>forever</option>');
   expect(page).not.toContain('action="approve"');
   expect(page).toContain(`name="single" value="approve:${deniedBody.pending_id}"`);
-  // approve tap creates the only grant
+  const csrf = page.match(/name="csrf"\s+value="([^"]+)"/)[1];
+  // approve without csrf refused
+  const noCsrf = new FormData();
+  noCsrf.set('id', deniedBody.pending_id);
+  res = await call('/egress/approve',
+    { method: 'POST', body: noCsrf, headers: { cookie } });
+  expect(res.status).toBe(403);
+  // approve tap creates the only grant, audited to the principal
   const approve = new FormData();
+  approve.set('csrf', csrf);
   approve.set('id', deniedBody.pending_id);
   approve.set('pattern', '*.example.com');
   approve.set('days', '7');
-  res = await handle(new Request(`${base}/egress/approve`,
-    { method: 'POST', body: approve, headers: { cookie } }),
-    '/egress/approve', new URL(`${base}/egress/approve`));
+  res = await call('/egress/approve',
+    { method: 'POST', body: approve, headers: { cookie } });
   expect(res.status).toBe(200);
   let store = loadStore(storePath);
   expect(store.grants.length).toBe(1);
-  expect(store.grants[0].created_by).toBe('oz-web');
+  expect(store.grants[0].created_by).toBe('principal-1');
+  expect(store.audit.some((a) => a.kind === 'grant-created'
+    && a.actor === 'principal-1')).toBe(true);
   // now fetch passes
-  res = await handle(new Request(`${base}/egress/fetch`, { method: 'POST',
+  res = await call('/egress/fetch', { method: 'POST',
     headers: { authorization: 'Bearer client-token' },
-    body: JSON.stringify({ url: 'https://b.example.com/' }) }),
-    '/egress/fetch', new URL(`${base}/egress/fetch`));
+    body: JSON.stringify({ url: 'https://b.example.com/' }) });
   expect(res.status).toBe(200);
   // per-row approve button submits the batch form with single=…
-  res = await handle(new Request(`${base}/egress/fetch`, { method: 'POST',
+  res = await call('/egress/fetch', { method: 'POST',
     headers: { authorization: 'Bearer client-token' },
-    body: JSON.stringify({ url: 'https://c.other.com/' }) }),
-    '/egress/fetch', new URL(`${base}/egress/fetch`));
+    body: JSON.stringify({ url: 'https://c.other.com/' }) });
   const denied2 = await res.json();
   const single = new FormData();
+  single.set('csrf', csrf);
   single.set('single', `approve:${denied2.pending_id}`);
   single.set(`pattern:${denied2.pending_id}`, '*.other.com');
   single.set(`days:${denied2.pending_id}`, 'forever');
-  res = await handle(new Request(`${base}/egress/batch`,
-    { method: 'POST', body: single, headers: { cookie } }),
-    '/egress/batch', new URL(`${base}/egress/batch`));
+  res = await call('/egress/batch',
+    { method: 'POST', body: single, headers: { cookie } });
   expect(res.status).toBe(200);
   expect(await res.text()).toContain('granted *.other.com forever');
   store = loadStore(storePath);
@@ -197,11 +269,11 @@ test('web handler: closed unconfigured, login tap grants, batch, revoke', async 
   expect(store.grants[1].expires_at).toBeNull();
   // batch revoke
   const batch = new FormData();
+  batch.set('csrf', csrf);
   batch.append('ids', store.grants[0].id);
   batch.set('action', 'revoke');
-  res = await handle(new Request(`${base}/egress/batch`,
-    { method: 'POST', body: batch, headers: { cookie } }),
-    '/egress/batch', new URL(`${base}/egress/batch`));
+  res = await call('/egress/batch',
+    { method: 'POST', body: batch, headers: { cookie } });
   expect(res.status).toBe(200);
   store = loadStore(storePath);
   expect(store.grants.length).toBe(1); // forever grant remains
@@ -210,6 +282,42 @@ test('web handler: closed unconfigured, login tap grants, batch, revoke', async 
   res = await closed(new Request(`${base}/egress/`),
     '/egress/', new URL(`${base}/egress/`));
   expect(res.status).toBe(503);
+});
+
+test('web handler: read-only scope views, cannot write', async () => {
+  const storePath = tmpStore();
+  const idp = fakeIdp('openid profile egress:grants:read');
+  const handle = createEgressHandler(
+    { CASU_EGRESS_STORE: storePath,
+      AUTH_CLIENT_EGRESS_SECRET: 'egress-secret' },
+    { authFetchImpl: idp.fetch });
+  const base = 'https://api.casuconsulto.click/casu';
+  const call = (path, opts) => handle(
+    new Request(`${base}${path}`, opts), path.split('?')[0],
+    new URL(`${base}${path}`));
+  let res = await call('/egress/');
+  const authorize = new URL(res.headers.get('location'));
+  idp.challenge = authorize.searchParams.get('code_challenge');
+  idp.nonce = authorize.searchParams.get('nonce');
+  const pending = res.headers.get('set-cookie').split(';')[0];
+  res = await call(
+    `/egress/auth/callback?code=test-code&state=${authorize.searchParams.get('state')}`,
+    { headers: { cookie: pending } });
+  const cookie = res.headers.getSetCookie().find((c) =>
+    c.startsWith('__Host-egress_session=')).split(';')[0];
+  res = await call('/egress/', { headers: { cookie } });
+  expect(res.status).toBe(200);
+  const page = await res.text();
+  expect(page).toContain('read-only');
+  expect(page).not.toContain('action="whitelist"');
+  const csrf = page.match(/name="csrf"\s+value="([^"]+)"/)[1];
+  const form = new FormData();
+  form.set('csrf', csrf);
+  form.set('pattern', '*.example.com');
+  res = await call('/egress/whitelist',
+    { method: 'POST', body: form, headers: { cookie } });
+  expect(res.status).toBe(403);
+  expect(loadStore(storePath).grants.length).toBe(0);
 });
 
 test('cli verb: local status/check read-only, request needs central', async () => {

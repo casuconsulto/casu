@@ -63,7 +63,7 @@ class ActionsV2Test(unittest.TestCase):
         root = _Path(tmp) / "dist" / "preview-dist"
         (root / "api").mkdir(parents=True)
         (root / "index.html").write_text("<main>casu admin panel doctor debt ledger</main>")
-        (root / "login.html").write_text("<main>casu admin panel — login unlock with passkey</main>")
+        (root / "login.html").write_text("<main>casu admin panel — login</main>")
         (root / "api" / "panel.json").write_text(
             '{"generated_at":"2026-12-21T00:00:00Z","watch_thresholds":'
             '{"load_per_core":{"near":1.5,"watch":2.0,"fired":"x"},'
@@ -86,6 +86,9 @@ class ActionsV2Test(unittest.TestCase):
             data=_json.dumps(body).encode() if body is not None else None,
             headers={"content-type": "application/json",
                      **({"cookie": cookie} if cookie else {}),
+                     **({"x-csrf-token": SESSION_CSRF[cookie]}
+                        if cookie in SESSION_CSRF and method != "GET"
+                        else {}),
                      **(headers or {})})
         try:
             with urllib.request.urlopen(req, timeout=5) as r:
@@ -153,10 +156,7 @@ class ActionsV2Test(unittest.TestCase):
                 self.assertEqual(self._call(base, "/api/actions")[0], 401)
                 self.assertEqual(self._call(base, "/api/actions", "POST",
                     {"action": "cloudzy-watch", "confirm": True})[0], 401)
-                code, _, cookie = self._call(base, "/api/auth", "POST",
-                                             {"passcode": "test-passcode-123"})
-                self.assertEqual(code, 200)
-                session = cookie.split(";")[0]
+                session = login_session(auth)
                 code, out, _ = self._call(base, "/api/actions", cookie=session)
                 self.assertEqual(code, 200)
                 self.assertEqual([a["id"] for a in out["actions"]], mod.ACTION_IDS)
@@ -208,6 +208,7 @@ class ActionsV2Test(unittest.TestCase):
                 self.assertIn(("audit-run", 200), verbs)
                 self.assertIn(("cloudzy-watch", 429), verbs)
                 self.assertTrue(all(r["verb"] == "panel-action" for r in records))
+                self.assertTrue(all(r["actor"] == "principal-1" for r in records))
                 code, out, _ = self._call(base, "/api/actions", cookie=session)
                 self.assertTrue(out["recent_audit"])
             finally:
@@ -239,94 +240,53 @@ class Stage4DualHostTest(unittest.TestCase):
             {"ec2": BUNDLE, "cloudzy": {"live": False, "label": "cloudzy", "error": "Timeout", "fetched_at": "t"}})
         self.assertIn("cloudzy (Timeout", out)
 
-# stage5 auth: synthetic ES256 authenticator, dashboard pattern.
-import hashlib, json as _json, os, tempfile
+# unified auth: synthetic IdP (tests/test_oidc_client.py FakeIdP).
+import json as _json, os, sys, tempfile
 from pathlib import Path as _Path
+from urllib.parse import parse_qs as _parse_qs, urlsplit as _urlsplit
+sys.path.insert(0, str(Path(__file__).parent))
+from test_oidc_client import FakeIdP
 
-def _cbor(v):
-    if isinstance(v, int):
-        if v >= 0:
-            return _cbor_head(0, v)
-        return _cbor_head(1, -1 - v)
-    if isinstance(v, bytes):
-        return _cbor_head(2, len(v)) + v
-    if isinstance(v, str):
-        b = v.encode(); return _cbor_head(3, len(b)) + b
-    if isinstance(v, dict):
-        out = _cbor_head(5, len(v))
-        for k, val in v.items():
-            out += _cbor(k) + _cbor(val)
-        return out
-    raise TypeError(v)
+FULL_SCOPES = ("openid profile infra:panel:read infra:panel:write "
+               "infra:actions:run")
+SESSION_CSRF = {}
 
-def _cbor_head(major, arg):
-    mt = major << 5
-    if arg < 24: return bytes([mt | arg])
-    if arg < 256: return bytes([mt | 24, arg])
-    if arg < 65536: return bytes([mt | 25]) + arg.to_bytes(2, "big")
-    return bytes([mt | 26]) + arg.to_bytes(4, "big")
-
-class SyntheticAuthenticator:
-    """ES256 passkey: register + login assertions, counter monotonic."""
-    def __init__(self, rp_id="infra.preview.casuconsulto.click", origin="https://infra.preview.casuconsulto.click", cred_id=b"casu-test-credential-0001"):
-        prime, a, _b, gx, gy, n = mod._P256
-        self.prime, self.a, self.n = prime, a, n
-        self.d = 0xC0FFEE1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF12345678 % n
-        self.q = mod._ec_mul(self.d, (gx, gy), prime, a)
-        self.cred_id = cred_id
-        self.counter = 0
-        self.rp_id, self.origin = rp_id, origin
-    def _auth_data(self, flags, attested=False):
-        out = hashlib.sha256(self.rp_id.encode()).digest() + bytes([flags]) \
-            + self.counter.to_bytes(4, "big")
-        if attested:
-            cose = {1: 2, 3: -7, -1: 1,
-                    -2: self.q[0].to_bytes(32, "big"),
-                    -3: self.q[1].to_bytes(32, "big")}
-            out += b"\x00" * 16 + len(self.cred_id).to_bytes(2, "big") \
-                + self.cred_id + _cbor(cose)
-        return out
-    def _client_data(self, typ, challenge, origin=None):
-        return _json.dumps({"type": typ, "challenge": challenge,
-                            "origin": origin or self.origin,
-                            "crossOrigin": False}).encode()
-    def register_credential(self, challenge, origin=None):
-        self.counter += 1
-        att = _cbor({"fmt": "none", "attStmt": {},
-                     "authData": self._auth_data(0x41, attested=True)})
-        return {"id": mod.b64u(self.cred_id), "response": {
-            "clientDataJSON": mod.b64u(self._client_data("webauthn.create", challenge, origin)),
-            "attestationObject": mod.b64u(att)}}
-    def login_credential(self, challenge, origin=None, bad_sig=False):
-        self.counter += 1
-        auth_data = self._auth_data(0x01)
-        client = self._client_data("webauthn.get", challenge, origin)
-        signed = auth_data + hashlib.sha256(client).digest()
-        z = int.from_bytes(hashlib.sha256(signed).digest(), "big")
-        k = 0xABCDEF1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890 % self.n
-        prime, a, _b, gx, gy, n = mod._P256
-        r = mod._ec_mul(k, (gx, gy), prime, a)[0] % n
-        s = pow(k, -1, n) * (z + r * self.d) % n
-        if bad_sig:
-            s = (s + 1) % n
-        def der_int(x):
-            b = x.to_bytes((x.bit_length() + 7) // 8 or 1, "big")
-            if b[0] & 0x80: b = b"\x00" + b
-            return b"\x02" + bytes([len(b)]) + b
-        body = der_int(r) + der_int(s)
-        sig = b"\x30" + bytes([len(body)]) + body
-        return {"id": mod.b64u(self.cred_id), "response": {
-            "clientDataJSON": mod.b64u(client),
-            "authenticatorData": mod.b64u(auth_data),
-            "signature": mod.b64u(sig)}}
-
-def make_auth(tmp, passcode="test-passcode-123"):
-    env = {"CASU_UI_PASSCODE_HASH": hashlib.sha256(passcode.encode()).hexdigest(),
-           "CASU_UI_SECRET": "test-secret-not-real",
+def make_auth(tmp, scopes=FULL_SCOPES, env_name="preview"):
+    idp = FakeIdP(scopes=scopes)
+    secret_var = {"prod": "AUTH_CLIENT_INFRA_SECRET",
+                  "preview": "AUTH_CLIENT_INFRA_PREVIEW_SECRET",
+                  "dev": "AUTH_CLIENT_INFRA_DEV_SECRET"}[env_name]
+    env = {secret_var: "test-client-secret",
            "CASU_AUTH_STORE": str(_Path(tmp) / "passkeys.json"),
-           "CASU_PANEL_ENV": "preview",
-           "CASU_PASSKEY_ORIGINS": "https://infra.preview.casuconsulto.click,https://infra.casuconsulto.click,https://harness.casuconsulto.click"}
-    return mod.Auth(env=env)
+           "CASU_PANEL_ENV": env_name}
+    auth = mod.Auth(env=env, transport=idp.transport)
+    auth._test_idp = idp
+    return auth
+
+def login_session(auth, scopes=None):
+    """drive begin->callback at object level; returns cookie header
+    value and registers its csrf for _call."""
+    idp = auth._test_idp
+    if scopes is not None:
+        idp.scopes = scopes
+    try:
+        status, location, cookies = auth.begin_login("/overview")
+        assert status == 303, status
+        q = {k: v[0] for k, v in
+             _parse_qs(_urlsplit(location).query).items()}
+        idp.challenge = q["code_challenge"]
+        idp.nonce = q["nonce"]
+        status, _loc, cookies, error = auth.handle_callback(
+            {"code": "test-code", "state": q["state"]},
+            {"cookie": cookies[0].split(";")[0]})
+        assert status == 303, (status, error)
+        cookie = next(c.split(";")[0] for c in cookies
+                      if c.startswith("__Host-infra_session="))
+        session = auth.session({"cookie": cookie})
+        SESSION_CSRF[cookie] = session["csrf"]
+        return cookie
+    finally:
+        idp.scopes = FULL_SCOPES
 
 class AuthTest(unittest.TestCase):
     def setUp(self):
@@ -335,131 +295,49 @@ class AuthTest(unittest.TestCase):
     def test_not_configured_fails_closed(self):
         a = mod.Auth(env={})
         self.assertFalse(a.configured)
-        self.assertFalse(a.passcode_matches("anything"))
-        self.assertEqual(a.passkey_action({"action": "login-options"}, False)[0], 503)
-    def test_passcode_and_session(self):
-        self.assertTrue(self.auth.passcode_matches(" test-passcode-123 "))
-        self.assertFalse(self.auth.passcode_matches("wrong"))
-        token, _exp = self.auth.sign_session()
-        self.assertTrue(self.auth.verify_session(token))
-        self.assertFalse(self.auth.verify_session(token + "x"))
-        self.assertTrue(self.auth.authed({"cookie": f"infra_session={token}"}))
-        self.assertFalse(self.auth.authed({"cookie": "infra_session=nope"}))
-    def test_rate_limit_brake(self):
-        for _ in range(10):
-            self.auth.note_fail("1.2.3.4")
-        self.assertTrue(self.auth.rate_limited("1.2.3.4"))
-        self.auth.note_success("1.2.3.4")
-        self.assertFalse(self.auth.rate_limited("1.2.3.4"))
-    def test_passkey_register_login_flow(self):
-        authn = SyntheticAuthenticator()
-        # enrollment requires session
-        code, _ = self.auth.passkey_action({"action": "register-options"}, authed=False)
-        self.assertEqual(code, 401)
-        code, opts = self.auth.passkey_action({"action": "register-options"}, authed=True)
-        self.assertEqual(code, 200)
-        self.assertEqual(opts["options"]["rp"]["id"], "infra.preview.casuconsulto.click")
-        # discoverable required: one synced passkey, any device
-        sel = opts["options"]["authenticatorSelection"]
-        self.assertEqual(sel["residentKey"], "required")
-        self.assertTrue(sel["requireResidentKey"])
-        cred = authn.register_credential(opts["options"]["challenge"])
-        code, out = self.auth.passkey_action(
-            {"action": "register", "token": opts["token"], "credential": cred,
-             "label": "test", "transports": ["internal", "bogus"]}, authed=True)
-        self.assertEqual((code, out["count"]), (200, 1), out)
-        # login public, mints session flag for handler
-        code, opts = self.auth.passkey_action({"action": "login-options"}, authed=False)
-        self.assertEqual(code, 200)
-        # discoverable/usernameless (oz 2026-12-22): empty allowlist,
-        # platform offers only this host's passkey (per-host rp);
-        # store-id allowlist offered nothing on iphone
-        self.assertEqual(opts["options"]["allowCredentials"], [])
-        cred = authn.login_credential(opts["options"]["challenge"])
-        code, out = self.auth.passkey_action(
-            {"action": "login", "token": opts["token"], "credential": cred}, authed=False)
-        self.assertEqual(code, 200, out)
-        self.assertTrue(out["login"])
-        # list/remove session-gated
-        self.assertEqual(self.auth.passkey_action({"action": "list"}, False)[0], 401)
-        code, out = self.auth.passkey_action({"action": "list"}, True)
-        self.assertEqual(out["credentials"][0]["label"], "test")
-        code, out = self.auth.passkey_action(
-            {"action": "remove", "id": out["credentials"][0]["id"]}, True)
-        self.assertEqual(out["count"], 0)
-    def test_passkey_refusals(self):
-        authn = SyntheticAuthenticator()
-        code, opts = self.auth.passkey_action({"action": "register-options"}, True)
-        cred = authn.register_credential(opts["options"]["challenge"],
-                                         origin="https://evil.example")
-        code, out = self.auth.passkey_action(
-            {"action": "register", "token": opts["token"], "credential": cred}, True)
-        self.assertEqual(code, 400)
-        self.assertIn("origin", out["error"])
-        code, opts = self.auth.passkey_action({"action": "register-options"}, True)
-        cred = authn.register_credential(opts["options"]["challenge"])
-        self.auth.passkey_action({"action": "register", "token": opts["token"],
-                                  "credential": cred}, True)
-        code, opts = self.auth.passkey_action({"action": "login-options"}, False)
-        cred = authn.login_credential(opts["options"]["challenge"], bad_sig=True)
-        code, out = self.auth.passkey_action(
-            {"action": "login", "token": opts["token"], "credential": cred}, False)
-        self.assertEqual(code, 401)
-        # unknown credential
-        code, opts = self.auth.passkey_action({"action": "login-options"}, False)
-        cred = authn.login_credential(opts["options"]["challenge"])
-        cred["id"] = mod.b64u(b"unknown-credential")
-        code, out = self.auth.passkey_action(
-            {"action": "login", "token": opts["token"], "credential": cred}, False)
-        self.assertEqual(code, 401); self.assertIn("enroll passkey on this device", out["error"])
-    def test_per_host_rp_isolation(self):
-        # oz 2026-12-22: shared apex rp meant enrolling infra would
-        # overwrite the harness resident credential. per-host rp:
-        # infra enroll leaves harness slot/store scope untouched,
-        # legacy apex records are excluded, cross-host login refused.
-        infra = SyntheticAuthenticator(rp_id="infra.casuconsulto.click",
-                                       origin="https://infra.casuconsulto.click")
-        code, opts = self.auth.passkey_action(
-            {"action": "register-options"}, True,
-            origin="https://infra.casuconsulto.click")
-        self.assertEqual(opts["options"]["rp"]["id"], "infra.casuconsulto.click")
-        self.assertEqual(opts["options"]["excludeCredentials"], [])
-        cred = infra.register_credential(opts["options"]["challenge"])
-        code, out = self.auth.passkey_action(
-            {"action": "register", "token": opts["token"], "credential": cred}, True)
-        self.assertEqual((code, out["count"]), (200, 1), out)
-        stored = self.auth.load_creds()
-        self.assertEqual(stored[0]["rp_id"], "infra.casuconsulto.click")
-        # harness scope: no exclude of infra cred, login rp is harness
-        code, opts = self.auth.passkey_action(
-            {"action": "register-options"}, True,
-            origin="https://harness.casuconsulto.click")
-        self.assertEqual(opts["options"]["rp"]["id"], "harness.casuconsulto.click")
-        self.assertEqual(opts["options"]["excludeCredentials"], [])
-        code, out = self.auth.passkey_action(
-            {"action": "list"}, True, origin="https://harness.casuconsulto.click")
-        self.assertEqual(out["credentials"], [])
-        # infra credential cannot log in at harness origin
-        code, opts = self.auth.passkey_action(
-            {"action": "login-options"}, False,
-            origin="https://harness.casuconsulto.click")
-        self.assertEqual(opts["options"]["rpId"], "harness.casuconsulto.click")
-        cred = infra.login_credential(opts["options"]["challenge"],
-                                      origin="https://harness.casuconsulto.click")
-        code, out = self.auth.passkey_action(
-            {"action": "login", "token": opts["token"], "credential": cred}, False)
-        self.assertEqual(code, 400)  # rp id hash mismatch
-        # legacy apex record (no rp_id) never matches a per-host scope
-        creds = self.auth.load_creds()
-        creds.append({"id": "legacy-apex", "alg": -7, "counter": 1})
-        self.auth.save_creds(creds)
-        code, out = self.auth.passkey_action(
-            {"action": "list"}, True, origin="https://infra.casuconsulto.click")
-        self.assertEqual([c["id"] for c in out["credentials"]],
-                         [stored[0]["id"]])
-        self.assertEqual(self.auth.summary()["enrolled_by_rp"],
-                         {"infra.casuconsulto.click": 1,
-                          "casuconsulto.click (legacy apex)": 1})
+        self.assertEqual(a.begin_login("/")[0], 503)
+        self.assertFalse(a.authed({"cookie": "__Host-infra_session=x"}))
+    def test_environment_picks_client(self):
+        for env_name, client_id, host in (
+                ("prod", "infra", "infra.casuconsulto.click"),
+                ("preview", "infra-preview",
+                 "infra.preview.casuconsulto.click"),
+                ("dev", "infra-dev", "infra.dev.casuconsulto.click")):
+            auth = make_auth(self.tmp, env_name=env_name)
+            self.assertEqual(auth.client_id, client_id)
+            self.assertEqual(auth.client.redirect_uri,
+                             f"https://{host}/auth/callback")
+            self.assertEqual(auth.origins, [f"https://{host}"])
+        # wrong environment's secret does not configure this client
+        a = mod.Auth(env={"CASU_PANEL_ENV": "prod",
+                          "AUTH_CLIENT_INFRA_PREVIEW_SECRET": "x"})
+        self.assertFalse(a.configured)
+    def test_oidc_login_session_scopes(self):
+        cookie = login_session(self.auth)
+        headers = {"cookie": cookie}
+        self.assertTrue(self.auth.authed(headers))
+        self.assertTrue(self.auth.authed(headers, "infra:panel:write"))
+        self.assertTrue(self.auth.authed(headers, "infra:actions:run"))
+        session = self.auth.session(headers)
+        self.assertEqual(session["principal_id"], "principal-1")
+        self.assertTrue(self.auth.csrf_ok(
+            {"x-csrf-token": session["csrf"]}, session))
+        self.assertFalse(self.auth.csrf_ok({}, session))
+        summary = self.auth.summary()
+        self.assertEqual(summary["client_id"], "infra-preview")
+        self.assertTrue(summary["configured"])
+    def test_read_only_session_cannot_write(self):
+        cookie = login_session(
+            self.auth, scopes="openid profile infra:panel:read")
+        headers = {"cookie": cookie}
+        self.assertTrue(self.auth.authed(headers))
+        self.assertFalse(self.auth.authed(headers, "infra:panel:write"))
+        self.assertFalse(self.auth.authed(headers, "infra:actions:run"))
+    def test_old_cookie_never_accepted(self):
+        self.assertFalse(self.auth.authed(
+            {"cookie": "infra_session=whatever"}))
+        self.assertIsNone(self.auth.session(
+            {"cookie": "infra_session=whatever"}))
     def test_prod_pill_strip(self):
         page = ('x<div class="under-dev" aria-label="preview">◆ preview</div>'
                 '<header><h1>casu admin panel</h1><span class="muted">preview</span></header>'
@@ -482,7 +360,7 @@ class AuthHttpTest(unittest.TestCase):
         root = tmp / "dist" / "preview-dist"
         (root / "api").mkdir(parents=True)
         (root / "index.html").write_text("<main>casu admin panel doctor debt ledger</main>")
-        (root / "login.html").write_text("<main>casu admin panel — login unlock with passkey</main>")
+        (root / "login.html").write_text("<main>casu admin panel — login</main>")
         (root / "api" / "panel.json").write_text('{"generated_at":"2026-12-19T00:00:00Z"}')
         token = tmp / ".deploy-token"; token.write_text("token=test\n")
         auth = make_auth(str(tmp))
@@ -508,20 +386,29 @@ class AuthHttpTest(unittest.TestCase):
             opener = urllib.request.build_opener(NoRedirect)
             try:
                 with opener.open(req, timeout=5) as r:
-                    return r.status, r.read().decode(), r.headers.get("location")
+                    return r.status, r.read().decode(), r.headers
             except urllib.error.HTTPError as e:
-                return e.code, e.read().decode(), e.headers.get("location")
+                return e.code, e.read().decode(), e.headers
         try:
             # logged out: sensitive absent (oz 2026-12-22) — panel
-            # routes redirect to /login, payloads 401, health minimal
-            code, body, loc = raw("/")
-            self.assertEqual((code, loc), (302, "/login?next=overview"))
+            # routes 303 to the IdP, payloads 401, health minimal
+            code, body, hdrs = raw("/")
+            self.assertEqual(code, 303)
+            self.assertIn("auth.casuconsulto.click/authorize",
+                          hdrs.get("location"))
             self.assertNotIn("doctor", body)
-            code, body, loc = raw("/host-audit")
-            self.assertEqual((code, loc), (302, "/login?next=host-audit"))
-            code, body, _ = raw("/login")
-            self.assertEqual(code, 200); self.assertIn("login", body)
-            self.assertNotIn("doctor debt", body)
+            code, body, hdrs = raw("/host-audit")
+            self.assertEqual(code, 303)
+            self.assertIn("auth.casuconsulto.click/authorize",
+                          hdrs.get("location"))
+            code, body, hdrs = raw("/login?next=host-audit")
+            self.assertEqual(code, 303)
+            q = {k: v[0] for k, v in _parse_qs(
+                _urlsplit(hdrs.get("location")).query).items()}
+            self.assertEqual(q["client_id"], "infra-preview")
+            self.assertEqual(q["redirect_uri"],
+                "https://infra.preview.casuconsulto.click/auth/callback")
+            self.assertIn("infra:actions:run", q["scope"])
             self.assertEqual(call("/api/panel.json")[0], 401)
             self.assertEqual(call("/api/audit.json")[0], 401)
             self.assertEqual(call("/api/audit/run", "POST", {"host": "ec2", "collectors": ["cpu"]})[0], 401)
@@ -530,27 +417,71 @@ class AuthHttpTest(unittest.TestCase):
             self.assertNotIn("structure_count", out)
             self.assertEqual(call("/api/private.json")[0], 401)
             self.assertEqual(call("/api/actions", "POST", {})[0], 401)
+            # old cookie + old login surfaces refused
+            self.assertEqual(call("/api/private.json",
+                                  cookie="infra_session=x")[0], 401)
+            self.assertEqual(call("/api/auth", "POST",
+                                  {"passcode": "x"})[0], 410)
+            self.assertEqual(call("/api/auth/passkey", "POST",
+                                  {"action": "login-options"})[0], 410)
             code, out, _ = call("/api/auth")
             self.assertEqual((code, out["authed"], out["auth"]["configured"]), (200, False, True))
-            self.assertEqual(call("/api/auth", "POST", {"passcode": "wrong"})[0], 401)
-            code, out, cookie = call("/api/auth", "POST", {"passcode": "test-passcode-123"})
-            self.assertEqual(code, 200)
-            self.assertIn("infra_session=", cookie)
-            self.assertIn("HttpOnly", cookie)
-            session = cookie.split(";")[0]
+            # full oidc flow over http: pending cookie -> callback
+            idp = auth._test_idp
+            idp.challenge = q["code_challenge"]
+            idp.nonce = q["nonce"]
+            pending = hdrs.get("set-cookie").split(";")[0]
+            code, body, hdrs = raw(
+                f"/auth/callback?code=test-code&state={q['state']}",
+                cookie=pending)
+            self.assertEqual(code, 303)
+            self.assertEqual(hdrs.get("location"), "/host-audit")
+            set_cookies = hdrs.get_all("set-cookie")
+            session_cookie = next(c for c in set_cookies
+                                  if c.startswith("__Host-infra_session="))
+            self.assertIn("HttpOnly", session_cookie)
+            self.assertIn("Secure", session_cookie)
+            self.assertTrue(any(c.startswith("infra_session=")
+                                and "Max-Age=0" in c
+                                for c in set_cookies))
+            session = session_cookie.split(";")[0]
+            code, out, _ = call("/api/auth", cookie=session)
+            self.assertTrue(out["authed"])
+            self.assertEqual(out["principal_id"], "principal-1")
+            csrf = out["csrf"]
             code, out, _ = call("/api/private.json", cookie=session)
             self.assertEqual((code, out["mode"]), (200, "private (session)"))
-            code, out, _ = call("/api/actions", "POST", {"action": "deploy"}, cookie=session)
-            self.assertEqual(code, 400)  # unknown action refused, catalog only
-            code, out, _ = call("/api/auth/passkey", "POST", {"action": "login-options"})
-            self.assertEqual((code, out["options"]["rpId"]), (200, "infra.preview.casuconsulto.click"))
-            self.assertEqual(call("/api/auth/passkey", "POST",
-                                  {"action": "register-options"})[0], 401)
+            self.assertEqual(out["principal_id"], "principal-1")
+            # mutation without csrf refused; with csrf reaches catalog
+            self.assertEqual(call("/api/actions", "POST",
+                                  {"action": "deploy"},
+                                  cookie=session)[0], 403)
+            req = urllib.request.Request(base + "/api/actions",
+                method="POST", data=_json.dumps(
+                    {"action": "deploy"}).encode(),
+                headers={"content-type": "application/json",
+                         "cookie": session, "x-csrf-token": csrf})
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    code = r.status
+            except urllib.error.HTTPError as e:
+                code = e.code
+            self.assertEqual(code, 400)  # unknown action, catalog only
             code, body, _ = raw("/", cookie=session)
             self.assertEqual(code, 200); self.assertIn("doctor debt", body)
             self.assertEqual(call("/api/panel.json", cookie=session)[0], 200)
             code, out, _ = call("/healthz", cookie=session)
             self.assertTrue(out["auth_configured"])
+            # read-only session: panel reads, writes/actions refused
+            ro = login_session(auth,
+                               scopes="openid profile infra:panel:read")
+            self.assertEqual(call("/api/panel.json", cookie=ro)[0], 200)
+            self.assertEqual(call("/api/dns", "POST",
+                                  {"action": "create"}, cookie=ro)[0],
+                             403)
+            self.assertEqual(call("/api/actions", "POST",
+                                  {"action": "deploy"}, cookie=ro)[0],
+                             403)
         finally:
             server.shutdown()
             mod.fetch_live_bundles = orig
@@ -868,11 +799,7 @@ class PanelActionsWiringTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             server, root, auth, base = helper._server(tmp)
             try:
-                code, _, cookie = helper._call(
-                    base, "/api/auth", "POST",
-                    {"passcode": "test-passcode-123"})
-                self.assertEqual(code, 200)
-                session = cookie.split(";")[0]
+                session = login_session(auth)
                 # vm enqueue: 202 queued with id, visible in queue
                 code, out, _ = helper._call(base, "/api/actions", "POST", {
                     "action": "rag-reindex", "confirm": True,
@@ -1042,10 +969,7 @@ class HarnessLedgerTest(unittest.TestCase):
                 self.assertEqual(code, 401)
                 self.assertNotIn("ledger", out); self.assertNotIn("report", out)
                 self.assertEqual(fetched, [])
-                code, _, cookie = helper._call(
-                    base, "/api/auth", "POST", {"passcode": "test-passcode-123"})
-                self.assertEqual(code, 200)
-                session = cookie.split(";")[0]
+                session = login_session(auth)
                 code, out, _ = helper._call(
                     base, "/api/harness-ledger.json?family=gemini&limit=100",
                     cookie=session)
@@ -1068,8 +992,8 @@ class HarnessLedgerTest(unittest.TestCase):
                     opener.open(base + "/host-audit", timeout=5)
                     self.fail("logged-out tab slug should redirect")
                 except urllib.error.HTTPError as e:
-                    self.assertEqual(e.code, 302)
-                    self.assertIn("/login?next=host-audit",
+                    self.assertEqual(e.code, 303)
+                    self.assertIn("auth.casuconsulto.click/authorize",
                                   e.headers.get("location") or "")
                 req = urllib.request.Request(
                     base + "/host-audit", headers={"cookie": session})
@@ -1273,11 +1197,7 @@ class DnsApiTest(unittest.TestCase):
                                      "PORKBUN_SECRET_API_KEY"):
                             if name not in env:
                                 os.environ.pop(name, None)
-                    code, _, cookie = helper._call(
-                        base, "/api/auth", "POST",
-                        {"passcode": "test-passcode-123"})
-                    self.assertEqual(code, 200)
-                    fn(helper, base, root, auth, cookie.split(";")[0],
+                    fn(helper, base, root, auth, login_session(auth),
                        calls)
             finally:
                 server.shutdown()
@@ -1496,12 +1416,8 @@ class AgentSettingsTest(unittest.TestCase):
                                      "CASU_SETTINGS_TOKEN"):
                             if name not in env:
                                 os.environ.pop(name, None)
-                    code, _, cookie = helper._call(
-                        base, "/api/auth", "POST",
-                        {"passcode": "test-passcode-123"})
-                    self.assertEqual(code, 200)
                     fn(helper, base, root, auth,
-                       cookie.split(";")[0], calls)
+                       login_session(auth), calls)
             finally:
                 server.shutdown()
 

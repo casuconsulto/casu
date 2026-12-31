@@ -384,55 +384,112 @@ ${unitTabs("migration", [
 
 
 
-/** auth ui state matrix (oz 2026-12-19 19:28 cst; revised oz
- * 2026-12-22 iphone): enrolled is a store-wide count, not this
- * device — 2 enrolled elsewhere hid enroll on the phone and the
- * allowlist picker offered nothing selectable. logged in: enroll
- * (this device) + log out always, passcode field hidden entirely.
- * logged out: discoverable passkey login (empty allowCredentials,
- * platform offers only this host's passkey; rp is the property host, oz 2026-12-22) + passcode
- * fallback, regardless of store count. self-contained: source is
- * inlined into panel + login scripts verbatim. */
-export function authUiState(authed, enrolled, configured) {
-  if (configured === false) return { showPasscodeField: false, buttons: [], status: "▲ auth not configured" };
-  if (authed) return { showPasscodeField: false, buttons: ["enroll", "logout"],
-    status: enrolled > 0 ? `● logged in · ${enrolled} passkey${enrolled === 1 ? "" : "s"} enrolled for this host` : "● logged in · no passkey enrolled for this host" };
-  return { showPasscodeField: true, buttons: ["passcode", "passkey"], status: "▲ locked" }; // oz 2026-12-22 login order: passcode entry, unlock passcode beneath, passkey second
+/** auth ui state matrix (unified auth, spec slice 2): login is a
+ * redirect to auth.casuconsulto.click via /login; no passcode field,
+ * no per-host passkey ceremony on this surface. logged in: log out.
+ * logged out: log in. self-contained: source is inlined into panel
+ * + login scripts verbatim. */
+export function authUiState(authed, configured, username) {
+  if (configured === false) return { buttons: [], status: "▲ auth not configured" };
+  if (authed) return { buttons: ["logout"],
+    status: "● logged in" + (username ? " as " + username : "") };
+  return { buttons: ["login"], status: "▲ locked" };
 }
 
 /** auth section: state-aware controls, all hidden until status known
  * so no wrong-state flash. hosted panel + payloads login-gated
- * server-side (oz 2026-12-22); this section is the login surface. */
+ * server-side (oz 2026-12-22); login itself happens at the IdP. */
 export function renderAuthSection() {
   return `<section aria-label="auth"><h2>◆ auth</h2>
 <p class="muted">status: <strong id="auth-status">checking…</strong></p>
-<div id="auth-passcode-field" hidden>
-<label class="auth-label" for="auth-passcode">passcode</label>
-<input id="auth-passcode" type="password" autocomplete="current-password" placeholder="passcode" enterkeyhint="go">
-</div>
 <div class="auth-actions">
-<button id="auth-passcode-login" type="button" hidden>◆ unlock with passcode</button>
-<button id="auth-passkey-login" type="button" hidden>◆ unlock with passkey</button>
-<button id="auth-passkey-enroll" type="button" hidden>◆ enroll passkey on this device</button>
+<button id="auth-login" type="button" hidden>◆ log in</button>
 <button id="auth-logout" type="button" hidden>◆ log out</button>
 </div>
 <p class="auth-note" id="auth-note" role="status" aria-live="polite"></p></section>`;
 }
 
-/** login page (oz 2026-12-22): own /login slug, the only surface
- * served logged out — no sensitive sections, no panel payload.
- * discoverable passkey login + passcode fallback; logged in here
- * shows enroll-this-device + log out + open panel. ?next=<tab>
- * returns to that tab after login (slug allowlisted client-side,
- * server only ever redirects to /login?next=<tab slug>). */
+/** shared auth client script (panel + login page): status from
+ * /api/auth, login = redirect through /login to the IdP, logout =
+ * DELETE with csrf. also owns window.ensureCasusCsrf for mutation
+ * fetches (actions/dns/settings/audit-run). */
+export function authScript() {
+  // IIFE: panel main script already owns $, TAB_IDS, fetchJson-era
+  // globals; bare const redeclaration would kill this block.
+  return `
+(()=>{const $=id=>document.querySelector(id);
+const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
+const authButtons={login:$('#auth-login'),logout:$('#auth-logout')};
+let authed=false,configured=true,statusKnown=false,username=null;
+const authUiState=${authUiState.toString()};
+const TAB_IDS=${JSON.stringify(PANEL_TAB_IDS)};
+const nextTab=(()=>{const q=new URLSearchParams(location.search).get('next')||'';
+  const here=location.pathname.replace(/^\\//,'');
+  const legacy={environments:'reference',workpaths:'reference',kb:'reference'};
+  if(TAB_IDS.includes(q))return q;
+  if(TAB_IDS.includes(here))return here;
+  return legacy[q]||legacy[here]||'overview';})();
+const openPanel=$('#open-panel');
+if(openPanel)openPanel.href='/'+nextTab;
+function setAuthButtons(busy=false){
+  window.__casuAuth={authed,statusKnown};
+  const st=statusKnown?authUiState(authed,configured,username):{buttons:[]};
+  for(const name of Object.keys(authButtons)){
+    const b=authButtons[name],show=st.buttons.includes(name);
+    b.hidden=!show;b.disabled=busy||!show;b.setAttribute('aria-busy',busy?'true':'false');
+  }
+  if(openPanel)openPanel.hidden=!(statusKnown&&authed);
+  if(typeof setActionButtons==='function')setActionButtons();
+}
+const fetchJson=window.fetchJson||(async(url,opts={},timeoutMs=10000)=>{
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+  try{const r=await fetch(url,{...opts,signal:ctl.signal});let d={};try{d=await r.json();}catch(e){}
+    return {r,d};}finally{clearTimeout(timer);}
+});
+window.fetchJson=fetchJson;
+window.ensureCasusCsrf=async()=>{
+  if(window.__casuCsrf)return window.__casuCsrf;
+  const {d}=await fetchJson('/api/auth');
+  window.__casuCsrf=d.csrf||'';
+  return window.__casuCsrf;
+};
+async function authStatus(){
+  try{const {r,d}=await fetchJson('/api/auth');
+    if(!r.ok)throw new Error('auth status HTTP '+r.status);
+    authed=!!d.authed;username=d.username||null;
+    configured=!!(d.auth&&d.auth.configured);statusKnown=true;
+    window.__casuCsrf=d.csrf||'';
+    authStatusEl.textContent=authUiState(authed,configured,username).status;
+  }catch(e){authed=false;configured=true;statusKnown=true;authStatusEl.textContent='▲ status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
+  setAuthButtons(false);
+}
+$('#auth-login').addEventListener('click',()=>{
+  location.assign('/login?next='+nextTab);});
+$('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
+  const {r}=await fetchJson('/api/auth',{method:'DELETE',
+    headers:{'x-csrf-token':await window.ensureCasusCsrf()}});
+  window.__casuCsrf='';
+  if(r.ok){location.assign('/login');return;}
+  authNote.textContent='▲ log out failed (HTTP '+r.status+')';
+}catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
+setAuthButtons(false);
+authStatus();
+})();
+`;
+}
+
+/** login page: fallback shell only — the hosted server redirects
+ * /login straight to the IdP (unified auth); this page is what the
+ * static dist / local panel serves. log in button goes through
+ * /login?next=<tab>; logged in here shows log out + open panel. */
 export function renderLoginHtml(opts = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>casu admin panel — login</title>
-<meta name="description" content="casu admin panel login: passkey or passcode.">
+<meta name="description" content="casu admin panel login: unified auth.">
 <link rel="canonical" href="https://infra.casuconsulto.click/login">
 <meta property="og:title" content="casu admin panel — login">
-<meta property="og:description" content="casu admin panel login: passkey or passcode.">
+<meta property="og:description" content="casu admin panel login: unified auth.">
 <meta property="og:url" content="https://infra.casuconsulto.click/login">
 <meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
 <meta property="og:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
@@ -440,7 +497,7 @@ export function renderLoginHtml(opts = {}) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="casu admin panel — login">
-<meta name="twitter:description" content="casu admin panel login: passkey or passcode.">
+<meta name="twitter:description" content="casu admin panel login: unified auth.">
 <meta name="twitter:image" content="https://infra.casuconsulto.click/assets/og.png">
 <meta name="twitter:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -454,89 +511,19 @@ body{margin:0;background:#0d1014;color:#eee;font:16px/1.5 system-ui,sans-serif}
 main{width:min(560px,100vw);margin:0 auto;padding:28px 18px 48px}
 h1{font-size:28px;overflow-wrap:normal;word-break:normal}
 .muted{opacity:.75}
-.auth-label{display:block;font-weight:700;margin:18px 0 8px}
-#auth-passcode{width:100%;min-height:58px;padding:14px 16px;font-size:18px;border:2px solid #555;border-radius:12px;background:#181818;color:#eee}
 .auth-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
 .auth-actions button,.open-panel{display:block;width:100%;max-width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation;overflow-wrap:normal;word-break:normal;text-decoration:none}
 .auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
-.auth-actions button:focus-visible,#auth-passcode:focus-visible,.open-panel:focus-visible{outline:3px solid #ff0;outline-offset:3px}
+.auth-actions button:focus-visible,.open-panel:focus-visible{outline:3px solid #ff0;outline-offset:3px}
 .auth-note{min-height:1.5em;font-weight:700}
 .under-dev{margin:0 0 18px;padding:10px 14px;border:2px dashed #0f8;border-radius:12px;font-weight:700}
-@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}#auth-passcode{background:#fff;color:#111}}
+@media(prefers-color-scheme:light){body{background:#f7f7f2;color:#111}}
 </style></head><body><main>
 ${opts.preview ? `<div class="under-dev" aria-label="preview">◆ preview</div>` : ""}
 <h1>casu admin panel — login</h1>
 ${renderAuthSection()}
 <a class="open-panel" id="open-panel" href="/overview" hidden>■ open panel</a>
-</main><script>
-const $=id=>document.querySelector(id);
-const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
-const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};
-let authed=false,enrolled=0,configured=true,statusKnown=false;
-const authUiState=${authUiState.toString()};
-const TAB_IDS=${JSON.stringify(PANEL_TAB_IDS)};
-const nextTab=(()=>{const n=new URLSearchParams(location.search).get('next')||'';const legacy={environments:'reference',workpaths:'reference',kb:'reference'};return TAB_IDS.includes(n)?n:(legacy[n]||'overview');})();
-$('#open-panel').href='/'+nextTab;
-const b64uToBuf=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
-const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-function setAuthButtons(busy=false){
-  const st=statusKnown?authUiState(authed,enrolled,configured):{showPasscodeField:false,buttons:[]};
-  $('#auth-passcode-field').hidden=!st.showPasscodeField;
-  for(const name of Object.keys(authButtons)){
-    const b=authButtons[name],show=st.buttons.includes(name);
-    b.hidden=!show;b.disabled=busy||!show;b.setAttribute('aria-busy',busy?'true':'false');
-  }
-  $('#open-panel').hidden=!(statusKnown&&authed);
-}
-async function fetchJson(url,opts={},timeoutMs=10000){
-  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
-  try{const r=await fetch(url,{...opts,signal:ctl.signal});let d={};try{d=await r.json();}catch(e){}
-    return {r,d};}finally{clearTimeout(timer);}
-}
-async function authStatus(){
-  try{const {r,d}=await fetchJson('/api/auth');
-    if(!r.ok)throw new Error('auth status HTTP '+r.status);
-    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled_by_rp&&d.auth.enrolled_by_rp[location.hostname]||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
-    authStatusEl.textContent=authUiState(authed,enrolled,configured).status;
-  }catch(e){authed=false;configured=true;statusKnown=true;authStatusEl.textContent='▲ status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
-  setAuthButtons(false);
-}
-async function passkeyCall(action,extra={}){const {r,d}=await fetchJson('/api/auth/passkey',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...extra})});
-  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
-async function passcodeLogin(){
-  const code=$('#auth-passcode').value.trim();
-  if(!code){authNote.textContent='▲ enter passcode first';$('#auth-passcode').focus();return;}
-  setAuthButtons(true);authNote.textContent='◆ checking passcode…';
-  try{const {r,d}=await fetchJson('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
-    if(r.ok){authNote.textContent='● logged in';$('#auth-passcode').value='';location.assign('/'+nextTab);return;}
-    authNote.textContent='▲ unauthorized — passcode not accepted (HTTP '+r.status+(d.error?': '+d.error:'')+')';
-  }catch(e){authNote.textContent='▲ passcode request failed: '+(e.name==='AbortError'?'request timed out':e.message);}
-  await authStatus();
-}
-$('#auth-passcode-login').addEventListener('click',passcodeLogin);
-$('#auth-passcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();passcodeLogin();}});
-$('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting for passkey…';try{
-  const d=await passkeyCall('login-options');const o=d.options;
-  o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
-  const cred=await navigator.credentials.get({publicKey:o});
-  await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
-  authNote.textContent='● logged in';location.assign('/'+nextTab);return;
-}catch(e){authNote.textContent='▲ passkey login failed: '+e.message;}await authStatus();});
-$('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting to enroll passkey…';try{
-  const d=await passkeyCall('register-options');const o=d.options;
-  o.challenge=b64uToBuf(o.challenge);o.user.id=b64uToBuf(o.user.id);
-  o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
-  const cred=await navigator.credentials.create({publicKey:o});
-  const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',transports:(cred.response.getTransports?cred.response.getTransports():[]),credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
-  authNote.textContent=out.already?'● that passkey is already enrolled':'● passkey enrolled on this device';
-}catch(e){authNote.textContent='▲ enroll failed: '+e.message+' — if this device/provider already holds an enrolled passkey, it cannot enroll twice';}await authStatus();});
-$('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
-  const {r}=await fetchJson('/api/auth',{method:'DELETE'});
-  authNote.textContent=r.ok?'◆ logged out':'▲ log out failed (HTTP '+r.status+')';
-}catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
-setAuthButtons(false);
-authStatus();
-</script></body></html>`;
+</main><script>${authScript()}</script></body></html>`;
 }
 
 /** actions catalog (oz 2026-12-21, wiring oz 2026-12-22): dispatch
@@ -910,12 +897,10 @@ pre{max-width:100%;white-space:pre-wrap;overflow-x:auto;overflow-wrap:anywhere}
 code{white-space:pre-wrap}
 img{max-width:100%;height:auto}
 input{width:100%;max-width:100%;min-height:52px;padding:10px;font:inherit;font-size:16px;background:#000;color:#fff;border:1px solid #777;border-radius:8px}
-.auth-label{display:block;font-weight:700;margin:18px 0 8px}
-#auth-passcode{min-height:58px;padding:14px 16px;font-size:18px;border-width:2px;border-radius:12px}
 .auth-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
 .auth-actions button{display:block;width:100%;max-width:100%;min-height:58px;padding:14px 18px;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer;background:#0f8;color:#06130c;border:2px solid #0f8;border-radius:12px;touch-action:manipulation;overflow-wrap:normal;word-break:normal}
 .auth-actions button:active{transform:translateY(1px)}
-.auth-actions button:focus-visible,#auth-passcode:focus-visible{outline:3px solid #ff0;outline-offset:3px}
+.auth-actions button:focus-visible{outline:3px solid #ff0;outline-offset:3px}
 .auth-actions button:disabled{cursor:not-allowed;opacity:.45;background:#333;color:#eee;border-color:#777}
 .auth-note{min-height:1.5em;font-weight:700}
 .action-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 0}
@@ -1085,6 +1070,12 @@ ${PANEL_SECTIONS.renderAll(ctx, opts.role || "admin")}
 </div></main><script>
 ${AUDIT_VIEWER_JS}
 ${AWS_PANEL_JS}
+async function fetchJson(url,opts={},timeoutMs=10000){
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+  try{const r=await fetch(url,{...opts,signal:ctl.signal});let d={};try{d=await r.json();}catch(e){}
+    return {r,d};}finally{clearTimeout(timer);}
+}
+window.fetchJson=fetchJson;
 const globalSearch=document.querySelector('#global-search');
 const panelSections=[...document.querySelectorAll('[data-panel-section]')];
 const tabPanels=[...document.querySelectorAll('[data-tab-panel]')];
@@ -1234,7 +1225,7 @@ async function runAuditFromPanel(collectors,host,btn){
   if(btn)btn.disabled=true;
   if(status)status.textContent='◆ running '+collectors+' on '+host+'…';
   try{
-    const r=await fetch('/api/audit/run',{method:'POST',headers:{'content-type':'application/json'},
+    const r=await fetch('/api/audit/run',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':await window.ensureCasusCsrf()},
       body:JSON.stringify({host,collectors:collectors==='full'?'full':collectors.split(',')})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
@@ -1568,7 +1559,7 @@ function goMount(){
 // /api/dns, confirm step on edit/delete, keys never client-side.
 let dnsLoaded=false,dnsLoading=false,dnsRecords=[],dnsStarted=0;
 async function dnsPost(body){
-  const {r,d}=await fetchJson('/api/dns',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)},30000);
+  const {r,d}=await fetchJson('/api/dns',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':await window.ensureCasusCsrf()},body:JSON.stringify(body)},30000);
   if(!r.ok)throw new Error(d.error||('http '+r.status));
   return d;
 }
@@ -1720,7 +1711,7 @@ async function saveSettings(){
   result.textContent='◆ saving settings for '+settingsNode+'…';
   try{
     const {r,d}=await fetchJson('/page/settings/'+encodeURIComponent(settingsNode),
-      {method:'PUT',headers:{'content-type':'application/json'},
+      {method:'PUT',headers:{'content-type':'application/json','x-csrf-token':await window.ensureCasusCsrf()},
        body:JSON.stringify({node_id:settingsNode,settings:cur})},20000);
     if(r.status===401){result.textContent='▲ login required';return;}
     if(!r.ok)throw new Error(d.error||('http '+r.status));
@@ -1761,70 +1752,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
   if(hlEl('#el-status')&&!elLoaded)loadElicit();
   if(hlEl('#va-status')&&!vaLoaded)loadVault();
   if(hlEl('#dns-status')&&!dnsLoaded)loadDns();});
-const $=id=>document.querySelector(id);
-const authNote=$('#auth-note'),authStatusEl=$('#auth-status');
-const authButtons={passcode:$('#auth-passcode-login'),passkey:$('#auth-passkey-login'),enroll:$('#auth-passkey-enroll'),logout:$('#auth-logout')};
-let authed=false,enrolled=0,configured=true,statusKnown=false;
-const authUiState=${authUiState.toString()};
-const b64uToBuf=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)).buffer;
-const bufToB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-function setAuthButtons(busy=false){
-  const st=statusKnown?authUiState(authed,enrolled,configured):{showPasscodeField:false,buttons:[]};
-  $('#auth-passcode-field').hidden=!st.showPasscodeField;
-  for(const name of Object.keys(authButtons)){
-    const b=authButtons[name],show=st.buttons.includes(name);
-    b.hidden=!show;b.disabled=busy||!show;b.setAttribute('aria-busy',busy?'true':'false');
-  }
-  if(typeof setActionButtons==='function')setActionButtons();
-}
-async function fetchJson(url,opts={},timeoutMs=10000){
-  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeoutMs);
-  try{const r=await fetch(url,{...opts,signal:ctl.signal});let d={};try{d=await r.json();}catch(e){}
-    return {r,d};}finally{clearTimeout(timer);}
-}
-async function authStatus(){
-  try{const {r,d}=await fetchJson('/api/auth');
-    if(!r.ok)throw new Error('auth status HTTP '+r.status);
-    authed=!!d.authed;enrolled=Number(d.auth&&d.auth.enrolled_by_rp&&d.auth.enrolled_by_rp[location.hostname]||0);configured=!!(d.auth&&d.auth.configured);statusKnown=true;
-    authStatusEl.textContent=authUiState(authed,enrolled,configured).status;
-  }catch(e){authed=false;configured=true;statusKnown=true;authStatusEl.textContent='▲ status unavailable: '+(e.name==='AbortError'?'request timed out':e.message);}
-  setAuthButtons(false);
-}
-async function passkeyCall(action,extra={}){const {r,d}=await fetchJson('/api/auth/passkey',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...extra})});
-  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
-async function passcodeLogin(){
-  const code=$('#auth-passcode').value.trim();
-  if(!code){authNote.textContent='▲ enter passcode first';$('#auth-passcode').focus();return;}
-  setAuthButtons(true);authNote.textContent='◆ checking passcode…';
-  try{const {r,d}=await fetchJson('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({passcode:code})});
-    if(r.ok){authNote.textContent='● logged in';$('#auth-passcode').value='';location.reload();return;}
-    else authNote.textContent='▲ unauthorized — passcode not accepted (HTTP '+r.status+(d.error?': '+d.error:'')+')';
-  }catch(e){authNote.textContent='▲ passcode request failed: '+(e.name==='AbortError'?'request timed out':e.message);}
-  await authStatus();
-}
-$('#auth-passcode-login').addEventListener('click',passcodeLogin);
-$('#auth-passcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();passcodeLogin();}});
-$('#auth-passkey-login').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting for passkey…';try{
-  const d=await passkeyCall('login-options');const o=d.options;
-  o.challenge=b64uToBuf(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
-  const cred=await navigator.credentials.get({publicKey:o});
-  await passkeyCall('login',{token:d.token,credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),authenticatorData:bufToB64u(cred.response.authenticatorData),signature:bufToB64u(cred.response.signature)}}});
-  authNote.textContent='● logged in';location.reload();return;
-}catch(e){authNote.textContent='▲ passkey login failed: '+e.message;}await authStatus();});
-$('#auth-passkey-enroll').addEventListener('click',async()=>{setAuthButtons(true);authNote.textContent='◆ waiting to enroll passkey…';try{
-  const d=await passkeyCall('register-options');const o=d.options;
-  o.challenge=b64uToBuf(o.challenge);o.user.id=b64uToBuf(o.user.id);
-  o.excludeCredentials=(o.excludeCredentials||[]).map(c=>({type:c.type,id:b64uToBuf(c.id),transports:c.transports||['internal','hybrid']}));
-  const cred=await navigator.credentials.create({publicKey:o});
-  const out=await passkeyCall('register',{token:d.token,label:navigator.platform||'',transports:(cred.response.getTransports?cred.response.getTransports():[]),credential:{id:cred.id,response:{clientDataJSON:bufToB64u(cred.response.clientDataJSON),attestationObject:bufToB64u(cred.response.attestationObject)}}});
-  authNote.textContent=out.already?'● that passkey is already enrolled':'● passkey enrolled on this device';
-}catch(e){authNote.textContent='▲ enroll failed: '+e.message+' — if this device/provider already holds an enrolled passkey, it cannot enroll twice';}await authStatus();});
-$('#auth-logout').addEventListener('click',async()=>{setAuthButtons(true);try{
-  const {r}=await fetchJson('/api/auth',{method:'DELETE'});
-  if(r.ok){location.assign('/login');return;}
-  authNote.textContent='▲ log out failed (HTTP '+r.status+')';
-}catch(e){authNote.textContent='▲ log out failed: '+e.message;}await authStatus();});
-
+${authScript()}
 // actions client: login-gated, confirm step, result in place,
 // queue/results/schedules/reports from GET /api/actions.
 // server enforces login + confirm:true + audit log regardless of ui.
@@ -1857,6 +1785,7 @@ for(const id of ['#action-schedule-action','#action-schedule-cadence']){
 }
 syncScheduleFields();
 function setActionButtons(){
+  const {authed,statusKnown}=window.__casuAuth||{};
   const state=document.querySelector('#actions-auth-state');
   if(state){state.hidden=!!(statusKnown&&authed);state.textContent=!statusKnown?'▲ checking login…':'▲ login required';}
   for(const b of document.querySelectorAll('[data-action-run]'))b.disabled=!(statusKnown&&authed);
@@ -1977,7 +1906,7 @@ for(const b of document.querySelectorAll('[data-action-go]')){
     const result=document.querySelector('[data-action-result="'+id+'"]');
     b.disabled=true;result.textContent='◆ running '+id+'…';
     try{
-      const {r,d}=await fetchJson('/api/actions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:id,confirm:true,...params})},70000);
+      const {r,d}=await fetchJson('/api/actions',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':await window.ensureCasusCsrf()},body:JSON.stringify({action:id,confirm:true,...params})},70000);
       if(!r.ok)throw new Error((d.error||('HTTP '+r.status))+(r.status===401?' — login required':''));
       const lines=(d.result&&d.result.lines)||['● '+id+' complete'];
       result.textContent=lines.join('\\n')+(d.audit?'\\n■ '+hlTime(d.audit.ts):'');
