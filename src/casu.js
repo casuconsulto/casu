@@ -24,7 +24,7 @@ import { fetchDebt, FETCH_USAGE } from "./fetch.js";
 import { RELAY_USAGE } from "./relay.js";
 import { triSurfaceDebt, TRI_SURFACE_USAGE } from "./tri-surface.js";
 import { estateDebt, ESTATE_USAGE } from "./estate.js";
-import { authDebt, authProbe } from "./auth.js";
+import { authDebt, authProbe, unifiedAuthProbe } from "./auth.js";
 import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
 import { listLimits, limitsDebt, formatLimits } from "./limits.js";
@@ -622,11 +622,27 @@ export async function doctorWithDns(registry, opts = {}) {
   if (opts.auth !== false && result.auth) {
     const probe = await authProbe(result.auth.surfaces,
       { fetchImpl: opts.authFetch });
+    // unified auth idp probe (spec unified-auth slice 1): live
+    // healthz/discovery/jwks, gated on the registry declaring
+    // the auth host (same registry-driven gate as its dns
+    // expectation) or an injected fetch / explicit opt-in, so
+    // fixtures never network. opts.unifiedAuth=false skips.
+    let unified = result.auth.unified;
+    const unifiedFlags = [];
+    if (opts.unifiedAuth !== false &&
+        (unified?.declared || opts.unifiedAuth === true ||
+         opts.unifiedAuthFetch)) {
+      unified = await unifiedAuthProbe({
+        baseUrl: opts.unifiedAuthUrl ||
+          process.env.CASU_AUTH_URL || undefined,
+        fetchImpl: opts.unifiedAuthFetch });
+      unifiedFlags.push(...unified.flags);
+    }
     for (const kind of Object.keys(result.debt))
       if (kind.startsWith("auth-")) delete result.debt[kind];
-    const flags = [...result.auth.flags, ...probe.flags];
+    const flags = [...result.auth.flags, ...probe.flags, ...unifiedFlags];
     for (const f of flags) result.debt[f.kind] = (result.debt[f.kind] || 0) + 1;
-    result.auth = { ...result.auth, ...probe, flags };
+    result.auth = { ...result.auth, ...probe, unified, flags };
   }
   // central log kinds: sync doctor only sees a local store, which
   // the vm does not have — consult polybius here (async lane, like
@@ -678,6 +694,8 @@ export function deadlineFor(kind) {
   if (kind.startsWith("vault-")) return "vault debt: casu vault doctor names it (kb vault); nag, no prod block";
   if (kind.startsWith("go-")) return "go debt: casu go doctor names it (kb go); nag, no prod block";
   if (kind === "auth-rp-mismatch") return "auth debt: live rpId != host, per-host rp ruling violated (kb auth); fix before next enrollment";
+  if (kind === "auth-legacy-oz-session") return "auth debt: legacy oz-session still declared; unified auth cutover removes it per property, no silent second door (spec unified-auth)";
+  if (kind.startsWith("auth-unified-")) return "auth debt: unified auth idp healthz/discovery/jwks or signup_mode wrong; casu auth status names it (spec unified-auth)";
   if (kind.startsWith("auth-")) return "auth debt: kb auth names surface/rp/store; unenrolled is oz device act, nag, no prod block";
   if (kind.startsWith("doctor-ast-")) return "ast debt: empty-catch/switch-over-kind, warning nag one business week from nag_start then block-new (spec doctor-ast-pilot)";
   if (kind.startsWith("spec-")) return "spec debt: casu spec doctor names slug/kind (kb spec); nag, no prod block";
@@ -1069,6 +1087,7 @@ export const VERBS = [
   { name: "transit", usage: "casu transit departures --stop <id|name> [--route R] [--direction 0|1] [--limit n] | stops --search <text>", run: transitRun },
   { name: "transcribe", usage: "casu transcribe <youtube-url|id> [--lang l] [--out dir] [--adapter youtube-transcript|yt-dlp-whisper] (transcript + sidecar manifest; spec casu-transcribe)", run: async ({ arg, args }) => { const m = await import("./transcribe.js"); const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; }; const out = await m.transcribe(arg, { lang: flag("--lang") || "en", out: flag("--out"), adapter: flag("--adapter") }); appendAudit({ verb: "transcribe", video_id: out.video_id, adapter: out.adapter, segments: out.segment_count }); return out; } },
   { name: "egress", usage: "casu egress status|pending|check <url>|request <url> [--actor A] [--task T] [--reason R] [--fetch] [--out file] (deny-default egress proxy; grants are oz web tap only, verb never grants; spec egress-proxy)", run: async ({ arg, args }) => { const m = await import("./egress-proxy.js"); return m.egressRun({ arg, args }); } },
+  { name: "auth", usage: "casu auth status|sessions|grants (unified auth idp at auth.casuconsulto.click, read-only; sessions/grants need CASU_AUTH_READ_TOKEN minted on box or the web ui; grants mutate only from oz web tap; spec unified-auth)", run: async ({ arg, args }) => { const m = await import("./auth.js"); const out = await m.authRun({ arg, args }); appendAudit({ verb: "auth", cmd: out.cmd, ok: out.ok, flags: out.flags?.map((f) => f.kind) || null, count: out.count ?? null }); return out; } },
   { name: "history", usage: "casu history grep <term> [--limit n] (seed 7 history adapter)", run: historyRun },
   { name: "archive", usage: "casu archive scan [--root dir] [--limit n] [--all] | ship <path> --name <slug> [--apply] | restore <slug> [--out path]", run: archiveRun },
   { name: "queue", usage: "casu queue add|list|event|state|aging [--stale-days n]|sync-logs [--since Nd] [--min-warning n]|mcp-tools", run: queueRun },
@@ -1615,7 +1634,7 @@ export function verbUsage() {
 
 /** human-format printers by verb; default json dump. */
 const FORMATTERS = {
-  "doctor": (out) => { if (out.checks) { console.log(`casu doctor service: pending=${out.pending?.join(",") || "none"} stale=${out.stale?.join(",") || "none"}`); for (const c of out.checks) console.log(`  ${c.state === "ok" && !c.stale ? "●" : "▲"} ${c.name}: ${c.state} last_good=${c.last_good_at || "never"}${c.stale ? " stale" : ""}`); if (out.nag) console.log(`  ${out.nag}`); return; } if (out.name && out.state) { console.log(`casu doctor ${out.name}: ${out.state} last_good=${out.last_good_at || "never"} ${JSON.stringify(out.result || {})}`); return; } if (out.allow !== undefined) { console.log(`casu doctor gate ${out.cls}: allow=${out.allow}${out.nag ? " — " + out.nag : ""}`); return; } console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.vault?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.go?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.fetch?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.tri_surface?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); for (const f of out.conventions?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.doctor_ast?.flags || []) console.log(`  ${f.flagClass === "error" ? "▲" : f.flagClass === "informational" ? "▸" : "◆"} [${f.flagClass}] ${f.kind}: ${f.detail}`); if (out.conventions?.agents) console.log(`  AGENTS.md ${out.conventions.agents.bytes}b (${out.conventions.agents.state})`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); for (const f of out.logs?.flags || []) console.log(`  \u25b8 [informational] ${f.kind}: ${f.detail}`); if (out.logs?.unavailable) console.log(`  \u25b2 logs: ${out.logs.unavailable}`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } },
+  "doctor": (out) => { if (out.checks) { console.log(`casu doctor service: pending=${out.pending?.join(",") || "none"} stale=${out.stale?.join(",") || "none"}`); for (const c of out.checks) console.log(`  ${c.state === "ok" && !c.stale ? "●" : "▲"} ${c.name}: ${c.state} last_good=${c.last_good_at || "never"}${c.stale ? " stale" : ""}`); if (out.nag) console.log(`  ${out.nag}`); return; } if (out.name && out.state) { console.log(`casu doctor ${out.name}: ${out.state} last_good=${out.last_good_at || "never"} ${JSON.stringify(out.result || {})}`); return; } if (out.allow !== undefined) { console.log(`casu doctor gate ${out.cls}: allow=${out.allow}${out.nag ? " — " + out.nag : ""}`); return; } console.log(`casu doctor: ${out.projects} projects, gh authed=${out.gh?.authed}`); for (const l of out.ledger || []) console.log(`  ${l.kind}: ${l.count} (${l.percent}%) (${l.deadline})`); for (const f of out.dns?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.spec?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.elicit?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.vault?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.go?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.auth?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.fetch?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.tri_surface?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.mcp_scan?.flags || []) console.log(`  ◆ ${f.kind}: ${f.detail}`); for (const f of out.conventions?.flags || []) console.log(`  ▲ ${f.kind}: ${f.detail}`); for (const f of out.doctor_ast?.flags || []) console.log(`  ${f.flagClass === "error" ? "▲" : f.flagClass === "informational" ? "▸" : "◆"} [${f.flagClass}] ${f.kind}: ${f.detail}`); if (out.conventions?.agents) console.log(`  AGENTS.md ${out.conventions.agents.bytes}b (${out.conventions.agents.state})`); if (out.dns && !out.dns.flags?.length) console.log(`  ● dns: provisioned, ${out.dns.checked} hosts resolve`); for (const f of out.logs?.flags || []) console.log(`  \u25b8 [informational] ${f.kind}: ${f.detail}`); if (out.logs?.unavailable) console.log(`  \u25b2 logs: ${out.logs.unavailable}`); if (out.readme_freshness) { const s = out.readme_freshness; console.log(`  readme freshness: ${s.checked} checked, ${s.fresh} fresh (${s.fresh_percent}%), ${s.stale} stale (${s.stale_percent}%), ${s.overridden} overridden (${s.overridden_percent}%), interval ${s.interval_days}d`); } if (out.readme_lint) { const l = out.readme_lint; console.log(`  readme lint: ${l.checked} checked, ${l.clean} clean (${l.clean_percent}%), ${l.flagged} flagged (${l.flagged_percent}%) ${JSON.stringify(l.by_rule)}`); } },
   "problems": (out) => { console.log(`casu problems: ${out.counts.total} total (doctor debt ${out.counts.doctor_debt}, live ${out.counts.live}) bands=${JSON.stringify(out.counts.by_band)} ranking=${out.ranking.join(" > ")}`); for (const p of out.problems) console.log(`  [${p.band_name} ${p.score}] ${p.project} ${p.kind} -> ${p.action}/${p.route} (${p.authority.mode}) fix: ${p.fix_workpath}`); },
   "advisory": (out) => { console.log(`casu advisory: ${out.counts.assigned} assignment record(s) of ${out.counts.total_problems} problems; records only, no execution`); for (const a of out.assignments) console.log(`  #${a.rank} [${a.band_name} ${a.score}] ${a.project} ${a.kind} -> ${a.action}/${a.route} (${a.authority.mode}, notice ${a.authority.notice_oz}${a.authority.confirm_required ? ", confirm" : ""}) ${a.assignment_id}`); },
   "decide": (out) => { console.log(`casu decide: ${out.project} ${out.kind} [${out.band_name} ${out.score}] -> ${out.action}/${out.route} env=${out.environment} authority=${out.authority.mode} blocked=${out.blocked.join(",") || "none"} proof: ${out.proof.join("; ")}`); },
@@ -1623,6 +1642,7 @@ const FORMATTERS = {
   "migration": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
   "hosts": (out) => { console.log(`casu cloudzy plan: hosting=${JSON.stringify(out.inventory.counts)} waves=${JSON.stringify(Object.fromEntries(Object.entries(out.inventory.waves).map(([k, v]) => [k, v.length])))}`); console.log(`  triggers fired=${JSON.stringify(out.trigger_evaluation.fired)} watch=${JSON.stringify(out.trigger_evaluation.watch)}`); console.log(`  verdict: ${out.trigger_evaluation.verdict}`); for (const [k, v] of Object.entries(out.live)) console.log(`  ${k}: live=${v?.live} structure=${v?.structure_count} processes=${v?.processes_total} units=${v?.units_running} failed=${JSON.stringify(v?.units_failed)} unregistered=${JSON.stringify(v?.unregistered_structure)}`); },
   "canonical": (out) => { console.log(`casu canonical ${out.host}: flip_ready=${out.flip_ready} blockers=${out.blockers.join(",") || "none"} warnings=${out.warnings.join(",") || "none"}`); for (const i of out.items) console.log(`  ${i.status === "pass" ? "●" : i.status === "warn" ? "◆" : "▲"} ${i.id}: ${i.detail}`); console.log(`  verdict: ${out.verdict}`); },
+  "auth": (out) => { console.log(out.text); const rows = Array.isArray(out.sessions) ? out.sessions : Array.isArray(out.grants) ? out.grants : []; for (const row of rows) console.log(`  ${JSON.stringify(row)}`); },
   "orient": (out) => { console.log(out.text); },
   "history": (out) => { console.log(out.text); },
   "transit": (out) => { console.log(out.text); },

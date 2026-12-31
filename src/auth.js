@@ -21,6 +21,211 @@ export function authSurfaces(registry) {
   return surfaces;
 }
 
+// ---- unified auth (spec unified-auth, slice 1 casu side) ----
+// one idp at auth.casuconsulto.click; properties are oidc-lite
+// clients, scope checks never identity checks. casu reads only:
+// status probes the public endpoints, sessions/grants need a
+// read token minted on the box (the cli cannot mint an admin
+// session cookie), grants mutate only from oz's web tap.
+export const AUTH_HOST = "auth.casuconsulto.click";
+export const AUTH_ISSUER = `https://${AUTH_HOST}`;
+export const AUTH_USAGE =
+  "usage: casu auth status|sessions|grants (read-only; " +
+  "sessions/grants need CASU_AUTH_READ_TOKEN or the web ui)";
+
+const countOf = (v) => {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (Array.isArray(v)) return v.length;
+  if (v && typeof v === "object") return countOf(v.total ?? v.count);
+  return null;
+};
+
+/** registry declares the auth host (dns expectation is
+ * registry-driven; the live unified probe follows the same
+ * gate so doctor stays silent until the idp is registered). */
+export function registryDeclaresAuthHost(registry) {
+  for (const p of Object.values(registry?.projects || {})) {
+    const hosts = [p.canonical_host, p.preview_host, p.dev_host,
+      ...(Array.isArray(p.hosts) ? p.hosts : [])];
+    if (hosts.includes(AUTH_HOST)) return true;
+  }
+  return false;
+}
+
+const OZ_SESSION_RE = /oz[-_]session/gi;
+const OZ_SESSION_NEGATED =
+  /\b(removed|retired|dropped|no longer|not accepted|gone)\b/i;
+
+/** true when text still declares oz-session; a mention that
+ * says it was removed/retired is the clearing, not evidence. */
+function declaresOzSession(text) {
+  if (typeof text !== "string") return false;
+  for (const m of text.matchAll(OZ_SESSION_RE)) {
+    const window = text.slice(Math.max(0, m.index - 40),
+      m.index + m[0].length + 40);
+    if (!OZ_SESSION_NEGATED.test(window)) return true;
+  }
+  return false;
+}
+
+/** legacy oz-session evidence in registry notes / auth mode,
+ * one flag per project still declaring it. admin/store slice 2
+ * cutover clears its declaration; the flag follows the registry. */
+export function legacyOzSessionFlags(registry) {
+  const flags = [];
+  for (const [name, p] of Object.entries(registry?.projects || {})) {
+    const mode = typeof p.auth === "string" ? p.auth : p.auth?.mode;
+    const where = declaresOzSession(mode) ? "auth mode"
+      : declaresOzSession(p.auth?.notes) ? "auth notes"
+      : declaresOzSession(p.notes) ? "notes" : null;
+    if (where) flags.push({ kind: "auth-legacy-oz-session",
+      detail: `${name}: legacy oz-session still declared in ${where}; ` +
+        "unified auth cutover removes it (spec unified-auth)" });
+  }
+  return flags;
+}
+
+/** pure evaluation of the idp's healthz + discovery + jwks. */
+export function evaluateUnifiedAuth(health, discovery, jwks, opts = {}) {
+  const expectedIssuer = opts.issuer || AUTH_ISSUER;
+  const flags = [];
+  if (!health)
+    flags.push({ kind: "auth-unified-unreachable",
+      detail: `${AUTH_HOST}: healthz unreachable or unparseable` });
+  else if (health.ok === false)
+    flags.push({ kind: "auth-unified-unhealthy",
+      detail: `${AUTH_HOST}: healthz reports ok=false` });
+  const signupMode = health?.signup_mode ?? health?.signupMode ?? null;
+  if (signupMode === "open")
+    flags.push({ kind: "auth-unified-signup-open",
+      detail: `${AUTH_HOST}: open signup enabled (signup_mode=open); ` +
+        "invite-only until oz flips it (spec unified-auth fork 6)" });
+  const issuer = discovery?.issuer || null;
+  if (issuer !== expectedIssuer)
+    flags.push({ kind: "auth-unified-issuer-mismatch",
+      detail: `${AUTH_HOST}: discovery issuer ${issuer || "(missing)"} ` +
+        `!= ${expectedIssuer}` });
+  const keys = Array.isArray(jwks?.keys) ? jwks.keys : [];
+  const es256 = keys.filter((k) => k?.alg === "ES256" ||
+    (k?.kty === "EC" && k?.crv === "P-256" && !k?.alg));
+  if (!keys.length)
+    flags.push({ kind: "auth-unified-jwks-empty",
+      detail: `${AUTH_HOST}: jwks empty or unreachable, no signing keys` });
+  else if (!es256.length)
+    flags.push({ kind: "auth-unified-jwks-no-es256",
+      detail: `${AUTH_HOST}: jwks has ${keys.length} key(s), none ES256` });
+  return { ok: flags.length === 0, host: AUTH_HOST,
+    issuer, expected_issuer: expectedIssuer,
+    issuer_match: issuer === expectedIssuer,
+    signup_mode: signupMode,
+    principals: countOf(health?.principals ?? health?.principal_count),
+    sessions: countOf(health?.sessions ?? health?.session_count),
+    jwks_keys: keys.length, es256_keys: es256.length, flags };
+}
+
+async function fetchJson(fetchImpl, url, opts = {}) {
+  try {
+    const r = await fetchImpl(url, { ...opts,
+      signal: opts.signal || AbortSignal.timeout(5000) });
+    const body = await r.json().catch(() => null);
+    return { status: r.status, ok: r.ok, body };
+  } catch (e) {
+    return { status: null, ok: false, body: null, error: e.message };
+  }
+}
+
+/** live read-only probe of the idp public endpoints. base url
+ * override (CASU_AUTH_URL) is for tests/local; the issuer
+ * expectation stays the canonical issuer either way. */
+export async function unifiedAuthProbe(opts = {}) {
+  const fetchImpl = opts.fetchImpl || fetch;
+  const base = String(opts.baseUrl || AUTH_ISSUER).replace(/\/$/, "");
+  const [health, discovery, jwks] = await Promise.all([
+    fetchJson(fetchImpl, `${base}/healthz`),
+    fetchJson(fetchImpl, `${base}/.well-known/openid-configuration`),
+    fetchJson(fetchImpl, `${base}/jwks.json`),
+  ]);
+  const evaluated = evaluateUnifiedAuth(
+    health.ok ? health.body : null,
+    discovery.ok ? discovery.body : null,
+    jwks.ok ? jwks.body : null, opts);
+  let host = AUTH_HOST;
+  try { host = new URL(base).host; } catch {}
+  return { ...evaluated, host, base_url: base,
+    health_ok: !!(health.ok && health.body?.ok !== false),
+    endpoints: { healthz: health.status,
+      discovery: discovery.status, jwks: jwks.status } };
+}
+
+const SECRET_KEY_RE = /token|secret|password|cookie|hash|credential/i;
+/** strip secret-shaped fields and any exact token value before
+ * printing; session/grant rows are ids and scopes, never values. */
+function redact(value, token) {
+  if (typeof value === "string")
+    return token ? value.split(token).join("[redacted]") : value;
+  if (Array.isArray(value)) return value.map((v) => redact(v, token));
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) =>
+      [k, SECRET_KEY_RE.test(k) ? "[redacted]" : redact(v, token)]));
+  return value;
+}
+
+function formatAuthStatus(out) {
+  const lines = [
+    `casu auth status: ${out.ok ? "ok" : "flags"} host=${out.host} ` +
+      `healthz=${out.endpoints.healthz ?? "unreachable"} ` +
+      `principals=${out.principals ?? "?"} sessions=${out.sessions ?? "?"} ` +
+      `signup_mode=${out.signup_mode ?? "?"}`,
+    `  discovery issuer=${out.issuer ?? "(missing)"} ` +
+      `match=${out.issuer_match} jwks_keys=${out.jwks_keys} ` +
+      `es256_keys=${out.es256_keys}`,
+  ];
+  for (const f of out.flags) lines.push(`  ▲ ${f.kind}: ${f.detail}`);
+  return lines.join("\n");
+}
+
+/** cli verb: read-only. status probes public endpoints;
+ * sessions/grants read via CASU_AUTH_READ_TOKEN bearer (minted
+ * on box, mode-600 env) or not at all — the cli cannot mint an
+ * admin session cookie, and grants never mutate from here. */
+export async function authRun({ arg, args = [] }, env = process.env,
+    opts = {}) {
+  const sub = arg || "status";
+  if (!["status", "sessions", "grants"].includes(sub) || args.length > 2)
+    throw new Error(AUTH_USAGE);
+  const base = String(env.CASU_AUTH_URL || AUTH_ISSUER).replace(/\/$/, "");
+  if (sub === "status") {
+    const out = await unifiedAuthProbe(
+      { baseUrl: base, fetchImpl: opts.fetchImpl });
+    return { ...out, cmd: "status", text: formatAuthStatus(out) };
+  }
+  const token = env.CASU_AUTH_READ_TOKEN;
+  if (!token) throw new Error(
+    `casu auth ${sub} needs CASU_AUTH_READ_TOKEN ` +
+    `(minted on box, mode-600 env) or use the web ui at ${AUTH_ISSUER}/`);
+  const fetchImpl = opts.fetchImpl || fetch;
+  const res = await fetchJson(fetchImpl, `${base}/api/admin/${sub}`,
+    { headers: { authorization: `Bearer ${token}`,
+        accept: "application/json" } });
+  if (!res.ok) {
+    const detail = res.body?.error
+      ? `: ${String(res.body.error).split(token).join("[redacted]")}` : "";
+    throw new Error(`casu auth ${sub}: idp returned ` +
+      `${res.status ?? "unreachable"}${detail}`);
+  }
+  const rows = Array.isArray(res.body) ? res.body
+    : Array.isArray(res.body?.[sub]) ? res.body[sub] : null;
+  const count = rows ? rows.length : countOf(res.body?.count);
+  let host = AUTH_HOST;
+  try { host = new URL(base).host; } catch {}
+  const out = { ok: true, cmd: sub, host, count,
+    text: `casu auth ${sub}: ${count ?? "?"} row(s) via read token ` +
+      "(token value never printed)" };
+  if (rows) out[sub] = redact(rows, token);
+  else out.result = redact(res.body, token);
+  return out;
+}
+
 export function authDebt(registry) {
   const surfaces = authSurfaces(registry);
   const flags = [];
@@ -34,9 +239,20 @@ export function authDebt(registry) {
     if (JSON.stringify(p).includes("CASU_RP_ID"))
       flags.push({ kind: "auth-rp-pinned",
         detail: `${name}: CASU_RP_ID pinned in registry (tests/localhost only)` });
+  // unified auth (spec unified-auth): legacy oz-session is
+  // registry evidence, checked sync; the live idp probe runs
+  // in doctorWithDns once the registry declares the auth host.
+  const legacy = legacyOzSessionFlags(registry);
+  flags.push(...legacy);
+  const declared = registryDeclaresAuthHost(registry);
   return { surfaces, checked: 0, unchecked: surfaces.filter(s => s.declared).length,
     resolution: "not checked in sync doctor; casu doctor cli probes live rp",
-    enrolled_by_rp: {}, flags };
+    enrolled_by_rp: {}, flags,
+    legacy_oz_session: legacy.map((f) => f.detail.split(":")[0]),
+    unified: { host: AUTH_HOST, issuer: AUTH_ISSUER, declared,
+      resolution: declared
+        ? "live probe in doctorWithDns (healthz/discovery/jwks)"
+        : "auth host not declared in registry yet; casu auth status probes live" } };
 }
 
 /** pure evaluation of one surface's live status + login-options. */
