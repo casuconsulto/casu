@@ -175,22 +175,19 @@ export const ADMIN_MOUNTS = {
 export function mountProperties(kind, opts = {}) {
   const out = estateModules(opts);
   if (!out.ok) return { ok: false, error: out.error, properties: [] };
-  const declared = out.modules.filter((m) =>
-    kind === "admin" ? m.admin : m.store);
-  const fallback = declared.length === 0;
-  const rows = fallback
-    ? out.modules.filter((m) => m.hosts?.length)
-    : declared;
-  return { ok: true, fallback, properties: rows.map((m) => ({
+  // every module enrolled (oz 2026-12-31): generic admin +
+  // discovered datastore need no declaration; declared
+  // extension/tables only enrich the label.
+  return { ok: true, fallback: false, properties: out.modules.map((m) => ({
     name: m.name,
     detail: kind === "admin"
       ? (m.admin?.sections.length
-          ? `sections: ${m.admin.sections.join(", ")}`
-          : m.admin ? "extension" : (m.hosts || []).join(", "))
+          ? `extension sections: ${m.admin.sections.join(", ")}`
+          : m.admin ? "extension" : "generic admin")
       : (m.store
-          ? `tables: ${m.store.tables.map((t) =>
+          ? `declared tables: ${m.store.tables.map((t) =>
               `${t.name} (${t.writable ? "writable" : "read-only"})`).join(", ")}`
-          : (m.hosts || []).join(", ")),
+          : "stores discovered in data dir"),
   })) };
 }
 export function renderAdminMountSection(esc, kind, opts = {}) {
@@ -207,7 +204,7 @@ export function renderAdminMountSection(esc, kind, opts = {}) {
       ? `<p class="muted">▸ no ${mount.noun} declarations in the enumeration yet — listing every module with hosts</p>` : "")
     + `<label class="mount-field">property`
     + `<select data-admin-mount="${kind}" data-mount-path="${mount.path}" aria-label="${mount.noun} property">`
-    + `<option value="">▸ select a property (${properties.length} ${fallback ? "modules" : "declared"})</option>${options}</select></label>`
+    + `<option value="">▸ select a property (${properties.length} enrolled)</option>${options}</select></label>`
     + `<p class="mount-status" data-mount-status="${kind}" role="status" aria-live="polite">▸ no property selected</p>`
     + `<p><a data-mount-open="${kind}" href="${mount.path}" hidden>↗ open full page</a></p>`
     + `<iframe class="mount-frame" data-mount-frame="${kind}" title="${mount.noun} surface" hidden></iframe>`
