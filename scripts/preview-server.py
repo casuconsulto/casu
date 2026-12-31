@@ -313,6 +313,36 @@ def elicit_payload(env=None, fetch=None):
     return out
 
 
+# progress aggregate (oz 2026-12-30): panel server holds
+# CASU_PROGRESS_TOKEN, fetches central ec2 apparatus
+# /casu/progress.json server-side, serves session-gated.
+# infra reads central only; tx/doctor feed in as records.
+# unconfigured/unreachable -> named error, never fabricated.
+def progress_payload(env=None, fetch=None):
+    e = os.environ if env is None else env
+    fetch = fetch or _fetch_harness_json
+    base = (e.get("CASU_PROGRESS_URL")
+            or "https://api.casuconsulto.click/casu").strip().rstrip("/")
+    token = (e.get("CASU_PROGRESS_TOKEN") or "").strip()
+    out = {"ok": False, "v": 1, "generated_at": now_iso(),
+           "records": None, "aggregate": None}
+    if not token:
+        out.update({"error": "progress_unconfigured",
+                    "detail": "not set on panel host: CASU_PROGRESS_TOKEN"})
+        return out
+    try:
+        body = fetch(f"{base}/progress.json", token)
+        if not isinstance(body, dict) or not body.get("ok"):
+            raise ValueError("progress fetch failed")
+        out.update({"ok": True, "records": body.get("records"),
+                    "aggregate": body.get("aggregate"),
+                    "central_generated_at": body.get("generated_at")})
+    except Exception as exc:
+        out.update({"error": _harness_error_name(exc, "progress"),
+                    "detail": "central progress apparatus unreachable"})
+    return out
+
+
 # vault tenant (oz 2026-12-23): panel server holds
 # CASU_VAULT_TOKEN, fetches doctor flags + request list
 # server-side, serves session-gated. unconfigured/unreachable
@@ -2881,6 +2911,11 @@ def make_handler(root, token, auth=None, dns_transport=None,
                     return self.send_json(401, {"ok": False, "error": "unauthorized",
                         "detail": "login required"}, head)
                 return self.send_json(200, go_payload(), head)
+            if path == "/api/progress.json" and method in ("GET", "HEAD"):
+                if not auth.authed(self.headers):
+                    return self.send_json(401, {"ok": False, "error": "unauthorized",
+                        "detail": "login required"}, head)
+                return self.send_json(200, progress_payload(), head)
             if path == "/api/audit.json" and method in ("GET", "HEAD"):
                 if not auth.authed(self.headers):
                     return self.send_json(401, {"ok": False, "error": "unauthorized",

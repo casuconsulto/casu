@@ -280,3 +280,30 @@ test('logs ingest + consult: per-property bearer, read token separate, closed un
   expect((await closed.handle(new Request('http://x/casu/logs/ingest',
     { method: 'POST', body: JSON.stringify(ev) }))).status).toBe(401);
 });
+
+test('progress intake + read: bearer per owner, closed unset', async () => {
+  const store = path.join(tmp, 'progress.json');
+  const s = make({ CASU_PROGRESS_TOKENS: JSON.stringify({ tx: 'pt1' }),
+    CASU_PROGRESS_READ_TOKEN: 'pr1', CASU_PROGRESS_STORE: store });
+  const post = (body, tok) => s.handle(new Request('http://x/casu/progress/report',
+    { method: 'POST', headers: { authorization: `Bearer ${tok}` }, body: JSON.stringify(body) }));
+  const rec = { id: 'tx:tx-1', owner: 'tx', label: 'build', class: 'agent',
+    source: 'push', phase: 'tests', done: 2, total: 5 };
+  expect((await post(rec, 'bad')).status).toBe(401);
+  expect((await post({ ...rec, owner: 'other' }, 'pt1')).status).toBe(401);
+  expect((await post({ ...rec, class: 'robot' }, 'pt1')).status).toBe(400);
+  expect((await post({ ...rec, source: 'direct' }, 'pt1')).status).toBe(400);
+  const ok = await post(rec, 'pt1');
+  expect(ok.status).toBe(200);
+  expect((await ok.json()).record.phase).toBe('tests');
+  const get = (p, tok) => s.handle(new Request(`http://x/casu${p}`,
+    { headers: { authorization: `Bearer ${tok}` } }));
+  expect((await get('/progress.json', 'pt1')).status).toBe(401);
+  const rows = await (await get('/progress.json', 'pr1')).json();
+  expect(rows.records.length).toBe(1);
+  expect(rows.aggregate.agent[0].id).toBe('tx:tx-1');
+  const closed = make({ CASU_PROGRESS_STORE: path.join(tmp, 'progress2.json') });
+  expect((await closed.handle(new Request('http://x/casu/progress/report',
+    { method: 'POST', body: JSON.stringify(rec) }))).status).toBe(401);
+  expect((await closed.handle(new Request('http://x/casu/progress.json'))).status).toBe(401);
+});

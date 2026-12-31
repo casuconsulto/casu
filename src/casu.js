@@ -29,6 +29,7 @@ import { mcpCandidateDebt } from "./mcp-scan.js";
 import { conventionsDoctor } from "./conventions.js";
 import { listLimits, limitsDebt, formatLimits } from "./limits.js";
 import { errorsDebt } from "./errors.js";
+import { progressDebt } from "./progress.js";
 import { logsDebt, consultConfig as logsConsultConfig } from "./logs.js";
 import { frictionDebt } from "./friction.js";
 import { shellBypassDebt } from "./shell-bypass.js";
@@ -452,6 +453,10 @@ export function doctor(registry, opts = {}) {
   if (limits) for (const f of limits.flags) debt[f.kind] = (debt[f.kind] || 0) + 1;
   // central errors (seed 4): new kinds informational, never debt.
   const errors = opts.errors === false ? null : errorsDebt({ store: opts.errorsStore, knownPath: opts.errorsKnownPath });
+  // progress producers: store readable + stale active,
+  // informational only, never debt. spec infra-progress-viewer.
+  const progress = opts.progress === false ? null
+    : progressDebt({ store: opts.progressStore, now: opts.progressNow });
   // central logs (slice 2): new kinds informational, never debt.
   const logs = opts.logs === false ? null : logsDebt({ store: opts.logsStore, knownPath: opts.logsKnownPath });
   // casu-shell dogfood friction: counts + weekly review-due,
@@ -467,7 +472,7 @@ export function doctor(registry, opts = {}) {
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, logs, friction, shell_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, progress, logs, friction, shell_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -949,9 +954,43 @@ const frictionRun = async ({ arg, args }) => {
 const progressRun = async ({ arg, args }) => {
   const progress = await import("./progress.js");
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
-  if (arg === "report") return progress.report({ id: flag("--id"), owner: flag("--owner"), label: flag("--label"), done: flag("--done"), total: flag("--total"), terminal: flag("--terminal") });
-  if (arg === "list") return progress.list();
-  return { error: "usage: casu progress report|list" };
+  const KNOWN = ["--id", "--owner", "--label", "--class", "--phase",
+    "--note", "--done", "--total", "--terminal", "--heartbeat",
+    "--source", "--endpoint", "--query-address", "--timeout-ms",
+    "--active", "--stale", "--include-test",
+    "--retention-days", "--apply", "--no-push"];
+  for (const a of args.slice(1))
+    if (a.startsWith("--") && !KNOWN.includes(a))
+      return { error: `progress unknown flag: ${a} (known: ${KNOWN.join(" ")})` };
+  if (arg === "report") {
+    const rec = progress.report({ id: flag("--id"), owner: flag("--owner"),
+      label: flag("--label"), class: flag("--class") || undefined,
+      phase: flag("--phase"), note: flag("--note"),
+      done: flag("--done") ?? undefined, total: flag("--total") ?? undefined,
+      terminal: flag("--terminal"), heartbeat: args.includes("--heartbeat"),
+      source: flag("--source") || undefined, endpoint: flag("--endpoint"),
+      query_address: flag("--query-address") });
+    // push records needing central visibility (direct-source
+    // records are read at their endpoint; the declaration
+    // itself still pushes so infra knows where to look).
+    const central = args.includes("--no-push")
+      ? { pushed: false, reason: "--no-push" }
+      : await progress.pushCentral(rec);
+    return { ...rec, central };
+  }
+  if (arg === "list") return progress.list({
+    class: flag("--class"), active: args.includes("--active"),
+    stale: args.includes("--stale"),
+    includeTest: args.includes("--include-test") });
+  if (arg === "show") return progress.show(flag("--id") || args[2]);
+  if (arg === "query") return progress.queryProducer(
+    flag("--id") || args[2],
+    { timeoutMs: Number(flag("--timeout-ms")) || undefined });
+  if (arg === "sweep") return progress.sweepStaleQueries();
+  if (arg === "prune") return progress.prune({
+    retentionDays: Number(flag("--retention-days")) || undefined,
+    apply: args.includes("--apply") });
+  return { error: "usage: casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint --query-address] | list [--class --active --stale --include-test] | show <id> | query <id> [--timeout-ms n] | prune [--retention-days n] [--apply]" };
 };
 
 const queueRun = async ({ arg, args }) => {
@@ -1097,7 +1136,7 @@ export const VERBS = [
   { name: "friction", usage: "casu friction list [--limit n]|count|review (casu-shell dogfood log)", run: frictionRun },
   { name: "orient", usage: "casu orient [--task ...] [--path dir] (doctor/tx/conventions/kb/friction/next actions; casu-shell first-step prompt target)", run: async ({ args }) => { const m = await import("./orient.js"); const ti = args.indexOf("--task"); const pi = args.indexOf("--path"); const task = ti >= 0 ? args.slice(ti + 1).filter((a) => a !== "--path" && a !== args[pi + 1]).join(" ") : args.slice(1).filter((a) => !a.startsWith("--")).join(" "); return m.orient({ task, path: pi >= 0 ? args[pi + 1] : process.cwd(), writeReceipt: true }); } },
   { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post"); } },
-  { name: "progress", usage: "casu progress report|list", run: progressRun },
+  { name: "progress", usage: "casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint] | list [--class --active --stale --include-test] | show <id> | prune [--retention-days n] [--apply] (progress producers system; machine realtime/direct-query, agent last-known/push to central ec2 apparatus; spec infra-progress-viewer)", run: progressRun },
   { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state S] [--next N]|status [<tx-id>|--open]|witness add <tx-id> --surface <kind>:<target> [--phase P] [--total N]|witness list|poll|run|remove|scope|close|abort|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },
   { name: "explain", usage: "casu explain [topic]",

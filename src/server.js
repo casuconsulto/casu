@@ -30,6 +30,11 @@ import { ingest as ingestLogs, query as queryLogs, problems as logProblems,
   authorizeIngest as authorizeLogIngest, authorizeRead as authorizeLogRead,
   loadTokens as loadLogTokens, INGEST_RATE_PER_MIN as LOGS_RATE_PER_MIN } from './logs.js';
 import { QUEUE_HANDLERS } from './queue.js';
+import { report as reportProgress, list as listProgress,
+  aggregate as aggregateProgress, loadTokens as loadProgressTokens,
+  authorizeWrite as authorizeProgressWrite,
+  authorizeRead as authorizeProgressRead,
+  sweepStaleQueries } from './progress.js';
 import { createEgressHandler } from './egress-proxy.js';
 
 const round = (x, n) => {
@@ -825,7 +830,7 @@ export function createCasuServer(vars = {}, opts = {}) {
       if (!handle.egress) handle.egress = createEgressHandler(vars, opts);
       return handle.egress(req, rel0, url);
     }
-    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0.startsWith('/queue/'))) {
+    if (req.method === 'POST' && (rel0 === '/errors/report' || rel0 === '/logs/ingest' || rel0 === '/progress/report' || rel0.startsWith('/queue/'))) {
       let body = {};
       try { body = await req.json(); } catch { return send(400, dumps({ ok: false, error: 'json body required' })); }
       if (rel0 === '/logs/ingest') {
@@ -845,6 +850,26 @@ export function createCasuServer(vars = {}, opts = {}) {
         try {
           const out = ingestLogs(body, { store });
           return send(200, dumps({ ok: true, ...out }));
+        } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
+      }
+      if (rel0 === '/progress/report') {
+        // central progress apparatus (spec infra-progress-viewer):
+        // bearer per owner (or *), fail closed unconfigured.
+        // direct-source declarations land here too; infra reads
+        // the endpoint itself for realtime machine state.
+        const store = vars.CASU_PROGRESS_STORE || undefined;
+        const { tokens } = loadProgressTokens(vars, store);
+        const auth = authorizeProgressWrite(body.owner,
+          req.headers.get('authorization'), tokens);
+        if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+        if (!intakeRateOk(`progress:${body.owner}`))
+          return send(429, dumps({ ok: false, error: 'intake rate bound' }));
+        try {
+          const { age_seconds, heartbeat_age_seconds, stale, percent,
+            central, last_query_at, last_query_outcome, query_attempts, test,
+            started, updated, heartbeat_at, ...input } = body;
+          const rec = reportProgress(input, { store });
+          return send(200, dumps({ ok: true, record: rec }));
         } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
       }
       if (rel0 === '/errors/report') {
@@ -883,6 +908,27 @@ export function createCasuServer(vars = {}, opts = {}) {
       return send(200, dumps({ ok: true, service: 'casu-server',
         host_label: hostLabel(), mode: 'read-only',
         env: vars.CASU_ENV ?? null, generated_at: nowIso() }));
+    if (rel === '/progress.json') {
+      // central progress read: authed only, never public.
+      const store = vars.CASU_PROGRESS_STORE || undefined;
+      const { readToken } = loadProgressTokens(vars, store);
+      const auth = authorizeProgressRead(
+        req.headers.get('authorization'), readToken);
+      if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
+      // stale-triggered pull, fire-and-forget: aggregate
+      // render never blocks on a query attempt.
+      sweepStaleQueries({ store }).catch(() => {});
+      try {
+        const rows = listProgress({ store,
+          class: url.searchParams.get('class') || null,
+          active: url.searchParams.get('active') === '1',
+          stale: url.searchParams.get('stale') === '1',
+          includeTest: url.searchParams.get('include_test') === '1' });
+        return send(200, dumps({ ok: true, generated_at: nowIso(),
+          host_label: hostLabel(), records: rows,
+          aggregate: aggregateProgress(rows) }));
+      } catch (e) { return send(400, dumps({ ok: false, error: e.message })); }
+    }
     if (rel === '/logs/events.json' || rel === '/logs/problems.json' ||
         rel === '/logs/kinds.json') {
       const store = vars.CASU_LOGS_STORE || undefined;

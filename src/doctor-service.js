@@ -7,6 +7,21 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { spawn } from "node:child_process";
+import { report as progressReport, maybePush } from "./progress.js";
+
+// machine producer (progress system): each check is a machine
+// record, source direct — its state is queryable in the doctor
+// store file infra/ec2 can read; declaration pushes central so
+// infra knows the endpoint. failure named in store result path
+// only via catch-skip: progress must never break the battery.
+function emitProgress(name, phase, done, storePath) {
+  try {
+    const row = progressReport({ id: `doctor:${name}`, owner: "doctor",
+      label: `doctor ${name}`, class: "machine", source: "direct",
+      endpoint: storePath, phase, done, total: 1 });
+    maybePush(row);
+  } catch { /* battery first; doctor debt names store trouble */ }
+}
 
 export const STORE_PATH = () => process.env.CASU_DOCTOR_STORE ||
   join(homedir(), ".cache", "casu", "doctor-store.json");
@@ -50,6 +65,7 @@ export function runBattery(runners, { storePath = STORE_PATH(), now = Date.now }
       started_at: nowIso(now()) };
   }
   saveStore(store, storePath);
+  for (const n of names) emitProgress(n, "pending", 0, storePath);
   const promises = {};
   for (const n of names) {
     promises[n] = (async () => {
@@ -67,6 +83,7 @@ export function runBattery(runners, { storePath = STORE_PATH(), now = Date.now }
         // last_good_at + result preserved from prev
       }
       saveStore(store, storePath);
+      emitProgress(n, store.checks[n].state, 1, storePath);
       return store.checks[n];
     })();
   }

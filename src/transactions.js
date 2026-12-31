@@ -7,6 +7,7 @@ import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
 import { fire, staleProposals } from "./tx-lifecycle.js";
+import { report as progressReport, maybePush } from "./progress.js";
 
 export const STORE = process.env.CASU_TX_STORE || join(import.meta.dirname, "..", "snapshots", "transactions");
 const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
@@ -109,7 +110,23 @@ export function progress(txId, { phase, done = null, total = null, note = "", st
   if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
   const rec = { at: now(), phase, done, total, note, state, next };
   (tx.progress ||= []).push(rec);
-  return { tx: txId, ...save(tx).progress.at(-1) };
+  const saved = save(tx).progress.at(-1);
+  // tx progress feeds casu progress (oz 2026-12-30): one-way,
+  // class agent source push, id tx:<tx-id>; casu progress
+  // pushes to the central ec2 apparatus when configured.
+  // infra reads central, never tx state directly. a progress
+  // store failure must not lose the tx event — named, not silent.
+  let feed;
+  try {
+    const row = progressReport({ id: `tx:${txId}`, owner: "tx",
+      label: tx.title, class: "agent", source: "push", phase,
+      note: note || next || null,
+      done: done ?? undefined, total: total ?? undefined,
+      terminal: state === "done" || state === "failed"
+        ? `${state}${note ? `: ${note}` : ""}` : null });
+    feed = { id: row.id, central: maybePush(row) };
+  } catch (e) { feed = { error: `progress feed failed: ${e.message}` }; }
+  return { tx: txId, ...saved, progress_feed: feed };
 }
 
 const ageSeconds = (iso, atMs) => Math.max(0, Math.round((atMs - Date.parse(iso)) / 1000));

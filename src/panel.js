@@ -35,7 +35,31 @@ import { esc, searchAttrs, unitSection, unitTabs, catalogReader, renderComponent
 import { createPanelSectionRegistry } from "./panel-sections.js";
 import { list as queueList, counts as queueCounts } from "./queue.js";
 import { listLimits } from "./limits.js";
-import { list as progressList } from "./progress.js";
+import { list as progressList, aggregate as progressAggregate } from "./progress.js";
+
+// progress aggregate (oz 2026-12-30): infra reads central
+// records only — tx/doctor feed in as records, never read
+// directly here. machine rows direct-query/push labeled,
+// agent rows last-known + age. collapsible groups, paginated
+// at 20 with the rest in a details fold; poll same-origin
+// /api/progress.json only while the section is visible.
+export function renderProgressSection(rows) {
+  const agg = progressAggregate(rows || []);
+  const page = (list) => list.slice(0, 20)
+    .map((r) => renderComponent("progress-viewer", { report: r })).join("")
+    + (list.length > 20
+      ? `<details><summary>▸ ${list.length - 20} more</summary>${list.slice(20).map((r) => renderComponent("progress-viewer", { report: r })).join("")}</details>`
+      : "");
+  const group = (title, list, open) =>
+    `<details${open ? " open" : ""}><summary>${title} (${list.length})</summary>${list.length ? page(list) : "<p>■ none</p>"}</details>`;
+  return `<div data-progress-aggregate><p>■ ${agg.total} producers · ◆ machine ${agg.machine.length} · ■ agent ${agg.agent.length} · ● terminal ${agg.terminal.length}${agg.stale ? ` · ◆ stale ${agg.stale}` : ""} <span class="muted" data-progress-live></span></p>`
+    + group("◆ machine — realtime/direct-query", agg.machine, true)
+    + group("■ agent — last-known", agg.agent, true)
+    + group("● terminal", agg.terminal, false)
+    + `<script>(function(){var el=document.querySelector("[data-progress-live]");if(!el)return;var t=null;function poll(){if(document.hidden)return;fetch("/api/progress.json").then(function(r){return r.json()}).then(function(d){if(d&&d.ok){el.textContent="· central "+d.records.length+" records, fetched "+new Date().toLocaleTimeString()}}).catch(function(){el.textContent="· central unreachable, showing build snapshot"})}
+var sec=el.closest("[data-panel-section]");function arm(){if(t)return;t=setInterval(poll,15000);poll()}
+if(sec&&"IntersectionObserver" in window){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)arm();else if(t){clearInterval(t);t=null}})}).observe(sec)}else arm()})()</script></div>`;
+}
 import { PANEL_ACTION_REGISTRY } from "./panel-actions.js";
 import { renderErrorsSection, report as reportError } from "./errors.js";
 import { renderLogsSection } from "./logs.js";
@@ -725,8 +749,8 @@ ${renderAuthSection()}
     render: () => unitSection("errors", "errors", renderErrorsSection()) },
   // oz 2026-12-24: reference material lives in one reference
   // section; every other tab is live state or an action surface.
-  { id: "progress", label: "■ progress", order: 144, group: "operate", auth: "authed", actions: [], search: "progress reports active stale terminal loops queues",
-    render: (c) => unitSection("progress", "progress", (c.data.progress?.length ? c.data.progress.map((r) => renderComponent("progress-viewer", { report: r })).join("") : "<p>■ no progress reports</p>")) },
+  { id: "progress", label: "■ progress", order: 144, group: "operate", auth: "authed", actions: [], search: "progress producers machine agent stale terminal tx doctor central",
+    render: (c) => unitSection("progress", "progress", renderProgressSection(c.data.progress || [])) },
   { id: "logs", label: "▲ logs", order: 147, group: "operate", auth: "authed", actions: [], search: "logs central structured logging problems aggregate kinds fingerprint consult retention",
     render: () => unitSection("logs", "logs", renderLogsSection()) },
   { id: "queue", label: "◆ queue", order: 148, group: "operate", auth: "authed", actions: [], search: "queue tracker open parked held done items waiting blocked",
