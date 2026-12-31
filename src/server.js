@@ -148,6 +148,7 @@ import { report as reportProgress, list as listProgress,
   sweepStaleQueries, query as queryProgress,
   classifyRecord as classifyProgress, show as showProgress } from './progress.js';
 import { createEgressHandler, createEgressTunnel } from './egress-proxy.js';
+import { createMailHandler } from './mail.js';
 import { handleEmit, terminalSummaryEvent } from './log-emit.js';
 
 const round = (x, n) => {
@@ -477,7 +478,7 @@ export function createCasuServer(vars = {}, opts = {}) {
         '/audit/history.json', '/registry-doctor.json',
         '/logs/events.json', '/logs/problems.json', '/logs/kinds.json',
         '/logs/query.json', '/logs/event.json',
-        '/egress/', '/egress/health', '/egress/fetch']
+        '/egress/', '/egress/health', '/egress/fetch', '/mail/health', '/mail/status', '/mail/messages', '/mail/search']
         .map((e) => base() + e) };
   }
 
@@ -940,6 +941,10 @@ export function createCasuServer(vars = {}, opts = {}) {
     };
     const b0 = base();
     const rel0 = pathname.startsWith(b0 + '/') ? pathname.slice(b0.length) : pathname;
+    if (rel0 === '/mail' || rel0.startsWith('/mail/')) {
+      if (!handle.mail) handle.mail = createMailHandler(vars, opts);
+      return handle.mail(req, rel0, url, ctx);
+    }
     if (rel0 === '/egress' || rel0.startsWith('/egress/')) {
       // egress proxy (spec egress-proxy): deny-default fetch +
       // oz tap web interface; own auth inside the handler.
