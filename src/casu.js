@@ -1846,6 +1846,14 @@ export const VERBS = [
           candidates: out.candidates_total ?? out.count ?? null });
         if (!json) { console.log(formatDecisions(out)); return out.ok === false ? 1 : 0; }
       return out; } },
+  { name: "harness", usage: "casu harness health|models|usage [--period p] [--provider x]|quota|archive windows|window|search|reconcile|forget <arg> [--kind k]|doctor (kb harness)",
+    run: async ({ args, json }) => { let out;
+        const { harnessCli, formatHarness } = await import("./harness.js");
+        out = await harnessCli(args.slice(1));
+        appendAudit({ verb: "harness", cmd: out.cmd, ok: !!out.ok,
+          state: out.state || null, flags: out.flags?.length ?? null });
+        if (!json) { console.log(formatHarness(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
   { name: "limits", usage: "casu limits list [--owner X] (browse only, spec infra-limits-interface)",
     run: async ({ args, json }) => {
         const ownerIdx = args.indexOf("--owner");
