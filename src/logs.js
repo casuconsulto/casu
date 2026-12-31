@@ -290,10 +290,15 @@ export const KNOWN_KINDS = process.env.CASU_LOGS_KNOWN ||
 
 /** doctor: new central log kinds informational, never debt —
  * same shape as errorsDebt so doctor/panel treat them alike. */
-export function logsDebt({ store = STORE, knownPath = KNOWN_KINDS } = {}) {
+export function logsDebt({ store = STORE, knownPath = KNOWN_KINDS,
+  kindRows = null } = {}) {
   const known = existsSync(knownPath)
     ? new Set(JSON.parse(readFileSync(knownPath, "utf8"))) : new Set();
-  return { flags: kinds({ store }).filter((k) => !known.has(k.kind))
+  if (!kindRows && !existsSync(store))
+    return { flags: [], source: "unavailable",
+      unavailable: "no local logs store; central kinds not consulted" };
+  return { source: kindRows ? "central" : "local",
+    flags: (kindRows || kinds({ store })).filter((k) => !known.has(k.kind))
     .map((k) => ({ kind: `log-kind-new-${k.kind}`,
       flagClass: "informational", count: k.count,
       detail: `new central log kind ${k.kind} ×${k.count} from ${k.properties} propert${k.properties === 1 ? "y" : "ies"}, last ${String(k.last).slice(0, 10)}; acknowledge: casu logs acknowledge --kind ${k.kind}` })) };

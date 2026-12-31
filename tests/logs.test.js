@@ -121,6 +121,19 @@ test("slice2: kinds, doctor new-kind flags, acknowledge", async () => {
   expect(html).toContain("casu logs hub --fingerprint");
 });
 
+test("logsDebt: central kindRows flag new kinds; missing store is unavailable, not empty", async () => {
+  const { logsDebt } = await import("../src/logs.js");
+  const known = join(mkdtempSync(join(tmpdir(), "casu-logs-known2-")), "known.json");
+  const d = logsDebt({ knownPath: known, kindRows: [
+    { kind: "estate.load", count: 9, properties: 3, last: NOW }] });
+  expect(d.source).toBe("central");
+  expect(d.flags.map((f) => f.kind)).toEqual(["log-kind-new-estate.load"]);
+  const missing = logsDebt({ store: join(tmpdir(), "casu-no-such-logs.db"),
+    knownPath: known });
+  expect(missing.source).toBe("unavailable");
+  expect(missing.flags).toEqual([]);
+});
+
 test("consultConfig: token file pairs with canonical url, env wins, none is null", async () => {
   const { consultConfig, DEFAULT_LOGS_URL } = await import("../src/logs.js");
   const { writeFileSync } = await import("node:fs");
