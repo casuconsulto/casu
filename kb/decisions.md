@@ -37,6 +37,19 @@ database section.
 - render: decisions/rendered.md, generated-from marker + hash;
   hand-edit is drift.
 - doctor: duplicates, taxonomy, provenance thinness, surfaces.
+- review `--cadence daily|weekly|monthly` (oz, 2026-12-31,
+  like wiki candidates): read-only batch, never
+  promotes/supersedes/retires. daily: candidate queue, drift
+  vs backfill sources, contradictions, low-confidence links,
+  miss counts. weekly adds staleness (90d default,
+  `--stale-days`) + dead scope. monthly adds taxonomy audit,
+  backfill coverage, miss trend (30d vs prior 30d),
+  supersession chain sanity. zero items prints explicit zero
+  line with counts checked, never silence.
+- reject/defer record exclusions in store keyed by review item
+  key; excluded items do not resurface in later batches or
+  backfill re-runs. defer defaults 7d (`--days n`), reject is
+  permanent; expired defers resurface.
 
 ## store + authority
 

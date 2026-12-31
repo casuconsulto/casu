@@ -6,6 +6,7 @@ import {
   emptyStore, writeDecision, supersedeDecision, queryDecisions,
   provenance, checkDecision, promoteCandidate, logMiss,
   addTaxonomyNode, backfill, decisionsCli, renderDecisions,
+  reviewDecisions, recordExclusion, formatDecisions,
 } from "../src/decisions.js";
 
 const oz = { principal: "oz" };
@@ -221,4 +222,110 @@ test("cli round-trip on temp store + render marker", () => {
   const { store: loaded } = { store: JSON.parse(
     readFileSync(store, "utf8")) };
   expect(renderDecisions(loaded)).toContain("generated-from casu decisions");
+});
+
+test("review cadences: daily base, weekly staleness, monthly audits", () => {
+  const dir = mkdtempSync(join(tmpdir(), "decisions-review-"));
+  const agents = join(dir, "AGENTS.md"), soul = join(dir, "SOUL.md");
+  writeFileSync(agents, "# a\n\n- lowercase always except proper nouns here.\n");
+  writeFileSync(soul, "# s\n\n- **coworker:** partner not servant always.\n");
+  const s = emptyStore();
+  backfill(s, { agentsPath: agents, soulPath: soul,
+    now: new Date("2026-01-01T00:00:00Z") });
+  // drift after backfill
+  writeFileSync(agents, "# a\n\n- lowercase always except proper nouns here, forever.\n");
+  // contradiction + low-confidence link, planted directly
+  s.decisions.push({ ...s.decisions[0] });
+  const sup = s.decisions.find((d) => d.subject_key.startsWith("convention:"));
+  supersedeDecision(s, sup.subject_key,
+    { statement: "revised ruling", ratified: true, link_confidence: 0.5 },
+    oz, { now: new Date("2026-06-01T00:00:00Z") });
+  logMiss(s, { subject_key: "x", class: "not-surfaced" },
+    { now: new Date("2026-12-20T00:00:00Z") });
+  const opts = { agentsPath: agents, soulPath: soul,
+    now: new Date("2026-12-31T00:00:00Z") };
+  const daily = reviewDecisions(s, { cadence: "daily", ...opts });
+  const kinds = new Set(daily.items.map((i) => i.kind));
+  expect(kinds.has("candidate")).toBe(true);
+  expect(kinds.has("drift")).toBe(true);
+  expect(kinds.has("contradiction")).toBe(true);
+  expect(kinds.has("low-confidence-link")).toBe(true);
+  expect(kinds.has("stale")).toBe(false);
+  expect(daily.sections.misses.total).toBe(1);
+  expect(daily.sections.coverage).toBeUndefined();
+  const weekly = reviewDecisions(s, { cadence: "weekly", ...opts });
+  expect(weekly.items.some((i) => i.kind === "stale")).toBe(true);
+  expect(weekly.sections.miss_trend).toBeUndefined();
+  const monthly = reviewDecisions(s, { cadence: "monthly", ...opts });
+  expect(monthly.sections.coverage.unmined_surfaces)
+    .toEqual(["kb", "memory"]);
+  expect(monthly.sections.miss_trend.last_30d.total).toBe(1);
+  expect(monthly.sections.miss_trend.prior_30d.total).toBe(0);
+  expect(monthly.sections.chain_checked.issues).toBe(0);
+  expect(monthly.items.some((i) => i.kind === "taxonomy")).toBe(true);
+  // broken chain surfaces monthly
+  s.archive[0].superseded_by = "dec-nope@v9";
+  const broken = reviewDecisions(s, { cadence: "monthly", ...opts });
+  expect(broken.items.some((i) => i.kind === "chain")).toBe(true);
+  expect(reviewDecisions(s, { cadence: "hourly", ...opts }).ok).toBe(false);
+});
+
+test("review exclusions: reject/defer do not resurface", () => {
+  const dir = mkdtempSync(join(tmpdir(), "decisions-excl-"));
+  const store = join(dir, "store.json");
+  const agents = join(dir, "AGENTS.md"), soul = join(dir, "SOUL.md");
+  writeFileSync(agents, "# a\n"); writeFileSync(soul, "# s\n");
+  decisionsCli(["write", "test:maybe", "--taxonomy", "code",
+    "--statement", "unratified idea", "--by", "oz"], { store });
+  const r1 = decisionsCli(["review", "--cadence", "daily",
+    "--agents", agents, "--soul", soul], { store });
+  const item = r1.items.find((i) => i.subject_key === "test:maybe");
+  expect(item).toBeTruthy();
+  // defer by item key: suppressed now
+  const d = decisionsCli(["defer", item.key, "--days", "30",
+    "--by", "oz"], { store });
+  expect(d.ok).toBe(true);
+  const r2 = decisionsCli(["review", "--cadence", "daily",
+    "--agents", agents, "--soul", soul], { store });
+  expect(r2.items.some((i) => i.key === item.key)).toBe(false);
+  expect(r2.suppressed_excluded).toBeGreaterThan(0);
+  // reject candidate: exclusion recorded, review stays clean of it
+  const cands = decisionsCli(["candidates"], { store });
+  const cand = cands.candidates.find((c) => c.subject_key === "test:maybe");
+  const rej = decisionsCli(["reject", cand.candidate_id, "--by", "oz"],
+    { store });
+  expect(rej.exclusion.action).toBe("reject");
+  const r3 = decisionsCli(["review", "--cadence", "daily",
+    "--agents", agents, "--soul", soul], { store });
+  expect(r3.items.some((i) => i.subject_key === "test:maybe")).toBe(false);
+  // expired defer resurfaces
+  const s = emptyStore();
+  writeDecision(s, { ...base, ratified: false }, oz);
+  const key = reviewDecisions(s, { cadence: "daily",
+    agentsPath: agents, soulPath: soul }).items[0].key;
+  recordExclusion(s, { key, action: "defer", days: 1 },
+    { now: new Date("2026-01-01T00:00:00Z") });
+  const later = reviewDecisions(s, { cadence: "daily",
+    agentsPath: agents, soulPath: soul,
+    now: new Date("2026-02-01T00:00:00Z") });
+  expect(later.items.some((i) => i.key === key)).toBe(true);
+});
+
+test("review zero line explicit, read-only", () => {
+  const dir = mkdtempSync(join(tmpdir(), "decisions-zero-"));
+  const store = join(dir, "store.json");
+  const agents = join(dir, "AGENTS.md"), soul = join(dir, "SOUL.md");
+  writeFileSync(agents, "# a\n"); writeFileSync(soul, "# s\n");
+  decisionsCli(["write", "test:rule", "--taxonomy", "code",
+    "--statement", "a ratified test ruling", "--by", "oz",
+    "--source", "test", "--ratified"], { store });
+  const before = readFileSync(store, "utf8");
+  const r = decisionsCli(["review", "--cadence", "daily",
+    "--agents", agents, "--soul", soul], { store });
+  // conventions not backfilled here, so no drift; candidate queue empty
+  expect(r.item_count).toBe(0);
+  expect(r.zero).toContain("0 items");
+  expect(r.zero).toContain("checked 1 current");
+  expect(formatDecisions(r)).toContain("0 items");
+  expect(readFileSync(store, "utf8")).toBe(before);
 });

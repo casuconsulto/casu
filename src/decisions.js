@@ -69,6 +69,7 @@ export function emptyStore() {
     archive: [],
     candidates: [],
     misses: [],
+    exclusions: [],
   };
 }
 
@@ -405,35 +406,16 @@ function coreSubject(surface, bullet, seen) {
   return key;
 }
 
-/**
- * backfill slice one: conventions registry + AGENTS/SOUL core.
- * idempotent: same subject + same statement skips; changed
- * statement queues a candidate (drift), never silent overwrite.
- * inference-provenance conventions queue as candidates
- * (candidate-vs-ruling gate). marks surfaces backfilled.
- */
-export function backfill(store, { agentsPath = join(homedir(), "AGENTS.md"),
+/** surface statements as backfill inputs, read-only. shared by
+ * backfill (ingest) and review (drift check) so both compare
+ * against exactly the same surface shape. */
+export function surfaceInputs({ agentsPath = join(homedir(), "AGENTS.md"),
   soulPath = join(homedir(), "SOUL.md"), now = new Date() } = {}) {
-  const report = { conventions: { added: 0, skipped: 0, candidates: 0 },
-    "agents-core": { added: 0, skipped: 0, candidates: 0 },
-    "soul-core": { added: 0, skipped: 0, candidates: 0 } };
+  const inputs = [], missing = [];
   const taskTypesOf = (id) => Object.entries(TASK_TYPES)
     .filter(([, ids]) => ids.includes(id)).map(([t]) => t);
-  const ingest = (surface, input) => {
-    const exact = store.decisions.find((d) => d.subject_key === input.subject_key);
-    if (exact && exact.statement === input.statement) { report[surface].skipped++; return; }
-    if (exact) {
-      toCandidate(store, { ...input, id: exact.id, instance: store.instance,
-        version: exact.version, status: "candidate", supersedes: [] },
-        "backfill drift: surface statement differs from current record", now);
-      report[surface].candidates++; return;
-    }
-    const r = writeDecision(store, input, { principal: "tacitus" }, { now });
-    if (r.outcome === "current") report[surface].added++;
-    else report[surface].candidates++;
-  };
   for (const e of ENTRIES) {
-    ingest("conventions", {
+    inputs.push({ surface: "conventions", input: {
       subject_key: `convention:${e.id}`,
       taxonomy: KB_TAXONOMY[e.kb] || "procedural/conventions",
       scope: "global",
@@ -446,13 +428,13 @@ export function backfill(store, { agentsPath = join(homedir(), "AGENTS.md"),
       force_new_subject: true,
       task_types: taskTypesOf(e.id),
       strength: e.strength,
-    });
+    } });
   }
   for (const [surface, path] of [["agents-core", agentsPath], ["soul-core", soulPath]]) {
-    if (!existsSync(path)) { report[surface].missing = path; continue; }
+    if (!existsSync(path)) { missing.push({ surface, path }); continue; }
     const seen = new Set();
     for (const bullet of coreBullets(readFileSync(path, "utf8"))) {
-      ingest(surface, {
+      inputs.push({ surface, input: {
         subject_key: coreSubject(surface === "agents-core" ? "agents" : "soul", bullet, seen),
         taxonomy: "principle/core",
         scope: "global",
@@ -463,9 +445,42 @@ export function backfill(store, { agentsPath = join(homedir(), "AGENTS.md"),
         rationale: "bootstrap core backfill slice one (character/principles, always true before everything)",
         ratified: true,
         force_new_subject: true,
-      });
+      } });
     }
   }
+  return { inputs, missing };
+}
+
+/**
+ * backfill slice one: conventions registry + AGENTS/SOUL core.
+ * idempotent: same subject + same statement skips; changed
+ * statement queues a candidate (drift), never silent overwrite.
+ * inference-provenance conventions queue as candidates
+ * (candidate-vs-ruling gate). marks surfaces backfilled.
+ */
+export function backfill(store, { agentsPath = join(homedir(), "AGENTS.md"),
+  soulPath = join(homedir(), "SOUL.md"), now = new Date() } = {}) {
+  const report = { conventions: { added: 0, skipped: 0, candidates: 0 },
+    "agents-core": { added: 0, skipped: 0, candidates: 0 },
+    "soul-core": { added: 0, skipped: 0, candidates: 0 } };
+  const ingest = (surface, input) => {
+    const exact = store.decisions.find((d) => d.subject_key === input.subject_key);
+    if (exact && exact.statement === input.statement) { report[surface].skipped++; return; }
+    if (isExcluded(store, candidateKey(input.subject_key, input.statement), now)) {
+      report[surface].excluded = (report[surface].excluded || 0) + 1; return; }
+    if (exact) {
+      toCandidate(store, { ...input, id: exact.id, instance: store.instance,
+        version: exact.version, status: "candidate", supersedes: [] },
+        "backfill drift: surface statement differs from current record", now);
+      report[surface].candidates++; return;
+    }
+    const r = writeDecision(store, input, { principal: "tacitus" }, { now });
+    if (r.outcome === "current") report[surface].added++;
+    else report[surface].candidates++;
+  };
+  const { inputs, missing } = surfaceInputs({ agentsPath, soulPath, now });
+  for (const m of missing) report[m.surface].missing = m.path;
+  for (const { surface, input } of inputs) ingest(surface, input);
   for (const surface of Object.keys(report)) {
     if (report[surface].missing) continue;
     store.surfaces[surface] = { backfilled: true,
@@ -476,6 +491,212 @@ export function backfill(store, { agentsPath = join(homedir(), "AGENTS.md"),
     current_total: store.decisions.length,
     candidates_total: store.candidates.length,
     unmined_surfaces: unminedSurfaces(store) };
+}
+
+/** recorded exclusions: reject (permanent) / defer (until date)
+ * adjudications, keyed by review item key, so excluded items do
+ * not resurface in later review batches or backfill re-runs. */
+export const stmtHash = (s) => createHash("sha256")
+  .update(String(s)).digest("hex").slice(0, 12);
+export const candidateKey = (subject, statement) =>
+  `candidate:${subject}:${stmtHash(statement)}`;
+
+export function recordExclusion(store, { key, action, by = null,
+  reason = null, days = null }, { now = new Date() } = {}) {
+  if (!key) return { ok: false, error: "exclusion key required" };
+  if (!["reject", "defer"].includes(action))
+    return { ok: false, error: "exclusion action must be reject|defer" };
+  store.exclusions = store.exclusions || [];
+  const until = action === "defer"
+    ? new Date(now.getTime() + (days ?? 7) * 86400000).toISOString() : null;
+  const rec = { key, action, by, reason, at: now.toISOString(), until };
+  store.exclusions = store.exclusions.filter((e) => e.key !== key);
+  store.exclusions.push(rec);
+  return { ok: true, cmd: action === "defer" ? "defer" : "exclude",
+    exclusion: rec };
+}
+
+export function isExcluded(store, key, now = new Date()) {
+  return (store.exclusions || []).some((e) => e.key === key &&
+    (e.action === "reject" || !e.until || e.until > now.toISOString()));
+}
+
+export const REVIEW_CADENCES = ["daily", "weekly", "monthly"];
+
+/**
+ * regular decisions review (oz, 2026-12-31: daily/weekly/monthly
+ * like wiki candidates). read-only: never promotes, supersedes,
+ * or retires; adjudication is reject/defer/promote/supersede as
+ * separate explicit acts. daily: candidate queue, drift vs
+ * backfill sources, contradictions, low-confidence links, miss
+ * counts. weekly adds staleness + dead scope. monthly adds
+ * taxonomy audit, backfill coverage, miss trend, supersession
+ * chain sanity. excluded items suppressed and counted; zero
+ * items is an explicit zero line with counts checked, never
+ * silence.
+ */
+export function reviewDecisions(store, { cadence = "daily",
+  now = new Date(), staleDays = 90, agentsPath, soulPath,
+  workspaceDir = join(homedir(), "workspace") } = {}) {
+  if (!REVIEW_CADENCES.includes(cadence))
+    return { ok: false, error: `cadence must be ${REVIEW_CADENCES.join("|")}` };
+  const items = [];
+  const add = (kind, key, subject_key, detail, extra = {}) =>
+    items.push({ kind, key, subject_key, detail, ...extra });
+
+  for (const c of store.candidates)
+    add("candidate", candidateKey(c.subject_key, c.statement),
+      c.subject_key, c.reason, { candidate_id: c.candidate_id,
+        queued_at: c.queued_at, statement: c.statement });
+
+  const { inputs, missing } = surfaceInputs({ agentsPath, soulPath, now });
+  let driftChecked = 0;
+  for (const { surface, input } of inputs) {
+    const exact = store.decisions.find((d) => d.subject_key === input.subject_key);
+    if (!exact) continue;
+    driftChecked++;
+    if (exact.statement !== input.statement)
+      add("drift", `drift:${input.subject_key}:${stmtHash(input.statement)}`,
+        input.subject_key,
+        `${surface} surface statement differs from current v${exact.version}`,
+        { surface, current_statement: exact.statement,
+          surface_statement: input.statement });
+  }
+
+  const bySubject = new Map();
+  for (const d of store.decisions)
+    bySubject.set(d.subject_key, [...(bySubject.get(d.subject_key) || []), d]);
+  for (const [subject, rows] of bySubject)
+    if (rows.length > 1)
+      add("contradiction", `contradiction:${subject}:${rows.length}`, subject,
+        `${rows.length} current records, unresolved — adjudicate, never silently pick`,
+        { versions: rows.map((d) => d.version) });
+
+  for (const d of store.decisions) {
+    const archived = supersededCount(store, d);
+    if (archived > 0 && (d.link_confidence ?? 1) < LINK_CONFIDENCE_FLOOR)
+      add("low-confidence-link", `low-confidence:${d.subject_key}:v${d.version}`,
+        d.subject_key,
+        `supersession link confidence ${d.link_confidence} below ${LINK_CONFIDENCE_FLOOR}`,
+        { link_confidence: d.link_confidence, superseded_count: archived });
+  }
+
+  const sections = { misses: missCounts(store) };
+
+  if (cadence !== "daily") {
+    const cutoff = now.getTime() - staleDays * 86400000;
+    for (const d of store.decisions) {
+      if (new Date(d.decided_at).getTime() < cutoff)
+        add("stale", `stale:${d.subject_key}:v${d.version}`, d.subject_key,
+          `decided ${d.decided_at}, untouched past ${staleDays}d — still applies?`,
+          { decided_at: d.decided_at, scope: d.scope });
+      const m = String(d.scope).match(/^(?:project:)?([a-z0-9][a-z0-9._-]*)(?:\/|:|$)/);
+      if (d.scope !== "global" && m &&
+          (d.scope.startsWith("project:") || d.scope.includes("/")) &&
+          !existsSync(join(workspaceDir, m[1])))
+        add("dead-scope", `dead-scope:${d.subject_key}:${d.scope}`,
+          d.subject_key,
+          `scope ${d.scope}: no workspace dir ${m[1]} (heuristic, verify)`,
+          { scope: d.scope });
+    }
+  }
+
+  if (cadence === "monthly") {
+    const taxIssues = [];
+    const aliasSeen = new Map();
+    for (const [node, meta] of Object.entries(store.taxonomy.nodes)) {
+      const used = store.decisions.filter((d) => d.taxonomy === node).length;
+      if (!used) taxIssues.push({ node, issue: "empty node, no current decisions" });
+      for (const a of meta.aliases || []) {
+        if (aliasSeen.has(a))
+          taxIssues.push({ node, issue: `alias ${a} also on ${aliasSeen.get(a)}` });
+        aliasSeen.set(a, node);
+      }
+    }
+    for (const d of store.decisions) {
+      const meta = store.taxonomy.nodes[d.taxonomy];
+      if (!meta) taxIssues.push({ node: d.taxonomy,
+        issue: `${d.subject_key}: taxonomy node missing` });
+      else if (meta.class !== d.class) taxIssues.push({ node: d.taxonomy,
+        issue: `${d.subject_key}: class ${d.class} != node class ${meta.class}` });
+    }
+    for (const t of taxIssues)
+      add("taxonomy", `taxonomy:${t.node}:${stmtHash(t.issue)}`, null,
+        `${t.node}: ${t.issue}`, { node: t.node });
+
+    sections.coverage = {
+      surfaces: store.surfaces,
+      unmined_surfaces: unminedSurfaces(store),
+      current: store.decisions.length,
+      drift_checked: driftChecked,
+      missing_sources: missing,
+    };
+
+    const day = 86400000, t = now.getTime();
+    const windowCounts = (from, to) => {
+      const c = Object.fromEntries(MISS_CLASSES.map((k) => [k, 0]));
+      let total = 0;
+      for (const m of store.misses) {
+        const ts = new Date(m.ts).getTime();
+        if (ts >= from && ts < to) { c[m.class] = (c[m.class] || 0) + 1; total++; }
+      }
+      return { total, ...c };
+    };
+    sections.miss_trend = {
+      last_30d: windowCounts(t - 30 * day, t + 1),
+      prior_30d: windowCounts(t - 60 * day, t - 30 * day),
+    };
+
+    const chainIssues = [];
+    const currentIds = new Set(store.decisions.map((d) => d.id));
+    const byId = new Map();
+    for (const a of store.archive)
+      byId.set(a.id, [...(byId.get(a.id) || []), a]);
+    for (const [id, rows] of byId) {
+      const sorted = [...rows].sort((a, b) => a.version - b.version);
+      if (!currentIds.has(id))
+        chainIssues.push(`${id}: archived versions but no current record (orphan)`);
+      sorted.forEach((a, i) => {
+        if (a.version !== i + 1)
+          chainIssues.push(`${id}: version gap at v${a.version}, expected v${i + 1}`);
+        if (a.superseded_by !== `${id}@v${a.version + 1}`)
+          chainIssues.push(`${id} v${a.version}: superseded_by ${a.superseded_by} != ${id}@v${a.version + 1}`);
+        if (!(a.valid_from < a.valid_to))
+          chainIssues.push(`${id} v${a.version}: validity span inverted/empty`);
+        const next = sorted[i + 1];
+        if (next && a.valid_to > next.valid_from)
+          chainIssues.push(`${id} v${a.version}: validity overlaps v${next.version}`);
+      });
+      const cur = store.decisions.find((d) => d.id === id);
+      if (cur && cur.version !== sorted.length + 1)
+        chainIssues.push(`${id}: current v${cur.version}, archive holds ${sorted.length} (expected current v${sorted.length + 1})`);
+      if (cur) for (const ref of cur.supersedes || [])
+        if (!rows.some((a) => `${a.id}@v${a.version}` === ref))
+          chainIssues.push(`${id}: supersedes ref ${ref} not in archive`);
+    }
+    for (const issue of chainIssues)
+      add("chain", `chain:${stmtHash(issue)}`, null, issue);
+    sections.chain_checked = { archived: store.archive.length,
+      chains: byId.size, issues: chainIssues.length };
+  }
+
+  const visible = items.filter((i) => !isExcluded(store, i.key, now));
+  const checked = {
+    current: store.decisions.length,
+    candidates: store.candidates.length,
+    archived: store.archive.length,
+    drift_checked: driftChecked,
+    misses: store.misses.length,
+    exclusions: (store.exclusions || []).length,
+  };
+  return { ok: true, cmd: "review", cadence, at: now.toISOString(),
+    items: visible, item_count: visible.length,
+    suppressed_excluded: items.length - visible.length,
+    checked, sections,
+    ...(visible.length ? {} : { zero:
+      `0 items — checked ${checked.current} current, ${checked.candidates} candidates, ` +
+      `${checked.drift_checked} surface statements, ${checked.archived} archived; ` +
+      `nothing needs adjudication` }) };
 }
 
 export function renderDecisions(store) {
@@ -563,13 +784,28 @@ const SUBCOMMANDS = {
   promote: (store, { flags, pos }) => promoteCandidate(store, pos[0],
     { principal: flags.by, principalScope: flags.principal_scope,
       instance: flags.instance }),
-  reject: (store, { pos }) => {
+  reject: (store, { flags, pos }) => {
     const i = store.candidates.findIndex((c) => c.candidate_id === pos[0]);
     if (i < 0) return { ok: false, error: `unknown candidate: ${pos[0]}` };
     const [gone] = store.candidates.splice(i, 1);
+    const ex = recordExclusion(store, {
+      key: candidateKey(gone.subject_key, gone.statement),
+      action: "reject", by: flags.by, reason: flags.reason });
     return { ok: true, cmd: "reject", rejected: gone.candidate_id,
-      subject_key: gone.subject_key };
+      subject_key: gone.subject_key, exclusion: ex.exclusion };
   },
+  defer: (store, { flags, pos }) => {
+    let key = pos[0];
+    const cand = store.candidates.find((c) => c.candidate_id === pos[0]);
+    if (cand) key = candidateKey(cand.subject_key, cand.statement);
+    return recordExclusion(store, { key, action: "defer",
+      by: flags.by, reason: flags.reason,
+      days: flags.days ? Number(flags.days) : null });
+  },
+  review: (store, { flags }) => reviewDecisions(store, {
+    cadence: flags.cadence || "daily",
+    staleDays: flags.stale_days ? Number(flags.stale_days) : undefined,
+    agentsPath: flags.agents, soulPath: flags.soul }),
   miss: (store, { flags, pos }) => logMiss(store, {
     decision_id: flags.decision || null,
     subject_key: flags.subject || pos[0] || null,
@@ -599,10 +835,12 @@ const SUBCOMMANDS = {
 };
 
 const READ_ONLY = new Set(["check", "query", "provenance", "candidates",
-  "misses", "doctor"]);
+  "misses", "doctor", "review"]);
 
 /** cli: casu decisions check|write|supersede|query|provenance|
- * candidates|promote|reject|miss|misses|taxonomy|backfill|render|doctor */
+ * candidates|promote|reject|defer|review|miss|misses|taxonomy|
+ * backfill|render|doctor. review is read-only; reject/defer
+ * record exclusions so items do not resurface. */
 export function decisionsCli(args = [], opts = {}) {
   const [head, ...rest] = args;
   if (!head || !SUBCOMMANDS[head])
@@ -669,6 +907,29 @@ export function formatDecisions(r) {
       `  taxonomy v${r.taxonomy_version}; unmined: ${r.unmined_surfaces.join(", ") || "none"}`,
       ...r.flags.map((f) => `  ▲ ${f.kind}: ${f.detail}`),
       r.flags.length ? "" : "  ● store clean"].filter(Boolean).join("\n");
+  if (r.cmd === "review") {
+    const lines = [`casu decisions review (${r.cadence}): ${r.item_count} item(s)` +
+      (r.suppressed_excluded ? `, ${r.suppressed_excluded} excluded suppressed` : "")];
+    if (r.zero) lines.push(`  ● ${r.zero}`);
+    const byKind = new Map();
+    for (const i of r.items) byKind.set(i.kind, [...(byKind.get(i.kind) || []), i]);
+    for (const [kind, rows] of byKind) {
+      lines.push(`  ${kind} (${rows.length}):`);
+      for (const i of rows)
+        lines.push(`    ▲ ${i.subject_key || ""} ${i.detail} [key ${i.key}]`);
+    }
+    lines.push(`  misses: ${JSON.stringify(r.sections.misses)}`);
+    if (r.sections.coverage)
+      lines.push(`  coverage: unmined=${r.sections.coverage.unmined_surfaces.join(",") || "none"} current=${r.sections.coverage.current}`);
+    if (r.sections.miss_trend)
+      lines.push(`  miss trend: last30=${r.sections.miss_trend.last_30d.total} prior30=${r.sections.miss_trend.prior_30d.total}`);
+    lines.push("  adjudicate: promote|reject|defer <key> / supersede — review itself changes nothing");
+    return lines.join("\n");
+  }
+  if (r.cmd === "defer")
+    return `deferred until ${r.exclusion.until}: ${r.exclusion.key}`;
+  if (r.cmd === "reject")
+    return `rejected ${r.rejected} ${r.subject_key}; exclusion recorded, will not resurface`;
   if (r.cmd === "miss")
     return `miss logged: ${r.record.class} ${r.record.subject_key || r.record.decision_id || ""} counts=${JSON.stringify(r.counts)}`;
   if (r.cmd === "render") return r.text || `rendered ${r.bytes}b -> ${r.file}`;
