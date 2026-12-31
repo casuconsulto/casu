@@ -25,3 +25,20 @@ operations declaration (kb fetch). first live list: vm fetch
 reachable v0.1.0 kinds article-text/media/youtube-transcript
 breakers healthy, flyusa-32 + cloud unreachable named, ec2
 fetch planned, cloudzy/ec2 host-report reporting.
+
+## merge 2026-12-31
+
+- 2026-12-24: oz delegate architecture invariant — relay
+  messages plus enumerate/query capabilities only;
+  consumers ship control message and payload to a delegate
+  advertising what they need; system knows nothing of
+  consumer logic, properties vendor their own extensions.
+  memory 2026-12-24 line 142, claim
+  927c38034f5ff0f73c66337422fec41d.
+- 2026-12-24: oz pushed back on heavy discovery-trust
+  gating for tailnet delegates; tailnet presence is a
+  strong trust signal, local-network discovery is the
+  candidate-only case. memory 2026-12-24 line 117, claim
+  fcd609191da536cc82c0e345487485a0.
+- merged 2026-12-31 from the manual dec 24-30 candidate
+  sample, oz-approved cohort (updates as merges).

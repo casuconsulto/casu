@@ -84,3 +84,13 @@ snapshots/mcp-scan-dismissals.json; re-flags only when
 the evidence kinds change. prompt shape: build a stub
 (`casu new mcp-connector <name>`), later, or never —
 dismissal is the never with a reason attached.
+
+grant scope, not foreign-safety: every mcp endpoint is
+designed for an agent to operate, and tacitus is also a
+foreign caller from the mcp system's perspective. access
+tiers are grant scope — what this credential may do — not
+foreign-safety classes that assume outside agents get a
+lesser kind of access. a foreign agent within its grant
+acts as an operator, including cleanup operations on its
+own test artifacts; designing an endpoint as tacitus-only
+with foreign access bolted on is the framing error.

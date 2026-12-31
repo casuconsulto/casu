@@ -34,3 +34,18 @@ wiki tools repointed from the november docs-site dataset to
 the living-wiki nodes, scope-aware by oz's ruling. boundary
 probe round: private node reads answer not-found, writes are
 elicit create + wiki candidate only.
+
+## merge 2026-12-31
+
+- 2026-12-24: oz corrected the casu-mcp framing — all mcp
+  endpoints designed for an agent to operate, tacitus also
+  a foreign caller, access tiers are grant scope not
+  foreign-safety classes. memory 2026-12-24 line 310,
+  claim c948b9c990156946e5fbbdd550ad0481.
+- 2026-12-24: oz wants a foreign agent on the casu
+  connector able to act as operator, cleanup of its own
+  test artifacts included. memory 2026-12-24 line 321,
+  claim b709ba83bdd7de1650811da5560c0a2b. (named agent in
+  the claim scrubbed to role; the operator point stands.)
+- merged 2026-12-31 from the manual dec 24-30 candidate
+  sample, oz-approved cohort (updates as merges).

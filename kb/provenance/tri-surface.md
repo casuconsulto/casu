@@ -28,3 +28,29 @@ evidence live here.
 - owed at registration: go library slice (spec slice 4, timing
   open call), retrofit queue in inventory order, discord
   git-feed registration (#git-misc + #git-projects).
+
+## merge 2026-12-31
+
+body already carries the merged claims (declare once in
+code beside handlers, generated surfaces, vendored
+adapter/extension casu reads, artifact-producing services
+born with all three surfaces); no body change, provenance
+recorded here.
+
+- 2026-12-28: oz generalized the three-surfaces pattern
+  beyond fetch to paste, go, and any artifact-producing
+  service — service api core, casu verb, casu-mcp module.
+  memory 2026-12-28 line 1084, claim
+  7b1b0f42d769ba1cc599180d048a306e.
+- 2026-12-28: oz chose declare-operations-once,
+  generate-surfaces, specialized services exposing a
+  vendored adapter casu reads instead of casu knowing
+  every interaction shape up front. memory 2026-12-28
+  line 1095, claim ad74a2d315914f473ee0d15247278df9.
+- 2026-12-28: oz chose declaration in code beside the
+  handlers with generated manifest over a hand-maintained
+  manifest file. memory 2026-12-28 line 1105, claim
+  e99f56d88758f9ca1591226777d947aa.
+- merged 2026-12-31 from the manual dec 24-30 candidate
+  sample, oz-approved cohort (updates as merges);
+  body already-present, twin-only change.

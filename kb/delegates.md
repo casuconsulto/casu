@@ -12,3 +12,15 @@ ec2 delegate: same shape second host — /home/ubuntu/casu-delegate/delegate.mjs
 
 phantom preview hosts: a manual `preview_host` with no caddy vhost and no preview origin is not a surface — wildcard `*.preview` dns resolves, caddy closes unknown sni (curl 000, same as a nonexistent label), so registry `preview_host` is set only for real vhosts. delegate spot-check samples manifest-declared verify/health urls (spot_urls in desired/applied), never a bare manual preview_host.
 delegate list (enumeration verb): `casu delegate list [--no-probe] [--timeout-ms n] [--json]` lists delegates and capabilities — fetch instances (planned per spec, registry-recorded, and peers the local instance advertises; reachable ones capability-probed live with short timeout: presence, version, kinds, capabilities, breaker/wall state; unreachable named with the error, never hidden) plus host-report delegates (cloudzy/ec2 presence from cached signed report age). tailnet peers included when `tailscale status` carries a peer table here, named unreadable when it does not. knowledge surface, not a delegation trigger: status|doctor|ingest still judge host reports, fetch submit is the trigger. declared as delegate.list in src/fetch-operations.js (tri-surface declaration, kb fetch); implementation src/delegate-list.js, separate because src/delegate.js ships standalone to delegate hosts.
+
+delegate invariant: the system only relays messages to
+delegate instances and enumerates/queries instances for
+capabilities. consumers find a delegate advertising the
+capabilities they need and ship it a control message plus
+payload. the delegation system knows nothing about the
+logic or structure of its consumers — it is infrastructure
+for communication and discovery, ferrying bytes blissfully
+ignorant; individual properties may vendor their own
+specific extensions on top. tailnet presence is itself a
+strong trust signal, not something needing heavy discovery
+gating; candidate-only discovery is the local-network case.
