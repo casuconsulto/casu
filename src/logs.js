@@ -280,7 +280,7 @@ export function storeExists(store = STORE) { return existsSync(store); }
  * held thousands of lines). token value never returned/logged. */
 export async function consultLogs({ since = "30d", kinds: wantKinds = true,
   aggregate: wantAggregate = true,
-  cfg = consultConfig(), fetchImpl = fetch, timeoutMs = 5000,
+  cfg = consultConfig(), fetchImpl = fetch, timeoutMs = 10000,
   now = () => new Date().toISOString() } = {}) {
   const fetched_at = now();
   if (!cfg)
