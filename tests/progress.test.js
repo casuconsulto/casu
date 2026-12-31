@@ -160,3 +160,25 @@ test("update kinds: advancing moves meter, state is note-only", () => {
   expect(() => report({ id: "k1", owner: "o", label: "k",
     update_kind: "vibes" })).toThrow(/update_kind unknown/);
 });
+
+test("terminal final: late update anomaly, same terminal idempotent", () => {
+  report({ id: "t1", owner: "o", label: "t", done: 1, total: 1,
+    terminal: "done" });
+  expect(report({ id: "t1", owner: "o", label: "t", done: 1, total: 1,
+    terminal: "done" }).terminal).toBe("done");
+  expect(() => report({ id: "t1", owner: "o", label: "t", done: 1,
+    total: 1 })).toThrow(/anomaly/);
+});
+
+test("outbox: failed push queues, flush delivers and clears", async () => {
+  const { flushOutbox } = await import("../src/progress.js");
+  const outbox = join(mkdtempSync(join(tmpdir(), "prog-")), "outbox.jsonl");
+  const cfg = { url: "https://api.example/casu", token: "t" };
+  const bad = await pushCentral({ id: "o1", owner: "o", label: "o" },
+    { config: cfg, outbox,
+      fetchFn: async () => { throw new Error("down"); } });
+  expect(bad.pushed).toBe(false); expect(bad.outbox_queued).toBe(1);
+  const flushed = await flushOutbox({ config: cfg, outbox,
+    fetchFn: async () => ({ ok: true, status: 200 }) });
+  expect(flushed).toEqual({ flushed: 1, queued: 0 });
+});

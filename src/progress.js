@@ -27,7 +27,7 @@ export const SOURCES = ["push", "direct"];
 export const UPDATE_KINDS = ["advancing", "state"];
 // stale thresholds by class: machine rows should be near-live,
 // agent rows are last-known and age honestly.
-export const STALE_MS = { machine: 2 * 60 * 1000, agent: 15 * 60 * 1000 };
+export const STALE_MS = { machine: 2 * 60 * 1000, agent: 30 * 60 * 1000 };
 export const RETENTION_DAYS = 7;
 const FIELDS = ["id", "owner", "label", "class", "phase", "note",
   "done", "total", "terminal", "heartbeat", "test",
@@ -99,6 +99,10 @@ export function report(input = {}, { store = STORE, now = Date.now() } = {}) {
     return normalize(rec, now);
   }
   if (!owner || !label) throw new Error("progress report requires id, owner, label");
+  // terminal receipt is final (oz settled): late updates are
+  // anomalies, named; same terminal re-report is idempotent.
+  if (prev?.terminal && terminal !== prev.terminal)
+    throw new Error(`progress anomaly: ${id} already terminal (${prev.terminal}), late update refused`);
   const done = Number(input.done ?? prev?.done ?? 0);
   const total = Number(input.total ?? prev?.total ?? 0);
   if (!Number.isFinite(done) || !Number.isFinite(total) || done < 0 || total < 0 || done > total)
@@ -200,21 +204,59 @@ export function centralConfig(env = process.env) {
   return null;
 }
 
+/** local outbox: central is truth, local store is cache/outbox
+ * (oz settled). failed pushes queue here and flush on later
+ * reports/sweeps; reporting never blocks the job. */
+export const OUTBOX = process.env.CASU_PROGRESS_OUTBOX ||
+  join(dirname(STORE), "progress-outbox.jsonl");
+function queueOutbox(record, outbox = OUTBOX) {
+  try {
+    mkdirSync(dirname(outbox), { recursive: true });
+    const lines = existsSync(outbox)
+      ? readFileSync(outbox, "utf8").split("\n").filter(Boolean) : [];
+    // dedupe by id: latest record wins
+    const kept = lines.filter((l) => {
+      try { return JSON.parse(l).id !== record.id; } catch { return false; }
+    });
+    kept.push(JSON.stringify(record));
+    writeFileSync(outbox, kept.join("\n") + "\n");
+    return kept.length;
+  } catch { return null; }
+}
+export async function flushOutbox({ config = centralConfig(),
+  fetchFn = fetch, outbox = OUTBOX } = {}) {
+  if (!config || !existsSync(outbox)) return { flushed: 0, queued: 0 };
+  const lines = readFileSync(outbox, "utf8").split("\n").filter(Boolean);
+  const remaining = [];
+  let flushed = 0;
+  for (const l of lines) {
+    let rec; try { rec = JSON.parse(l); } catch { continue; }
+    const r = await pushCentral(rec, { config, fetchFn, outbox: null });
+    if (r.pushed) flushed++; else remaining.push(l);
+  }
+  writeFileSync(outbox, remaining.length ? remaining.join("\n") + "\n" : "");
+  return { flushed, queued: remaining.length };
+}
+
 /** push one record to the central ec2 apparatus. returns a
- * labeled result; never throws into the producer's path. */
+ * labeled result; never throws into the producer's path.
+ * failure queues to the outbox (outbox:null disables, used by
+ * flush itself). */
 export async function pushCentral(record, { config = centralConfig(),
-  fetchFn = fetch } = {}) {
-  if (!config) return { pushed: false, reason: "central not configured (CASU_PROGRESS_URL+TOKEN or ~/.config/casu/progress-tokens.json)" };
+  fetchFn = fetch, outbox = OUTBOX } = {}) {
+  const fail = (reason) => ({ pushed: false, reason,
+    outbox_queued: outbox ? queueOutbox(record, outbox) : null });
+  if (!config) return fail("central not configured (CASU_PROGRESS_URL+TOKEN or ~/.config/casu/progress-tokens.json)");
   try {
     const r = await fetchFn(`${config.url}/progress/report`, {
       method: "POST",
       headers: { "content-type": "application/json",
         authorization: `Bearer ${config.token}` },
       body: JSON.stringify(record) });
-    if (!r.ok) return { pushed: false, reason: `central intake http ${r.status}` };
+    if (!r.ok) return fail(`central intake http ${r.status}`);
     return { pushed: true, url: config.url };
   } catch (e) {
-    return { pushed: false, reason: `central intake unreachable: ${e.message}` };
+    return fail(`central intake unreachable: ${e.message}`);
   }
 }
 
@@ -336,7 +378,7 @@ export async function sweepStaleQueries({ store = STORE,
     .filter((r) => r.query_address || r.endpoint)
     .filter((r) => {
       if (!r.last_query_at) return true;
-      const backoff = Math.min(15 * 60_000 * 2 ** (r.query_attempts || 0),
+      const backoff = Math.min(30 * 60_000 * 2 ** (r.query_attempts || 0),
         4 * 3600_000);
       return now - Date.parse(r.last_query_at) >= backoff;
     });
