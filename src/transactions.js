@@ -7,7 +7,7 @@ import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
 import { fire, staleProposals } from "./tx-lifecycle.js";
-import { report as progressReport, maybePush } from "./progress.js";
+import { report as progressReport, maybePush, show as progressShow } from "./progress.js";
 
 export const STORE = process.env.CASU_TX_STORE || join(import.meta.dirname, "..", "snapshots", "transactions");
 const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
@@ -877,6 +877,28 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
       tx.sealSummary = seal.result.summary; discharged.push(tx.id);
     }
     save(tx);
+    // ambient state-of-affairs update (oz seq amendment):
+    // command completion inside a tx context sends a state
+    // update — command identity only, no args/secrets —
+    // throttled 60s and deduped by note. meter untouched.
+    try {
+      const ident = String(command || "").trim().split(/\s+/)
+        .slice(0, 2).map((t) => t.split("/").pop())
+        .filter((t) => /^[a-z0-9._-]+$/i.test(t)).join(" ");
+      if (ident) {
+        const note = `command stream: ${ident} exit ${exit} in ${root.split("/").pop()}`;
+        let prev = null;
+        try { prev = progressShow(`tx:${tx.id}`); } catch { /* first */ }
+        const throttled = prev?.last_state_at
+          && Date.now() - Date.parse(prev.last_state_at) < 60_000;
+        if (!throttled && prev?.note !== note) {
+          const row = progressReport({ id: `tx:${tx.id}`, owner: "tx",
+            label: tx.title, class: "agent", source: "push",
+            note, update_kind: "state" });
+          maybePush(row);
+        }
+      }
+    } catch { /* ambient only; never break exec.post */ }
   }
   return { discharged, root, events: events.map((e) => e.kind) };
 }

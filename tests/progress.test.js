@@ -145,3 +145,18 @@ test("sweep: stale agent queried once, backoff blocks hammering", async () => {
   expect(second.results.map((r) => r.id)).not.toContain("s1");
   expect(calls).toBe(1);
 });
+
+test("update kinds: advancing moves meter, state is note-only", () => {
+  const a = report({ id: "k1", owner: "o", label: "k", done: 1, total: 4,
+    phase: "build" });
+  expect(a.update_kind).toBe("advancing");
+  const s = report({ id: "k1", owner: "o", label: "k",
+    note: "command stream: git push exit 0 in casu" });
+  expect(s.update_kind).toBe("state");
+  expect(s.done).toBe(1); expect(s.last_state_at).not.toBeNull();
+  expect(s.last_advance_at).toBe(a.last_advance_at);
+  const a2 = report({ id: "k1", owner: "o", label: "k", done: 2, total: 4 });
+  expect(a2.update_kind).toBe("advancing");
+  expect(() => report({ id: "k1", owner: "o", label: "k",
+    update_kind: "vibes" })).toThrow(/update_kind unknown/);
+});

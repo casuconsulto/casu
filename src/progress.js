@@ -21,13 +21,17 @@ export const CLASSES = ["machine", "agent"];
 // own queryable endpoint/socket/local state — the realtime
 // path for machine producers. record names which + endpoint.
 export const SOURCES = ["push", "direct"];
+// two update kinds (oz seq amendment): advancing = meter/phase
+// moves; state = state-of-affairs freeform note, meter
+// unchanged (ambient shell command-stream updates land here).
+export const UPDATE_KINDS = ["advancing", "state"];
 // stale thresholds by class: machine rows should be near-live,
 // agent rows are last-known and age honestly.
 export const STALE_MS = { machine: 2 * 60 * 1000, agent: 15 * 60 * 1000 };
 export const RETENTION_DAYS = 7;
 const FIELDS = ["id", "owner", "label", "class", "phase", "note",
   "done", "total", "terminal", "heartbeat", "test",
-  "source", "endpoint", "query_address"];
+  "source", "endpoint", "query_address", "update_kind"];
 
 function load(store = STORE) {
   if (!existsSync(store)) return {};
@@ -55,6 +59,10 @@ export function normalize(r, now = Date.now()) {
     last_query_at: r.last_query_at || null,
     last_query_outcome: r.last_query_outcome || null,
     query_attempts: r.query_attempts || 0,
+    update_kind: UPDATE_KINDS.includes(r.update_kind)
+      ? r.update_kind : "advancing",
+    last_advance_at: r.last_advance_at || r.updated || null,
+    last_state_at: r.last_state_at || null,
     phase: r.phase || null,
     note: r.note || null, heartbeat_at: r.heartbeat_at || null,
     test: r.test === true || r.owner === "test",
@@ -95,12 +103,22 @@ export function report(input = {}, { store = STORE, now = Date.now() } = {}) {
   const total = Number(input.total ?? prev?.total ?? 0);
   if (!Number.isFinite(done) || !Number.isFinite(total) || done < 0 || total < 0 || done > total)
     throw new Error(`progress done/total invalid: ${done}/${total}`);
+  if (input.update_kind && !UPDATE_KINDS.includes(input.update_kind))
+    throw new Error(`progress update_kind unknown: ${input.update_kind} (${UPDATE_KINDS.join("|")})`);
+  const moved = !prev || done !== prev.done || total !== prev.total
+    || (phase != null && phase !== prev.phase) || terminal;
+  const kind = input.update_kind || (moved ? "advancing" : "state");
   const rec = { id, owner, label, class: cls, source,
     endpoint: input.endpoint ?? prev?.endpoint ?? null,
     query_address: input.query_address ?? prev?.query_address ?? null,
     last_query_at: prev?.last_query_at || null,
     last_query_outcome: prev?.last_query_outcome || null,
     query_attempts: prev?.query_attempts || 0,
+    update_kind: kind,
+    last_advance_at: kind === "advancing" ? iso
+      : prev?.last_advance_at || prev?.updated || null,
+    last_state_at: kind === "state" ? iso
+      : prev?.last_state_at || null,
     phase: phase ?? prev?.phase ?? null,
     note: note ?? prev?.note ?? null,
     done, total, started: prev?.started || iso, updated: iso,

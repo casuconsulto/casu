@@ -956,7 +956,7 @@ const progressRun = async ({ arg, args }) => {
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
   const KNOWN = ["--id", "--owner", "--label", "--class", "--phase",
     "--note", "--done", "--total", "--terminal", "--heartbeat",
-    "--source", "--endpoint", "--query-address", "--timeout-ms",
+    "--source", "--endpoint", "--query-address", "--timeout-ms", "--kind",
     "--active", "--stale", "--include-test",
     "--retention-days", "--apply", "--no-push"];
   for (const a of args.slice(1))
@@ -969,7 +969,8 @@ const progressRun = async ({ arg, args }) => {
       done: flag("--done") ?? undefined, total: flag("--total") ?? undefined,
       terminal: flag("--terminal"), heartbeat: args.includes("--heartbeat"),
       source: flag("--source") || undefined, endpoint: flag("--endpoint"),
-      query_address: flag("--query-address") });
+      query_address: flag("--query-address"),
+      update_kind: flag("--kind") || undefined });
     // push records needing central visibility (direct-source
     // records are read at their endpoint; the declaration
     // itself still pushes so infra knows where to look).
