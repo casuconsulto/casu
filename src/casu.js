@@ -33,6 +33,7 @@ import { progressDebt } from "./progress.js";
 import { logsDebt, consultConfig as logsConsultConfig } from "./logs.js";
 import { frictionDebt } from "./friction.js";
 import { shellBypassDebt } from "./shell-bypass.js";
+import { undeployedDebt } from "./undeployed.js";
 import { createRequire } from "node:module";
 // doctor-ast pulls typescript; load lazily so non-doctor verbs
 // don't pay for it (laziness default).
@@ -467,12 +468,21 @@ export function doctor(registry, opts = {}) {
   // informational only. kb/casu-shell-dogfood.
   const shell_bypass = opts.shellBypass === false ? null
     : shellBypassDebt({ path: opts.shellBypassPath });
+  // built-but-undeployed (oz 2026-12-31): aged prod-direct drift,
+  // last-touched commit vs deploy artifacts. kb built-undeployed.
+  const undeployed = opts.undeployed === false ? null
+    : undeployedDebt(registry, { now: opts.undeployedNow,
+        artifacts: opts.undeployedArtifacts,
+        lastTouched: opts.undeployedLastTouched,
+        auditPath: opts.auditPath, pendingPath: opts.undeployedPendingPath });
+  if (undeployed) for (const f of undeployed.flags)
+    debt[f.kind] = (debt[f.kind] || 0) + 1;
   const gh = ghState();
   const hosting = {};
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, progress, logs, friction, shell_bypass, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, progress, logs, friction, shell_bypass, undeployed, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -1231,7 +1241,7 @@ export const VERBS = [
           if (out.ok && !out.dry_run) appendAudit({ verb: "scaffold", type: out.type, name: out.name, dir: out.dir, files: out.written, placement: intake?.placement || null });
         }
       return out; } },
-  { name: "deploy", usage: "casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]",
+  { name: "deploy", usage: "casu deploy undeployed [--shape full|weekly-stale|daily-collapsed] | casu deploy <project> <dev|preview|prod> [--approved \"...\"] [--source <dir>] [--dry-run] | casu deploy rollback <project> [dev|preview]",
     run: async ({ verb, arg, args, json }) => { let out;
         const { deployProject, rollbackProject } = await import("./deploy.js");
         const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
@@ -1240,7 +1250,14 @@ export const VERBS = [
           dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests"),
           skipDns: args.includes("--skip-dns"),
           forceTarget: args.includes("--force-target") };
-        if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
+        if (arg === "undeployed") {
+          const { scanUndeployed, renderUndeployed } = await import("./undeployed.js");
+          const rows = scanUndeployed(loadRegistry());
+          const shape = flag("--shape");
+          out = shape ? { shape, text: renderUndeployed(rows, shape), rows }
+            : { rows, aged: rows.filter((r) => r.verdict === "built-undeployed").length };
+        }
+        else if (arg === "rollback") out = await rollbackProject(loadRegistry(), args[2], args[3] || "preview", opts);
         else out = await deployProject(loadRegistry(), arg, args[2] || "preview", opts);
       return out; } },
   { name: "problems", aliases: ["advisory"], usage: "casu problems|advisory [--no-live] [--no-logs] [--logs-since Nd] [--limit N] [--project X]",

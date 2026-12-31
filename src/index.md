@@ -1,6 +1,7 @@
 # src
 
 - casu.js: cli (verb dispatch table VERBS/VERB_TABLE, generated usage, unknown verb fails loud), registry load, type/tier + signature inference (type-signature-mismatch doctor flag), git/gh state, doctor flags/debt, kb explain, workpaths, where, index check, audit append.
+- undeployed.js: built-but-undeployed scan, registry deployables last-touched commit vs deploy artifacts, doctor kind built-undeployed aged named, casu deploy undeployed shapes full/weekly-stale/daily-collapsed. kb built-undeployed.
 - deploy.js: stage1 deploy module, environment gates (incl. embed/og prod block), driver routing dev/preview, prod block-proof, rollback redeploy, token/health verify public or labeled box-local, audit.
 - embed.js: og/twitter/favicon/theme/manifest gate (oz 2026-12-19 18:37 cst), applicability by type/tier/declaration, metadata parse, local asset + dimension proof, doctor flags embed-missing/embed-invalid. kb embed.
 - panel.js: admin panel render + local read/audit http server, casu core data, auth section controls (hosted gate in scripts/preview-server.py). sections declared in PANEL_SECTIONS registry manifest (seed 1 slice 2); menu/routing/search derive.
