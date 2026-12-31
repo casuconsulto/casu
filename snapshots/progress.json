@@ -113,6 +113,96 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:09:05.313Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:09:57.985Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:10:46.802Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:12:05.491Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:12:23.541Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:13:35.998Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:39:43.452Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:41:40.079Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:41:55.990Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:44:40.459Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -121,15 +211,15 @@
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
-    "update_kind": "state",
-    "last_advance_at": "2026-12-31T07:39:35.970Z",
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T08:44:40.459Z",
     "last_state_at": "2026-12-31T07:42:57.277Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2026-12-31T07:42:57.277Z",
+    "updated": "2026-12-31T08:44:40.459Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -177,6 +267,96 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:09:05.354Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:09:07.357Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:10:46.831Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:11:08.468Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:12:23.563Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:12:42.488Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:39:43.464Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:39:45.464Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:41:56.024Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:42:16.776Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -186,14 +366,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T07:39:01.385Z",
+    "last_advance_at": "2026-12-31T08:42:16.776Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T07:39:01.385Z",
+    "updated": "2026-12-31T08:42:16.776Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -223,6 +403,96 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:09:05.356Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:09:58.591Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:10:46.837Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:12:06.359Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:12:23.566Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:13:36.354Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:39:43.467Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:41:40.825Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:41:56.029Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:44:41.193Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -231,15 +501,15 @@
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
-    "update_kind": "state",
-    "last_advance_at": "2026-12-31T07:39:38.672Z",
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T08:44:41.193Z",
     "last_state_at": "2026-12-31T07:42:57.671Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T07:42:57.671Z",
+    "updated": "2026-12-31T08:44:41.193Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -250,20 +520,42 @@
     "label": "unified auth design + spec draft",
     "class": "agent",
     "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T08:11:58.294Z",
+        "phase": "deployed",
+        "done": 9,
+        "total": 10,
+        "note": "slice2 deployed exceptions named",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:24:54.122Z",
+        "phase": "slice2-cluster-f-done",
+        "done": 9,
+        "total": 10,
+        "note": "casu-mcp approve/mcp-consent/mcp-minter + approve pwa cut over live; signing untouched",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
     "endpoint": null,
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T06:53:01.887Z",
+    "last_advance_at": "2026-12-31T08:24:54.122Z",
     "last_state_at": null,
-    "phase": "slice2-clusters",
-    "note": "admin/store+recovery live, 6 surface clusters building",
-    "done": 3,
+    "phase": "slice2-cluster-f-done",
+    "note": "casu-mcp approve/mcp-consent/mcp-minter + approve pwa cut over live; signing untouched",
+    "done": 9,
     "total": 10,
     "started": "2026-12-31T05:28:49.690Z",
-    "updated": "2026-12-31T06:53:01.887Z",
+    "updated": "2026-12-31T08:24:54.122Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -274,20 +566,33 @@
     "label": "unified auth slice 2: every passcode surface",
     "class": "agent",
     "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T08:11:53.182Z",
+        "phase": "deployed-with-named-exceptions",
+        "done": 9,
+        "total": 10,
+        "note": "all deployable surfaces live oidc redirect verified; remaining: casu-mcp approve/consent/minter + approve pwa blocked execution-risk go-ahead, bidipoqo source-missing, infra canonical flip oz call, ransom guest invites oz tap, SES oz console",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
     "endpoint": null,
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T07:27:33.948Z",
+    "last_advance_at": "2026-12-31T08:11:53.182Z",
     "last_state_at": null,
-    "phase": "deploying",
-    "note": "clusters built/committed (F partial: casu-mcp+approve blocked execution-risk); deploy round2 running; la.playa passcode 410 intentional (player-api cut over), player-prod shell queued in round2 — login mid-cutover until it lands, then oidc redirect to auth host; infra preview wrong-target, canonical flip is oz call",
-    "done": 6,
+    "phase": "deployed-with-named-exceptions",
+    "note": "all deployable surfaces live oidc redirect verified; remaining: casu-mcp approve/consent/minter + approve pwa blocked execution-risk go-ahead, bidipoqo source-missing, infra canonical flip oz call, ransom guest invites oz tap, SES oz console",
+    "done": 9,
     "total": 10,
     "started": "2026-12-31T06:40:31.881Z",
-    "updated": "2026-12-31T07:27:33.948Z",
+    "updated": "2026-12-31T08:11:53.182Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1483,6 +1788,198 @@
     "updated": "2026-12-31T07:34:09.079Z",
     "heartbeat_at": null,
     "terminal": "done (tx closed)",
+    "test": false
+  },
+  "unified-auth-slice2-f": {
+    "id": "unified-auth-slice2-f",
+    "owner": "tacitus",
+    "label": "unified auth slice2 cluster F: casu-mcp + approve",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T08:18:22.959Z",
+        "phase": "inspecting",
+        "done": 0,
+        "total": 6,
+        "note": "oz go 02:18 cst; inspecting working trees, signing untouched",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:20:54.766Z",
+        "phase": "committing",
+        "done": 2,
+        "total": 6,
+        "note": "casu-mcp 382 pass 1 pre-existing bouncer fail; approve 143/143; secret scans clean",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:21:31.519Z",
+        "phase": "deploying",
+        "done": 4,
+        "total": 6,
+        "note": "casu-mcp 296342f + approve c00ce7d pushed; deploying both",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:24:53.285Z",
+        "phase": "done",
+        "done": 6,
+        "total": 6,
+        "note": "casu-mcp+approve live IdP login, old doors 410, approve token_verified verified_live, hardchats push ok",
+        "kind": "advancing",
+        "terminal": "done"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T08:24:53.285Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "casu-mcp+approve live IdP login, old doors 410, approve token_verified verified_live, hardchats push ok",
+    "done": 6,
+    "total": 6,
+    "started": "2026-12-31T08:18:22.959Z",
+    "updated": "2026-12-31T08:24:53.285Z",
+    "heartbeat_at": null,
+    "terminal": "done",
+    "test": false
+  },
+  "tx:tx-b0904becc217": {
+    "id": "tx:tx-b0904becc217",
+    "owner": "tx",
+    "label": "rag scan/propose portable slice 1",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T08:36:13.998Z",
+        "phase": "spec",
+        "done": 0,
+        "total": 5,
+        "note": "orient+conventions done; investigating rag.js/spec practice",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:36:59.436Z",
+        "phase": "build",
+        "done": 1,
+        "total": 5,
+        "note": "spec written specs/rag-scan-propose.md + provenance twin; building src/rag-scan.js",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:37:49.872Z",
+        "phase": "build",
+        "done": 2,
+        "total": 5,
+        "note": "rag-scan.js + prompt + cli wiring + kb/twin done; writing tests",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:38:13.916Z",
+        "phase": "verify",
+        "done": 3,
+        "total": 5,
+        "note": "tests 42/42 rag+rag-scan; dry-run dec24-30 882 units ~84447 tokens 7 chunks; running dec30 smoke",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:38:34.355Z",
+        "phase": "verify",
+        "done": 3,
+        "total": 5,
+        "note": "404 key-rotation fix; running real scan dec24-30 (882 units, 7 chunks) for gold-set comparison",
+        "kind": "state",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:44:08.089Z",
+        "phase": "commit",
+        "done": 4,
+        "total": 5,
+        "note": "scan dec24-30 done 55 hyp 0 failures usage 151243 tokens; pack built; committing slice files only",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T08:44:24.852Z",
+        "phase": "done",
+        "done": 5,
+        "total": 5,
+        "note": "spec+slice1 committed/pushed specs 22bc91c casu 52449f4; tests 43/43 rag suites; full suite oom-incomplete; scan dec24-30 55 hyp pack at ~/.cache/casu/scan-memory-2026-12-30-pack.md",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T08:44:24.852Z",
+    "last_state_at": "2026-12-31T08:38:34.355Z",
+    "phase": "done",
+    "note": "spec+slice1 committed/pushed specs 22bc91c casu 52449f4; tests 43/43 rag suites; full suite oom-incomplete; scan dec24-30 55 hyp pack at ~/.cache/casu/scan-memory-2026-12-30-pack.md",
+    "done": 5,
+    "total": 5,
+    "started": "2026-12-31T08:36:13.998Z",
+    "updated": "2026-12-31T08:44:24.852Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "infra-bundle-oidc": {
+    "id": "infra-bundle-oidc",
+    "owner": "tacitus",
+    "label": "infra prod bundle oidc_client omission",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2026-12-31T08:46:21.637Z",
+        "phase": "done",
+        "done": 3,
+        "total": 3,
+        "note": "registry sync_sets fixed dbd86dd pushed; oidc_client.py now syncs beside preview-server.py at remote root; bundle completeness test red-on-old green-on-new; prod not redeployed (hotfix live, flip oz call)",
+        "kind": "advancing",
+        "terminal": "done"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2026-12-31T08:46:21.637Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "registry sync_sets fixed dbd86dd pushed; oidc_client.py now syncs beside preview-server.py at remote root; bundle completeness test red-on-old green-on-new; prod not redeployed (hotfix live, flip oz call)",
+    "done": 3,
+    "total": 3,
+    "started": "2026-12-31T08:46:21.637Z",
+    "updated": "2026-12-31T08:46:21.637Z",
+    "heartbeat_at": null,
+    "terminal": "done",
     "test": false
   }
 }

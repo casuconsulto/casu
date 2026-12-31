@@ -1,0 +1,141 @@
+{
+  "id": "tx-b0904becc217",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "rag scan/propose portable slice 1",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T08:36:08.571Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T08:36:13.998Z",
+      "phase": "spec",
+      "done": 0,
+      "total": 5,
+      "note": "orient+conventions done; investigating rag.js/spec practice",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T08:36:59.435Z",
+      "phase": "build",
+      "done": 1,
+      "total": 5,
+      "note": "spec written specs/rag-scan-propose.md + provenance twin; building src/rag-scan.js",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T08:37:49.871Z",
+      "phase": "build",
+      "done": 2,
+      "total": 5,
+      "note": "rag-scan.js + prompt + cli wiring + kb/twin done; writing tests",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T08:38:13.915Z",
+      "phase": "verify",
+      "done": 3,
+      "total": 5,
+      "note": "tests 42/42 rag+rag-scan; dry-run dec24-30 882 units ~84447 tokens 7 chunks; running dec30 smoke",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T08:38:34.355Z",
+      "phase": "verify",
+      "done": 3,
+      "total": 5,
+      "note": "404 key-rotation fix; running real scan dec24-30 (882 units, 7 chunks) for gold-set comparison",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T08:44:08.073Z",
+      "phase": "commit",
+      "done": 4,
+      "total": 5,
+      "note": "scan dec24-30 done 55 hyp 0 failures usage 151243 tokens; pack built; committing slice files only",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T08:44:24.851Z",
+      "phase": "done",
+      "done": 5,
+      "total": 5,
+      "note": "spec+slice1 committed/pushed specs 22bc91c casu 52449f4; tests 43/43 rag suites; full suite oom-incomplete; scan dec24-30 55 hyp pack at ~/.cache/casu/scan-memory-2026-12-30-pack.md",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:36:08.573Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 6
+      },
+      "ms": 2567.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T08:36:11.140Z"
+    }
+  ]
+}

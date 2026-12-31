@@ -133,6 +133,24 @@
       "note": "admin/store+recovery live, 6 surface clusters building",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2026-12-31T08:11:58.293Z",
+      "phase": "deployed",
+      "done": 9,
+      "total": 10,
+      "note": "slice2 deployed exceptions named",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T08:24:54.121Z",
+      "phase": "slice2-cluster-f-done",
+      "done": null,
+      "total": null,
+      "note": "casu-mcp approve/mcp-consent/mcp-minter + approve pwa cut over live; signing untouched",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],
