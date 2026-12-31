@@ -152,3 +152,58 @@ halves). mem available ec2 ~248-286mb before, ~186-212mb after
 MemoryHigh 16m python / 32m node so idle pages swap). rollback:
 delete the 8 explicit preview records (wildcard cloudzy resumes);
 cloudzy units untouched and still running.
+
+## wave 3 executed 2026-12-31 (oz go 03:21 cst, full migration)
+
+scope: hardchats, euthymia, sigsegv, tunes-shell, casu-host-cloudzy,
+approve, rd2000-image-player, metapoiesis, reaction-prosthesis,
+markus-judge, elicit, trackist-projects, casu-shell-toy + canonical
+halves trackist(+tracker)/markus/wiki/docs/diglet, plus their
+preview/dev hosts. exact cloudzy trees streamed to ec2 same paths
+(env/db included, values never printed; stale ec2 counterparts kept
+*.bak-pre-wave3). store proof before switch: sqlite online backup ->
+ec2 restore, integrity ok + row counts (elicit sessions 10/items
+399/responses 97, dev-elicit 6/27/14, trackist-projects projects
+8/versions 8/proposals 7/assets 2), re-run final before dns; deploy
+token sha256 matched cloudzy 10/10.
+shape: statics caddy file_server (hardchats+api/auth->api.casu,
+euthymia, rd2000, metapoiesis, reaction-prosthesis, markus-judge,
+approve, sigsegv ssr proxy, trackist statics+ssr); dev statics
+metapoiesis/reaction/markus-judge caddy file_server replacing python
+dev-servers (zero rss); resident capped units elicit :8131
+MemoryHigh 24M, dev-elicit :8127 16M, dev-trackist-projects :8141
+24M (serves trackist canonical api), markus-mirror-api :8130 16M,
+dev-markus :8128 16M, canonical-shell-tunes :8093 32M (shell gained
+https-upstream support; origins tunes-prod.preview/tunes.preview
+cloudzy until wave4 player), casu-shell-toy :8029 32M + helper 16M
+(user/jail/rootfs/binary installed ec2). casu-host counterpart
+retired into ec2 casu unit: casu-host.preview rewrites /casu{uri} ->
+:8034, label ec2. new preview labels metapoiesis/reaction-prosthesis/
+markus-judge via host-router (labels 40); elicit.preview -> elicit
+unit. caddy backup /etc/caddy/Caddyfile.bak-pre-wave3-20261231,
+validate+reload, certs obtained post-dns.
+dns: 16 canonical A edits to ec2 (54.204.96.124 ttl600: hardchats,
+euthymia, sigsegv, tunes, approve, rd2000, metapoiesis,
+reaction-prosthesis, markus-judge, elicit, trackist, tracker,
+markus, wiki, docs, diglet) + 17 explicit creates (8 preview, 7 dev
+incl ratify.dev redirect, casu-host.preview, casu-shell.toys);
+wildcards *.preview/*.dev/*.toys stay cloudzy. rollback per property:
+canonical edit back to cloudzy (CNAME cloud.casuconsulto.click or A
+172.86.85.253 as before), delete explicit preview/dev/toys records
+(wildcard resumes), restart stopped cloudzy db units; post-flip db
+writes are ec2-side, rollback needs db re-sync back. cloudzy units
+otherwise untouched/running; elicit/dev-elicit/dev-trackist-projects
+cloudzy units stopped post-flip against split-brain.
+registry counts ec2 73->88 / cloudzy 17->2 (player, player-prod
+wave4) / generic-preview 1 (kinesys) / manual 14; wave-2 and wave-3
+empty. verified public https 200 (elicit 303 login) canonical+
+preview+dev+toys, healthz/token/api checks; elicit.dev +
+trackist-projects.dev public 502 at verify time was resolver cache
+hitting stopped cloudzy units, on-box ec2 resolve 200, dns ttl600.
+guardrails: ec2 mem available ~298mb before units, ~179-229mb after
+(hovering/under 200mb floor under parallel load, caps holding,
+added resident current ~73mb), load/core ~0.85 over 0.7 ceiling
+(pre-existing parallel-wave load), disk 32gb free, 0 failed units.
+flagged, not worsened by statics; watch mem before wave4 resident
+adds. remaining: wave4 player/kinesys/player-prod/gigglebitch-
+renderer + reconcile 13 + wildcards/cloudzy decommission oz call.
