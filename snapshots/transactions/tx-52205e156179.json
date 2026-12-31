@@ -1,0 +1,205 @@
+{
+  "id": "tx-52205e156179",
+  "kind": "session",
+  "lifecycleType": null,
+  "title": "sumtest",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T05:30:37.424Z",
+  "closed": "2026-12-31T05:30:37.459Z",
+  "turns": [
+    {
+      "at": "2026-12-31T05:30:37.425Z",
+      "ask": "a",
+      "decision": "ship it",
+      "action": "x"
+    }
+  ],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "session-summary",
+      "result": {
+        "turns": 1,
+        "decisions": [
+          "ship it"
+        ],
+        "actions": 0,
+        "children": [],
+        "summaryPath": "/tmp/casu-tx-sum-DSoUQC/kb/session-summaries.md"
+      }
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:37.424Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.79,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:37.425Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myb4l1cj-92suxq"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:37.459Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myb4l1ck-m3fuqa"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:37.460Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myb4l1ck-efgylk"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:37.460Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1222.27,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:38.682Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-52205e156179",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "summary": {
+    "id": "tx-52205e156179",
+    "kind": "session",
+    "title": "sumtest",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 1,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 1,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

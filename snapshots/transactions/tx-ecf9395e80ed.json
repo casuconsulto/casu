@@ -1,0 +1,97 @@
+{
+  "id": "tx-ecf9395e80ed",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "panel work",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu/src/panel.js",
+  "sharedScope": null,
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 14,
+    "surfaced": 10,
+    "omitted": 4,
+    "entry_ids": [
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "collapsible-pagination",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads",
+      "theme-selector-everywhere",
+      "lowercase-typography"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T05:30:36.222Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ui"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:36.223Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.79,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:36.223Z"
+    }
+  ]
+}

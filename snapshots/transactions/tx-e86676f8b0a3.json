@@ -1,0 +1,96 @@
+{
+  "id": "tx-e86676f8b0a3",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "progress producers system slice",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2026-12-31T05:24:37.556Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T05:27:54.984Z",
+      "phase": "build",
+      "done": 5,
+      "total": 8,
+      "note": "verb v2, tx feed, doctor producer, central intake, mcp tools, panel aggregate",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T05:41:20.942Z",
+      "phase": "done",
+      "done": 8,
+      "total": 8,
+      "note": "landed + deployed + verified live",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:24:37.558Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 34
+      },
+      "ms": 5.4,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:24:37.563Z"
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "id": "tx-f30b13afae39",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "install",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2026-12-31T05:30:50.963Z",
+  "closed": "2026-12-31T05:30:50.991Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2026-12-31T05:30:50.965Z",
+      "phase": "install",
+      "done": 0,
+      "total": null,
+      "note": "install-log: witness baseline 0",
+      "state": "running",
+      "next": null,
+      "witness": "wit-ccf99d3c"
+    },
+    {
+      "at": "2026-12-31T05:30:50.965Z",
+      "phase": "install",
+      "done": 1,
+      "total": 5,
+      "note": "install-report: witness baseline 1/5",
+      "state": "running",
+      "next": null,
+      "witness": "wit-bf79a584"
+    },
+    {
+      "at": "2026-12-31T05:30:50.968Z",
+      "phase": "probe",
+      "done": null,
+      "total": null,
+      "note": "cmd:echo ready: witness baseline exit=0 matched=true",
+      "state": "running",
+      "next": null,
+      "witness": "wit-7eceb956"
+    },
+    {
+      "at": "2026-12-31T05:30:50.969Z",
+      "phase": "install",
+      "done": 2,
+      "total": null,
+      "note": "install-log: 2 match(es) of /FAILED|ok:/ last: FAILED ctc",
+      "state": "running",
+      "next": null,
+      "witness": "wit-ccf99d3c"
+    },
+    {
+      "at": "2026-12-31T05:30:50.969Z",
+      "phase": "install",
+      "done": 3,
+      "total": 5,
+      "note": "install-report: sections={\"whisperx\":\"ok\",\"qwen3\":\"ok\",\"ctc\":\"failed\"}",
+      "state": "running",
+      "next": null,
+      "witness": "wit-bf79a584"
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "wit-ccf99d3c",
+      "kind": "log",
+      "target": "/tmp/casu-tx-witness-mixed-o2XHmX/install.log",
+      "phase": "install",
+      "total": null,
+      "pattern": "FAILED|ok:",
+      "field": null,
+      "label": "install-log",
+      "next": null,
+      "state": "running",
+      "completeAtTotal": true,
+      "addedAt": "2026-12-31T05:30:50.965Z",
+      "snapshot": {
+        "exists": true,
+        "matches": 2,
+        "last": "FAILED ctc"
+      },
+      "lastPolledAt": "2026-12-31T05:30:50.969Z",
+      "lastChangeAt": "2026-12-31T05:30:50.969Z"
+    },
+    {
+      "id": "wit-bf79a584",
+      "kind": "json",
+      "target": "/tmp/casu-tx-witness-mixed-o2XHmX/install-report.json",
+      "phase": "install",
+      "total": 5,
+      "pattern": "FAILED|ok:",
+      "field": "sections",
+      "label": "install-report",
+      "next": null,
+      "state": "running",
+      "completeAtTotal": true,
+      "addedAt": "2026-12-31T05:30:50.965Z",
+      "snapshot": {
+        "exists": true,
+        "value": {
+          "whisperx": "ok",
+          "qwen3": "ok",
+          "ctc": "failed"
+        }
+      },
+      "lastPolledAt": "2026-12-31T05:30:50.969Z",
+      "lastChangeAt": "2026-12-31T05:30:50.969Z"
+    },
+    {
+      "id": "wit-7eceb956",
+      "kind": "cmd",
+      "target": "echo ready",
+      "phase": "probe",
+      "total": null,
+      "pattern": "ready",
+      "field": null,
+      "label": "cmd:echo ready",
+      "next": null,
+      "state": "running",
+      "completeAtTotal": true,
+      "addedAt": "2026-12-31T05:30:50.965Z",
+      "snapshot": {
+        "exit": 0,
+        "matched": true,
+        "tail": "ready"
+      },
+      "lastPolledAt": "2026-12-31T05:30:50.971Z",
+      "lastChangeAt": "2026-12-31T05:30:50.968Z"
+    }
+  ],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:50.963Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.99,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:30:50.964Z"
+    }
+  ],
+  "abortReason": "",
+  "summary": {
+    "id": "tx-f30b13afae39",
+    "kind": "task",
+    "title": "install",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

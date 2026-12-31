@@ -1,0 +1,312 @@
+{
+  "id": "tx-07e80dd61e8b",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "scopes",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2026-12-31T05:27:39.997Z",
+  "closed": "2026-12-31T05:27:41.107Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "service:all": {
+      "kind": "service",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-31T05:27:41.071Z"
+    },
+    "registry:all": {
+      "kind": "registry",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-31T05:27:41.071Z"
+    },
+    "queue:all": {
+      "kind": "queue",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-31T05:27:41.071Z"
+    },
+    "calendar:all": {
+      "kind": "calendar",
+      "target": "all",
+      "records": {
+        "a": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91",
+        "b": "2b5442799fccc3af2e7e790017697373913b7afcac933d72fb5876de994f659a"
+      },
+      "count": 2,
+      "at": "2026-12-31T05:27:41.071Z"
+    }
+  },
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:27:39.997Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1072.74,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:27:41.070Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myb4h99v-neuzb2"
+      },
+      "ms": 0.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:27:41.107Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myb4h99v-smftm0"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:27:41.107Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myb4h99v-9j4if0"
+      },
+      "ms": 0.06,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:27:41.107Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1069.19,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2026-12-31T05:27:42.176Z"
+    }
+  ],
+  "scopeDiffs": {
+    "service:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    },
+    "registry:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    },
+    "queue:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    },
+    "calendar:all": {
+      "added": [
+        "c"
+      ],
+      "removed": [
+        "b"
+      ],
+      "changed": [
+        "a"
+      ]
+    }
+  },
+  "reconciliation": {
+    "tx": "tx-07e80dd61e8b",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {
+      "service:all": {
+        "kind": "service",
+        "txIds": [
+          "tx-07e80dd61e8b"
+        ],
+        "actions": [],
+        "overlaps": []
+      },
+      "registry:all": {
+        "kind": "registry",
+        "txIds": [
+          "tx-07e80dd61e8b"
+        ],
+        "actions": [],
+        "overlaps": []
+      },
+      "queue:all": {
+        "kind": "queue",
+        "txIds": [
+          "tx-07e80dd61e8b"
+        ],
+        "actions": [],
+        "overlaps": []
+      },
+      "calendar:all": {
+        "kind": "calendar",
+        "txIds": [
+          "tx-07e80dd61e8b"
+        ],
+        "actions": [],
+        "overlaps": []
+      }
+    }
+  },
+  "summary": {
+    "id": "tx-07e80dd61e8b",
+    "kind": "task",
+    "title": "scopes",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

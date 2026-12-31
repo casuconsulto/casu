@@ -61,6 +61,60 @@
       "note": "symmetric initiation folded in, fork 1 still open",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2026-12-31T05:17:52.346Z",
+      "phase": "forks-decided",
+      "done": 9,
+      "total": 9,
+      "note": "all forks decided seq, awaiting oz build go",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T05:18:29.032Z",
+      "phase": "slice-1-building",
+      "done": null,
+      "total": null,
+      "note": "oz go 23:18, builder dispatched, status at ~/workspace/unified-auth-build/status.json",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T05:20:56.507Z",
+      "phase": "build",
+      "done": 2,
+      "total": 10,
+      "note": "slice1: store+webauthn written, handler in progress",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T05:22:18.759Z",
+      "phase": "tests",
+      "done": 5,
+      "total": 10,
+      "note": "module+tests green, enumeration next registry/dns/deploy",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T05:23:21.714Z",
+      "phase": "deploy",
+      "done": 6,
+      "total": 10,
+      "note": "dns created, deploying auth entry then host-router",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2026-12-31T05:28:49.689Z",
+      "phase": "live",
+      "done": 10,
+      "total": 10,
+      "note": "slice1 live, token verified, oz claim owed",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],
