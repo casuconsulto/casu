@@ -115,6 +115,15 @@
       "note": "slice1 live, token verified, oz claim owed",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2026-12-31T06:40:33.007Z",
+      "phase": "slice2-inventory",
+      "done": 0,
+      "total": 10,
+      "note": "oz expanded scope: first real client is every passcode surface",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],
