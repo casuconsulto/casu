@@ -1458,7 +1458,7 @@ export const VERBS = [
           counts: out.counts || null, mode: out.mode || null, clean: out.clean ?? null });
         if (!json) { console.log(formatExport(verb, out)); return out.ok ? 0 : 1; }
       return out; } },
-  { name: "rag", usage: "casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|propose --cadence daily|weekly|monthly|doctor",
+  { name: "rag", usage: "casu rag index [--no-embed]|search <query> [--corpus casu|wiki|both] [--scope public|internal|private] [--limit N]|related <id>|node <id>|bootstrap [--topic X] [task...]|scan <body> [--since|--until|--full|--dry-run]|propose --cadence daily|weekly|monthly|propose --scan <file>|doctor",
     run: async ({ verb, arg, args, json }) => { let out;
         const { ragCli, formatRag } = await import("./rag.js");
         out = await ragCli(args.slice(1), { workpaths: WORKPATHS, json });

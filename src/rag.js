@@ -8,7 +8,10 @@
  * (gemini gemini-embedding-001 via scripts/embed-gemini.py surrogate or
  * GEMINI_API_KEY/CASU_EMBED_API_KEY direct). disposable json index,
  * incremental by content hash, staleness vs HEAD warned in results.
- * verbs: index|search|related|node|bootstrap|propose|exclude|exclusions|doctor.
+ * verbs: index|search|related|node|bootstrap|scan|propose|exclude|exclusions|doctor.
+ * scan/propose evidence pack live in src/rag-scan.js (spec
+ * specs/rag-scan-propose.md); propose --cadence is the legacy
+ * heading scan, kept until its jobs are rewired.
  * scope: default private (local cli/agent use); --scope public returns
  * zero private/internal nodes, no titles/counts of them.
  * provenance twins (oz 2026-12-20): rationale ranks, provenance labels.
@@ -1674,6 +1677,8 @@ export function formatRag(sub, out) {
     lines.push("open questions:");
     for (const q of out.open_questions) lines.push(`  ${q.id} (${q.status}/${q.visibility}) [provenance: ${q.provenance_label}]${q.unratified_inferred ? " ⚠ unratified-inferred" : ""}: ${q.title}`);
     if (!out.open_questions.length) lines.push("  none in scope");
+  } else if (sub === "scan" || (sub === "propose" && out.pack)) {
+    lines.push(out.human_summary || JSON.stringify(out, null, 2));
   } else if (sub === "propose") {
     lines.push(`casu rag propose ${out.cadence} ${out.date}: ${out.count} candidate(s) from ${out.sources.join(", ")}; wiki not written${out.candidate_file ? ` -> ${out.candidate_file}` : ""}`);
     for (const c of out.candidates.slice(0, 30)) lines.push(`  ${c.proposed_id} [${c.corpus}/${c.recommendation}] — ${c.title} (${basename(c.provenance.source)}): ${c.justification}`);
@@ -1701,7 +1706,8 @@ export async function ragCli(args, opts = {}) {
   const flag = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : null; };
   const positional = [];
   for (let i = 0; i < rest.length; i++) {
-    if (["--corpus", "--scope", "--limit", "--topic", "--cadence", "--provenance", "--reason", "--by"].includes(rest[i])) { i++; continue; }
+    if (["--corpus", "--scope", "--limit", "--topic", "--cadence", "--provenance", "--reason", "--by",
+      "--since", "--until", "--out", "--model", "--provider", "--types", "--salience", "--scan"].includes(rest[i])) { i++; continue; }
     if (rest[i].startsWith("--")) continue;
     positional.push(rest[i]);
   }
@@ -1719,6 +1725,25 @@ export async function ragCli(args, opts = {}) {
   if (sub === "index") {
     const index = await buildIndex({ ...opts, embed: !rest.includes("--no-embed") });
     return { ...index.meta, index_path: index.meta.index_path || indexPath(opts) };
+  }
+  if (sub === "scan") {
+    const { scan } = await import("./rag-scan.js");
+    const list = (name) => flag(name) ? flag(name).split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+    return scan(positional[0], { ...opts,
+      since: flag("--since") || undefined, until: flag("--until") || undefined,
+      full: rest.includes("--full") || undefined,
+      dryRun: rest.includes("--dry-run") || undefined,
+      noWatermark: rest.includes("--no-watermark") || undefined,
+      out: flag("--out") || undefined,
+      model: flag("--model") || undefined,
+      provider: flag("--provider") || undefined,
+      types: list("--types"), salience: list("--salience"),
+      limit: flag("--limit") ? Number(flag("--limit")) : undefined });
+  }
+  if (sub === "propose" && flag("--scan")) {
+    const { proposeFromScan } = await import("./rag-scan.js");
+    return proposeFromScan(flag("--scan"), { ...opts,
+      out: flag("--out") || undefined });
   }
   if (sub === "propose")
     return propose({ ...opts, cadence: flag("--cadence") || "daily", write: !opts.json });
@@ -1746,5 +1771,5 @@ export async function ragCli(args, opts = {}) {
   if (sub === "bootstrap")
     return { ...await bootstrap(index, { ...common, topic: flag("--topic") || undefined, task: positional }), ...note };
   if (sub === "doctor") return { ...await ragDoctor(index, common), ...note };
-  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | propose --cadence daily|weekly|monthly | exclude <proposed_id> [--reason <text>] | exclusions | doctor [--json]" };
+  return { error: "usage: casu rag index [--no-embed] | search <query> [--corpus casu|wiki|docs|both] [--scope public|internal|private] [--provenance <origin|unratified-inferred|...>] [--include-twins|--twins-only] [--limit N] | related <id> [--provenance ...] | node <id> | bootstrap [--topic X] [task...] [--scope ...] | scan <body> [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--full] [--dry-run] [--out file] [--model m] [--provider p] | propose --cadence daily|weekly|monthly | propose --scan <file> [--out file] | exclude <proposed_id> [--reason <text>] | exclusions | doctor [--json]" };
 }

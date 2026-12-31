@@ -41,3 +41,11 @@ provenance is label/filter/flag, not a ranking multiplier
 with provenance carries a provenance-namespace twin
 (kb/provenance/<slug>.md here, index-derived until written).
 
+
+scan/propose (2026-12-31): heading-scan yield collapsed after the
+memory format moved to verified-extraction typed claims; oz ruled
+surfacing semantic-first, llm embedded, portable for any agent or
+oz himself over a body of material, his material to an llm provider
+accepted. spec specs/rag-scan-propose.md + provenance twin there;
+slice 1 memory body + gemini provider + evidence pack. cron jobs
+not rewired in slice 1.

@@ -98,7 +98,28 @@ usage:
 - `casu rag bootstrap [--topic X] [task words...] [--scope ...]` cold
   start: rules (kb process/rag + spec), active fronts (registry/node
   counts; doctor debt not recomputed), relevant nodes, open questions
-- `casu rag propose --cadence daily|weekly|monthly` routed candidates
+- `casu rag scan <body> [--since|--until|--full|--dry-run|--out file]`
+  + `casu rag propose --scan <file> [--out file]` portable semantic
+  candidate surfacing (spec: specs/rag-scan-propose.md, slice 1
+  2026-12-31, src/rag-scan.js + prompts/rag-scan-v1.md). scan is the
+  llm recall layer over normalized units {id,date,text,source,type};
+  slice 1 body is `memory` (typed claim bullets from ~/memory daily
+  files, durable types preference|boundary|correction|decision|fact
+  at high|medium), gemini provider over the existing key pool,
+  model/provider from rag.json `scan{}` + env/flag override,
+  per-body watermark in ~/.cache/casu/rag-scan-watermarks.json,
+  --dry-run sends nothing. hypotheses cite unit ids, validator drops
+  invented citations, artifact ~/.cache/casu/scan-<body>-<date>.json
+  carries units+hypotheses. propose --scan is deterministic: evidence
+  pack (cited units in full, recurrence, nearest existing nodes,
+  already-node/excluded status from rag-exclusions.json), md+json,
+  for any human/agent judge. neither writes a corpus; promotion is
+  reviewed, skips recorded via `casu rag exclude` and read by scan.
+  markdown/chat-export/stdin bodies + harness provider are specced,
+  not built; unknown body/provider fails loud.
+- `casu rag propose --cadence daily|weekly|monthly` legacy heading
+  scan, kept until its scheduled jobs are rewired to scan/propose.
+  routed candidates
   from recent ~/memory daily files + MEMORY.md headings not already
   nodes in either corpus; proposes only, candidate file
   ~/.cache/casu/candidates-* or stdout with --json; never writes
