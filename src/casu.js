@@ -957,7 +957,7 @@ const progressRun = async ({ arg, args }) => {
   const KNOWN = ["--id", "--owner", "--label", "--class", "--phase",
     "--note", "--done", "--total", "--terminal", "--heartbeat",
     "--source", "--endpoint", "--query-address", "--timeout-ms", "--kind",
-    "--active", "--stale", "--include-test",
+    "--active", "--stale", "--include-test", "--history", "--tx-id",
     "--retention-days", "--apply", "--no-push"];
   for (const a of args.slice(1))
     if (a.startsWith("--") && !KNOWN.includes(a))
@@ -970,6 +970,7 @@ const progressRun = async ({ arg, args }) => {
       terminal: flag("--terminal"), heartbeat: args.includes("--heartbeat"),
       source: flag("--source") || undefined, endpoint: flag("--endpoint"),
       query_address: flag("--query-address"),
+      tx_id: flag("--tx-id"),
       update_kind: flag("--kind") || undefined });
     // push records needing central visibility (direct-source
     // records are read at their endpoint; the declaration
@@ -977,13 +978,16 @@ const progressRun = async ({ arg, args }) => {
     const central = args.includes("--no-push")
       ? { pushed: false, reason: "--no-push" }
       : await progress.pushCentral(rec);
-    return { ...rec, central };
+    const { history, ...leanRec } = rec;
+    return { ...(args.includes("--history") ? rec : leanRec), central };
   }
   if (arg === "list") return progress.list({
     class: flag("--class"), active: args.includes("--active"),
     stale: args.includes("--stale"),
+    includeHistory: args.includes("--history"),
     includeTest: args.includes("--include-test") });
-  if (arg === "show") return progress.show(flag("--id") || args[2]);
+  if (arg === "show") return progress.show(flag("--id") || args[2],
+    { includeHistory: args.includes("--history") });
   if (arg === "query") return progress.queryProducer(
     flag("--id") || args[2],
     { timeoutMs: Number(flag("--timeout-ms")) || undefined });
@@ -991,7 +995,7 @@ const progressRun = async ({ arg, args }) => {
   if (arg === "prune") return progress.prune({
     retentionDays: Number(flag("--retention-days")) || undefined,
     apply: args.includes("--apply") });
-  return { error: "usage: casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint --query-address] | list [--class --active --stale --include-test] | show <id> | query <id> [--timeout-ms n] | prune [--retention-days n] [--apply]" };
+  return { error: "usage: casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint --query-address --tx-id] | list [--class --active --stale --include-test --history] | show <id> [--history] | query <id> [--timeout-ms n] | prune [--retention-days n] [--apply]" };
 };
 
 const queueRun = async ({ arg, args }) => {
@@ -1137,7 +1141,7 @@ export const VERBS = [
   { name: "logs", usage: "casu logs <property> [--since iso|Nd] [--level L] [--kind K] [--fingerprint F] [--limit n] | logs problems [--since Nd] | logs rotate [--apply] | logs ingest --property P --kind K --msg M [--level L] | logs enroll [--property P] [--apply] | logs kinds | logs acknowledge --kind K (central structured logging; CASU_LOGS_URL+READ_TOKEN = remote consult)", run: logsRun },
   { name: "friction", usage: "casu friction list [--limit n]|count|review (casu-shell dogfood log)", run: frictionRun },
   { name: "orient", usage: "casu orient [--task ...] [--path dir] (doctor/tx/conventions/kb/friction/next actions; casu-shell first-step prompt target)", run: async ({ args }) => { const m = await import("./orient.js"); const ti = args.indexOf("--task"); const pi = args.indexOf("--path"); const task = ti >= 0 ? args.slice(ti + 1).filter((a) => a !== "--path" && a !== args[pi + 1]).join(" ") : args.slice(1).filter((a) => !a.startsWith("--")).join(" "); return m.orient({ task, path: pi >= 0 ? args[pi + 1] : process.cwd(), writeReceipt: true }); } },
-  { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post"); } },
+  { name: "lifecycle", usage: "casu lifecycle list|stale [--apply-abort-empty]|jobs [run]|tick [--days N]|latency|exec-pre --class K --command C [--doctor D] [--state-changing] [--orient-receipt] [--session ID]|exec-post --cwd D --command C --exit N --class K", run: async ({arg,args}) => { const m = await import("./tx-lifecycle.js"); const t = await import("./transactions.js"); if ((arg||"list")==="list") return m.registries(); if (arg==="stale") return t.staleCheck({applyAbortEmpty:args.includes("--apply-abort-empty")}); if (arg==="jobs") return args.includes("run") ? m.runJobs({txs:t.list()}) : m.listJobs(); if (arg==="tick") { const gi=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; const r=m.fire("time.tick",{txs:t.list(),expiryDays:Number(gi("--days")||30),now:gi("--now")?Date.parse(gi("--now")):Date.now()}); await m.pendingDrain(); return r; } if (arg==="latency") return m.latencyStats(t.list()); const g=(f)=>{const i=args.indexOf(f);return i>=0?args[i+1]:undefined;}; if (arg==="exec-pre") { const cls=g("--class")||"read"; const out=m.execPre({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",class:cls,doctor:g("--doctor")||"ok",txState:g("--tx")||null,stateChanging:args.includes("--state-changing")||cls!=="read",trivial:args.includes("--trivial"),orientReceipt:args.includes("--orient-receipt")?true:undefined,sessionId:g("--session")||undefined},{type:g("--type")||null}); console.log(JSON.stringify(out,null,2)); return out.exit; } if (arg==="exec-post") { return t.execPost({cwd:g("--cwd")||process.cwd(),command:g("--command")||"",exit:Number(g("--exit")||0),class:g("--class")||null,events:JSON.parse(g("--events")||"[]")}); } if (arg==="session-end") { const txId=g("--tx")||args[2]; if (!txId) throw new Error("usage: casu lifecycle session-end --tx <tx-id> [--orphan] [--reason R]"); return t.sessionEnd(txId,{clean:!args.includes("--orphan"),reason:g("--reason")||""}); } throw new Error("usage: casu lifecycle list|stale|jobs|tick|latency|exec-pre|exec-post|session-end --tx <id> [--orphan]"); } },
   { name: "progress", usage: "casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint] | list [--class --active --stale --include-test] | show <id> | prune [--retention-days n] [--apply] (progress producers system; machine realtime/direct-query, agent last-known/push to central ec2 apparatus; spec infra-progress-viewer)", run: progressRun },
   { name: "tx", usage: "casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state S] [--next N]|status [<tx-id>|--open]|witness add <tx-id> --surface <kind>:<target> [--phase P] [--total N]|witness list|poll|run|remove|scope|close --tx <tx-id> [--message M]|abort --tx <tx-id> [--reason R]|list|show|children|reconcile|summary", run: txRun },
   { name: "shell", usage: "casu shell <tx-id>", run: txRun },

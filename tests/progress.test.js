@@ -182,3 +182,134 @@ test("outbox: failed push queues, flush delivers and clears", async () => {
     fetchFn: async () => ({ ok: true, status: 200 }) });
   expect(flushed).toEqual({ flushed: 1, queued: 0 });
 });
+
+test("history: appends steps in order, dedupes identical, heartbeat no-append", () => {
+  const t0 = Date.now();
+  report({ id: "h1", owner: "o", label: "h", phase: "read",
+    done: 1, total: 4, note: "started" }, { now: t0 });
+  report({ id: "h1", owner: "o", label: "h", phase: "read",
+    done: 1, total: 4, note: "started" }, { now: t0 + 1000 });
+  report({ id: "h1", owner: "o", label: "h",
+    note: "waiting on deploy" }, { now: t0 + 2000 });
+  report({ id: "h1", heartbeat: true }, { now: t0 + 3000 });
+  const row = report({ id: "h1", owner: "o", label: "h", phase: "ship",
+    done: 4, total: 4, terminal: "done" }, { now: t0 + 4000 });
+  expect(row.history.map((e) => [e.phase, e.done, e.kind])).toEqual([
+    ["read", 1, "advancing"], ["read", 1, "state"],
+    ["ship", 4, "advancing"]]);
+  expect(row.history.at(-1).terminal).toBe("done");
+  expect(row.history_count).toBe(3);
+  // terminal re-report idempotent, no extra step
+  expect(report({ id: "h1", owner: "o", label: "h", phase: "ship",
+    done: 4, total: 4, terminal: "done" },
+    { now: t0 + 5000 }).history.length).toBe(3);
+  // lean reads strip history, keep count
+  expect(show("h1", { includeHistory: false }).history).toBeUndefined();
+  expect(show("h1", { includeHistory: false }).history_count).toBe(3);
+  expect(list({ includeHistory: false })
+    .find((r) => r.id === "h1").history).toBeUndefined();
+});
+
+test("history: cap folds older steps to dropped count", () => {
+  const { HISTORY_CAP } = { HISTORY_CAP: 200 };
+  for (let i = 1; i <= HISTORY_CAP + 5; i++)
+    report({ id: "cap1", owner: "o", label: "cap", phase: `p${i}`,
+      done: i, total: HISTORY_CAP + 5 }, { now: Date.now() + i });
+  const row = show("cap1");
+  expect(row.history.length).toBe(HISTORY_CAP);
+  expect(row.history_dropped).toBe(5);
+  expect(row.history_count).toBe(HISTORY_CAP + 5);
+  expect(row.history[0].phase).toBe("p6");
+});
+
+test("history: central replication merges, old records read empty", () => {
+  const store2 = join(mkdtempSync(join(tmpdir(), "prog-")), "p.json");
+  const local = report({ id: "c1", owner: "o", label: "c", phase: "a",
+    done: 1, total: 2, note: "one" });
+  // central intake replays the producer record (history rides)
+  const { age_seconds, heartbeat_age_seconds, stale, percent,
+    last_query_at, last_query_outcome, query_attempts,
+    last_advance_at, last_state_at, test, history_count,
+    started, updated, heartbeat_at, ...input } = local;
+  const central = report(input, { store: store2 });
+  expect(central.history.length).toBe(1);
+  expect(central.history[0].note).toBe("one");
+  // old v2 record without history
+  const store3 = join(mkdtempSync(join(tmpdir(), "prog-")), "p.json");
+  writeFileSync(store3, JSON.stringify({ old: { id: "old", owner: "o",
+    label: "old", class: "agent", done: 1, total: 2,
+    started: "2026-12-30T00:00:00.000Z",
+    updated: "2026-12-30T00:00:00.000Z", terminal: null } }));
+  const old = show("old", { store: store3 });
+  expect(old.history).toEqual([]); expect(old.history_count).toBe(0);
+  const next = report({ id: "old", owner: "o", label: "old", done: 2,
+    total: 2, terminal: "done" }, { store: store3 });
+  expect(next.history.length).toBe(1);
+});
+
+test("history timeline renders in progress-viewer, paginated folds", () => {
+  const html = renderComponent("progress-viewer", { report: show("h1") });
+  expect(html).toContain("data-progress-history");
+  expect(html).toContain("history (3 steps)");
+  expect(html).toContain("▶ advancing");
+  expect(html).toContain("◐ info");
+  expect(html).toContain("waiting on deploy");
+  const cap = renderComponent("progress-viewer", { report: show("cap1") });
+  expect(cap).toContain("steps 21–40 of 200");
+  expect(cap).toContain("5 earlier steps folded");
+});
+
+test("lifecycle: tx close/abort/session-end terminalize progress", async () => {
+  process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-h-"));
+  const txm = await import("../src/transactions.js");
+  const tx = txm.open({ title: "history lifecycle job" });
+  txm.progress(tx.id, { phase: "build", done: 2, total: 5, note: "mid" });
+  report({ id: "bound1", owner: "o", label: "bound", done: 1, total: 3,
+    tx_id: tx.id });
+  const closed = txm.close(tx.id, { message: "landed" });
+  expect(closed.state).toBe("closed");
+  const feed = show(`tx:${tx.id}`);
+  expect(feed.terminal).toContain("done");
+  expect(feed.done).toBe(5);
+  expect(feed.history.at(-1).terminal).toContain("done");
+  expect(show("bound1").terminal).toContain("done");
+
+  const tx2 = txm.open({ title: "orphan job" });
+  txm.progress(tx2.id, { phase: "build", done: 1, total: 4 });
+  const end = txm.sessionEnd(tx2.id, { clean: false });
+  expect(end.action).toBe("aborted-orphan");
+  expect(show(`tx:${tx2.id}`).terminal).toContain("aborted");
+  expect(show(`tx:${tx2.id}`).done).toBe(1);
+
+  const tx3 = txm.open({ title: "clean session job" });
+  const end3 = txm.sessionEnd(tx3.id, { clean: true });
+  expect(end3.action).toBe("closed");
+  expect(show(`tx:${tx3.id}`).terminal).toContain("done");
+  // already sealed: no-op receipt
+  expect(txm.sessionEnd(tx3.id, { clean: true }).action)
+    .toContain("already sealed");
+});
+
+test("panel tx rows expand in place to progress elements", async () => {
+  const { renderLifecycleSection } = await import("../src/tx-lifecycle.js");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const html = renderLifecycleSection(esc, { jobs: [], txs: [
+    { id: "tx-abc", title: "progress producers system slice",
+      kind: "task", state: "open", turns: [{}], actions: [{}, {}],
+      progress: [
+        { at: "2026-12-31T05:00:00.000Z", phase: "build", done: 3,
+          total: 8, note: "verb v2", state: "running" },
+        { at: "2026-12-31T05:27:00.000Z", phase: "build", done: 5,
+          total: 8, note: "mcp tools", state: "running" }] },
+    { id: "tx-def", title: "sealed job", kind: "task",
+      state: "closed", closed: "2026-12-31T06:00:00.000Z",
+      turns: [], actions: [], progress: [] }] });
+  expect(html).toContain('data-tx-row="tx-abc"');
+  expect(html).toContain("■ open");
+  expect(html).toContain("progress producers system slice");
+  expect(html).toContain("5/8");
+  expect(html).toContain("mcp tools");
+  expect(html).toContain("verb v2");
+  expect(html).toContain("● closed");
+  expect(html).toContain("no progress elements yet");
+});

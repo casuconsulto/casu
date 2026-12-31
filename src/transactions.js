@@ -7,7 +7,23 @@ import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
 import { fire, staleProposals } from "./tx-lifecycle.js";
-import { report as progressReport, maybePush, show as progressShow } from "./progress.js";
+import { report as progressReport, maybePush, show as progressShow,
+  terminalizeForTx } from "./progress.js";
+
+// lifecycle -> progress (oz 2026-12-31): finishing captures
+// itself. tx close/abort/seal terminalizes bound progress
+// records through the history append path; failure is named
+// on the tx, never blocks the close.
+function feedTerminal(tx, terminal) {
+  try {
+    const rows = terminalizeForTx(tx.id, terminal, { label: tx.title });
+    for (const row of rows) maybePush(row);
+    tx.progressFeed = { terminal, records: rows.map((r) => r.id) };
+  } catch (e) {
+    tx.flags.push({ class: "warning", kind: "progress-feed",
+      detail: `terminal feed failed: ${e.message}` });
+  }
+}
 
 export const STORE = process.env.CASU_TX_STORE || join(import.meta.dirname, "..", "snapshots", "transactions");
 const id = () => "tx-" + createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 12);
@@ -786,6 +802,7 @@ export function close(txId, opts = {}) {
   }
   tx.state = "closed"; tx.closed = now();
   tx.firings.push(...fire("tx.sealed", { tx }).firings);
+  feedTerminal(tx, `done${opts.message ? `: ${opts.message}` : " (tx closed)"}`);
   save(tx);
   tx.summary = summary(txId);
   return save(tx);
@@ -798,15 +815,38 @@ export function abort(txId, reason = "") {
     detail: openKids.map((t) => t.id).join(", ") });
   (tx.firings ||= []).push(...fire("tx.abort", { tx }).firings);
   tx.state = "aborted"; tx.closed = now(); tx.abortReason = reason;
+  feedTerminal(tx, `aborted${reason ? `: ${reason}` : " (tx aborted)"}`);
   save(tx);
   tx.summary = summary(txId);
   return save(tx);
 }
 
+// session end (oz 2026-12-31): closing the terminal closes
+// the transaction. clean exit seals via close() (terminal
+// progress feed included); orphan/crash aborts with reason —
+// never silently done. already-sealed tx is a no-op receipt.
+export function sessionEnd(txId, { clean = true, reason = "" } = {}) {
+  const tx = load(txId);
+  if (tx.state !== "open")
+    return { tx: txId, state: tx.state, action: "none (already sealed)" };
+  if (clean) {
+    const closed = close(txId,
+      { message: reason || "session ended (clean exit)" });
+    return { tx: txId, state: closed.state, action: "closed",
+      progress_feed: closed.progressFeed || null };
+  }
+  const aborted = abort(txId,
+    reason || "orphan: session ended without clean exit");
+  return { tx: txId, state: aborted.state, action: "aborted-orphan",
+    progress_feed: aborted.progressFeed || null };
+}
+
 // casu-shell: agent-native repl. stdin lines are JSON action records
 // {command, provenance, cwd?} or {turn:{ask,decision,action}}; each line
 // returns one JSON record. capture is physical: inside = recorded.
-export async function shell(txId, input = process.stdin, output = process.stdout) {
+// stdin EOF = clean session end: open tx closes itself.
+export async function shell(txId, input = process.stdin, output = process.stdout,
+  { closeOnEnd = true } = {}) {
   load(txId);
   let buf = "";
   for await (const chunk of input) {
@@ -822,6 +862,15 @@ export async function shell(txId, input = process.stdin, output = process.stdout
       } catch (e) {
         output.write(JSON.stringify({ ok: false, error: String(e.message || e) }) + "\n");
       }
+    }
+  }
+  if (closeOnEnd) {
+    try {
+      const end = sessionEnd(txId, { clean: true });
+      output.write(JSON.stringify({ ok: true, session_end: end }) + "\n");
+    } catch (e) {
+      output.write(JSON.stringify({ ok: false,
+        session_end_error: String(e.message || e) }) + "\n");
     }
   }
 }
@@ -875,6 +924,7 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
     if (seal) {
       tx.state = "closed"; tx.closed = now(); tx.dischargedBy = command;
       tx.sealSummary = seal.result.summary; discharged.push(tx.id);
+      feedTerminal(tx, "done (tx sealed by exec.post)");
     }
     save(tx);
     // ambient state-of-affairs update (oz seq amendment):

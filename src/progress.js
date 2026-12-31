@@ -29,9 +29,42 @@ export const UPDATE_KINDS = ["advancing", "state"];
 // agent rows are last-known and age honestly.
 export const STALE_MS = { machine: 2 * 60 * 1000, agent: 30 * 60 * 1000 };
 export const RETENTION_DAYS = 7;
+// history (oz 2026-12-31): every accepted report appends an
+// event; current state is the last event's projection, never
+// a second truth. capped per job, older folded to a count.
+export const HISTORY_CAP = 200;
 const FIELDS = ["id", "owner", "label", "class", "phase", "note",
   "done", "total", "terminal", "heartbeat", "test",
-  "source", "endpoint", "query_address", "update_kind"];
+  "source", "endpoint", "query_address", "update_kind",
+  "tx_id", "history", "history_dropped"];
+
+const eventKey = (e) => [e.at, e.phase, e.done, e.total, e.note,
+  e.kind, e.terminal].join("|");
+const sameStep = (a, b) => a && b && a.phase === b.phase
+  && a.done === b.done && a.total === b.total && a.note === b.note
+  && a.kind === b.kind && (a.terminal || null) === (b.terminal || null);
+function cleanEvent(e) {
+  if (!e || typeof e !== "object" || !e.at) return null;
+  return { at: String(e.at), phase: e.phase || null,
+    done: Number(e.done) || 0, total: Number(e.total) || 0,
+    note: e.note || null,
+    kind: UPDATE_KINDS.includes(e.kind) ? e.kind : "advancing",
+    terminal: e.terminal || null };
+}
+/** merge histories (local + replicated central push): union,
+ * deduped, chronological, capped with dropped folded. */
+export function mergeHistory(prevHist, incoming, droppedBase = 0) {
+  const seen = new Set(); const merged = [];
+  for (const raw of [...(prevHist || []), ...(incoming || [])]) {
+    const e = cleanEvent(raw);
+    if (!e || seen.has(eventKey(e))) continue;
+    seen.add(eventKey(e)); merged.push(e);
+  }
+  merged.sort((a, b) => a.at.localeCompare(b.at));
+  const excess = Math.max(0, merged.length - HISTORY_CAP);
+  return { history: excess ? merged.slice(excess) : merged,
+    history_dropped: droppedBase + excess };
+}
 
 function load(store = STORE) {
   if (!existsSync(store)) return {};
@@ -65,6 +98,12 @@ export function normalize(r, now = Date.now()) {
     last_state_at: r.last_state_at || null,
     phase: r.phase || null,
     note: r.note || null, heartbeat_at: r.heartbeat_at || null,
+    tx_id: r.tx_id || null,
+    history: Array.isArray(r.history)
+      ? r.history.map(cleanEvent).filter(Boolean) : [],
+    history_dropped: Number(r.history_dropped) || 0,
+    history_count: (Array.isArray(r.history) ? r.history.length : 0)
+      + (Number(r.history_dropped) || 0),
     test: r.test === true || r.owner === "test",
     age_seconds: Number.isFinite(ageMs) ? Math.max(0, Math.round(ageMs / 1000)) : null,
     heartbeat_age_seconds: hbMs == null || !Number.isFinite(hbMs) ? null
@@ -112,7 +151,34 @@ export function report(input = {}, { store = STORE, now = Date.now() } = {}) {
   const moved = !prev || done !== prev.done || total !== prev.total
     || (phase != null && phase !== prev.phase) || terminal;
   const kind = input.update_kind || (moved ? "advancing" : "state");
+  const curPhase = phase ?? prev?.phase ?? null;
+  const curNote = note ?? prev?.note ?? null;
+  // history append: merge replicated history first (central
+  // intake receives the producer's whole record), then append
+  // this step unless it repeats the last one verbatim —
+  // identical consecutive reports and terminal re-reports
+  // are not new steps. heartbeat never reaches here.
+  const droppedBase = Math.max(Number(prev?.history_dropped) || 0,
+    Number(input.history_dropped) || 0);
+  let { history, history_dropped } = mergeHistory(
+    prev?.history, input.history, droppedBase);
+  const step = { at: iso, phase: curPhase, done, total,
+    note: curNote, kind, terminal: terminal || null };
+  const unchanged = prev && prev.phase === curPhase
+    && prev.done === done && prev.total === total
+    && (prev.note || null) === curNote
+    && (prev.terminal || null) === (terminal || null)
+    && history.length;
+  if (!unchanged && !sameStep(history.at(-1), step)) {
+    history = [...history, step];
+    if (history.length > HISTORY_CAP) {
+      history_dropped += history.length - HISTORY_CAP;
+      history = history.slice(-HISTORY_CAP);
+    }
+  }
   const rec = { id, owner, label, class: cls, source,
+    tx_id: input.tx_id ?? prev?.tx_id ?? null, history,
+    history_dropped,
     endpoint: input.endpoint ?? prev?.endpoint ?? null,
     query_address: input.query_address ?? prev?.query_address ?? null,
     last_query_at: prev?.last_query_at || null,
@@ -123,8 +189,8 @@ export function report(input = {}, { store = STORE, now = Date.now() } = {}) {
       : prev?.last_advance_at || prev?.updated || null,
     last_state_at: kind === "state" ? iso
       : prev?.last_state_at || null,
-    phase: phase ?? prev?.phase ?? null,
-    note: note ?? prev?.note ?? null,
+    phase: curPhase,
+    note: curNote,
     done, total, started: prev?.started || iso, updated: iso,
     heartbeat_at: prev?.heartbeat_at || null,
     terminal: terminal || null, test: test === true || owner === "test" };
@@ -132,11 +198,14 @@ export function report(input = {}, { store = STORE, now = Date.now() } = {}) {
   return normalize(rec, now);
 }
 
+const lean = (r) => { const { history, ...rest } = r; return rest; };
 export function list({ now = Date.now(), store = STORE, class: cls = null,
-  active = false, stale = false, includeTest = false } = {}) {
+  active = false, stale = false, includeTest = false,
+  includeHistory = true } = {}) {
   if (cls && !CLASSES.includes(cls))
     throw new Error(`progress class unknown: ${cls} (${CLASSES.join("|")})`);
   return Object.values(load(store)).map((r) => normalize(r, now))
+    .map((r) => includeHistory ? r : lean(r))
     .filter((r) => includeTest || !r.test)
     .filter((r) => !cls || r.class === cls)
     .filter((r) => !active || !r.terminal)
@@ -145,10 +214,39 @@ export function list({ now = Date.now(), store = STORE, class: cls = null,
       || b.updated.localeCompare(a.updated));
 }
 
-export function show(id, { now = Date.now(), store = STORE } = {}) {
+export function show(id, { now = Date.now(), store = STORE,
+  includeHistory = true } = {}) {
   const rec = load(store)[id];
   if (!rec) throw new Error(`progress unknown id: ${id}`);
-  return normalize(rec, now);
+  const row = normalize(rec, now);
+  return includeHistory ? row : lean(row);
+}
+
+/** lifecycle wiring (oz 2026-12-31): closing/aborting a tx
+ * terminalizes its progress records — the tx:<id> feed and
+ * any record bound via tx_id — through the same report path,
+ * so the terminal step lands in history. already-terminal
+ * records are left alone. returns updated rows for push. */
+export function terminalizeForTx(txId, terminal,
+  { store = STORE, now = Date.now(), label = null } = {}) {
+  const bound = Object.values(load(store))
+    .filter((r) => !r.terminal
+      && (r.id === `tx:${txId}` || r.tx_id === txId));
+  if (!bound.length && label) {
+    // no record ever reported: still leave a terminal receipt
+    // so the job does not read as never-started/frozen.
+    bound.push({ id: `tx:${txId}`, owner: "tx", label,
+      class: "agent", source: "push", done: 0, total: 0 });
+  }
+  const done = /^done/.test(terminal);
+  return bound.map((r) => report({ id: r.id, owner: r.owner,
+    label: r.label, class: r.class || "agent",
+    source: r.source || "push", endpoint: r.endpoint || null,
+    query_address: r.query_address || null, tx_id: r.tx_id || txId,
+    phase: done ? "done" : r.phase || null,
+    note: terminal,
+    done: done && r.total > 0 ? r.total : r.done,
+    total: r.total, terminal }, { store, now }));
 }
 
 /** prune terminal records older than retention. dry-run unless apply. */

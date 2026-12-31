@@ -867,7 +867,7 @@ export function createCasuServer(vars = {}, opts = {}) {
         try {
           const { age_seconds, heartbeat_age_seconds, stale, percent,
             central, last_query_at, last_query_outcome, query_attempts,
-            last_advance_at, last_state_at, test,
+            last_advance_at, last_state_at, test, history_count,
             started, updated, heartbeat_at, ...input } = body;
           const rec = reportProgress(input, { store });
           return send(200, dumps({ ok: true, record: rec }));
@@ -924,6 +924,8 @@ export function createCasuServer(vars = {}, opts = {}) {
           class: url.searchParams.get('class') || null,
           active: url.searchParams.get('active') === '1',
           stale: url.searchParams.get('stale') === '1',
+          // history only when asked: list payloads stay lean
+          includeHistory: url.searchParams.get('history') === '1',
           includeTest: url.searchParams.get('include_test') === '1' });
         return send(200, dumps({ ok: true, generated_at: nowIso(),
           host_label: hostLabel(), records: rows,

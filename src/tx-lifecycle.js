@@ -1389,11 +1389,44 @@ export function latencyStats(txs = []) {
 }
 export function renderLifecycleSection(esc, { txs = [], jobs = listJobs() } = {}) {
   const open = txs.filter((t) => t.state === "open");
+  const sealed = txs.filter((t) => t.state !== "open")
+    .sort((a, b) => String(b.closed || "").localeCompare(String(a.closed || "")));
   const stale = staleProposals(txs);
   const lat = latencyStats(txs);
   const queued = jobs.filter((j) => j.state === "queued").length;
+  // expandable rows (oz 2026-12-31): a tx row expands in
+  // place to the progress elements inside it — nested
+  // drill-down, no leaving the view. folds of 20.
+  const progRow = (e) => `<li>${e.state === "done" ? "● done"
+    : e.state === "failed" ? "▲ failed"
+    : e.state === "blocked" ? "◆ blocked" : "▶ running"} ` +
+    `<span class="muted">${esc(String(e.at || "").slice(0, 16).replace("T", " "))}</span> ` +
+    `${esc(e.phase || "")}${e.done != null ? ` ${e.done}/${e.total ?? "?"}` : ""}` +
+    `${e.note ? ` · ${esc(e.note)}` : ""}${e.next ? ` · next: ${esc(e.next)}` : ""}</li>`;
+  const txRow = (t) => {
+    const prog = [...(t.progress || [])].reverse();
+    const last = prog[0];
+    const folds = [];
+    for (let i = 20; i < prog.length; i += 20)
+      folds.push(`<details><summary>▸ progress ${i + 1}–${Math.min(i + 20, prog.length)} of ${prog.length}</summary><ol>${prog.slice(i, i + 20).map(progRow).join("")}</ol></details>`);
+    return `<details data-tx-row="${esc(t.id)}"><summary>` +
+      `${t.state === "open" ? "■ open" : t.state === "closed" ? "● closed" : "◆ aborted"} ` +
+      `<strong>${esc(t.title || t.id)}</strong> <span class="muted">${esc(t.id)} · ${esc(t.kind || "task")}` +
+      `${last ? ` · phase ${esc(last.phase || "")}${last.done != null ? ` ${last.done}/${last.total ?? "?"}` : ""}` : ""}` +
+      ` · ${prog.length} progress · ${(t.turns || []).length} turns · ${(t.actions || []).length} actions</span></summary>` +
+      (prog.length
+        ? `<ol>${prog.slice(0, 20).map(progRow).join("")}</ol>${folds.join("")}`
+        : `<p>■ no progress elements yet</p>`) +
+      `</details>`;
+  };
+  const page = (list) => list.slice(0, 20).map(txRow).join("")
+    + (list.length > 20
+      ? `<details><summary>▸ ${list.length - 20} more tx</summary>${list.slice(20).map(txRow).join("")}</details>`
+      : "");
   return `<p>${open.length} open tx · ${stale.length} stale proposals · ` +
     `${queued} queued lifecycle jobs</p>` +
+    `<details open><summary>■ open tx (${open.length})</summary>${open.length ? page(open) : "<p>■ none</p>"}</details>` +
+    `<details><summary>● recently sealed (${Math.min(sealed.length, 20)} of ${sealed.length})</summary>${page(sealed.slice(0, 20))}</details>` +
     stale.slice(0, 20).map((s) => `<div><strong>${esc(s.tx)}</strong> ` +
       `${esc(s.proposal)} · idle ${s.idleDays}d (expected ${s.expectedDays}d) · ${esc(s.title)}</div>`).join("") +
     Object.entries(lat).map(([h, s]) => `<div>${esc(h)} n=${s.n} p50=${s.p50Ms}ms ` +

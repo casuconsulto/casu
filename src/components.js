@@ -185,7 +185,31 @@ export const COMPONENTS = {
         ` · heartbeat ${r.heartbeat_age_seconds}s ago`;
       const phase = r.phase ? ` · phase ${esc(r.phase)}` : "";
       const note = r.note ? ` · ${esc(r.note)}` : "";
-      return `<div class="progress-report" data-progress="${esc(r.id)}" ${searchAttrs(`progress ${r.owner} ${r.label} ${r.class || ""} ${r.phase || ""}`)}><strong>${esc(statusLabel(state, r.label))}</strong> <span class="muted">${esc(r.owner)}</span> ${cls} ${r.done}/${r.total} (${pct}%) <progress value="${r.done}" max="${r.total || 1}" aria-label="${esc(r.label)} ${pct}%"></progress> ${tail}${phase}${note} <span class="muted">updated ${esc(String(r.updated||"").slice(0,16).replace("T"," "))}${age}${hb}</span></div>`;
+      // history timeline (oz 2026-12-31): previous steps
+      // browsable, newest first, paginated in folds of 20.
+      // ▶ advancing / ◐ info, glyph + text, never color alone.
+      const hist = Array.isArray(r.history) ? r.history : [];
+      const dropped = Number(r.history_dropped) || 0;
+      const stepRow = (e) => {
+        const agoS = Math.max(0, Math.round(
+          (Date.now() - Date.parse(e.at)) / 1000));
+        const ago = !Number.isFinite(agoS) ? ""
+          : agoS < 90 ? `${agoS}s ago`
+          : agoS < 5400 ? `${Math.round(agoS / 60)}m ago`
+          : agoS < 172800 ? `${Math.round(agoS / 3600)}h ago`
+          : `${Math.round(agoS / 86400)}d ago`;
+        const kind = e.kind === "state" ? "◐ info" : "▶ advancing";
+        return `<li>${kind} <span class="muted">${esc(String(e.at || "").slice(0, 16).replace("T", " "))} · ${ago}</span> ${e.done}/${e.total}${e.phase ? ` · phase ${esc(e.phase)}` : ""}${e.note ? ` · ${esc(e.note)}` : ""}${e.terminal ? ` · ● terminal: ${esc(e.terminal)}` : ""}</li>`;
+      };
+      let timeline = "";
+      if (hist.length > 1 || dropped) {
+        const rev = [...hist].reverse();
+        const folds = [];
+        for (let i = 20; i < rev.length; i += 20)
+          folds.push(`<details><summary>▸ steps ${i + 1}–${Math.min(i + 20, rev.length)} of ${rev.length}</summary><ol>${rev.slice(i, i + 20).map(stepRow).join("")}</ol></details>`);
+        timeline = `<details data-progress-history><summary>▸ history (${hist.length + dropped} steps)</summary><ol>${rev.slice(0, 20).map(stepRow).join("")}</ol>${folds.join("")}${dropped ? `<p class="muted">▸ ${dropped} earlier steps folded</p>` : ""}</details>`;
+      }
+      return `<div class="progress-report" data-progress="${esc(r.id)}" ${searchAttrs(`progress ${r.owner} ${r.label} ${r.class || ""} ${r.phase || ""}`)}><strong>${esc(statusLabel(state, r.label))}</strong> <span class="muted">${esc(r.owner)}</span> ${cls} ${r.done}/${r.total} (${pct}%) <progress value="${r.done}" max="${r.total || 1}" aria-label="${esc(r.label)} ${pct}%"></progress> ${tail}${phase}${note} <span class="muted">updated ${esc(String(r.updated||"").slice(0,16).replace("T"," "))}${age}${hb}</span>${timeline}</div>`;
     },
     purpose: "one progress report: glyph+text state, done/total, whole percent, stale/terminal labeled",
     when: "queue/loop/schedule progress in infra sections or any surface enumerating reports",
