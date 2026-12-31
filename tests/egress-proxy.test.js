@@ -6,7 +6,8 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { parsePattern, matchPattern, hardDenyReason, emptyStore,
   loadStore, saveStore, checkUrl, enqueuePending, addGrant,
   approvePending, denyPending, revokeGrant, proxyFetch,
-  createEgressHandler, egressRun } from '../src/egress-proxy.js';
+  createEgressHandler, egressRun, isTailnetHost, isTailnetUrl,
+  suggestedPattern, egressRoutedFetch } from '../src/egress-proxy.js';
 
 const tmpStore = () => path.join(
   fs.mkdtempSync(path.join(os.tmpdir(), 'egress-')), 'store.json');
@@ -332,4 +333,82 @@ test('cli verb: local status/check read-only, request needs central', async () =
   await expect(egressRun(
     { arg: 'request', args: ['egress', 'request', 'https://a.example.com/'] }, env))
     .rejects.toThrow('CASU_EGRESS_URL');
+});
+
+test('tailnet class: grantable exact-host, other private stays hard', async () => {
+  expect(isTailnetHost('100.83.193.83')).toBe(true);
+  expect(isTailnetHost('100.64.0.1')).toBe(true);
+  expect(isTailnetHost('100.128.0.1')).toBe(false);
+  expect(isTailnetHost('lenovo.tail1234.ts.net')).toBe(true);
+  expect(isTailnetHost('fd7a:115c:a1e0::1')).toBe(true);
+  expect(isTailnetUrl('http://100.67.106.48:47835/capabilities')).toBe(true);
+  // tailnet not hard-denied; lan/metadata still are
+  expect(hardDenyReason('http://100.83.193.83:47835/x')).toBeNull();
+  expect(hardDenyReason('http://lenovo.tail1234.ts.net/x')).toBeNull();
+  expect(hardDenyReason('http://192.168.1.5/x')).toBeTruthy();
+  expect(hardDenyReason('http://10.0.0.5/x')).toBeTruthy();
+  // suggested grant scopes scheme+host+port
+  expect(suggestedPattern('http://100.83.193.83:47835/capabilities'))
+    .toBe('http://100.83.193.83:47835/');
+  // whole-tailnet wildcard refused
+  expect(() => parsePattern('*.ts.net')).toThrow('tailnet wildcard');
+  expect(() => parsePattern('*.tail1234.ts.net')).toThrow('tailnet wildcard');
+  // deny-default still: ungranted tailnet queues, suggested carried
+  const store = emptyStore();
+  const verdict = checkUrl(store, 'http://100.83.193.83:47835/capabilities');
+  expect(verdict.allowed).toBe(false);
+  expect(verdict.hard_denied).toBe(false);
+  expect(verdict.tailnet).toBe(true);
+  expect(verdict.suggested_pattern).toBe('http://100.83.193.83:47835/');
+  const calls = [];
+  const fetchImpl = async (url) => { calls.push(url);
+    return new Response('{"version":"0.3.0"}', { status: 200,
+      headers: { 'content-type': 'application/json' } }); };
+  const denied = await proxyFetch(store,
+    { url: 'http://100.83.193.83:47835/capabilities',
+      context: { actor: 'casu', task: 'delegate-list' } }, { fetchImpl });
+  expect(denied.error).toBe('egress-denied');
+  expect(calls.length).toBe(0);
+  // oz tap: approve with no pattern edit takes suggested scope,
+  // forever by default; other port/path-host still denied
+  const { grant } = approvePending(store, denied.pending_id, {});
+  expect(grant.pattern).toBe('http://100.83.193.83:47835/');
+  expect(grant.expires_at).toBeNull();
+  const ok = await proxyFetch(store,
+    { url: 'http://100.83.193.83:47835/capabilities' }, { fetchImpl });
+  expect(ok.ok).toBe(true);
+  expect(checkUrl(store, 'http://100.83.193.83:22/').allowed).toBe(false);
+  expect(checkUrl(store, 'http://100.67.106.48:47835/').allowed).toBe(false);
+  expect(checkUrl(store, 'https://100.83.193.83:47835/').allowed).toBe(false);
+});
+
+test('egressRoutedFetch: tailnet via proxy, loopback direct, denial names tap', async () => {
+  const seen = [];
+  const direct = async (url, init = {}) => {
+    seen.push(String(url));
+    if (String(url).endsWith('/fetch')) {
+      const body = JSON.parse(init.body);
+      if (body.url.includes('100.83.'))
+        return new Response(JSON.stringify({ ok: true, status: 200,
+          headers: { 'content-type': 'application/json' },
+          body_base64: Buffer.from('{"version":"0.3.0"}').toString('base64'),
+          bytes: 18 }), { status: 200 });
+      return new Response(JSON.stringify({ ok: false, status: 403,
+        error: 'egress-denied', pending_id: 'abc123' }), { status: 403 });
+    }
+    return new Response('direct', { status: 200 });
+  };
+  const env = { CASU_EGRESS_URL: 'https://api.example.com/casu/egress',
+    CASU_EGRESS_TOKEN: 't' };
+  const impl = egressRoutedFetch({ env, direct });
+  expect(impl.egressConfigured).toBe(true);
+  const res = await impl('http://100.83.193.83:47835/capabilities');
+  expect(await res.text()).toContain('0.3.0');
+  const local = await impl('http://127.0.0.1:47835/capabilities');
+  expect(await local.text()).toBe('direct');
+  await expect(impl('http://100.67.106.48:47835/capabilities'))
+    .rejects.toThrow('pending abc123');
+  // unconfigured: direct, flagged
+  const bare = egressRoutedFetch({ env: {}, direct });
+  expect(bare.egressConfigured).toBe(false);
 });

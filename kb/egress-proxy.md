@@ -10,3 +10,4 @@ deny-default outbound fetch surface at api.casuconsulto.click/casu/egress/ (spec
 - store json atomic mode 600, `CASU_EGRESS_STORE` per env on box; audit capped tail in store.
 - registry property `egress-proxy`; deploy driver service channel via casu-api sync set + host-router manifest paths; token verified on `/casu/egress/health`.
 - limits: application fetch api, not raw CONNECT; dns rebinding residual named in spec.
+- tailnet checks (2026-12-31): 100.64/10, `*.ts.net`, fd7a:115c:a1e0::/48 are grantable exact-host (wildcard tailnet refused), other private stays hard-denied. delegate-list tailnet probes + `casu egress tailnet-check <url>` route through the proxy instead of direct-from-vm approval cards; denial queues pending with suggested scheme+host+port pattern, no direct fallback. first grant is oz's web tap, forever default.

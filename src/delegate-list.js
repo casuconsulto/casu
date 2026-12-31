@@ -23,6 +23,7 @@ import {
   FETCH_PLANNED_INSTANCES, probeFetchInstance, registryInstances,
   resolveFetchUrl,
 } from "./fetch.js";
+import { egressRoutedFetch } from "./egress-proxy.js";
 
 /** known fetch instance urls. vm is loopback here; flyusa-32 and
  * cloud are tailnet addresses from the vm instance peer config
@@ -62,8 +63,18 @@ export function readTailnet(run = execFileSync) {
 }
 
 export async function delegateList(opts = {}) {
-  const { registry = null, fetchImpl = fetch, timeoutMs = 1500,
+  const { registry = null, timeoutMs = 1500,
     probe = true, now = new Date() } = opts;
+  // tailnet probes route through the egress whitelist instead of
+  // direct (direct = platform approval card per new host). an
+  // injected fetchImpl is used as-is (tests); loopback stays
+  // direct either way. route named in the result, never silent.
+  const fetchImpl = opts.fetchImpl || egressRoutedFetch({
+    env: opts.env, timeoutMs: timeoutMs + 5000,
+    context: { actor: "casu", task: "delegate-list",
+      reason: "tailnet delegate capability probe" } });
+  const tailnetRoute = opts.fetchImpl ? "injected"
+    : fetchImpl.egressConfigured ? "egress-proxy" : "direct-unconfigured";
   const recorded = registryInstances(registry);
   const byName = new Map();
   const ensure = (name) => {
@@ -149,7 +160,7 @@ export async function delegateList(opts = {}) {
   const reachable = delegates.filter((d) => d.presence === "reachable");
   return {
     ok: true, verb: "delegate", cmd: "list",
-    delegates, tailnet,
+    delegates, tailnet, tailnet_route: tailnetRoute,
     reachable_count: reachable.length,
     flags: delegates
       .filter((d) => d.kind === "fetch-instance" && d.presence !== "reachable")

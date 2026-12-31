@@ -31,17 +31,23 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
 export function parsePattern(raw) {
   const s = String(raw || '').trim().toLowerCase();
   if (!s) throw new Error('pattern required');
-  const m = s.match(/^(?:(https?):\/\/)?([^/:]+)(?::(\d+))?(\/.*)?$/);
+  const m = s.match(/^(?:(https?):\/\/)?(\[[0-9a-f:]+\]|[^/:]+)(?::(\d+))?(\/.*)?$/);
   if (!m) throw new Error(`unparseable pattern: ${raw}`);
-  const [, scheme, host, port, pathPrefix] = m;
+  const [, scheme, rawHost, port, pathPrefix] = m;
+  const host = rawHost.replace(/^\[|\]$/g, '');
   if (host === '*')
     throw new Error('bare * host refused: name a suffix, e.g. *.example.com');
   const wild = host.startsWith('*.');
   if (host.includes('*') && !wild)
     throw new Error(`wildcard only as leading *. suffix: ${raw}`);
   const bare = wild ? host.slice(2) : host;
-  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(bare))
+  if (!host.includes(':') &&
+      !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(bare))
     throw new Error(`host pattern must be a dotted hostname: ${raw}`);
+  // tailnet grants are exact-host only: a wildcard over the
+  // tailnet (*.ts.net) would whitelist every peer at once.
+  if (wild && (bare === 'ts.net' || bare.endsWith('.ts.net')))
+    throw new Error('tailnet wildcard refused: grant the exact peer host');
   return { raw: s, scheme: scheme || null, host, wild,
     suffix: wild ? bare : null, port: port ? Number(port) : null,
     pathPrefix: pathPrefix || null };
@@ -64,6 +70,36 @@ export function matchPattern(pattern, url) {
   return true;
 }
 
+// ---- tailnet class: queueable/grantable, exact host only ----
+// tailnet checks (delegate/local-agent probes at 100.x) route
+// through this proxy instead of direct from the vm, where each
+// new host costs a platform approval card. the proxy host is a
+// tailnet member, so upstream fetch reaches the peer; oz's one
+// tap on the pending entry (forever by default) is the grant.
+// tailnet = cgnat 100.64/10 (tailscale v4), *.ts.net magicdns,
+// fd7a:115c:a1e0::/48 (tailscale v6). every other private range
+// stays hard-denied below.
+export function isTailnetHost(host) {
+  const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (h.endsWith('.ts.net')) return true;
+  if (h.startsWith('fd7a:115c:a1e0:')) return true;
+  const v4 = h.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+  return !!v4 && Number(v4[1]) === 100 &&
+    Number(v4[2]) >= 64 && Number(v4[2]) <= 127;
+}
+export const isTailnetUrl = (url) => {
+  try { return isTailnetHost(new URL(url).hostname); }
+  catch { return false; }
+};
+// suggested grant for a pending url: tailnet checks scope to
+// scheme+host+port (the service being probed), public exact host.
+export function suggestedPattern(url) {
+  const u = new URL(url);
+  if (!isTailnetHost(u.hostname)) return u.hostname.toLowerCase();
+  const port = u.port ? `:${u.port}` : '';
+  return `${u.protocol}//${u.hostname.toLowerCase()}${port}/`;
+}
+
 // ---- hard deny: never queueable, never grantable ----
 export function hardDenyReason(url) {
   let u;
@@ -82,12 +118,13 @@ export function hardDenyReason(url) {
     if (a === 10 || a === 127 || a === 0 ||
         (a === 172 && b >= 16 && b <= 31) ||
         (a === 192 && b === 168) ||
-        (a === 169 && b === 254) || // link-local incl metadata
-        (a === 100 && b >= 64 && b <= 127))
+        (a === 169 && b === 254)) // link-local incl metadata
       return `private/reserved address ${host}`;
+    // 100.64/10 is the tailnet class above: grantable, not hard
     return null;
   }
   if (host.includes(':')) { // ipv6 literal
+    if (isTailnetHost(host)) return null; // tailscale v6 class
     if (host === '::1' || host.startsWith('fe8') || host.startsWith('fe9') ||
         host.startsWith('fea') || host.startsWith('feb') ||
         host.startsWith('fc') || host.startsWith('fd'))
@@ -136,9 +173,11 @@ export function checkUrl(store, url, now = Date.now()) {
   const u = new URL(url);
   const grant = activeGrants(store, now)
     .find((g) => matchPattern(g.pattern, u));
+  const tailnet = isTailnetHost(u.hostname);
   return grant
-    ? { allowed: true, grant_id: grant.id, pattern: grant.pattern }
-    : { allowed: false, hard_denied: false, host: u.hostname };
+    ? { allowed: true, grant_id: grant.id, pattern: grant.pattern, tailnet }
+    : { allowed: false, hard_denied: false, host: u.hostname, tailnet,
+        suggested_pattern: suggestedPattern(u.href) };
 }
 
 export function enqueuePending(store, { url, method = 'GET', context = {} },
@@ -153,6 +192,7 @@ export function enqueuePending(store, { url, method = 'GET', context = {} },
     entry.count += 1;
     entry.last_seen = nowIso(now);
     entry.url = url;
+    entry.suggested_pattern = suggestedPattern(url);
     for (const k of ['actor', 'task', 'reason'])
       if (context[k]) entry.context[k] = String(context[k]).slice(0, 500);
     if (reopened) audit(store, 'pending-reopened',
@@ -160,6 +200,7 @@ export function enqueuePending(store, { url, method = 'GET', context = {} },
     return entry;
   }
   entry = { id: newId(), url, host, method,
+    suggested_pattern: suggestedPattern(url),
     context: { actor: String(context.actor || '').slice(0, 500),
       task: String(context.task || '').slice(0, 500),
       reason: String(context.reason || '').slice(0, 500) },
@@ -206,7 +247,8 @@ export function approvePending(store, id, opts = {}, now = Date.now()) {
   if (entry.state === 'approved')
     throw new Error(`pending ${id} already approved`);
   const grant = addGrant(store, {
-    pattern: opts.pattern || entry.host, days: opts.days,
+    pattern: opts.pattern || entry.suggested_pattern || entry.host,
+    days: opts.days,
     expires_at: opts.expires_at, note: opts.note,
     source_pending_id: id, actor: opts.actor }, now);
   entry.state = 'approved';
@@ -336,7 +378,7 @@ function renderPage(store, { session, page = 1, flash = '' }) {
     ${esc(p.context.reason || '—')}<br>first ${esc(p.first_seen)}
     · last ${esc(p.last_seen)}</small>${canWrite ? `<br>
     <label>pattern <input name="pattern:${p.id}"
-      value="${esc(p.host)}"></label>
+      value="${esc(p.suggested_pattern || p.host)}"></label>
     ${expirySelect(`days:${p.id}`)}
     <button name="single" value="approve:${p.id}" type="submit">
       approve</button>
@@ -567,6 +609,60 @@ export function createEgressHandler(vars = {}, opts = {}) {
   };
 }
 
+// ---- client route: tailnet checks through the proxy ----
+// one fetch through the central egress surface. denial carries
+// pending_id + queue_url so the caller points oz at the tap;
+// there is no direct fallback for tailnet hosts, because direct
+// is exactly the approval-card path this route replaces.
+export async function egressProxyFetch(url, opts = {}) {
+  const env = opts.env || process.env;
+  if (!env.CASU_EGRESS_URL || !env.CASU_EGRESS_TOKEN)
+    throw new Error('egress route unconfigured: '
+      + 'CASU_EGRESS_URL + CASU_EGRESS_TOKEN required');
+  const fetchImpl = opts.fetchImpl || fetch;
+  const res = await fetchImpl(`${env.CASU_EGRESS_URL}/fetch`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}`,
+      'content-type': 'application/json' },
+    body: JSON.stringify({ url, method: opts.method || 'GET',
+      headers: opts.headers || {},
+      context: opts.context || { actor: 'casu', task: 'tailnet-check',
+        reason: 'tailnet check via egress whitelist route' } }),
+    signal: opts.timeoutMs
+      ? AbortSignal.timeout(opts.timeoutMs) : undefined });
+  const out = await res.json().catch(() => ({}));
+  return { ...out, http_status: res.status };
+}
+
+// fetchImpl seam for existing probe code: tailnet urls go
+// through the proxy, everything else (loopback, public) direct.
+// unconfigured egress = direct, named by caller, never silent
+// in results that matter (delegate list reports the route).
+export function egressRoutedFetch(opts = {}) {
+  const env = opts.env || process.env;
+  const direct = opts.direct || fetch;
+  const configured = !!(env.CASU_EGRESS_URL && env.CASU_EGRESS_TOKEN);
+  const impl = async (url, init = {}) => {
+    if (!configured || !isTailnetUrl(String(url)))
+      return direct(url, init);
+    const out = await egressProxyFetch(String(url), {
+      env, fetchImpl: direct, method: init.method || 'GET',
+      headers: init.headers || {}, context: opts.context,
+      timeoutMs: opts.timeoutMs });
+    if (!out.ok)
+      throw new Error(`egress ${out.error || 'denied'} for ${url}`
+        + (out.pending_id
+          ? ` (pending ${out.pending_id}, oz tap at `
+            + 'https://api.casuconsulto.click/casu/egress/)' : '')
+        + (out.reason ? `: ${out.reason}` : ''));
+    return new Response(
+      Buffer.from(out.body_base64 || '', 'base64'),
+      { status: out.status, headers: out.headers || {} });
+  };
+  impl.egressConfigured = configured;
+  return impl;
+}
+
 // ---- cli verb: read + request only, never grants ----
 export async function egressRun({ arg, args }, env = process.env) {
   const sub = arg || 'status';
@@ -599,8 +695,26 @@ export async function egressRun({ arg, args }, env = process.env) {
     return { ok: true, pending: store.pending };
   }
   const url = args[2] || args[1];
-  if (!url) throw new Error(
-    'usage: casu egress status|pending|check <url>|request <url>');
+  if (!url) throw new Error('usage: casu egress status|pending|'
+    + 'check <url>|request <url>|tailnet-check <url>');
+  if (sub === 'tailnet-check') {
+    if (!isTailnetUrl(url))
+      throw new Error(`not a tailnet url: ${url} `
+        + '(100.64/10, *.ts.net, fd7a:115c:a1e0::/48)');
+    const out = await egressProxyFetch(url, { env,
+      context: { actor: flag('--actor') || 'casu-cli',
+        task: flag('--task') || 'tailnet-check',
+        reason: flag('--reason')
+          || 'tailnet check via egress whitelist route' } });
+    const { body_base64, headers, ...rest } = out;
+    let body = null;
+    if (out.ok && body_base64) {
+      const text = Buffer.from(body_base64, 'base64').toString();
+      try { body = JSON.parse(text); }
+      catch { body = text.slice(0, 500); }
+    }
+    return { ...rest, route: 'egress-proxy', body };
+  }
   if (sub === 'check') {
     if (remote) return call('/check', { url });
     const store = loadStore(env.CASU_EGRESS_STORE ||
@@ -623,6 +737,6 @@ export async function egressRun({ arg, args }, env = process.env) {
     }
     return call('/request', { url, context });
   }
-  throw new Error(
-    'usage: casu egress status|pending|check <url>|request <url>');
+  throw new Error('usage: casu egress status|pending|'
+    + 'check <url>|request <url>|tailnet-check <url>');
 }
