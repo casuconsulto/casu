@@ -126,3 +126,29 @@ registry: wave1 preview_service + preview-host/infra specs ec2;
 counts ec2 68 / cloudzy 22 / generic-preview 1 (kinesys wave4) /
 manual 14; wave1 empty, infra out of wave2. remaining waves 2-4 +
 reconcile unchanged; cloudzy boundary inference ~2027-01-02 stands.
+
+## wave 2 executed 2026-12-31 (oz go 03:21 cst, full migration)
+
+scope: preview services only — trackist, markus-mirror, wiki, docs,
+pentest, diglet, wanderlust (infra already wave1). exact cloudzy
+trees copied to ec2 (env/data/db included, values never printed),
+units recreated as ubuntu with memory caps, caddy blocks appended
+(backup /etc/caddy/Caddyfile.bak-pre-wave2-20261231), token hash
+matched cloudzy 7/7 + health/root 200 per label before dns.
+ports: trackist 8010, docs 8011, markus 8129, wanderlust 8148 kept;
+wiki 8014->8164 (archive-proxy), pentest 8146->8165
+(lazy-python-host), diglet 8147->8166 (lazy-node-host). markus
+static via ec2 preview-host + /api/respond+/healthz handles to 8129.
+dns: 8 explicit A records to ec2 ttl600 (7 preview labels +
+juice.preview lab proxy); `*.preview` wildcard stays cloudzy.
+canonical dns untouched (wave3): wiki+diglet ec2 caddy blocks ready,
+diglet preview+service specs both ec2 (same unit), trackist
+canonical statics + markus dev/canonical api still cloudzy — those
+two stay wave-2 in the classifier until wave3 canonical moves.
+registry counts ec2 68->73 / cloudzy 22->17 / generic-preview 1 /
+manual 14; wave-2 remaining 2 (trackist, markus-mirror canonical
+halves). mem available ec2 ~248-286mb before, ~186-212mb after
+(hovering the 200mb floor under parallel waves; added pss ~101mb,
+MemoryHigh 16m python / 32m node so idle pages swap). rollback:
+delete the 8 explicit preview records (wildcard cloudzy resumes);
+cloudzy units untouched and still running.
