@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-31T10:53:04Z",
+  "generated_at": "2026-12-31T19:57:38Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
-  "manifest_version": 1,
+  "manifest_version": null,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
     "records": 66,
-    "wildcard_covered": 77,
+    "wildcard_covered": 71,
     "intentional_no_record": 2,
     "observed_mismatch": 0,
     "unobserved": 0
@@ -70,7 +70,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of ozmos-343; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of ozmos-343; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -84,7 +84,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of retention-pond; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of retention-pond; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -101,7 +101,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of agent-onboarding; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of agent-onboarding; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -115,7 +115,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of ai-or-nah; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of ai-or-nah; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -129,7 +129,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of aohell; manifest service ssh_host is ec2; also registry canonical_host of aohell-shell",
+      "provenance": "registry prod host of aohell; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -145,7 +145,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "tabula stage4: api -> ec2 box; also registry canonical_host of lazy-python-host; also registry canonical_host of lazy-node-host; also registry canonical_host of deploy-budget; also registry canonical_host of digest-api; also registry canonical_host of affect-api; also registry canonical_host of agenda; also registry canonical_host of discourse; also registry canonical_host of tasks; also registry canonical_host of registry; also registry canonical_host of player-api; also registry canonical_host of blog-api; also registry canonical_host of cads; also registry canonical_host of ssr-host; also registry canonical_host of casu-api; also registry canonical_host of egress-proxy; also registry canonical_host of casu-clown; also registry canonical_host of casu-gitlog",
+      "provenance": "tabula stage4: api -> ec2 box; also registry prod host of lazy-python-host; also registry prod host of lazy-node-host; also registry prod host of deploy-budget; also registry prod host of digest-api; also registry prod host of affect-api; also registry prod host of agenda; also registry prod host of discourse; also registry prod host of tasks; also registry prod host of registry; also registry prod host of player-api; also registry prod host of blog-api; also registry prod host of cads; also registry prod host of ssr-host; also registry prod host of casu-api; also registry prod host of egress-proxy; also registry prod host of casu-clown; also registry prod host of casu-gitlog",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -161,7 +161,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of approve; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of approve; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -175,7 +175,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of auth; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of auth; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -191,7 +191,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of rhymecrafter; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of rhymecrafter; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -205,7 +205,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of blog; manifest service ssh_host is ec2; also registry canonical_host of blog-shell",
+      "provenance": "registry prod host of blog; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -221,7 +221,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of casu-shell-toy; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of casu-shell-toy; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -235,7 +235,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of projects-hub; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of projects-hub; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -263,7 +263,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of cybergnosis; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of cybergnosis; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -277,7 +277,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of daily; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of daily; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -293,7 +293,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of dashboard; manifest service ssh_host is ec2; also registry canonical_host of dashboard-grammar",
+      "provenance": "registry prod host of dashboard; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -309,7 +309,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of diglet; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of diglet; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -323,7 +323,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of docs; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of docs; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -337,7 +337,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of elicit; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of elicit; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -351,7 +351,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of essays-reader; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of essays-reader; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -365,7 +365,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of euthymia; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of euthymia; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -379,7 +379,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of game; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of game; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -393,7 +393,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of gigglebitch; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of gigglebitch; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -407,7 +407,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of gmp-spike; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of gmp-spike; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -421,7 +421,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of gmp; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of gmp; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -435,7 +435,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of go; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of go; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -449,7 +449,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of hardchats; manifest service ssh_host is ec2; also registry canonical_host of hardchats-relay",
+      "provenance": "registry prod host of hardchats; registry v2 prod placement host ec2; also registry prod host of hardchats-relay",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -463,7 +463,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of harness-gate; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of harness-gate; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -477,7 +477,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "wave1 2026-12-31: infra -> ec2; also registry canonical_host of infra",
+      "provenance": "wave1 2026-12-31: infra -> ec2; also registry prod host of infra",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -491,7 +491,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of ipa-playground; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of ipa-playground; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -505,7 +505,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of journal-reader; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of journal-reader; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -519,7 +519,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of kinesys; explicit hosting ec2 (wave4 reconcile)",
+      "provenance": "registry prod host of kinesys; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -533,7 +533,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of lyrics-database; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of lyrics-database; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -547,7 +547,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of markus-judge; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of markus-judge; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -561,7 +561,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of markus-mirror; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of markus-mirror; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -575,7 +575,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of metapoiesis; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of metapoiesis; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -589,7 +589,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of music; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of music; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -605,7 +605,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of orchestration; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of orchestration; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -619,7 +619,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of output-explorer; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of output-explorer; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -633,7 +633,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of paste; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of paste; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -647,7 +647,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of pentest; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of pentest; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -661,7 +661,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of art-plates; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of art-plates; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -675,7 +675,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of polybius; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of polybius; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -689,7 +689,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "wave1 2026-12-31: preview -> ec2; also registry canonical_host of host-router; also registry canonical_host of preview-host",
+      "provenance": "wave1 2026-12-31: preview -> ec2; also registry prod host of host-router; also registry prod host of preview-host",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -703,7 +703,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of ransom; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of ransom; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -717,7 +717,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of rd2000-image-player; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of rd2000-image-player; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -731,7 +731,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of reaction-prosthesis; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of reaction-prosthesis; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -745,7 +745,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of recomp-launcher; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of recomp-launcher; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -759,7 +759,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of rng; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of rng; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -775,7 +775,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of roland-rack; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of roland-rack; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -789,7 +789,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of secret-registry; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of secret-registry; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -803,7 +803,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of sigsegv; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of sigsegv; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -817,7 +817,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of suno-explorer; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of suno-explorer; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -831,7 +831,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of tacitus; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of tacitus; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -845,7 +845,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of themes; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of themes; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -875,7 +875,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of trackist; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of trackist; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -889,7 +889,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of player; manifest service ssh_host is ec2; also registry canonical_host of tunes-shell; also registry canonical_host of player-prod",
+      "provenance": "registry prod host of player; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -903,7 +903,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of up; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of up; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -919,7 +919,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of vault; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of vault; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -933,7 +933,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of wanderlust-private; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of wanderlust-private; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -947,7 +947,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of wiki; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of wiki; registry v2 prod placement host ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -961,7 +961,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "registry canonical_host of wordspace; manifest service ssh_host is ec2",
+      "provenance": "registry prod host of wordspace; manifest service ssh_host is ec2",
       "observed": {
         "a": [
           "54.204.96.124"
@@ -975,387 +975,357 @@
     {
       "name": "343.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of ozmos-343"
+      "provenance": "registry ozmos-343/ozmos-343@preview host"
     },
     {
       "name": "agent.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of agent-onboarding"
+      "provenance": "registry agent-onboarding/agent-onboarding@preview host"
     },
     {
       "name": "ai-or-nah.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of ai-or-nah"
+      "provenance": "registry ai-or-nah/ai-or-nah@preview host"
     },
     {
       "name": "aohell.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of aohell"
+      "provenance": "registry aohell/aohell@preview host"
     },
     {
       "name": "api.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of casu-api"
-    },
-    {
-      "name": "api.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of casu-gitlog"
+      "provenance": "registry casu-api/casu-api@preview host"
     },
     {
       "name": "barback.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of rhymecrafter"
+      "provenance": "registry rhymecrafter/rhymecrafter@preview host"
     },
     {
       "name": "blog-api.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of blog-api"
+      "provenance": "registry blog-api/blog-api@preview host"
     },
     {
       "name": "blog.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of blog"
+      "provenance": "registry blog/blog@preview host"
     },
     {
       "name": "cads.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of cads"
+      "provenance": "registry cads/cads@preview host"
     },
     {
       "name": "casu-host.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of casu-host-cloudzy"
+      "provenance": "registry casu-api/host@preview host"
     },
     {
       "name": "cybergnosis.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of cybergnosis"
+      "provenance": "registry cybergnosis/cybergnosis@preview host"
     },
     {
       "name": "daily.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of daily"
+      "provenance": "registry daily/daily@preview host"
     },
     {
       "name": "dashboard-grammar.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of dashboard-grammar"
+      "provenance": "registry dashboard/grammar@preview host"
     },
     {
       "name": "dashboard.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of dashboard"
+      "provenance": "registry dashboard/dashboard@preview host"
     },
     {
       "name": "diglet.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of diglet"
+      "provenance": "registry diglet/diglet@preview host"
     },
     {
       "name": "discourse.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of discourse"
+      "provenance": "registry discourse/discourse@preview host"
     },
     {
       "name": "docs.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of docs"
+      "provenance": "registry docs/docs@preview host"
     },
     {
       "name": "elicit.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of elicit"
+      "provenance": "registry elicit/elicit@dev host"
     },
     {
       "name": "elicit.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of elicit"
+      "provenance": "registry elicit/elicit@preview host"
     },
     {
       "name": "essays.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of essays-reader"
+      "provenance": "registry essays-reader/essays-reader@preview host"
     },
     {
       "name": "euthymia.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of euthymia"
+      "provenance": "registry euthymia/euthymia@preview host"
     },
     {
       "name": "explorer.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of living-wiki-explorer"
+      "provenance": "registry living-wiki-explorer/living-wiki-explorer@preview host"
     },
     {
       "name": "game.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of game"
+      "provenance": "registry game/game@preview host"
     },
     {
       "name": "glitch.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of gigglebitch"
+      "provenance": "registry gigglebitch/gigglebitch@preview host"
     },
     {
       "name": "gmp-spike.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of gmp-spike"
+      "provenance": "registry gmp-spike/gmp-spike@preview host"
     },
     {
       "name": "gmp.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of gmp"
+      "provenance": "registry gmp/gmp@preview host"
     },
     {
       "name": "go.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of go"
+      "provenance": "registry go/go@preview host"
     },
     {
       "name": "hardchats.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of hardchats"
-    },
-    {
-      "name": "hardchats.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of hardchats-relay"
+      "provenance": "registry hardchats/hardchats@preview host"
     },
     {
       "name": "hub.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of projects-hub"
+      "provenance": "registry projects-hub/projects-hub@preview host"
     },
     {
       "name": "infra.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of infra"
+      "provenance": "registry infra/infra@dev host"
     },
     {
       "name": "infra.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of infra"
+      "provenance": "registry infra/infra@preview host"
     },
     {
       "name": "ipa.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of ipa-playground"
+      "provenance": "registry ipa-playground/ipa-playground@preview host"
     },
     {
       "name": "journal.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of journal-reader"
+      "provenance": "registry journal-reader/journal-reader@preview host"
     },
     {
       "name": "kinesys.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of kinesys"
+      "provenance": "registry kinesys/kinesys@preview host"
     },
     {
       "name": "lyrics.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of lyrics-database"
+      "provenance": "registry lyrics-database/lyrics-database@preview host"
     },
     {
       "name": "markus-judge.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of markus-judge"
+      "provenance": "registry markus-judge/markus-judge@dev host"
     },
     {
       "name": "markus-judge.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of markus-judge"
+      "provenance": "registry markus-judge/markus-judge@preview host"
     },
     {
       "name": "markus.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of markus-mirror"
+      "provenance": "registry markus-mirror/markus-mirror@dev host"
     },
     {
       "name": "markus.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of markus-mirror"
+      "provenance": "registry markus-mirror/markus-mirror@preview host"
     },
     {
       "name": "metapoiesis.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of metapoiesis"
+      "provenance": "registry metapoiesis/metapoiesis@dev host"
     },
     {
       "name": "metapoiesis.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of metapoiesis"
+      "provenance": "registry metapoiesis/metapoiesis@preview host"
     },
     {
       "name": "music.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of music"
+      "provenance": "registry music/music@preview host"
     },
     {
       "name": "noctis-remix.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of noctis-remix"
+      "provenance": "registry noctis-remix/noctis-remix@preview host"
     },
     {
       "name": "orchestration.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of orchestration"
+      "provenance": "registry orchestration/orchestration@preview host"
     },
     {
       "name": "pentest.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of pentest"
+      "provenance": "registry pentest/pentest@preview host"
     },
     {
       "name": "plates.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of art-plates"
+      "provenance": "registry art-plates/art-plates@preview host"
     },
     {
       "name": "player.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of player-api"
+      "provenance": "registry player-api/player-api@preview host"
     },
     {
       "name": "poop-structures.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of poop-structures"
-    },
-    {
-      "name": "preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of preview-host"
+      "provenance": "registry poop-structures/poop-structures@preview host"
     },
     {
       "name": "ransom.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of ransom"
+      "provenance": "registry ransom/ransom@preview host"
     },
     {
       "name": "rd2000.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of rd2000-image-player"
+      "provenance": "registry rd2000-image-player/rd2000-image-player@preview host"
     },
     {
       "name": "reaction-prosthesis.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of reaction-prosthesis"
+      "provenance": "registry reaction-prosthesis/reaction-prosthesis@dev host"
     },
     {
       "name": "reaction-prosthesis.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of reaction-prosthesis"
+      "provenance": "registry reaction-prosthesis/reaction-prosthesis@preview host"
     },
     {
       "name": "recomp.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of recomp-launcher"
+      "provenance": "registry recomp-launcher/recomp-launcher@preview host"
     },
     {
       "name": "redline.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of redline"
+      "provenance": "registry redline/redline@dev host"
     },
     {
       "name": "redline.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of redline"
+      "provenance": "registry redline/redline@preview host"
     },
     {
       "name": "registry.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of registry"
+      "provenance": "registry registry/registry@preview host"
     },
     {
       "name": "retention-pond-page.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of retention-pond-page"
+      "provenance": "registry retention-pond-page/retention-pond-page@preview host"
     },
     {
       "name": "rng.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of rng"
+      "provenance": "registry rng/rng@preview host"
     },
     {
       "name": "roland-rack.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of roland-rack"
+      "provenance": "registry roland-rack/roland-rack@preview host"
     },
     {
       "name": "sigsegv.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of sigsegv"
-    },
-    {
-      "name": "suno-explorer.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of ssr-host"
+      "provenance": "registry sigsegv/sigsegv@preview host"
     },
     {
       "name": "suno.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of suno-explorer"
+      "provenance": "registry suno-explorer/suno-explorer@preview host"
     },
     {
       "name": "tacitus.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of tacitus"
+      "provenance": "registry tacitus/tacitus@preview host"
     },
     {
       "name": "tasks.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of tasks"
+      "provenance": "registry tasks/tasks@preview host"
     },
     {
       "name": "themes.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of themes"
+      "provenance": "registry themes/themes@preview host"
     },
     {
       "name": "trackist-projects.dev.casuconsulto.click",
       "covered_by": "*.dev.casuconsulto.click",
-      "provenance": "registry dev_host of trackist-projects"
+      "provenance": "registry trackist/projects@dev host"
     },
     {
       "name": "trackist.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of trackist"
-    },
-    {
-      "name": "tunes-prod.preview.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of player-prod"
+      "provenance": "registry trackist/trackist@preview host"
     },
     {
       "name": "tunes.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of player"
+      "provenance": "registry player/player@preview host"
     },
     {
       "name": "vault.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of vault"
-    },
-    {
-      "name": "wanderlust-private.casuconsulto.click",
-      "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of wanderlust-private"
+      "provenance": "registry vault/vault@preview host"
     },
     {
       "name": "wanderlust.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of wanderlust"
+      "provenance": "registry wanderlust/wanderlust@preview host"
     },
     {
       "name": "wiki.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of wiki"
+      "provenance": "registry wiki/wiki@preview host"
     },
     {
       "name": "wordspace.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
-      "provenance": "registry preview_host of wordspace"
+      "provenance": "registry wordspace/wordspace@preview host"
     }
   ],
   "intentional_no_record": [
@@ -1363,13 +1333,13 @@
       "name": "noctis-remix.casuconsulto.click",
       "project": "noctis-remix",
       "reason": "canonical flip is oz's call; preview only, no canonical dns until flip (oz 2026-12-30)",
-      "provenance": "registry dns_intentional_no_record of noctis-remix"
+      "provenance": "registry prod dns_intentional_no_record of noctis-remix"
     },
     {
       "name": "wanderlust.casuconsulto.click",
       "project": "wanderlust",
       "reason": "private; preview only, canonical flip is a separate oz decision, no canonical dns until then (oz 2026-12-30)",
-      "provenance": "registry dns_intentional_no_record of wanderlust"
+      "provenance": "registry prod dns_intentional_no_record of wanderlust"
     }
   ]
 }

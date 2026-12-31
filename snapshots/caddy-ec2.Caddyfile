@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2026-12-31T10:53:07Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2026-12-31T19:57:41Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 {
 	on_demand_tls {
 		ask http://127.0.0.1:8017/ask
@@ -1795,7 +1795,7 @@ wiki.preview.casuconsulto.click {
 
 # wiki canonical counterpart ready (wave2); dns flip is wave3
 wiki.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8164 {
+	reverse_proxy 127.0.0.1:8167 {
 		header_down -X-Robots-Tag
 	}
 }
@@ -1997,13 +1997,8 @@ hardchats.casuconsulto.click {
 	}
 }
 
+# elicit (dec 22, 2026) - structured elicitation, canonical.
 elicit.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -2014,6 +2009,7 @@ elicit.casuconsulto.click {
 	}
 	reverse_proxy 127.0.0.1:8131
 }
+
 
 elicit.preview.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -2033,13 +2029,8 @@ elicit.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8131
 }
 
+# elicit dev (dec 22, 2026) - structured elicitation, dev instance.
 elicit.dev.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
 	@notsse not header Accept *text/event-stream*
 	encode @notsse zstd gzip
 	log {
@@ -2051,23 +2042,12 @@ elicit.dev.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8127
 }
 
+
+# ratify.dev retired dec 22 2026 (oz: call it elicit) - old links land canonical.
 ratify.dev.casuconsulto.click {
-	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
-	@reflectionbot_binary {
-		header_regexp User-Agent (?i)Reflectionbot
-		path_regexp (?i)\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|aiff|wma|mid|midi|mp4|webm|mov|mkv|avi|m4v|zip|tar|gz|tgz|bz2|xz|7z|rar|zst|pdf|wasm|png|jpg|jpeg|gif|webp|avif|ico|bmp|tif|tiff|woff|woff2|ttf|otf|eot|exe|dmg|iso|bin|deb|rpm|apk|msi|dll|so|dylib)$
-	}
-	respond @reflectionbot_binary 403
-	@notsse not header Accept *text/event-stream*
-	encode @notsse zstd gzip
-	log {
-		output file /var/log/caddy/access.log {
-			roll_size 10mb
-			roll_keep 3
-		}
-	}
 	redir https://elicit.casuconsulto.click{uri} permanent
 }
+
 
 markus.dev.casuconsulto.click {
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
@@ -2325,7 +2305,7 @@ docs.casuconsulto.click {
 		}
 	}
 	rewrite * /docs{uri}
-	reverse_proxy 127.0.0.1:8011 {
+	reverse_proxy 127.0.0.1:8015 {
 		header_down -X-Robots-Tag
 	}
 }
