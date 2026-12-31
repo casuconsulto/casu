@@ -435,6 +435,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:15:24.109Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:16:46.079Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:45:54.671Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:47:19.961Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -444,14 +480,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T14:47:04.956Z",
+    "last_advance_at": "2026-12-31T15:47:19.961Z",
     "last_state_at": "2026-12-31T07:42:57.277Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2026-12-31T14:47:04.956Z",
+    "updated": "2026-12-31T15:47:19.961Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -805,6 +841,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:15:24.163Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:15:26.321Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:45:54.691Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:45:56.715Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -814,14 +886,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T14:45:16.261Z",
+    "last_advance_at": "2026-12-31T15:45:56.715Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T14:45:16.261Z",
+    "updated": "2026-12-31T15:45:56.715Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1157,6 +1229,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:15:24.165Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:16:46.493Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:45:54.693Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T15:47:20.322Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1166,14 +1274,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T14:47:05.471Z",
+    "last_advance_at": "2026-12-31T15:47:20.322Z",
     "last_state_at": "2026-12-31T07:42:57.671Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T14:47:05.471Z",
+    "updated": "2026-12-31T15:47:20.322Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
