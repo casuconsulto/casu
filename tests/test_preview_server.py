@@ -390,17 +390,23 @@ class AuthHttpTest(unittest.TestCase):
             except urllib.error.HTTPError as e:
                 return e.code, e.read().decode(), e.headers
         try:
-            # logged out: sensitive absent (oz 2026-12-22) — panel
-            # routes 303 to the IdP, payloads 401, health minimal
+            # logged out: sensitive absent (oz 2026-12-22) —
+            # payloads 401, health minimal. panel routes serve a
+            # public og landing 200 (oz 2026-12-31: redirecting
+            # to auth made og scrapers pull the auth/front-page
+            # og); no panel data, login link only.
             code, body, hdrs = raw("/")
-            self.assertEqual(code, 303)
-            self.assertIn("auth.casuconsulto.click/authorize",
-                          hdrs.get("location"))
-            self.assertNotIn("doctor", body)
+            self.assertEqual(code, 200)
+            self.assertIn('property="og:title" '
+                          'content="casu admin panel"', body)
+            self.assertIn("infra.casuconsulto.click/assets/og.png",
+                          body)
+            self.assertIn("/login?next=overview", body)
+            self.assertNotIn("doctor debt ledger", body)
             code, body, hdrs = raw("/host-audit")
-            self.assertEqual(code, 303)
-            self.assertIn("auth.casuconsulto.click/authorize",
-                          hdrs.get("location"))
+            self.assertEqual(code, 200)
+            self.assertIn("/login?next=host-audit", body)
+            self.assertNotIn("doctor debt ledger", body)
             code, body, hdrs = raw("/login?next=host-audit")
             self.assertEqual(code, 303)
             q = {k: v[0] for k, v in _parse_qs(
@@ -988,13 +994,14 @@ class HarnessLedgerTest(unittest.TestCase):
                     def redirect_request(self, *a, **k):
                         return None
                 opener = urllib.request.build_opener(NoRedirect)
-                try:
-                    opener.open(base + "/host-audit", timeout=5)
-                    self.fail("logged-out tab slug should redirect")
-                except urllib.error.HTTPError as e:
-                    self.assertEqual(e.code, 303)
-                    self.assertIn("auth.casuconsulto.click/authorize",
-                                  e.headers.get("location") or "")
+                # logged-out tab slug: public og landing 200,
+                # no panel data (oz 2026-12-31 og fix)
+                with opener.open(base + "/host-audit",
+                                 timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    landing = r.read().decode()
+                    self.assertIn('property="og:title"', landing)
+                    self.assertIn("/login?next=host-audit", landing)
                 req = urllib.request.Request(
                     base + "/host-audit", headers={"cookie": session})
                 with urllib.request.urlopen(req, timeout=5) as r:

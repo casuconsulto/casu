@@ -2786,8 +2786,42 @@ def make_handler(root, token, auth=None, dns_transport=None,
             if path == "/" or path.strip("/") in TAB_SLUGS:
                 session = auth.session(self.headers)
                 if not session:
-                    return self.begin_login(
-                        path if path != "/" else "/overview", head)
+                    # public landing with infra's own og tags
+                    # (oz 2026-12-31): redirecting unauthenticated
+                    # / straight to auth made og scrapers pull
+                    # the auth/front-page og, not infra's. no
+                    # panel data is exposed here; login link
+                    # goes through /login?next=<tab>.
+                    nxt = path.strip("/") or "overview"
+                    page = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>casu admin panel</title>
+<meta name="description" content="casu admin panel: doctor debt, servers, problems, actions.">
+<link rel="canonical" href="https://infra.casuconsulto.click/">
+<meta property="og:title" content="casu admin panel">
+<meta property="og:description" content="casu admin panel: doctor debt, servers, problems, actions.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://infra.casuconsulto.click/">
+<meta property="og:image" content="https://infra.casuconsulto.click/assets/og.png">
+<meta property="og:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="casu admin panel">
+<meta name="twitter:description" content="casu admin panel: doctor debt, servers, problems, actions.">
+<meta name="twitter:image" content="https://infra.casuconsulto.click/assets/og.png">
+<meta name="twitter:image:alt" content="casu admin panel wordmark on dark glitch-dot grid">
+<style>body{{font:15px/1.5 system-ui,sans-serif;margin:1em auto;max-width:1100px;padding:0 1em}}
+@media (prefers-color-scheme:dark){{body{{background:#111;color:#eee}}}}</style>
+</head><body>
+<header><h1>◆ casu admin panel</h1>
+<p>doctor debt, servers, problems, actions — login required.</p>
+<p><a href="/login?next={nxt}">log in</a> (unified auth)</p>
+</header></body></html>"""
+                    return self.send_bytes(
+                        200, page.encode(),
+                        "text/html; charset=utf-8", head)
                 if not scope_allowed(session.get("scopes"),
                                      "infra:panel:read"):
                     return self.send_bytes(403,
