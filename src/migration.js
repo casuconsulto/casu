@@ -68,6 +68,7 @@ const hash16 = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex
 
 /** host label for a registry entry from its manifest specs. pure. */
 export function hostingFor(name, p = {}) {
+  if (p.hosting) return p.hosting; // explicit placement (wave4 reconcile: ec2/vm/library/retired)
   const specs = [p.service, p.preview_service, p.dev_service].filter(Boolean);
   const ssh = specs.map((s) => s.ssh_host || "").join(" ");
   if (/cloud\.casuconsulto\.click/.test(ssh)) return "cloudzy";
@@ -82,6 +83,9 @@ export function classifyEntry(name, p = {}) {
   const hosting = hostingFor(name, p);
   const heavy = /^(kinesys|player|player-prod)$/.test(name) || /stems|render/.test(name);
   if (hosting === "ec2") return { hosting, wave: 0, route: "stay-ec2", reason: "already on ec2" };
+  if (hosting === "vm") return { hosting, wave: 0, route: "stay-vm", reason: "vm/delegate placement named (wave4)" };
+  if (hosting === "library") return { hosting, wave: 0, route: "library", reason: "library, not a hosted service" };
+  if (hosting === "retired") return { hosting, wave: 0, route: "retired", reason: "retired, tenants moved (wave4)" };
   if (name === "preview-host") return { hosting, wave: 1, route: "ec2-preview-host-counterpart", reason: "preview routing counterpart lands before/with wave1 statics" };
   if (heavy) return { hosting, wave: 4, route: "delegate-vm", reason: "heavy/audio work: vm/delegate, ec2 thin front only" };
   if (hosting === "cloudzy-generic-preview")
