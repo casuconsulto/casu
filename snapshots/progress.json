@@ -18,7 +18,19 @@
     "updated": "2026-12-31T05:28:49.345Z",
     "heartbeat_at": null,
     "terminal": "done",
-    "test": false
+    "test": false,
+    "history": [
+      {
+        "at": "2026-12-31T05:28:49.345Z",
+        "phase": null,
+        "done": 10,
+        "total": 10,
+        "note": "(backfilled from stored record fields)",
+        "kind": "state",
+        "terminal": "done"
+      }
+    ],
+    "history_dropped": 0
   },
   "progress-system-build": {
     "id": "progress-system-build",
@@ -42,7 +54,19 @@
     "updated": "2026-12-31T05:41:19.995Z",
     "heartbeat_at": null,
     "terminal": "done: verb+mcp+infra+central live",
-    "test": false
+    "test": false,
+    "history": [
+      {
+        "at": "2026-12-31T05:41:19.995Z",
+        "phase": "done",
+        "done": 8,
+        "total": 8,
+        "note": "central apparatus live; infra + mcp deploy next (backfilled from stored record fields)",
+        "kind": "state",
+        "terminal": "done: verb+mcp+infra+central live"
+      }
+    ],
+    "history_dropped": 0
   },
   "tx:tx-e86676f8b0a3": {
     "id": "tx:tx-e86676f8b0a3",
@@ -66,7 +90,19 @@
     "updated": "2026-12-31T05:41:20.943Z",
     "heartbeat_at": null,
     "terminal": "done: landed + deployed + verified live",
-    "test": false
+    "test": false,
+    "history": [
+      {
+        "at": "2026-12-31T05:41:20.943Z",
+        "phase": "done",
+        "done": 8,
+        "total": 8,
+        "note": "landed + deployed + verified live (backfilled from stored record fields)",
+        "kind": "state",
+        "terminal": "done: landed + deployed + verified live"
+      }
+    ],
+    "history_dropped": 0
   },
   "doctor:core": {
     "id": "doctor:core",
@@ -183,6 +219,15 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T09:10:24.107Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -192,14 +237,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T08:44:40.459Z",
+    "last_advance_at": "2026-12-31T09:10:24.107Z",
     "last_state_at": "2026-12-31T07:42:57.277Z",
-    "phase": "ok",
+    "phase": "pending",
     "note": null,
-    "done": 1,
+    "done": 0,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2026-12-31T08:44:40.459Z",
+    "updated": "2026-12-31T09:10:24.107Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -337,6 +382,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T09:10:24.158Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2026-12-31T09:10:26.688Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -346,14 +409,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T08:42:16.776Z",
+    "last_advance_at": "2026-12-31T09:10:26.688Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T08:42:16.776Z",
+    "updated": "2026-12-31T09:10:26.688Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -473,6 +536,15 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2026-12-31T09:10:24.169Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -482,14 +554,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2026-12-31T08:44:41.193Z",
+    "last_advance_at": "2026-12-31T09:10:24.169Z",
     "last_state_at": "2026-12-31T07:42:57.671Z",
-    "phase": "ok",
+    "phase": "pending",
     "note": null,
-    "done": 1,
+    "done": 0,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2026-12-31T08:44:41.193Z",
+    "updated": "2026-12-31T09:10:24.169Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -599,7 +671,19 @@
     "updated": "2026-12-31T07:07:27.563Z",
     "heartbeat_at": null,
     "terminal": null,
-    "test": false
+    "test": false,
+    "history": [
+      {
+        "at": "2026-12-31T07:07:27.563Z",
+        "phase": "done",
+        "done": 5,
+        "total": 5,
+        "note": "all five python surfaces cut over, committed+pushed, not deployed (backfilled from stored record fields)",
+        "kind": "state",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0
   },
   "tx-sweep-20261231": {
     "id": "tx-sweep-20261231",
@@ -623,7 +707,19 @@
     "updated": "2026-12-31T07:31:19.920Z",
     "heartbeat_at": null,
     "terminal": "done",
-    "test": false
+    "test": false,
+    "history": [
+      {
+        "at": "2026-12-31T07:31:19.920Z",
+        "phase": "done",
+        "done": 4,
+        "total": 4,
+        "note": "70 aborted, 13 closed, 2 kept, queue 5 done, queue verb fix 84a10c4 pushed (backfilled from stored record fields)",
+        "kind": "state",
+        "terminal": "done"
+      }
+    ],
+    "history_dropped": 0
   },
   "progress-history": {
     "id": "progress-history",

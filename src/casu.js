@@ -447,6 +447,11 @@ export function doctor(registry, opts = {}) {
         roots: opts.txBypassRoots || Object.values(registry.projects)
           .map((p) => expandHome(p.source_dir || "")).filter(Boolean),
         store: opts.txStore });
+  // tx empty receipts: sealed with no outcome reason and no
+  // story, informational only, never debt-blocking.
+  const tx_receipt = opts.txReceipt === false ? null
+    : createRequire(import.meta.url)("./transactions.js")
+      .receiptDebt({ txs: opts.txReceiptTxs || null, store: opts.txStore });
   // limits registry drift (seed 3 browse): registry mirrors owner
   // values; flag where readable live value differs. spec
   // infra-limits-interface.
@@ -482,7 +487,7 @@ export function doctor(registry, opts = {}) {
   for (const i of projects) hosting[i.hosting] = (hosting[i.hosting] || 0) + 1;
   const readme_freshness = readmeSummary(flagOpts.readmeEvals, opts.readmeIntervalDays || README_INTERVAL_DAYS);
   const readme_lint = readmeLintSummary(flagOpts.readmeLintEvals);
-  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, errors, progress, logs, friction, shell_bypass, undeployed, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
+  const result = { projects: projects.length, gh, hosting, debt, dns, harness_ledger, spec, kb, elicit, vault, go, fetch: fetchStub, tri_surface: triSurface, estate, auth, mcp_scan, conventions, doctor_ast, tx_bypass, tx_receipt, errors, progress, logs, friction, shell_bypass, undeployed, tabula_stale: tabula, readme_freshness, readme_lint, ledger: ledgerFor(debt, projects.length), items: projects };
   if (opts.audit) appendAudit({ verb: "doctor", projects: result.projects, debt, gh_authed: gh.authed, dns_provisioned: dns?.provisioned ?? null });
   return result;
 }
@@ -714,6 +719,7 @@ export function deadlineFor(kind) {
   if (kind.startsWith("auth-")) return "auth debt: kb auth names surface/rp/store; unenrolled is oz device act, nag, no prod block";
   if (kind.startsWith("doctor-ast-")) return "ast debt: empty-catch/switch-over-kind, warning nag one business week from nag_start then block-new (spec doctor-ast-pilot)";
   if (kind.startsWith("spec-")) return "spec debt: casu spec doctor names slug/kind (kb spec); nag, no prod block";
+  if (kind === "tx-empty-receipt" || kind === "progress-empty-receipt") return "empty receipt: sealed/terminal with no outcome reason or story; informational, capture outcome at seal/abort (kb progress)";
   if (kind.startsWith("always-on-")) return "laziness debt: declare lazy shape or collapse service (kb laziness); advisory, never blocks";
   return "preview: generous flag; prod: immediate block for docs/tests";
 }
@@ -807,13 +813,15 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         else if (arg === "scope") out = await tx.touchScope(flag("--tx"), flag("--kind"), flag("--target") || "all");
         else if (arg === "close") { await tx.refreshScopes(flag("--tx")); out = tx.close(flag("--tx"), { message: flag("--message") }); }
         else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
-        else if (arg === "list") { const lean = (t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length, parent: t.parent || null, sharedScope: t.sharedScope || null });
+        else if (arg === "list") { const lean = (t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length, parent: t.parent || null, sharedScope: t.sharedScope || null, outcome: tx.deriveOutcome(t) });
           if (flag("--view") || flag("--search") || flag("--limit") || flag("--offset")) {
             const q = tx.queryTx({ view: flag("--view") || "all", search: flag("--search"),
-              limit: Number(flag("--limit")) || 20, offset: Number(flag("--offset")) || 0 });
+              limit: Number(flag("--limit")) || 20, offset: Number(flag("--offset")) || 0,
+              includeTest: args.includes("--include-test") });
             out = { ...q, rows: q.rows.filter((t) => !args.includes("--autonomous") || t.autonomous).map(lean) };
-          } else out = tx.list().filter((t) => !args.includes("--autonomous") || t.autonomous).map(lean); }
-        else if (arg === "show") out = tx.load(flag("--tx"));
+          } else out = tx.list().filter((t) => args.includes("--include-test") || !tx.isTestTx(t)).filter((t) => !args.includes("--autonomous") || t.autonomous).map(lean); }
+        else if (arg === "show") out = tx.txStory(tx.load(flag("--tx")));
+        else if (arg === "backfill-outcomes") out = tx.backfillOutcomes({ apply: args.includes("--apply") });
         else if (arg === "children") out = tx.children(flag("--tx"));
         else if (arg === "reconcile") out = tx.reconcile(flag("--tx"));
         else if (arg === "summary") out = tx.summary(flag("--tx"));
@@ -1017,6 +1025,8 @@ const progressRun = async ({ arg, args }) => {
   if (arg === "sweep") return progress.sweepStaleQueries();
   if (arg === "prune") return progress.prune({
     retentionDays: Number(flag("--retention-days")) || undefined,
+    apply: args.includes("--apply") });
+  if (arg === "backfill-history") return progress.backfillHistory({
     apply: args.includes("--apply") });
   return { error: "usage: casu progress report --id --owner --label [--class machine|agent] [--phase --note --done --total --terminal --heartbeat --source push|direct --endpoint --query-address --tx-id] | list [--class --active --stale --include-test --history --view live|history|all --search q --limit n --offset n] | show <id> [--history] | query <id> [--timeout-ms n] | prune [--retention-days n] [--apply]" };
 };

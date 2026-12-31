@@ -76,26 +76,129 @@ export function inferTypes(path = "", title = "") {
 // shared scope (spec concurrency, oz 2026-12-28): parallel transactions
 // touching one scope nest under a common scope parent; attribution by
 // action record; parent close reconciles the union footprint.
+/** test-fixture guard (oz 2026-12-31): explicit test flag,
+ * test origin/chat, test: id, or a tmp path. fixtures never
+ * surface in live/history, panel, or doctor by default —
+ * includeTest is the explicit opt-in, same as progress. */
+export const classifyTx = (t = {}) =>
+  (t.test === true || t.origin === "test" || t.chat === "test"
+    || String(t.id || "").startsWith("test:")
+    || /^(?:\/tmp|\/private\/tmp|\/var\/folders)\//.test(String(t.path || "")))
+    ? "test" : "prod";
+export const isTestTx = (t) => classifyTx(t) === "test";
+/** outcome capture (oz 2026-12-31): every seal/abort records
+ * {state, reason, at, via} on the tx itself, not only in the
+ * progress terminal string. reason may be empty — that is
+ * exactly what the empty-receipt doctor flag names. */
+export function captureOutcome(tx, state, reason = "", via = null) {
+  tx.outcome = { state, reason: String(reason || ""), at: tx.closed || now(),
+    via: via || (state === "aborted" ? "abort" : "close") };
+  return tx.outcome;
+}
+/** evidence-only outcome derivation for txs sealed before
+ * outcome capture: abortReason / sealSummary / dischargedBy /
+ * progressFeed terminal / summary. never invents a reason —
+ * no evidence, no outcome. */
+export function deriveOutcome(t = {}) {
+  if (t.outcome?.state) return { ...t.outcome, evidence: "outcome" };
+  if (t.state === "open" || !t.state) return null;
+  const state = t.state === "aborted" ? "aborted" : "sealed";
+  const feed = String(t.progressFeed?.terminal || "");
+  const feedReason = feed.replace(/^(done|aborted)(?::\s*|\s*\((?:tx closed|tx aborted|tx sealed by exec\.post)\))/, "").trim();
+  const evidence = t.abortReason ? ["abortReason", t.abortReason]
+    : t.sealSummary ? ["sealSummary", t.sealSummary]
+    : t.dischargedBy ? ["dischargedBy", `sealed by ${t.dischargedBy}`]
+    : feedReason && feedReason !== feed ? ["progressFeed.terminal", feedReason]
+    : t.summary?.outcome ? ["summary.outcome", t.summary.outcome] : null;
+  if (!evidence) return null;
+  return { state, reason: String(evidence[1]), at: t.closed || null,
+    via: "backfill", evidence: evidence[0] };
+}
+/** backfill outcomes onto sealed txs, evidence only.
+ * dry-run unless apply; rows without evidence stay untouched
+ * and are named, never filled with a guessed reason. */
+export function backfillOutcomes({ txs = null, apply = false } = {}) {
+  const rows = txs || list();
+  const filled = [], noEvidence = [];
+  for (const t of rows) {
+    if (t.state === "open" || t.outcome?.state || isTestTx(t)) continue;
+    const outcome = deriveOutcome(t);
+    if (!outcome) { noEvidence.push(t.id); continue; }
+    filled.push({ id: t.id, outcome });
+    if (apply && !txs) { const tx = load(t.id); tx.outcome = outcome; save(tx); }
+    else if (apply) t.outcome = outcome;
+  }
+  return { apply, filled, filled_count: filled.length,
+    no_evidence: noEvidence, no_evidence_count: noEvidence.length };
+}
+/** empty receipt: sealed/aborted with no outcome reason and
+ * no story (turns/actions/progress) — a terminal receipt
+ * that proves nothing happened. doctor flags it. */
+export const isEmptyReceipt = (t = {}) =>
+  t.state !== "open" && !isTestTx(t)
+  && !String(deriveOutcome(t)?.reason || "").trim()
+  && !(t.turns || []).length && !(t.actions || []).length
+  && !(t.progress || []).length;
+export function receiptDebt({ txs = null, store = null } = {}) {
+  const rows = txs || (store
+    ? readdirSync(store).filter((f) => f.endsWith(".json"))
+      .map((f) => JSON.parse(readFileSync(join(store, f), "utf8")))
+    : list());
+  const empty = rows.filter(isEmptyReceipt);
+  return { empty_receipts: empty.map((t) => t.id),
+    flags: empty.length ? [{ kind: "tx-empty-receipt",
+      flagClass: "informational", count: empty.length,
+      detail: `${empty.length} sealed tx(s) with empty receipt (no outcome reason, no turns/actions/progress): ${empty.map((t) => `${t.id} "${t.title || ""}"`).join(", ")}` }] : [] };
+}
+/** expanded tx story: every field, normalized defaults, so
+ * consumers render the whole record not a lean projection. */
+export function txStory(t = {}) {
+  return { id: t.id, kind: t.kind || "task",
+    lifecycleType: t.lifecycleType || null, title: t.title || "",
+    parent: t.parent || null, chat: t.chat || null,
+    path: t.path || null, sharedScope: t.sharedScope || null,
+    taskTypes: t.taskTypes || [], inferredTypes: t.inferredTypes || [],
+    conventions: t.conventions || null,
+    autonomous: !!t.autonomous, origin: t.origin || null,
+    state: t.state, opened: t.opened || null, closed: t.closed || null,
+    outcome: deriveOutcome(t), abortReason: t.abortReason || null,
+    sealSummary: t.sealSummary || null,
+    dischargedBy: t.dischargedBy || null,
+    turns: t.turns || [], actions: t.actions || [],
+    progress: t.progress || [], witnesses: t.witnesses || [],
+    touchedFiles: t.touchedFiles || [], footprint: t.footprint || {},
+    scopeDiffs: t.scopeDiffs || {}, reconciliation: t.reconciliation || null,
+    closeResults: t.closeResults || [], flags: t.flags || [],
+    firings: t.firings || [], progressFeed: t.progressFeed || null,
+    staleProposal: t.staleProposal || null, summary: t.summary || null,
+    test: isTestTx(t) };
+}
 /** live/history split (oz 2026-12-31): live = open,
  * history = sealed/aborted newest-closed first. consumers
- * render from this, never re-derive. */
-export function splitTx(txs = list()) {
-  const live = txs.filter((t) => t.state === "open");
-  const history = txs.filter((t) => t.state !== "open")
+ * render from this, never re-derive. test fixtures excluded
+ * unless includeTest. */
+export function splitTx(txs = list(), { includeTest = false } = {}) {
+  const rows = includeTest ? txs : txs.filter((t) => !isTestTx(t));
+  const live = rows.filter((t) => t.state === "open");
+  const history = rows.filter((t) => t.state !== "open")
     .sort((a, b) => String(b.closed || b.opened || "")
       .localeCompare(String(a.closed || a.opened || "")));
   return { live, history, counts: { live: live.length,
-    history: history.length, total: txs.length } };
+    history: history.length, total: rows.length,
+    excluded_test: txs.length - rows.length } };
 }
 export function queryTx({ view = "all", search = null, limit = 20,
-  offset = 0, txs = null } = {}) {
+  offset = 0, txs = null, includeTest = false } = {}) {
   if (!["live", "history", "all"].includes(view))
     throw new Error(`tx view unknown: ${view} (live|history|all)`);
-  const split = splitTx(txs || list());
+  const split = splitTx(txs || list(), { includeTest });
   let pane = view === "all" ? [...split.live, ...split.history] : split[view];
   if (search) {
     const q = String(search).toLowerCase();
-    pane = pane.filter((t) => [t.id, t.title, t.kind, t.state,
+    pane = pane.filter((t) => [t.id, t.title, t.kind, t.state, t.path,
+      deriveOutcome(t)?.reason,
+      ...(t.turns || []).flatMap((e) => [e.ask, e.decision, e.action]),
+      ...(t.actions || []).map((e) => e.command),
       ...(t.progress || []).flatMap((e) => [e.phase, e.note])]
       .filter(Boolean).join(" ").toLowerCase().includes(q));
   }
@@ -840,6 +943,7 @@ export function close(txId, opts = {}) {
     }
   }
   tx.state = "closed"; tx.closed = now();
+  captureOutcome(tx, "sealed", opts.message || "", opts.via || "close");
   tx.firings.push(...fire("tx.sealed", { tx }).firings);
   feedTerminal(tx, `done${opts.message ? `: ${opts.message}` : " (tx closed)"}`);
   save(tx);
@@ -854,6 +958,7 @@ export function abort(txId, reason = "") {
     detail: openKids.map((t) => t.id).join(", ") });
   (tx.firings ||= []).push(...fire("tx.abort", { tx }).firings);
   tx.state = "aborted"; tx.closed = now(); tx.abortReason = reason;
+  captureOutcome(tx, "aborted", reason, "abort");
   feedTerminal(tx, `aborted${reason ? `: ${reason}` : " (tx aborted)"}`);
   save(tx);
   tx.summary = summary(txId);
@@ -962,7 +1067,9 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
     const seal = r.firings.find((f) => f.action === "seal-summary" && f.outcome === "ran");
     if (seal) {
       tx.state = "closed"; tx.closed = now(); tx.dischargedBy = command;
-      tx.sealSummary = seal.result.summary; discharged.push(tx.id);
+      tx.sealSummary = seal.result.summary;
+      captureOutcome(tx, "sealed", seal.result.summary || `sealed by ${command}`, "exec.post");
+      discharged.push(tx.id);
       feedTerminal(tx, "done (tx sealed by exec.post)");
     }
     save(tx);

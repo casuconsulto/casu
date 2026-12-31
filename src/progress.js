@@ -317,17 +317,55 @@ export function prune({ retentionDays = RETENTION_DAYS, apply = false,
     count: doomed.length };
 }
 
-/** doctor surface: store readable + stale active, informational. */
+/** backfill history, evidence only (oz 2026-12-31): a record
+ * with no history gets exactly one step synthesized from its
+ * own stored fields (updated/phase/done/total/note/terminal),
+ * marked kind state + note suffix. no stored evidence beyond
+ * identity = untouched and named. dry-run unless apply.
+ * test-classified records are never backfilled into prod. */
+export function backfillHistory({ store = defaultStore(), apply = false } = {}) {
+  const all = load(store);
+  const filled = [], noEvidence = [];
+  for (const r of Object.values(all)) {
+    if (Array.isArray(r.history) && r.history.length) continue;
+    if (classifyRecord(r) === "test") continue;
+    if (!r.updated || (!r.phase && !r.note && !r.terminal
+      && !(r.done > 0) && !(r.total > 0))) { noEvidence.push(r.id); continue; }
+    const step = { at: r.updated, phase: r.phase || null,
+      done: Number(r.done) || 0, total: Number(r.total) || 0,
+      note: [r.note, "(backfilled from stored record fields)"]
+        .filter(Boolean).join(" "),
+      kind: "state", terminal: r.terminal || null };
+    filled.push({ id: r.id, step });
+    if (apply) { r.history = [step]; r.history_dropped = Number(r.history_dropped) || 0; }
+  }
+  if (apply && filled.length) save(all, store);
+  return { apply, filled, filled_count: filled.length,
+    no_evidence: noEvidence, no_evidence_count: noEvidence.length };
+}
+/** empty receipt: terminal with no meter, no phase, and at
+ * most the terminal step itself — proves nothing happened. */
+export const isEmptyReceipt = (r = {}) => !!r.terminal
+  && !(r.done > 0) && !(r.total > 0) && !r.phase
+  && (Array.isArray(r.history) ? r.history.length : 0) <= 1;
+
+/** doctor surface: store readable + stale active + empty
+ * receipts, informational. */
 export function progressDebt({ store = defaultStore(), now = Date.now() } = {}) {
   try {
     const rows = list({ now, store });
     const staleRows = rows.filter((r) => r.stale);
+    const emptyRows = rows.filter(isEmptyReceipt);
     return { store, active: rows.filter((r) => !r.terminal).length,
       terminal: rows.filter((r) => r.terminal).length,
       stale_active: staleRows.map((r) => r.id),
-      flags: staleRows.length ? [{ kind: "progress-stale-active",
+      empty_receipts: emptyRows.map((r) => r.id),
+      flags: [...(staleRows.length ? [{ kind: "progress-stale-active",
         flagClass: "informational",
-        detail: `${staleRows.length} active progress producer(s) stale: ${staleRows.map((r) => `${r.id} (${r.class}, ${r.age_seconds}s)`).join(", ")}` }] : [] };
+        detail: `${staleRows.length} active progress producer(s) stale: ${staleRows.map((r) => `${r.id} (${r.class}, ${r.age_seconds}s)`).join(", ")}` }] : []),
+        ...(emptyRows.length ? [{ kind: "progress-empty-receipt",
+          flagClass: "informational", count: emptyRows.length,
+          detail: `${emptyRows.length} terminal progress receipt(s) empty (no meter/phase/history beyond terminal): ${emptyRows.map((r) => r.id).join(", ")}` }] : [])] };
   } catch (e) {
     return { store, active: 0, terminal: 0, stale_active: [],
       flags: [{ kind: "progress-store-unreadable",

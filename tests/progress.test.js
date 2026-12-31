@@ -368,8 +368,75 @@ test("tx query split search pagination", async () => {
     { id: "tx-1", title: "alpha build", kind: "task", state: "open", progress: [] },
     { id: "tx-2", title: "beta ship", kind: "task", state: "closed", closed: "2026-12-31T01:00:00Z", progress: [{ phase: "deploy", note: "landed" }] },
     { id: "tx-3", title: "gamma", kind: "task", state: "aborted", closed: "2026-12-31T02:00:00Z", progress: [] }];
-  expect(splitTx(txs).counts).toEqual({ live: 1, history: 2, total: 3 });
+  expect(splitTx(txs).counts).toEqual({ live: 1, history: 2, total: 3, excluded_test: 0 });
   expect(queryTx({ view: "history", search: "landed", txs }).rows[0].id).toBe("tx-2");
   expect(queryTx({ view: "history", limit: 1, offset: 1, txs }).rows[0].id).toBe("tx-2");
   expect(() => queryTx({ view: "nope", txs })).toThrow(/view unknown/);
+});
+
+test("amend: outcome capture, story all fields, fixture guard, empty receipt, evidence backfill", async () => {
+  const txm = await import("../src/transactions.js");
+  const { renderLifecycleSection } = await import("../src/tx-lifecycle.js");
+  const { backfillHistory } = await import("../src/progress.js");
+  // outcome captured on seal + abort with reason
+  const a = txm.open({ title: "outcome seal job" });
+  txm.progress(a.id, { phase: "build", done: 1, total: 2 });
+  const sealed = txm.close(a.id, { message: "landed clean" });
+  expect(sealed.outcome).toMatchObject({ state: "sealed", reason: "landed clean", via: "close" });
+  const b = txm.open({ title: "outcome abort job" });
+  const aborted = txm.abort(b.id, "superseded by slice 2");
+  expect(aborted.outcome).toMatchObject({ state: "aborted", reason: "superseded by slice 2", via: "abort" });
+  // expanded story carries every field
+  const story = txm.txStory(sealed);
+  for (const k of ["id","kind","lifecycleType","title","parent","chat","path","sharedScope","taskTypes","inferredTypes","conventions","autonomous","origin","state","opened","closed","outcome","turns","actions","progress","witnesses","touchedFiles","footprint","scopeDiffs","reconciliation","closeResults","flags","firings","progressFeed","summary"])
+    expect(k in story).toBe(true);
+  expect(story.outcome.reason).toBe("landed clean");
+  // fixture guard: tmp-path / test-origin txs excluded by default
+  const fixture = { id: "tx-fix", title: "fixture", kind: "task", state: "closed",
+    closed: "2026-12-31T03:00:00Z", path: "/tmp/casu-tx-x", turns: [], actions: [], progress: [] };
+  const split = txm.splitTx([sealed, fixture]);
+  expect(split.counts).toMatchObject({ history: 1, excluded_test: 1 });
+  expect(txm.splitTx([sealed, fixture], { includeTest: true }).counts.history).toBe(2);
+  expect(txm.classifyTx({ origin: "test" })).toBe("test");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const html = renderLifecycleSection(esc, { jobs: [], txs: [sealed, fixture] });
+  expect(html).toContain("data-tx-story");
+  expect(html).toContain("landed clean");
+  expect(html).toContain("closeResults");
+  expect(html).toContain("1 test fixture(s) excluded");
+  expect(html).not.toContain('data-tx-row="tx-fix"');
+  // empty receipt doctor flag (tx + progress)
+  const empty = { id: "tx-empty", title: "nothing", kind: "task", state: "closed",
+    closed: "2026-12-31T04:00:00Z", turns: [], actions: [], progress: [] };
+  const debt = txm.receiptDebt({ txs: [sealed, empty, fixture] });
+  expect(debt.empty_receipts).toEqual(["tx-empty"]);
+  expect(debt.flags[0].kind).toBe("tx-empty-receipt");
+  // backfill evidence only: abortReason fills, no-evidence untouched
+  const legacy = [
+    { id: "tx-old1", title: "old abort", state: "aborted", closed: "2026-12-30T00:00:00Z", abortReason: "orphan", turns: [], actions: [], progress: [] },
+    { id: "tx-old2", title: "old silent", state: "closed", closed: "2026-12-30T01:00:00Z", turns: [], actions: [], progress: [] }];
+  const dry = txm.backfillOutcomes({ txs: legacy });
+  expect(dry.filled_count).toBe(1);
+  expect(dry.filled[0].outcome).toMatchObject({ reason: "orphan", evidence: "abortReason" });
+  expect(dry.no_evidence).toEqual(["tx-old2"]);
+  expect(legacy[0].outcome).toBeUndefined();
+  txm.backfillOutcomes({ txs: legacy, apply: true });
+  expect(legacy[0].outcome.reason).toBe("orphan");
+  expect(legacy[1].outcome).toBeUndefined();
+  // progress backfill evidence only + empty receipt flag
+  const store4 = join(mkdtempSync(join(tmpdir(), "prog-bf-")), "progress.json");
+  writeFileSync(store4, JSON.stringify({
+    legacy: { id: "legacy", owner: "o", label: "legacy", done: 2, total: 2,
+      phase: "done", note: "shipped", updated: "2026-12-30T00:00:00.000Z", terminal: "done: shipped" },
+    hollow: { id: "hollow", owner: "o", label: "hollow", done: 0, total: 0,
+      updated: "2026-12-30T00:00:00.000Z", terminal: "done (tx closed)" },
+    bare: { id: "bare", owner: "o", label: "bare", done: 0, total: 0,
+      updated: "2026-12-30T00:00:00.000Z", terminal: null } }));
+  const bf = backfillHistory({ store: store4, apply: true });
+  expect(bf.filled_count).toBe(2);
+  expect(bf.no_evidence).toEqual(["bare"]);
+  expect(show("legacy", { store: store4 }).history[0].note).toContain("backfilled from stored record fields");
+  const pd = progressDebt({ store: store4 });
+  expect(pd.empty_receipts).toEqual(["hollow"]);
+  expect(pd.flags.some((f) => f.kind === "progress-empty-receipt")).toBe(true);
 });

@@ -1387,7 +1387,13 @@ export function latencyStats(txs = []) {
       overBudget: fs.filter((f) => f.overBudget).length }];
   }));
 }
-export function renderLifecycleSection(esc, { txs = [], jobs = listJobs() } = {}) {
+export function renderLifecycleSection(esc, { txs = [], jobs = listJobs(), includeTest = false } = {}) {
+  // test-fixture guard: fixtures excluded by default, named count.
+  const isFixture = (t) => t.test === true || t.origin === "test"
+    || t.chat === "test" || String(t.id || "").startsWith("test:")
+    || /^(?:\/tmp|\/private\/tmp|\/var\/folders)\//.test(String(t.path || ""));
+  const excluded = includeTest ? 0 : txs.filter(isFixture).length;
+  if (!includeTest) txs = txs.filter((t) => !isFixture(t));
   // live/history split (oz 2026-12-31), same shape as progress.
   const open = txs.filter((t) => t.state === "open");
   const sealed = txs.filter((t) => t.state !== "open")
@@ -1404,20 +1410,49 @@ export function renderLifecycleSection(esc, { txs = [], jobs = listJobs() } = {}
     `<span class="muted">${esc(String(e.at || "").slice(0, 16).replace("T", " "))}</span> ` +
     `${esc(e.phase || "")}${e.done != null ? ` ${e.done}/${e.total ?? "?"}` : ""}` +
     `${e.note ? ` · ${esc(e.note)}` : ""}${e.next ? ` · next: ${esc(e.next)}` : ""}</li>`;
+  // expanded story (oz 2026-12-31): every field on the record,
+  // generic so future fields render without a renderer edit.
+  const outcomeOf = (t) => t.outcome?.state ? t.outcome
+    : t.state === "open" ? null
+    : { state: t.state === "aborted" ? "aborted" : "sealed",
+        reason: t.abortReason || t.sealSummary
+          || (t.dischargedBy ? `sealed by ${t.dischargedBy}` : "")
+          || String(t.progressFeed?.terminal || "")
+            .replace(/^(done|aborted)(?::\s*|\s*\((?:tx closed|tx aborted|tx sealed by exec\.post)\))/, "").trim(),
+        at: t.closed || null, via: "evidence" };
+  const fieldVal = (v) => v === null || v === undefined || v === ""
+    ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v);
+  const story = (t) => {
+    const out = outcomeOf(t);
+    const fields = { ...t, outcome: out };
+    const rows = Object.entries(fields).map(([k, v]) => {
+      if (Array.isArray(v)) return `<div><dt>${esc(k)} (${v.length})</dt><dd>${v.length
+        ? `<ol>${v.slice(0, 20).map((e) => `<li>${esc(fieldVal(e))}</li>`).join("")}</ol>`
+          + (v.length > 20 ? `<details><summary>▸ ${k} 21–${v.length} of ${v.length}</summary><ol>${v.slice(20).map((e) => `<li>${esc(fieldVal(e))}</li>`).join("")}</ol></details>` : "")
+        : "—"}</dd></div>`;
+      return `<div><dt>${esc(k)}</dt><dd>${esc(fieldVal(v))}</dd></div>`;
+    }).join("");
+    return `<div data-tx-story="${esc(t.id)}">` +
+      (out ? `<p>${out.state === "aborted" ? "◆ aborted" : "● sealed"} outcome: ${esc(out.reason || "(no reason recorded — empty receipt)")}${out.via ? ` · via ${esc(out.via)}` : ""}${out.at ? ` · ${esc(String(out.at).slice(0, 16).replace("T", " "))}` : ""}</p>` : "") +
+      `<dl>${rows}</dl></div>`;
+  };
   const txRow = (t) => {
     const prog = [...(t.progress || [])].reverse();
     const last = prog[0];
     const folds = [];
     for (let i = 20; i < prog.length; i += 20)
       folds.push(`<details><summary>▸ progress ${i + 1}–${Math.min(i + 20, prog.length)} of ${prog.length}</summary><ol>${prog.slice(i, i + 20).map(progRow).join("")}</ol></details>`);
-    return `<details data-tx-row="${esc(t.id)}" data-search="${esc([t.id,t.title,t.kind,t.state].filter(Boolean).join(" ").toLowerCase())}"><summary>` +
+    const out = outcomeOf(t);
+    return `<details data-tx-row="${esc(t.id)}" data-search="${esc([t.id,t.title,t.kind,t.state,t.path,out?.reason].filter(Boolean).join(" ").toLowerCase())}"><summary>` +
       `${t.state === "open" ? "■ open" : t.state === "closed" ? "● closed" : "◆ aborted"} ` +
       `<strong>${esc(t.title || t.id)}</strong> <span class="muted">${esc(t.id)} · ${esc(t.kind || "task")}` +
       `${last ? ` · phase ${esc(last.phase || "")}${last.done != null ? ` ${last.done}/${last.total ?? "?"}` : ""}` : ""}` +
+      `${out?.reason ? ` · outcome: ${esc(out.reason)}` : ""}` +
       ` · ${prog.length} progress · ${(t.turns || []).length} turns · ${(t.actions || []).length} actions</span></summary>` +
       (prog.length
         ? `<ol>${prog.slice(0, 20).map(progRow).join("")}</ol>${folds.join("")}`
         : `<p>■ no progress elements yet</p>`) +
+      story(t) +
       `</details>`;
   };
   const page = (list) => {
@@ -1427,7 +1462,7 @@ export function renderLifecycleSection(esc, { txs = [], jobs = listJobs() } = {}
     return out;
   };
   return `<div data-tx-aggregate><p>${open.length} live tx · ${sealed.length} history tx · ${stale.length} stale proposals · ` +
-    `${queued} queued lifecycle jobs</p>` +
+    `${queued} queued lifecycle jobs${excluded ? ` · ${excluded} test fixture(s) excluded` : ""}</p>` +
     `<p><label>search <input type="search" data-tx-search placeholder="id, title, kind, state"></label></p>` +
     `<div data-tx-pane="live"><details open><summary>■ live — open tx (${open.length})</summary>${open.length ? page(open) : "<p>■ none</p>"}</details></div>` +
     `<div data-tx-pane="history"><details><summary>● history — sealed tx (${sealed.length})</summary>${sealed.length ? page(sealed) : "<p>■ none</p>"}</details></div>` +
