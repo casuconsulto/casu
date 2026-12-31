@@ -36,7 +36,7 @@ cloudzy panel (oz account act) before relying on any date.
 cloudzy-only surface, live 2026-12-20 ~18:09 cst:
 - registry hosting: 23 cloudzy + 24 cloudzy-generic-preview of 69
   projects; 22 already ec2. waves: 1 static previews 24, 2 preview
-  services 6 (renoise-tracker, wiki, docs, aohell, blog, infra),
+  services 6 (trackist, wiki, docs, aohell, blog, infra),
   3 canonical/shim/services 14 (dashboard, projects-hub, rng,
   themes, music, daily, ransom, ransom-preview, hardchats, sigsegv,
   blog-shell, aohell-shell, tunes-shell, casu-host-cloudzy),
@@ -106,3 +106,23 @@ compression implemented both boxes same evening; library.json
 poller was ~60GB/mo raw. waves must carry encode+access-log
 caddy shape to ec2 counterparts; audio delegate decision after
 7d access-log attribution. detail kb/egress.
+
+## wave 1 + infra executed 2026-12-31 (oz go 02:47 cst)
+
+scope call: `*.preview` wildcard flip would drag wave2/3 service
+previews (trackist/wiki/docs/diglet/pentest/wanderlust/casu-host)
+beyond the named wave, so wave1 moved via explicit per-label A
+records to ec2 (54.204.96.124, ttl600); wildcard stays cloudzy.
+28 records: 23 wave1 labels + preview + infra + infra.preview +
+casu.preview + infra.dev. rollback: delete explicit label records
+(wildcard cloudzy resumes) / edit infra+preview back to
+172.86.85.253; cloudzy units untouched and still running.
+ec2: preview trees token-hash matched cloudzy per label (7 synced,
+16 already same), host-router labels 37 (redline/gmp-spike added),
+preview-host unit :8013, infra :8098 + preview-infra :8095
+(oidc, passkey store retired, auth_configured true), caddy https
+blocks + certs obtained, mem available ~266mb, 0 failed units.
+registry: wave1 preview_service + preview-host/infra specs ec2;
+counts ec2 68 / cloudzy 22 / generic-preview 1 (kinesys wave4) /
+manual 14; wave1 empty, infra out of wave2. remaining waves 2-4 +
+reconcile unchanged; cloudzy boundary inference ~2027-01-02 stands.
