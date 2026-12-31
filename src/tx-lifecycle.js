@@ -8,6 +8,7 @@ import { homedir } from "node:os";
 import { orientReceiptDone } from "./orient-receipt.js";
 import { newSpec, parseSpec, scaffoldSpec, scanSecrets, specsDir } from "./spec.js";
 import { evaluateReadme, readmeFile } from "./readme-freshness.js";
+import { logWrite, shouldAutoLog } from "./shell-log.js";
 import { evaluateReadmeLint } from "./readme-lint.js";
 
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
@@ -1010,6 +1011,12 @@ Object.assign(ACTIONS, {
 });
 ACTIONS["allow"] = { id:"allow", namespace:"core", cost:"shell-cheap", surfaces:false,
   run:()=>({ allowed:true, decision:"allow", allow:true }) };
+// log.write (spec polybius-log-viewer 2b): core action, any
+// hook x condition binding can log without new code. never a
+// refusal reason, never blocks: fire-and-forget counted-drop
+// emit, identity stamped server-side from logs:emit principal.
+ACTIONS["log.write"] = { id:"log.write", namespace:"core", cost:"daemon-async",
+  surfaces:false, run:(c)=>logWrite(c) };
 // action.noop: deliberate cancellation. does nothing itself; when its
 // condition matches it cancels whatever is happening in hook context:
 // remaining bindings at this hook do not fire, and at exec.pre the
@@ -1113,6 +1120,19 @@ export const GLOBAL_BINDINGS=[
   B("global.new-python-justify","exec.post",
     [{all:[{id:"file.created",params:{glob:"**/*.py"}},
       {id:"lang.new-python-justified",negate:true}]}],"lang.python-justify"),
+  // casu-shell automatic logging (fork 9): system bindings
+  // inherited by default in every instance, non-loosenable —
+  // no opt-out of the facility; redaction/class-omission is
+  // the protection. read-class success never logs.
+  B("global.shell-log-exec","exec.post",[],"log.write",
+    {nonLoosenable:true,actionParams:{template:"shell.exec"},
+     when:(c)=>shouldAutoLog(c).log}),
+  B("global.shell-log-tx-open","tx.open",[],"log.write",
+    {nonLoosenable:true,actionParams:{template:"shell.tx",transition:"tx.open"}}),
+  B("global.shell-log-tx-sealed","tx.sealed",[],"log.write",
+    {nonLoosenable:true,actionParams:{template:"shell.tx",transition:"tx.sealed"}}),
+  B("global.shell-log-tx-abort","tx.abort",[],"log.write",
+    {nonLoosenable:true,actionParams:{template:"shell.tx",transition:"tx.abort"}}),
 ];
 export const TX_TYPES={
   feature:{ id:"feature", defaults:{conditions:["tests.green"]}, bindings:[
@@ -1299,6 +1319,12 @@ export function fire(hookId,ctx={},opts={}){
 // structured envelope a shell surfaces on stdout when exec.pre denies.
 export function execPre(ctx={},opts={}){
   const r=fire("exec.pre",ctx,opts);
+  // shell.refused: a refusal that leaves no trace is the
+  // silent-empty failure in another costume. async counted-
+  // drop, never delays or changes the veto decision.
+  if(r.refusal && !ctx.suppress_auto_log)
+    logWrite({...ctx,binding:r.refusal.binding,reason:r.refusal.reason,
+      actionParams:{template:"shell.refused"}});
   return {hook:"exec.pre",decision:r.decision,allow:r.allow,
     exit:r.allow?0:126,command:ctx.command||null,class:ctx.class||null,
     cancelled:r.cancelled,

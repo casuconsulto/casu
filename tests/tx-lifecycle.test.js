@@ -62,13 +62,14 @@ test("slice2 stale proposals + latency + post-seal jobs",async()=>{
     "friction-review":()=>({ok:true,open:0})};
   const r=lc.fire("tx.sealed",{tx:{id:"tx-x",turns:[],actions:[]},
     txs:[{id:"tx-x",turns:[],actions:[]}],jobRunners:runners});
-  assert.equal(r.firings.filter(f=>f.outcome==="ran").length,4);
+  // 3 post-seal jobs + stale-propose + shell-log-tx-sealed (fork 9 system binding)
+  assert.equal(r.firings.filter(f=>f.outcome==="ran").length,5);
   assert.ok(r.firings.every(f=>typeof f.ms==="number"));
   const done=await lc.pendingDrain();
   assert.equal(done.length,3);
   assert.equal(lc.listJobs().filter(j=>j.state==="queued").length,0);
   const lat=lc.latencyStats([{firings:r.firings}]);
-  assert.equal(lat["tx.sealed"].n,4);
+  assert.equal(lat["tx.sealed"].n,5);
   assert.match(lc.renderLifecycleSection((s)=>s,{txs:[],jobs:[]}),/open tx/);
 });
 

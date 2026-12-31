@@ -7,6 +7,7 @@ import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { surface } from "./conventions.js";
 import { fire, staleProposals } from "./tx-lifecycle.js";
+import { logWrite } from "./shell-log.js";
 import { report as progressReport, maybePush, show as progressShow,
   terminalizeForTx } from "./progress.js";
 
@@ -1046,10 +1047,24 @@ export function bypassDebt({ roots = [], store = STORE } = {}) {
 // exec.post from casu-shell: git push discharges an open feature tx whose
 // footprint/path matches the repo, when git.pushed holds. seal-summary
 // action result recorded; tx sealed without re-running close modules.
-export function execPost({ cwd, command = "", exit = 0, class: cls = null, events = [] } = {}) {
+export function execPost({ cwd, command = "", exit = 0, class: cls = null, events = [],
+    duration_ms = null, suppress_auto_log = false, chat = null, txId = null } = {}) {
   const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
   const root = top.status === 0 ? top.stdout.trim() : cwd;
   const discharged = [];
+  // shell auto-log (fork 9): exactly one shell.exec line per
+  // command, tx-attached when a tx matches, logged even with
+  // no open tx. per-tx firings below carry suppress_auto_log
+  // so the system binding cannot double-log. never blocks.
+  const matchedTx = list().find((t) => t.state === "open" &&
+    (txId ? t.id === txId : t.lifecycleType === "feature" &&
+      [...Object.keys(t.footprint || {}), t.path].filter(Boolean)
+        .map((r) => resolve(r))
+        .some((r) => r === resolve(root) ||
+          resolve(root).startsWith(r + "/") || r.startsWith(resolve(root) + "/"))));
+  const shellLog = logWrite({ cwd: root, repoRoot: root, command, exit,
+    class: cls, duration_ms, chat, tx: matchedTx || (txId ? { id: txId } : null),
+    suppress_auto_log, actionParams: { template: "shell.exec" } });
   for (const tx of list().filter((t) => t.state === "open" && t.lifecycleType === "feature")) {
     const roots = [...Object.keys(tx.footprint || {}), tx.path].filter(Boolean).map((r) => resolve(r));
     // containment either way: repo init'd inside tx path mid-session
@@ -1062,7 +1077,8 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
     tx.touchedFiles = [...new Set([...(tx.touchedFiles || []),
       ...events.map((e) => e.file?.path || e.path).filter(Boolean)])];
     const r = fire("exec.post", { tx, cwd: root, command, exit, class: cls,
-      events, event: events[0] || null, actor: "agent" });
+      events, event: events[0] || null, actor: "agent",
+      suppress_auto_log: true });
     (tx.firings ||= []).push(...r.firings);
     const seal = r.firings.find((f) => f.action === "seal-summary" && f.outcome === "ran");
     if (seal) {
@@ -1097,7 +1113,7 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
       }
     } catch { /* ambient only; never break exec.post */ }
   }
-  return { discharged, root, events: events.map((e) => e.kind) };
+  return { discharged, root, events: events.map((e) => e.kind), shell_log: shellLog };
 }
 export function staleCheck({ now = Date.now(), applyAbortEmpty = false } = {}) {
   const proposals = staleProposals(list(), now);
