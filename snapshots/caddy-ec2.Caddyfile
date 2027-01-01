@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2027-01-01T13:12:22Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2027-01-01T18:13:08Z source ubuntu@54.204.96.124:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 {
 	on_demand_tls {
 		ask http://127.0.0.1:8017/ask
@@ -151,6 +151,11 @@ logs.casuconsulto.click {
 }
 
 api.casuconsulto.click {
+	# task flows scheduler (jan 1, 2027) - resident scheduler + durable ack queue on :8477. no prefix strip.
+	handle /task-flows* {
+		reverse_proxy 127.0.0.1:8477
+	}
+
 	# go minifier api preview (dec 28 2026) - separate instance :8153. no prefix strip.
 	handle /go-preview* {
 		reverse_proxy 127.0.0.1:8153

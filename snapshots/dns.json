@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2027-01-01T02:01:49Z",
+  "generated_at": "2027-01-01T18:13:06Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": null,
@@ -145,7 +145,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "tabula stage4: api -> ec2 box; also registry prod host of lazy-python-host; also registry prod host of lazy-node-host; also registry prod host of deploy-budget; also registry prod host of digest-api; also registry prod host of affect-api; also registry prod host of agenda; also registry prod host of discourse; also registry prod host of tasks; also registry prod host of registry; also registry prod host of player-api; also registry prod host of blog-api; also registry prod host of cads; also registry prod host of ssr-host; also registry prod host of casu-api; also registry prod host of egress-proxy; also registry prod host of casu-clown; also registry prod host of casu-gitlog",
+      "provenance": "tabula stage4: api -> ec2 box; also registry prod host of lazy-python-host; also registry prod host of lazy-node-host; also registry prod host of deploy-budget; also registry prod host of digest-api; also registry prod host of affect-api; also registry prod host of agenda; also registry prod host of discourse; also registry prod host of tasks; also registry prod host of registry; also registry prod host of player-api; also registry prod host of blog-api; also registry prod host of cads; also registry prod host of ssr-host; also registry prod host of casu-api; also registry prod host of egress-proxy; also registry prod host of casu-clown; also registry prod host of casu-gitlog; also registry prod host of task-flows",
       "observed": {
         "a": [
           "54.204.96.124"
