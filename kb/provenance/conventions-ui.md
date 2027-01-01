@@ -85,3 +85,7 @@ longer carries. nothing was dropped in the move.
 ### collapsible sections + pagination mandatory
 
 - oz, 2026-12-29 17:14 cst: "collapsible sections are probably one of the most important things that we should include in that because like I hate going through like a billion cards and not being able to collapse it. collapsing and pagination are really good."
+
+### only offer usable controls
+
+- oz, 2027-01-01 10:55 cst, on auth account page "pair device (step-up required)" button: "this should just not be offered if a step up is required, and when there is no step up, it sohuld just say pair device. you have a tendency to do this where you will expose controls that can't be used and put information on them rather than just only exposing them when it if possible to use them"
