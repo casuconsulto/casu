@@ -480,7 +480,7 @@ export const DELEGATE_HOSTS = {
   cloudzy: { target: "tacitus@cloud.casuconsulto.click",
     identity: "/home/hatch/.ssh/id_ed25519",
     remoteDir: "/srv/projects/casu-delegate" },
-  ec2: { target: "ubuntu@54.204.96.124",
+  ec2: { target: "ubuntu@44.217.154.1",
     identity: "/home/hatch/.ssh/bouncer-aws.pem",
     remoteDir: "/home/ubuntu/casu-delegate" },
 };

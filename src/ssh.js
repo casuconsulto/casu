@@ -60,9 +60,9 @@ export const HOSTS = {
   },
   ec2: {
     aliases: [],
-    hostname: "54.204.96.124", user: "ubuntu", port: 22,
+    hostname: "44.217.154.1", user: "ubuntu", port: 22,
     identity: null, identityFile: join(HATCH_SSH_DIR, "bouncer-aws.pem"),
-    purpose: "ec2 host (registry service ssh_host ubuntu@54.204.96.124). key path from hatch ssh dir listing; verify before relying.",
+    purpose: "ec2 host (registry service ssh_host ubuntu@44.217.154.1). key path from hatch ssh dir listing; verify before relying.",
   },
 };
 

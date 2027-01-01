@@ -23,10 +23,10 @@ export const PUBLISH_TARGETS = [
   { label: "cloudzy", host: "tacitus@cloud.casuconsulto.click",
     identityFile: KEYS.ozmos343, proxyCommand: "none", port: 22,
     dir: "/srv/projects/casu-host" },
-  { label: "ec2", host: "ubuntu@54.204.96.124",
+  { label: "ec2", host: "ubuntu@44.217.154.1",
     identityFile: join(HATCH_SSH_DIR, "bouncer-aws.pem"), port: 22,
     dir: "/home/ubuntu/casu" },
-  { label: "ec2-preview", host: "ubuntu@54.204.96.124",
+  { label: "ec2-preview", host: "ubuntu@44.217.154.1",
     identityFile: join(HATCH_SSH_DIR, "bouncer-aws.pem"), port: 22,
     dir: "/home/ubuntu/casu-preview" },
 ];

@@ -39,8 +39,8 @@ export const SNAPSHOT_DIR = join(resolve(dirname(new URL(import.meta.url).pathna
 export const ZONE = "casuconsulto.click";
 /** box ips, provenance: cloudzy docs/spec.md stage5 finish
  * (infra/*.dev a 172.86.85.253 ttl600, porkbun 2026-12-19);
- * ec2 registry service ssh_host ubuntu@54.204.96.124. */
-export const BOX_IPS = { cloudzy: "172.86.85.253", ec2: "54.204.96.124" };
+ * ec2 registry service ssh_host ubuntu@44.217.154.1. */
+export const BOX_IPS = { cloudzy: "172.86.85.253", ec2: "44.217.154.1" };
 
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
 
@@ -90,7 +90,7 @@ function canonicalBox(name, p, prodEnv = null) {
   if (placementHost && BOX_IPS[placementHost])
     return { box: placementHost, how: `registry v2 prod placement host ${placementHost}` };
   const ssh = specsOf(name, p).map(({ spec }) => spec.ssh_host || "").join(" ");
-  if (ssh.includes("54.204.96.124")) return { box: "ec2", how: "manifest service ssh_host is ec2" };
+  if (ssh.includes("44.217.154.1")) return { box: "ec2", how: "manifest service ssh_host is ec2" };
   if (ssh.includes("cloud.casuconsulto.click")) return { box: "cloudzy", how: "manifest service ssh_host is cloudzy" };
   return { box: "ec2", how: "no service ssh_host; ec2 canonical default post cloudzy migration final 2026-12-31, per-record form unverified" };
 }
