@@ -107,10 +107,10 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
   });
 
   test("every entry has a minimal form within length bounds", () => {
-    expect(HAND_ENTRIES.length).toBe(101);
-    expect(ENTRIES.length).toBe(168);
+    expect(HAND_ENTRIES.length).toBe(102);
+    expect(ENTRIES.length).toBe(169);
     expect(ENTRIES.filter((e) => e.origin === 'playbook').length).toBe(67);
-    expect(ENTRIES.filter((e) => e.origin === 'hand').length).toBe(101);
+    expect(ENTRIES.filter((e) => e.origin === 'hand').length).toBe(102);
     for (const e of ENTRIES) {
       expect(e.minimal).toBeTruthy();
       expect(e.minimal.length).toBeGreaterThanOrEqual(MINIMAL_MIN);
@@ -146,7 +146,7 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
     const r = syncReport();
     expect(r.playbook.generated).toBe(67);
     expect(r.playbook.candidates).toBe(17);
-    expect(r.playbook.hand_preserved).toBe(101);
+    expect(r.playbook.hand_preserved).toBe(102);
     expect(r.drift.filter((d) => d.kind.startsWith("playbook-"))).toEqual([]);
   });
 
