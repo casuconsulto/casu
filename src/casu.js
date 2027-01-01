@@ -1303,6 +1303,7 @@ const essayRun = async ({ arg, args }) => {
 export const VERBS = [
   { name: "essay", usage: "casu essay lint|render|review|publish <piece-dir> [--venue V] [--go] (essay builder, ~/workspace/essay-builder)", run: essayRun },
   { name: "tasks", usage: "casu tasks status|list|run <name> (task-directory runner, ~/tasks.d)", run: tasksRun },
+  { name: "flows", usage: "casu flows list|status|show <unit>|define --file <unit.json>|define --name <slug> [--needs a,b] [--depends-on unit:cap@1] [--schedule-interval secs|--schedule-daily HH:MM] [--outputs cap@1] (task-flows management surface; spec task-flows, kb flows)", run: async ({ arg, args }) => { const m = await import("./flows.js"); return m.flowsRun({ arg, args }); } },
   { name: "today", usage: "casu today [--date YYYY-MM-DD] (calendar read)", run: apiVerbRun("today") },
   { name: "travel", usage: "casu travel [destination] (dashboard chains + calendar)", run: apiVerbRun("travel") },
   { name: "registry", usage: "casu registry get|list|put <id> <file.json>|delete <id> [--apply] (dry-run default)", run: apiVerbRun("registry") },

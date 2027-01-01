@@ -43,3 +43,4 @@ tips: read-only except audit append on doctor/deploy/problems/advisory/decide/ca
 - `api-verbs.js — api-surface verbs gaps 2-14: today/travel/registry/blog/switch/discourse/bidipoqo/irc/playa/hub/health/search/games
 - transcribe.js — youtube transcript adapter (innertube ios client caption tracks, timedtext json3) + yt-dlp/whisper local fallback, sidecar manifest provenance, casu transcribe (spec casu-transcribe).
 - transit.js` — capmetro gtfs+gtfs-rt departures/stops (dashboard travel backend approach), live-vs-scheduled labeled, feed timestamp.
+- flows.js: task-flows management surface client (slice 4): casu flows list|status|show|define over scheduler http api, source/scope/freshness envelope, empty|partial|unavailable distinct, payload-trust pre-validation. kb flows.
