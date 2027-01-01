@@ -1281,6 +1281,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T16:39:42.373Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T16:41:16.573Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T17:09:44.963Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T17:14:35.084Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1290,14 +1326,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T16:10:25.786Z",
+    "last_advance_at": "2027-01-01T17:14:35.084Z",
     "last_state_at": "2027-01-01T05:30:16.841Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-01T16:10:25.786Z",
+    "updated": "2027-01-01T17:14:35.084Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -2551,6 +2587,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T16:39:42.396Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T16:39:43.498Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T17:09:45.076Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T17:09:47.376Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -2560,14 +2632,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T16:08:53.868Z",
+    "last_advance_at": "2027-01-01T17:09:47.376Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T16:08:53.868Z",
+    "updated": "2027-01-01T17:09:47.376Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3749,6 +3821,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T16:39:42.403Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T16:41:17.002Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T17:09:45.097Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T17:14:35.590Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3758,14 +3866,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T16:10:26.264Z",
+    "last_advance_at": "2027-01-01T17:14:35.590Z",
     "last_state_at": "2027-01-01T05:30:16.877Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T16:10:26.264Z",
+    "updated": "2027-01-01T17:14:35.590Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -5832,6 +5940,43 @@
     "updated": "2027-01-01T13:19:07.490Z",
     "heartbeat_at": null,
     "terminal": "done: deployed 343-harness a3e16ea to ec2 harness.service 127.0.0.1:18085; binary sha256 6f8e8de3; health/models/usage 200, archive route live, real completion deploy-check ledgered; backup ~/343-harness/backups/pre-a3e16ea-20270101T131848Z on ec2",
+    "test": false
+  },
+  "tx:tx-6b1a63089c4f": {
+    "id": "tx:tx-6b1a63089c4f",
+    "owner": "tx",
+    "label": "deck-auth pairing deep link",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-6b1a63089c4f",
+    "history": [
+      {
+        "at": "2027-01-01T16:53:05.042Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: deck-auth pairing link shipped 67dd1fd artifact 0.1.2; auth prefill 3767ebf live; login/stepup redirect drops pair flagged to auth lane",
+        "kind": "advancing",
+        "terminal": "done: deck-auth pairing link shipped 67dd1fd artifact 0.1.2; auth prefill 3767ebf live; login/stepup redirect drops pair flagged to auth lane"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-01T16:53:05.042Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: deck-auth pairing link shipped 67dd1fd artifact 0.1.2; auth prefill 3767ebf live; login/stepup redirect drops pair flagged to auth lane",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-01T16:53:05.042Z",
+    "updated": "2027-01-01T16:53:05.042Z",
+    "heartbeat_at": null,
+    "terminal": "done: deck-auth pairing link shipped 67dd1fd artifact 0.1.2; auth prefill 3767ebf live; login/stepup redirect drops pair flagged to auth lane",
     "test": false
   }
 }

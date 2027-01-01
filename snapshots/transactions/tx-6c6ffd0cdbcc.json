@@ -1,0 +1,114 @@
+{
+  "id": "tx-6c6ffd0cdbcc",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "la.pet drag carry discoverability (oz jan 1)",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-deck-pet-drag",
+  "sharedScope": null,
+  "taskTypes": [
+    "pet"
+  ],
+  "inferredTypes": [
+    "pet"
+  ],
+  "conventions": {
+    "task_types": [
+      "pet"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "pet-parity-bidirectional",
+      "deck-module-boundary",
+      "module-update-not-release",
+      "la-playa-means-both"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-01T17:03:46.206Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:pet"
+      },
+      "ms": 0.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T17:03:46.208Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 52
+      },
+      "ms": 72.94,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T17:03:46.281Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T17:03:46.281Z"
+    }
+  ]
+}
