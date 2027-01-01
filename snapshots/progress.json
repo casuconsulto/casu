@@ -1137,6 +1137,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T12:35:54.584Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T12:37:27.026Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T13:06:52.522Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T13:08:49.122Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1146,14 +1182,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T12:06:42.068Z",
+    "last_advance_at": "2027-01-01T13:08:49.122Z",
     "last_state_at": "2027-01-01T05:30:16.841Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-01T12:06:42.068Z",
+    "updated": "2027-01-01T13:08:49.122Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -2263,6 +2299,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T12:35:54.609Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T12:35:55.785Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T13:06:52.536Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T13:06:53.907Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -2272,14 +2344,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T12:05:25.544Z",
+    "last_advance_at": "2027-01-01T13:06:53.907Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T12:05:25.544Z",
+    "updated": "2027-01-01T13:06:53.907Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3317,6 +3389,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T12:35:54.613Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T12:37:27.575Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T13:06:52.540Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T13:08:50.475Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3326,14 +3434,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T12:06:42.423Z",
+    "last_advance_at": "2027-01-01T13:08:50.475Z",
     "last_state_at": "2027-01-01T05:30:16.877Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T12:06:42.423Z",
+    "updated": "2027-01-01T13:08:50.475Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -5326,6 +5434,43 @@
     "updated": "2027-01-01T03:36:07.327Z",
     "heartbeat_at": null,
     "terminal": "done: nicotine craving axis live: cads-api 778d4f0 prod+preview token-verified, entry71 reclassified 💉4->🚬4 annotated, casu verb n= a76e2eb, casu-mcp cads_record n 839736a deployed live schema verified, daily+hub 🚬 dashed series token-verified + fallbacks regen d57fe34a, preview e2e test-labeled 💉0 🚬4. dashboard-grammar axis sibling owed.",
+    "test": false
+  },
+  "tx:tx-d2d178c67c47": {
+    "id": "tx:tx-d2d178c67c47",
+    "owner": "tx",
+    "label": "pond suno published section reorg + everybody hates everyone ingest",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-d2d178c67c47",
+    "history": [
+      {
+        "at": "2027-01-01T13:12:22.097Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: pond 2.1.0 suno_public + player grouping live: published 505->509 (3 moved + everybody hates everyone ingested), added 35->32 simlish only, playlist 47 unchanged, audio 206s verified",
+        "kind": "advancing",
+        "terminal": "done: pond 2.1.0 suno_public + player grouping live: published 505->509 (3 moved + everybody hates everyone ingested), added 35->32 simlish only, playlist 47 unchanged, audio 206s verified"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-01T13:12:22.097Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: pond 2.1.0 suno_public + player grouping live: published 505->509 (3 moved + everybody hates everyone ingested), added 35->32 simlish only, playlist 47 unchanged, audio 206s verified",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-01T13:12:22.097Z",
+    "updated": "2027-01-01T13:12:22.097Z",
+    "heartbeat_at": null,
+    "terminal": "done: pond 2.1.0 suno_public + player grouping live: published 505->509 (3 moved + everybody hates everyone ingested), added 35->32 simlish only, playlist 47 unchanged, audio 206s verified",
     "test": false
   }
 }

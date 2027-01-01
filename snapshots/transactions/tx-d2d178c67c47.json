@@ -1,0 +1,262 @@
+{
+  "id": "tx-d2d178c67c47",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "pond suno published section reorg + everybody hates everyone ingest",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/retention-pond",
+  "sharedScope": null,
+  "taskTypes": [
+    "audio"
+  ],
+  "inferredTypes": [
+    "audio"
+  ],
+  "conventions": {
+    "task_types": [
+      "audio"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "mp3-only-derived-audio",
+      "ios-audio-file-type",
+      "up-service-clean-urls",
+      "waveform-48-peaks"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T13:00:00.760Z",
+  "closed": "2027-01-01T13:12:21.991Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:audio"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:00:00.761Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 43
+      },
+      "ms": 51.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:00:00.812Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.63,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:00:00.813Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myd0ioyw-9k0rdk"
+      },
+      "ms": 4.3,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:12:21.996Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myd0ioz0-xjbiw3"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:12:21.996Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myd0ioz0-kaucqq"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:12:21.996Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 46
+      },
+      "ms": 99.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:12:22.095Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.94,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:12:22.096Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-d2d178c67c47",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "pond 2.1.0 suno_public + player grouping live: published 505->509 (3 moved + everybody hates everyone ingested), added 35->32 simlish only, playlist 47 unchanged, audio 206s verified",
+    "at": "2027-01-01T13:12:21.991Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: pond 2.1.0 suno_public + player grouping live: published 505->509 (3 moved + everybody hates everyone ingested), added 35->32 simlish only, playlist 47 unchanged, audio 206s verified",
+    "records": [
+      "tx:tx-d2d178c67c47"
+    ]
+  },
+  "summary": {
+    "id": "tx-d2d178c67c47",
+    "kind": "task",
+    "title": "pond suno published section reorg + everybody hates everyone ingest",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}
