@@ -9,7 +9,7 @@ database section.
 
 ## verb
 
-`casu decisions check|write|supersede|query|provenance|candidates|promote|reject|miss|misses|taxonomy|backfill|render|doctor [--json]`
+`casu decisions check|write|supersede|query|provenance|candidates|promote|reject|miss|misses|taxonomy|backfill|mine|render|doctor [--json]`
 
 - check first, always: `casu decisions check <subject> --taxonomy <path>`
   reports exact subject, near matches, taxonomy validity.
@@ -32,8 +32,18 @@ database section.
 - taxonomy list|add `<path> --class principle|procedural`:
   controlled versioned vocabulary with aliases; additions logged.
 - backfill: conventions registry + AGENTS.md/SOUL.md core
-  (slice one). idempotent; drift queues candidates. kb/memory
-  mining later, through the candidate queue.
+  (slice one). idempotent; drift queues candidates.
+- mine (oz, 2026-12-31): deterministic extractor over kb/*.md
+  + MEMORY.md + memory/topics/*.md, explicit ruling markers
+  only, proposals/open calls excluded by marker. candidate
+  queue only, nothing promoted without adjudication.
+  recovery/health/other-people material excluded entirely
+  (public repo): private sections/files skipped whole,
+  keyword classifier on the rest, counted by class without
+  content. dedupe vs current/queued; ambiguous overlap queues
+  labeled. surfaces kb/memory marked mined, so no-decision
+  answers stop naming them unmined. daily memory files not
+  mined (same extractor, later if wanted).
 - render: decisions/rendered.md, generated-from marker + hash;
   hand-edit is drift.
 - doctor: duplicates, taxonomy, provenance thinness, surfaces.

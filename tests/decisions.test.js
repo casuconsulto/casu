@@ -329,3 +329,47 @@ test("review zero line explicit, read-only", () => {
   expect(formatDecisions(r)).toContain("0 items");
   expect(readFileSync(store, "utf8")).toBe(before);
 });
+
+test("mine: candidates only, proposals and private excluded, dedupe", async () => {
+  const { mineDecisions, extractMined } = await import("../src/decisions.js");
+  const dir = mkdtempSync(join(tmpdir(), "decisions-mine-"));
+  const kb = join(dir, "kb"); const mem = join(dir, "MEMORY.md");
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync(kb);
+  writeFileSync(join(kb, "deploy.md"), [
+    "# deploy",
+    "- prod-direct default estate-wide (oz 2026-12-28, supersedes preview-first).",
+    "- a proposal oz considered: maybe preview always, not decided.",
+    "- standing rule: verify live before claiming live.",
+  ].join("\n"));
+  writeFileSync(mem, [
+    "# memory",
+    "## work",
+    "- oz chose bun/js for casu verbs on 2026-12-20.",
+    "## recovery, health — private",
+    "- oz decided a private thing on 2026-12-20.",
+    "## work2",
+    "- oz ruled on a sponsor meeting schedule 2026-12-20.",
+  ].join("\n"));
+  const s = emptyStore();
+  writeDecision(s, { ...base,
+    statement: "prod-direct default estate-wide (oz 2026-12-28, supersedes preview-first)." }, oz);
+  const r = mineDecisions(s, { kbDir: kb, memoryPaths: [mem] });
+  expect(r.ok).toBe(true);
+  expect(s.decisions.length).toBe(1); // nothing promoted
+  expect(r.report.kb.deduped).toBe(1);
+  expect(r.report.kb.queued).toBe(1);
+  expect(r.report.memory.queued).toBe(1);
+  expect(r.report.memory.excluded_private.section).toBeGreaterThan(0);
+  expect(r.report.memory.excluded_private.recovery).toBe(1);
+  expect(s.candidates.every((c) => c.status === "candidate")).toBe(true);
+  expect(JSON.stringify(s.candidates)).not.toContain("private thing");
+  expect(r.unmined_surfaces).not.toContain("kb");
+  expect(r.unmined_surfaces).not.toContain("memory");
+  // idempotent re-run: queued statements dedupe
+  const r2 = mineDecisions(s, { kbDir: kb, memoryPaths: [mem] });
+  expect(r2.report.kb.queued + r2.report.memory.queued).toBe(0);
+  const ex = extractMined("- oz chose x 2026-01-01.", { surface: "kb", source: "casu kb/x.md" });
+  expect(ex.found[0].confidence).toBe(0.9);
+  expect(ex.found[0].decided_at).toContain("2026-01-01");
+});

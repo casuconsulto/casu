@@ -1835,7 +1835,7 @@ export const VERBS = [
           flags: out.flags?.length ?? null });
         if (!json) { console.log(formatConventions(out)); return out.ok === false ? 1 : 0; }
       return out; } },
-  { name: "decisions", usage: "casu decisions check|write|supersede|query|provenance|candidates|promote|reject|defer|review|miss|misses|taxonomy|backfill|render|doctor (kb decisions)",
+  { name: "decisions", usage: "casu decisions check|write|supersede|query|provenance|candidates|promote|reject|defer|review|miss|misses|taxonomy|backfill|mine|render|doctor (kb decisions)",
     run: async ({ args, json }) => { let out;
         const { decisionsCli, formatDecisions } = await import("./decisions.js");
         out = decisionsCli(args.slice(1));

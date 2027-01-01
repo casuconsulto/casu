@@ -22,7 +22,7 @@
  * unmined surfaces (unknown, not empty). miss log classifies
  * oz reminders not-stored / not-surfaced / not-followed.
  */
-import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -493,6 +493,178 @@ export function backfill(store, { agentsPath = join(homedir(), "AGENTS.md"),
     unmined_surfaces: unminedSurfaces(store) };
 }
 
+/**
+ * kb/memory mining (oz, 2026-12-31): deterministic extractor
+ * over kb/*.md + MEMORY.md + memory/topics/*.md. explicit
+ * ruling markers only; proposals, open calls, and unchosen
+ * options are excluded by marker, never queued as rulings.
+ * everything mined lands in the candidate queue only — nothing
+ * promoted without oz adjudication. privacy hard line: this
+ * repo is public, so recovery/health/other-people material is
+ * excluded entirely (private sections and files skipped whole,
+ * keyword classifier on the rest) and counted by class without
+ * content. dedupe: exact/high-overlap vs current or queued
+ * candidates skips; ambiguous overlap queues labeled.
+ */
+const MINE_STRONG = [
+  /\boz (chose|decided|ruled|ratified|settled|directed|picked|called)\b/i,
+  /\bratified\b/i,
+  /\bstanding (rule|call|decision)\b/i,
+  /\(oz[ ,]+20\d\d-\d\d-\d\d/i,
+  /\boz ruling\b/i,
+  /\bchosen (20\d\d|by oz)\b/i,
+  /\bsupersedes\b/i,
+];
+const MINE_EXCLUDE = [
+  /\bpropos(al|ed|es)\b/i, /\bcandidate\b/i, /\bunchosen\b/i,
+  /\bnot (yet )?(decided|ratified|settled)\b/i, /\bopen (call|question)\b/i,
+  /\boz'?s call\b/i, /\bpending\b/i, /\bowed\b/i, /\bmaybe\b/i,
+  /\bconsider(ing)?\b/i, /\bthinking aloud\b/i, /\bif oz\b/i,
+];
+const PRIVATE_CLASSES = {
+  recovery: /\b(sober|sobriety|recovery|iop|sponsor|relapse|craving|meth|nicotine|using years|alumni meeting|aa meeting|step work|steps? \d)\b/i,
+  health: /\b(health|medical|clinic|insurance|apnea|diagnos\w*|medication|depression|anxiety|sleep apnea|doctor|hospital|therapy|counselor)\b/i,
+  people: /\b(daughter|mother|roommate|jail|prison|sister|brother|wife|husband|girlfriend|boyfriend|ex-wife)\b/i,
+  secret: /\b(password|api[_ -]?key|secret|token|credential)s?\s*[:=]/i,
+};
+const PRIVATE_FILE = /(people|network|health|recovery|oz-life|profile)/i;
+const PRIVATE_SECTION = /(recovery|health|people|schedule — private|private)/i;
+
+function mineTaxonomy(text) {
+  const t = text.toLowerCase();
+  if (/\b(privacy|private|never leaves|disclosure)\b/.test(t)) return "principle/privacy";
+  if (/\b(lowercase|send|draft|register|tone|message|reply)\b/.test(t)) return "principle/communication";
+  if (/\b(deploy|prod|preview|canonical|flip|ship)\b/.test(t)) return "procedural/deploy";
+  if (/\b(git|ssh|commit|push|branch|merge)\b/.test(t)) return "procedural/git-ssh";
+  if (/\b(auth|passkey|login|session|passwordless)\b/.test(t)) return "procedural/auth";
+  if (/\b(ui|theme|palette|font|layout|dashboard|panel)\b/.test(t)) return "procedural/ui";
+  if (/\b(audio|music|song|guitar|mix)\b/.test(t)) return "procedural/audio";
+  if (/\b(pet|cat|glitch-cat)\b/.test(t)) return "procedural/pet";
+  if (/\b(code|rust|javascript|bun|python|go|test|build)\b/.test(t)) return "procedural/code";
+  return "procedural/process";
+}
+
+function mineUnits(text) {
+  // bullets with continuations + standalone paragraphs, with
+  // heading context for private-section skipping.
+  const units = [];
+  let heading = "", cur = null;
+  const flush = () => { if (cur) units.push({ heading, text: cur }); cur = null; };
+  for (const line of text.split("\n")) {
+    if (line.startsWith("#")) { flush(); heading = line.replace(/^#+\s*/, ""); continue; }
+    if (/^\s*[-*] /.test(line)) { flush(); cur = line.replace(/^\s*[-*] /, "").trim(); }
+    else if (cur && line.trim()) cur += ` ${line.trim()}`;
+    else if (!line.trim()) flush();
+    else if (!cur && line.trim().length > 40) cur = line.trim();
+  }
+  flush();
+  return units;
+}
+
+export function extractMined(text, { surface, source }) {
+  const found = [], excludedPrivate = {};
+  let scanned = 0;
+  for (const { heading, text: unit } of mineUnits(text)) {
+    scanned++;
+    if (PRIVATE_SECTION.test(heading)) {
+      excludedPrivate.section = (excludedPrivate.section || 0) + 1; continue;
+    }
+    if (!MINE_STRONG.some((p) => p.test(unit))) continue;
+    if (MINE_EXCLUDE.some((p) => p.test(unit))) continue;
+    let priv = null;
+    for (const [cls, p] of Object.entries(PRIVATE_CLASSES))
+      if (p.test(unit)) { priv = cls; break; }
+    if (priv) { excludedPrivate[priv] = (excludedPrivate[priv] || 0) + 1; continue; }
+    const date = unit.match(/20\d\d-\d\d-\d\d/)?.[0] || null;
+    const statement = unit.replace(/\s+/g, " ").slice(0, 600);
+    const lead = statement.split(/[.:;]/)[0];
+    found.push({
+      subject_key: `mine:${surface}:${slug(source.split("/").pop().replace(/\.md$/, ""))}:${slug(lead).slice(0, 48)}`,
+      taxonomy: mineTaxonomy(unit),
+      scope: "global",
+      statement,
+      decided_by: /\boz\b/i.test(unit) ? "oz" : "tacitus-inference",
+      decided_at: date ? `${date}T00:00:00.000Z` : null,
+      source,
+      rationale: `mined candidate (${surface}); adjudication required, candidate-vs-ruling gate`,
+      confidence: /\boz (chose|decided|ruled|ratified|settled|directed|picked)\b/i.test(unit) ? 0.9 : 0.7,
+      ratified: false,
+    });
+  }
+  return { found, scanned, excludedPrivate };
+}
+
+export function mineDecisions(store, { kbDir = join(ROOT, "kb"),
+  memoryPaths = [join(homedir(), "MEMORY.md"),
+    ...((() => { try {
+      return readdirSync(join(homedir(), "memory", "topics"))
+        .filter((f) => f.endsWith(".md")).sort()
+        .map((f) => join(homedir(), "memory", "topics", f));
+    } catch { return []; } })())],
+  now = new Date() } = {}) {
+  const report = {};
+  const runSurface = (surface, files) => {
+    const r = { files: 0, scanned: 0, queued: 0, deduped: 0,
+      ambiguous: 0, excluded_recorded: 0, excluded_private: {} };
+    for (const file of files) {
+      if (!existsSync(file)) continue;
+      if (surface === "memory" && PRIVATE_FILE.test(file.split("/").pop())) {
+        r.excluded_private.file = (r.excluded_private.file || 0) + 1; continue;
+      }
+      r.files++;
+      const source = surface === "kb"
+        ? `casu kb/${file.split("/").pop()}`
+        : file.replace(homedir(), "~");
+      const { found, scanned, excludedPrivate } =
+        extractMined(readFileSync(file, "utf8"), { surface, source });
+      r.scanned += scanned;
+      for (const [k, v] of Object.entries(excludedPrivate))
+        r.excluded_private[k] = (r.excluded_private[k] || 0) + v;
+      for (const input of found) {
+        if (isExcluded(store, candidateKey(input.subject_key, input.statement), now)) {
+          r.excluded_recorded++; continue;
+        }
+        const dupCurrent = store.decisions.some((d) =>
+          d.statement === input.statement ||
+          overlap(input.statement, d.statement) >= 0.85);
+        const dupCand = store.candidates.some((c) =>
+          c.statement === input.statement);
+        if (dupCurrent || dupCand) { r.deduped++; continue; }
+        const near = nearMatches(store, input);
+        const rec = { id: `dec-${slug(input.subject_key)}`,
+          ...input, class: store.taxonomy.nodes[input.taxonomy].class,
+          status: "candidate", instance: store.instance, version: 1,
+          supersedes: [], link_confidence: input.confidence,
+          task_types: [], strength: null };
+        toCandidate(store, rec,
+          near.length
+            ? `mined candidate; ambiguous near ${near.slice(0, 3).map((m) => `${m.subject_key} (${m.score.toFixed(2)})`).join(", ")} — adjudicate`
+            : "mined candidate; adjudication required, never silently current",
+          now);
+        if (near.length) r.ambiguous++;
+        r.queued++;
+      }
+    }
+    store.surfaces[surface] = { backfilled: true, count: r.queued,
+      at: now.toISOString(), scanned: r.scanned, files: r.files,
+      deduped: r.deduped, excluded_private: r.excluded_private };
+    report[surface] = r;
+  };
+  let kbFiles = [];
+  try {
+    kbFiles = readdirSync(kbDir)
+      .filter((f) => f.endsWith(".md") && f !== "index.md" &&
+        !/^cloudzy-wave0-backup/.test(f))
+      .sort().map((f) => join(kbDir, f));
+  } catch { /* missing kb dir: surface stays unmined below */ }
+  if (kbFiles.length) runSurface("kb", kbFiles);
+  runSurface("memory", memoryPaths);
+  return { ok: true, cmd: "mine", report,
+    current_total: store.decisions.length,
+    candidates_total: store.candidates.length,
+    unmined_surfaces: unminedSurfaces(store) };
+}
+
 /** recorded exclusions: reject (permanent) / defer (until date)
  * adjudications, keyed by review item key, so excluded items do
  * not resurface in later review batches or backfill re-runs. */
@@ -821,6 +993,9 @@ const SUBCOMMANDS = {
         nodes: store.taxonomy.nodes, additions: store.taxonomy.additions },
   backfill: (store, { flags }) => backfill(store, {
     agentsPath: flags.agents, soulPath: flags.soul }),
+  mine: (store, { flags }) => mineDecisions(store, {
+    ...(flags.kb_dir ? { kbDir: flags.kb_dir } : {}),
+    ...(flags.memory ? { memoryPaths: flags.memory.split(",") } : {}) }),
   render: (store, _a, opts) => {
     const text = renderDecisions(store);
     if (!opts.dryRun) {
@@ -901,6 +1076,11 @@ export function formatDecisions(r) {
     return [`casu decisions backfill: current=${r.current_total} candidates=${r.candidates_total}`,
       ...Object.entries(r.report).map(([s, v]) =>
         `  ${s}: +${v.added} skipped=${v.skipped} candidates=${v.candidates}${v.missing ? ` missing=${v.missing}` : ""}`),
+      `  unmined: ${r.unmined_surfaces.join(", ") || "none"}`].join("\n");
+  if (r.cmd === "mine")
+    return [`casu decisions mine: current=${r.current_total} candidates=${r.candidates_total}`,
+      ...Object.entries(r.report).map(([s, v]) =>
+        `  ${s}: files=${v.files} scanned=${v.scanned} queued=${v.queued} deduped=${v.deduped} ambiguous=${v.ambiguous} excluded_private=${JSON.stringify(v.excluded_private)}`),
       `  unmined: ${r.unmined_surfaces.join(", ") || "none"}`].join("\n");
   if (r.cmd === "doctor")
     return [`casu decisions doctor: ${r.current} current, ${r.archived} archived, ${r.candidates} candidates, misses=${r.misses.total} ${JSON.stringify(r.misses)}`,

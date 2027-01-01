@@ -10,3 +10,5 @@
   (window-rotation-embedding-archive.provenance.md).
 - oz, 2026-12-31 16:16 cst: "both" — build authorized,
   decisions slice in casu (bun/js) parallel to archive slice.
+- oz, 2026-12-31 19:37 cst: kb/memory decisions mining before
+  slice 2 (seq choice). candidate queue only.
