@@ -2,7 +2,7 @@
 /** build preview shell/snapshot of casu admin panel. preview server refetches live server casu at request time. */
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { collectPanelData, renderLoginHtml, renderPanelHtml } from "../src/panel.js";
+import { collectPanelData, renderLoginHtml, renderPanelHtml, renderComponentTrialHtml } from "../src/panel.js";
 import { dnsReport, loadProvider } from "../src/dns.js";
 import { loadRegistry } from "../src/casu.js";
 import { ROOT } from "../src/casu.js";
@@ -52,6 +52,7 @@ export function buildPanelPreview(outDir = join(ROOT, "preview-dist"), data = co
   writeFileSync(join(outDir, "index.html"), renderPanelHtml(enriched, { preview: true }));
   // login page: only surface served logged out (oz 2026-12-22)
   writeFileSync(join(outDir, "login.html"), renderLoginHtml({ preview: true }));
+  writeFileSync(join(outDir, "components-trial.html"), renderComponentTrialHtml());
   writeFileSync(join(outDir, "api", "panel.json"), JSON.stringify(enriched, null, 2) + "\n");
   writeFileSync(join(outDir, "healthz.json"), JSON.stringify({ ok: true, service: "casu-admin-panel", mode: "read/audit v1 preview live-server", generated_at: data.generated_at }) + "\n");
   return { outDir, generated_at: data.generated_at, projects: data.status.projects };

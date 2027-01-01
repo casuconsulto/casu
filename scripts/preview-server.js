@@ -2568,6 +2568,16 @@ function makeServer(root, token, opts) {
         }
         return beginLogin('/' + nxt);
       }
+      if (urlPath === '/components-trial') {
+        const session = await auth.session(req.headers);
+        if (!session) return sendRedirect('/login?next=overview');
+        if (!scopeAllowed(session.scopes, 'infra:panel:read')) {
+          return sendBytes(403, 'missing scope infra:panel:read\n', 'text/plain');
+        }
+        const trial = path.join(root, 'components-trial.html');
+        if (!fs.existsSync(trial)) return sendBytes(404, 'not found\n', 'text/plain');
+        return sendBytes(200, fs.readFileSync(trial, 'utf-8'), 'text/html; charset=utf-8');
+      }
       if (urlPath === '/' || TAB_SLUGS.has(urlPath.replace(/^\/|\/$/g, ''))) {
         const session = await auth.session(req.headers);
         if (!session) {

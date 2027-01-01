@@ -31,7 +31,8 @@ import { dnsReport, dnsSummarySync, loadProvider } from "./dns.js";
 import { migrationPlan, WATCH_THRESHOLDS } from "./migration.js";
 import { AUDIT_CSS, AUDIT_VIEWER_JS, renderAuditSection, setUnknownCollectorSink, sparkText } from "./audit-viewers.js";
 export { renderAuditSection, sparkText };
-import { esc, searchAttrs, unitSection, unitTabs, catalogReader, renderComponent, enhanceCatalog } from "./components.js";
+import { esc, searchAttrs, unitSection, unitTabs, catalogReader, renderComponent, enhanceCatalog, renderComponentTrialHtml } from "./components.js";
+export { renderComponentTrialHtml };
 import { createPanelSectionRegistry } from "./panel-sections.js";
 import { list as queueList, counts as queueCounts } from "./queue.js";
 import { listLimits } from "./limits.js";
@@ -1999,6 +2000,7 @@ export function createPanelHandler(opts = {}) {
     if (url.pathname === "/healthz") return Response.json({ ok: true, service: "casu-admin-panel", mode: "read/audit public (local panel; auth on hosted instances)" });
     if (url.pathname === "/api/panel.json") return Response.json(await data());
     if (url.pathname === "/login") return new Response(renderLoginHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname === "/components-trial") return new Response(renderComponentTrialHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/" || PANEL_TAB_IDS.includes(url.pathname.replace(/^\//, "")) || ["environments", "workpaths", "kb"].includes(url.pathname.replace(/^\//, ""))) return new Response(renderPanelHtml(await data()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname.startsWith("/assets/")) {
       const assetsRoot = resolve(ROOT, "assets");

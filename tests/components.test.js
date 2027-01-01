@@ -11,7 +11,7 @@ describe("component registry harvest slice 1 (spec component-registry-harvest)",
       expect(c.anti_patterns.length).toBeGreaterThan(0);
     }
     expect(Object.keys(COMPONENTS)).toEqual(
-      ["catalog-reader", "unit-tabs", "unit-section", "status-language", "progress-viewer", "search-filter"]);
+      ["catalog-reader", "unit-tabs", "unit-section", "status-language", "progress-viewer", "search-filter", "error-report"]);
   });
 
   test("dispatch render by id; unknown id fails loud", () => {
@@ -50,7 +50,7 @@ describe("component registry harvest slice 1 (spec component-registry-harvest)",
   test("docs query: by id and by need", () => {
     expect(componentDocs("catalog-reader")[0].id).toBe("catalog-reader");
     expect(componentDocs("browse entries").map((d) => d.id)).toContain("catalog-reader");
-    expect(componentDocs().length).toBe(6);
+    expect(componentDocs().length).toBe(7);
     expect(componentDocs("catalog-reader")[0].render).toBeUndefined();
   });
 
@@ -138,5 +138,107 @@ describe("builders per presentation layer (slice 2)", () => {
     expect(src).toContain("data-catalog-open");
     expect(src).toContain("data-unit-tab");
     expect(() => new Function(src)).not.toThrow();
+  });
+});
+
+describe("generalization: role/renderings/negotiation/actions (spec component-registry-generalization)", () => {
+  const { RENDERINGS, validateComponentRegistry, negotiateComponent,
+    renderComponentAs, actionsFor, componentTrialSet,
+    renderComponentTrialHtml, errorFacts } = require("../src/components.js");
+
+  test("integrity: every component role + mandatory text + preference", () => {
+    expect(validateComponentRegistry()).toBe(true);
+    for (const [id, c] of Object.entries(COMPONENTS)) {
+      expect(c.role.job.length, id).toBeGreaterThan(5);
+      expect(typeof c.text, id).toBe("function");
+      expect(Object.keys(c.renderings), id).toEqual(RENDERINGS);
+      expect(c.preference, id).toContain("text");
+    }
+    const broken = { x: { ...COMPONENTS["error-report"], text: null } };
+    expect(() => validateComponentRegistry(broken)).toThrow("text rendering is mandatory");
+    const noRole = { x: { ...COMPONENTS["error-report"], role: null } };
+    expect(() => validateComponentRegistry(noRole)).toThrow("role metadata incomplete");
+  });
+
+  test("negotiation: component preference, surface override named, text floor, loud unknowns", () => {
+    const n1 = negotiateComponent("error-report", { capabilities: ["ssr", "widget", "text"] });
+    expect(n1.rendering).toBe("widget"); expect(n1.reason).toBe("component preference");
+    const n2 = negotiateComponent("error-report",
+      { capabilities: ["ssr", "widget"], prefer: "ssr" });
+    expect(n2.rendering).toBe("ssr"); expect(n2.reason).toBe("surface preference");
+    const n3 = negotiateComponent("unit-tabs", { capabilities: ["deck"] });
+    expect(n3.rendering).toBe("text"); expect(n3.reason).toContain("text floor");
+    expect(() => negotiateComponent("nope", {})).toThrow("unknown component");
+    expect(() => negotiateComponent("error-report", { capabilities: ["hologram"] }))
+      .toThrow("unknown surface capability");
+    expect(() => negotiateComponent("error-report", { prefer: "hologram" }))
+      .toThrow("unknown surface preference");
+  });
+
+  test("error-report ssr/widget/deck/text same props; face + verbatim; gloss labeling", () => {
+    const props = { kind: "task-failure", what: "maintenance rejected",
+      surface: "task-runner", streak: 3, owner: "tacitus", needsOz: false,
+      verbatim: "exit=1 <boom>" };
+    const ssr = renderComponentAs("error-report", props, { capabilities: ["ssr"] });
+    expect(ssr.body).toContain("▲ maintenance rejected");
+    expect(ssr.body).toContain("streak 3"); expect(ssr.body).toContain("needs oz: no");
+    expect(ssr.body).toContain("exit=1 &lt;boom&gt;");
+    expect(ssr.body).not.toContain("agent gloss");
+    const widget = renderComponentAs("error-report", props,
+      { capabilities: ["widget"], permissions: ["error:ack"] });
+    expect(widget.body.kind).toBe("widget");
+    expect(widget.body.html).toContain('data-component-action="ack"');
+    expect(widget.body.text).toContain("verbatim:");
+    const deck = renderComponentAs("error-report", props, { capabilities: ["deck"] });
+    expect(deck.body.kind).toBe("deck"); expect(deck.body.title).toContain("▲");
+    const text = renderComponentAs("error-report", props, { capabilities: ["text"] });
+    expect(text.contentType).toBe("text/plain");
+    expect(text.body).toContain("on it: tacitus");
+    const unknown = errorFacts({ kind: "warp", gloss: "looks inverted" });
+    expect(unknown.declared).toBe(false); expect(unknown.glossIsAgent).toBe(true);
+    expect(renderComponent("error-report", { kind: "warp", gloss: "looks inverted" }))
+      .toContain("agent gloss (unknown kind)");
+  });
+
+  test("actions permission-checked per rendering; denied named", () => {
+    const none = actionsFor("error-report", "widget", []);
+    expect(none.runnable).toEqual([]);
+    expect(none.denied.map((a) => a.id)).toEqual(["ack", "assign", "silence"]);
+    expect(none.denied[0].missing).toBe("error:ack");
+    const ack = actionsFor("error-report", "widget", ["error:ack"]);
+    expect(ack.runnable.map((a) => a.id)).toEqual(["ack"]);
+    const deck = actionsFor("error-report", "deck",
+      ["error:ack", "error:assign", "error:silence"]);
+    expect(deck.runnable.map((a) => a.id)).toEqual(["ack", "silence"]); // assign not declared for deck
+    expect(() => actionsFor("error-report", "hologram", [])).toThrow("unknown rendering");
+  });
+
+  test("existing components gain text/widget/deck; docs query matches role", () => {
+    const prog = renderComponentAs("progress-viewer",
+      { report: { id: "p", owner: "tacitus", label: "build", done: 1, total: 2,
+        updated: "2027-01-01T00:00:00Z" } }, { capabilities: ["text"] });
+    expect(prog.body).toContain("1/2 (50%)");
+    expect(componentDocs("present a failure")[0].id).toBe("error-report");
+    expect(componentDocs("error-report")[0].actions.map((a) => a.id))
+      .toEqual(["ack", "assign", "silence"]);
+  });
+
+  test("trial set: different components, widget + text twin + negotiation", () => {
+    const trials = componentTrialSet(["error:ack"]);
+    expect(trials.length).toBe(6);
+    expect(new Set(trials.map((t) => t.component)).size).toBe(5);
+    for (const t of trials) {
+      expect(t.negotiation.rendering).toBe("widget");
+      expect(t.widget.kind).toBe("widget");
+      expect(t.widget.html).toContain("data-widget-component");
+      expect(t.text.length).toBeGreaterThan(3);
+    }
+    expect(trials[0].actions.map((a) => a.id)).toEqual(["ack"]);
+    expect(trials[0].deniedActions.map((a) => a.id)).toEqual(["assign", "silence"]);
+    const html = renderComponentTrialHtml();
+    expect(html).toContain("component registry trial");
+    expect(html).toContain("text twin");
+    expect(html).toContain("trial actions are inert");
+    expect(html).toContain("agent gloss (unknown kind)");
   });
 });

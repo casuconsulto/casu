@@ -232,9 +232,154 @@ export const COMPONENTS = {
 };
 
 
-/** builders per presentation layer, attached dispatch-style:
- * ssr = render; client = live element/attrs from same props;
- * enhance = behavior wiring for markup already in the page. */
+/** generalization (spec component-registry-generalization,
+ * oz 2027-01-01): one component, multiple renderings with
+ * their own logic — ssr html, client dom, enhance behavior,
+ * widget descriptor, deck descriptor, text/plain mandatory.
+ * negotiation = surface capability x component preference,
+ * text is the floor. role metadata says what job a component
+ * fills so surfaces/agents find it instead of rebuilding it.
+ * actions are declared + permission-checked at render; the
+ * host owns execution and its own authorization check. */
+export const RENDERINGS = ["ssr", "client", "enhance", "widget", "deck", "text"];
+
+const stripHtml = (html) => String(html ?? "")
+  .replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+  .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+
+/** declared error kinds: structured facts + known gloss.
+ * unknown kinds carry an agent gloss, labeled as gloss. */
+export const ERROR_KINDS = {
+  "task-failure": { label: "task failure", gloss: "a scheduled/background task run failed" },
+  "deploy-failed": { label: "deploy failed", gloss: "a deploy did not verify live" },
+  "endpoint-down": { label: "endpoint down", gloss: "a surface endpoint is not answering" },
+  "auth-refused": { label: "auth refused", gloss: "a credential or grant was refused" },
+  "divergence": { label: "divergence", gloss: "desired state and observed state disagree" },
+};
+
+export function errorFacts(props = {}) {
+  const kind = String(props.kind || "unknown");
+  const declared = ERROR_KINDS[kind] || null;
+  return {
+    id: props.id || null, kind, declared: !!declared,
+    kindLabel: declared ? declared.label : kind,
+    what: String(props.what || props.title || "something broke"),
+    surface: props.surface || null,
+    streak: Number.isFinite(props.streak) ? props.streak : null,
+    owner: props.owner || "unassigned",
+    needsOz: !!props.needsOz,
+    verbatim: String(props.verbatim || ""),
+    gloss: declared ? declared.gloss : (props.gloss || "no gloss supplied for this unknown kind"),
+    glossIsAgent: !declared,
+    firstSeen: props.firstSeen || null, lastSeen: props.lastSeen || null,
+    fingerprint: props.fingerprint || null,
+    facts: props.facts && typeof props.facts === "object" ? props.facts : {},
+  };
+}
+const errorFace = (f) =>
+  `▲ ${f.what} · ${f.kindLabel}${f.surface ? ` · ${f.surface}` : ""}` +
+  `${f.streak != null ? ` · streak ${f.streak}` : ""} · on it: ${f.owner}` +
+  ` · needs oz: ${f.needsOz ? "yes" : "no"}`;
+export function errorReportHtml(props = {}) {
+  const f = errorFacts(props);
+  const factRows = Object.entries(f.facts)
+    .map(([k, v]) => `<div><b>${esc(k)}</b> ${esc(v)}</div>`).join("");
+  return `<details class="error-report" data-error-report${f.id ? ` data-error-id="${esc(f.id)}"` : ""} ${searchAttrs(`error ${f.kind} ${f.what} ${f.surface || ""} ${f.owner}`)}>` +
+    `<summary>${esc(errorFace(f))}</summary>` +
+    `<div class="error-report-body">` +
+    `<p>${f.glossIsAgent ? "◆ agent gloss (unknown kind): " : ""}${esc(f.gloss)}</p>` +
+    (f.firstSeen ? `<div><b>first seen</b> ${esc(f.firstSeen)}</div>` : "") +
+    (f.lastSeen ? `<div><b>last seen</b> ${esc(f.lastSeen)}</div>` : "") +
+    (f.fingerprint ? `<div><b>fingerprint</b> ${esc(f.fingerprint)}</div>` : "") +
+    factRows +
+    (f.verbatim ? `<pre class="error-verbatim">${esc(f.verbatim)}</pre>` : `<p class="muted">▸ no verbatim error captured</p>`) +
+    `</div></details>`;
+}
+export function errorReportText(props = {}) {
+  const f = errorFacts(props);
+  const lines = [errorFace(f),
+    `${f.glossIsAgent ? "agent gloss (unknown kind): " : ""}${f.gloss}`];
+  if (f.firstSeen) lines.push(`first seen: ${f.firstSeen}`);
+  if (f.lastSeen) lines.push(`last seen: ${f.lastSeen}`);
+  if (f.fingerprint) lines.push(`fingerprint: ${f.fingerprint}`);
+  for (const [k, v] of Object.entries(f.facts)) lines.push(`${k}: ${v}`);
+  if (f.verbatim) lines.push("verbatim:", ...f.verbatim.split("\n").map((l) => `  ${l}`));
+  else lines.push("verbatim: none captured");
+  return lines.join("\n");
+}
+
+// error-report is the first tenant of the generalized registry.
+COMPONENTS["error-report"] = {
+  render: errorReportHtml,
+  purpose: "one error, collapsed face (what broke, streak, who is on it, needs oz) expandable to the verbatim error; declared kinds + structured facts, agent gloss only for unknown kinds",
+  when: "any failure surfaced to oz or an agent: chat, dashboard, deck, logs, cli — one component everywhere instead of per-surface error prose",
+  how: "props {kind, what, surface, streak, owner, needsOz, verbatim, gloss?, firstSeen, lastSeen, fingerprint, facts}; actions ack/assign/silence permission-checked per rendering",
+  shadow: "verbatim-only dump with no semantic face; gloss dressed as declared fact; color-alone severity; actions presented without permission check",
+  nojs: "native details/summary, verbatim in markup, fully readable without js",
+  data: "error facts object (see how)",
+  anti_patterns: ["affordance-invisibility", "delivered-below-promised"],
+};
+
+/** role + preference + text + actions per component. text is
+ * mandatory; preference names declared renderings only. */
+const GENERAL = {
+  "catalog-reader": {
+    role: { job: "browse a set, open one entry at a time", useWhen: "library-shaped sets in any surface", avoidWhen: "single record or flat status", surfaces: ["ssr", "client", "widget", "deck", "text"] },
+    preference: ["ssr", "client", "widget", "deck", "text"],
+    text: ({ kind, entries }) => [`${kind} (${entries.length})`,
+      ...entries.map((e) => `- ${e.title}${e.summary ? ` — ${e.summary}` : ""}`)].join("\n"),
+    actions: [],
+  },
+  "unit-tabs": {
+    role: { job: "switch between parallel units/panes", useWhen: "parallel buckets, switching not scrolling", avoidWhen: "one unit, or reading flow", surfaces: ["ssr", "client", "widget", "text"] },
+    preference: ["ssr", "client", "widget", "text"],
+    text: ({ id, units }) => [`${id}: ${units.map((u) => u.label).join(" | ")}`,
+      ...units.map((u) => `[${u.label}]\n${stripHtml(u.body)}`)].join("\n"),
+    actions: [],
+  },
+  "unit-section": {
+    role: { job: "section shell with plain title, no chrome", useWhen: "top-level section in a panel/page", avoidWhen: "nested card or status line", surfaces: ["ssr", "client", "text"] },
+    preference: ["ssr", "client", "text"],
+    text: ({ title, body }) => `${stripHtml(title)}\n${stripHtml(body)}`,
+    actions: [],
+  },
+  "status-language": {
+    role: { job: "state as glyph + text, never color alone", useWhen: "any health/freshness/proportion shown", avoidWhen: "prose explanation of a failure (error-report)", surfaces: ["ssr", "client", "widget", "deck", "text"] },
+    preference: ["text", "ssr", "client", "widget", "deck"],
+    text: ({ state, text }) => statusLabel(state, text),
+    actions: [],
+  },
+  "progress-viewer": {
+    role: { job: "one progress report with history timeline", useWhen: "queue/loop/build progress anywhere", avoidWhen: "terminal failure needing action (error-report)", surfaces: ["ssr", "client", "widget", "deck", "text"] },
+    preference: ["widget", "ssr", "client", "deck", "text"],
+    text: ({ report: r }) => {
+      const pct = r.total > 0 ? Math.round((r.done / r.total) * 100) : 0;
+      const state = r.terminal ? "ok" : r.stale ? "warn" : "info";
+      return `${statusLabel(state, r.label)} · ${r.owner} · ${r.done}/${r.total} (${pct}%)` +
+        `${r.phase ? ` · phase ${r.phase}` : ""}${r.note ? ` · ${r.note}` : ""}` +
+        `${r.terminal ? ` · terminal: ${r.terminal}` : r.stale ? " · stale" : " · active"}`;
+    },
+    actions: [],
+  },
+  "search-filter": {
+    role: { job: "searchable attrs contract for surface search", useWhen: "rows a surface search should find", avoidWhen: "visible content (it renders attrs, not content)", surfaces: ["ssr", "client", "text"] },
+    preference: ["ssr", "client", "text"],
+    text: ({ text }) => String(text),
+    actions: [],
+  },
+  "error-report": {
+    role: { job: "present a failure: semantic face, verbatim behind it, declared actions", useWhen: "task/deploy/endpoint/auth failures on any surface, chat included", avoidWhen: "healthy status (status-language) or progress (progress-viewer)", surfaces: ["widget", "ssr", "client", "deck", "text"] },
+    preference: ["widget", "ssr", "client", "deck", "text"],
+    text: errorReportText,
+    actions: [
+      { id: "ack", label: "acknowledge", permission: "error:ack", renderings: ["widget", "ssr", "client", "deck"] },
+      { id: "assign", label: "assign", permission: "error:assign", renderings: ["widget", "ssr", "client"] },
+      { id: "silence", label: "silence", permission: "error:silence", renderings: ["widget", "ssr", "client", "deck"] },
+    ],
+  },
+};
+
 const BUILDERS = {
   "catalog-reader": { enhance: enhanceCatalog },
   "unit-tabs": { enhance: enhanceUnitTabs },
@@ -253,36 +398,144 @@ const BUILDERS = {
     enhance: enhanceNone,
     client: ({ text }) => ({ "data-search-item": "", "data-search": String(text).toLowerCase() }),
   },
+  "error-report": { enhance: enhanceNone },
 };
+
+/** actions for a rendering, permission-checked: runnable only
+ * with the grant; denied named with the missing permission. */
+export function actionsFor(id, rendering, permissions = []) {
+  const c = COMPONENTS[id];
+  if (!c) throw new Error(`unknown component: ${id} (registered: ${Object.keys(COMPONENTS).join(", ")})`);
+  if (!RENDERINGS.includes(rendering))
+    throw new Error(`unknown rendering: ${rendering} (renderings: ${RENDERINGS.join(", ")})`);
+  const granted = new Set(permissions);
+  const runnable = [], denied = [];
+  for (const a of c.actions || []) {
+    if (!a.renderings.includes(rendering)) continue;
+    if (granted.has(a.permission)) runnable.push({ ...a });
+    else denied.push({ ...a, missing: a.permission });
+  }
+  return { runnable, denied };
+}
+
+const widgetAdapter = (id) => (props = {}, ctx = {}) => {
+  const c = COMPONENTS[id];
+  const { runnable, denied } = actionsFor(id, "widget", ctx.permissions || []);
+  const face = id === "search-filter" || id === "status-language"
+    ? `<span>${c.render(props)}</span>` : c.render(props);
+  const buttons = runnable.map((a) =>
+    `<button type="button" data-component-action="${esc(a.id)}" data-component="${esc(id)}">${esc(a.label)}</button>`).join("");
+  return { kind: "widget", component: id, role: c.role.job,
+    html: `<div class="casu-widget" data-widget-component="${esc(id)}">${face}${buttons ? `<div class="casu-widget-actions">${buttons}</div>` : ""}</div>`,
+    text: c.text(props), actions: runnable, deniedActions: denied };
+};
+const deckAdapter = (id) => (props = {}, ctx = {}) => {
+  const c = COMPONENTS[id];
+  const { runnable, denied } = actionsFor(id, "deck", ctx.permissions || []);
+  const text = c.text(props);
+  return { kind: "deck", component: id, role: c.role.job,
+    title: text.split("\n")[0], lines: text.split("\n").slice(1),
+    text, actions: runnable, deniedActions: denied };
+};
+
 for (const [id, c] of Object.entries(COMPONENTS)) {
+  const g = GENERAL[id];
+  if (!g) throw new Error(`component ${id} has no generalization entry (role/text/preference required)`);
   const b = BUILDERS[id];
+  c.role = g.role; c.preference = g.preference; c.text = g.text; c.actions = g.actions;
   c.builders = {
     ssr: c.render,
     client: b.client || clientElement(c.render, b.enhance),
     enhance: b.enhance,
   };
+  c.renderings = {
+    ssr: (props) => c.render(props),
+    client: (props, ctx = {}) => c.builders.client(props, ctx.document),
+    enhance: (root, ctx = {}) => c.builders.enhance(root, ctx),
+    widget: widgetAdapter(id),
+    deck: deckAdapter(id),
+    text: (props) => c.text(props),
+  };
 }
 
-/** build a component in a presentation layer. unknown component
- * or layer fails loud. layer ssr: props; client: props + document;
- * enhance: root element (+ opts). */
+/** registry integrity: docs, role, mandatory text, preference
+ * naming declared renderings, action shape. fails loud. */
+export function validateComponentRegistry(registry = COMPONENTS) {
+  for (const [id, c] of Object.entries(registry)) {
+    for (const field of ["purpose", "when", "how", "shadow", "nojs", "data"])
+      if (!c[field] || c[field].length <= 10) throw new Error(`component ${id}: missing docs field ${field}`);
+    if (!c.role?.job || !c.role?.useWhen || !c.role?.avoidWhen || !c.role?.surfaces?.length)
+      throw new Error(`component ${id}: role metadata incomplete (job/useWhen/avoidWhen/surfaces)`);
+    if (typeof c.text !== "function") throw new Error(`component ${id}: text rendering is mandatory`);
+    if (!Array.isArray(c.preference) || !c.preference.length)
+      throw new Error(`component ${id}: preference order required`);
+    for (const r of c.preference)
+      if (!RENDERINGS.includes(r) || typeof c.renderings?.[r] !== "function")
+        throw new Error(`component ${id}: preference names undeclared rendering ${r}`);
+    if (!c.preference.includes("text")) throw new Error(`component ${id}: preference must include text floor`);
+    for (const a of c.actions || []) {
+      if (!a.id || !a.label || !a.permission || !a.renderings?.length)
+        throw new Error(`component ${id}: action shape incomplete (${a.id || "?"})`);
+      for (const r of a.renderings)
+        if (!RENDERINGS.includes(r)) throw new Error(`component ${id}: action ${a.id} names unknown rendering ${r}`);
+    }
+  }
+  return true;
+}
+validateComponentRegistry();
+
+/** negotiate a rendering: surface capability x component
+ * preference. explicit surface preference it can host wins and
+ * is named; empty intersection falls to the text floor. */
+export function negotiateComponent(id, surface = {}) {
+  const c = COMPONENTS[id];
+  if (!c) throw new Error(`unknown component: ${id} (registered: ${Object.keys(COMPONENTS).join(", ")})`);
+  const capabilities = surface.capabilities || ["text"];
+  for (const cap of capabilities)
+    if (!RENDERINGS.includes(cap))
+      throw new Error(`unknown surface capability: ${cap} (renderings: ${RENDERINGS.join(", ")})`);
+  if (surface.prefer && !RENDERINGS.includes(surface.prefer))
+    throw new Error(`unknown surface preference: ${surface.prefer} (renderings: ${RENDERINGS.join(", ")})`);
+  const available = c.preference.filter((r) => capabilities.includes(r));
+  let rendering, reason;
+  if (surface.prefer && available.includes(surface.prefer)) {
+    rendering = surface.prefer; reason = "surface preference";
+  } else if (available.length) {
+    rendering = available[0]; reason = "component preference";
+  } else {
+    rendering = "text"; reason = "text floor (no capability intersection)";
+  }
+  return { component: id, rendering, reason, available,
+    capabilities: [...capabilities], preference: [...c.preference] };
+}
+
+/** render through negotiation. returns the negotiation record
+ * plus body/descriptor and permission-checked actions, so the
+ * chosen rendering and its losses are never silent. */
+export function renderComponentAs(id, props = {}, surface = {}) {
+  const negotiation = negotiateComponent(id, surface);
+  const c = COMPONENTS[id];
+  const { runnable, denied } = actionsFor(id, negotiation.rendering, surface.permissions || []);
+  const body = c.renderings[negotiation.rendering](props, surface);
+  return { ...negotiation, role: c.role, body,
+    contentType: negotiation.rendering === "text" ? "text/plain"
+      : negotiation.rendering === "ssr" ? "text/html" : "application/json",
+    actions: runnable, deniedActions: denied };
+}
+
 export function buildComponent(id, layer, arg, extra) {
   const c = COMPONENTS[id];
   if (!c) throw new Error(`unknown component: ${id} (registered: ${Object.keys(COMPONENTS).join(", ")})`);
-  const builder = c.builders[layer];
-  if (!builder) throw new Error(`unknown layer: ${layer} (layers: ${Object.keys(c.builders).join(", ")})`);
-  return builder(arg, extra);
+  const builder = c.renderings[layer];
+  if (!builder) throw new Error(`unknown layer: ${layer} (layers: ${Object.keys(c.renderings).join(", ")})`);
+  return builder(arg, extra && typeof extra === "object" && !extra.createElement ? extra : { document: extra });
 }
 
-/** includable client runtime source: properties without a module
- * system inline this; it wires enhance behavior for catalog-reader
- * and unit-tabs under a root (default document). */
 export function clientRuntimeSource() {
   return `window.CasuComponentsEnhance=function(root){root=root||document;` +
     `(${enhanceCatalog.toString()})(root);(${enhanceUnitTabs.toString()})(root);};`;
 }
 
-/** render a registered component by id. unknown id fails loud. */
 export function renderComponent(id, props = {}) {
   const c = COMPONENTS[id];
   if (!c) throw new Error(`unknown component: ${id} (registered: ${Object.keys(COMPONENTS).join(", ")})`);
@@ -290,15 +543,85 @@ export function renderComponent(id, props = {}) {
 }
 
 /** caps-like documentation query: by id, or need keywords matched
- * against purpose/when. returns docs entries, never render fns. */
+ * against purpose/when/role. returns docs entries, never fns. */
 export function componentDocs(query = "") {
   const q = String(query).toLowerCase().trim();
   const docs = Object.entries(COMPONENTS).map(([id, c]) => ({
     id, purpose: c.purpose, when: c.when, how: c.how, shadow: c.shadow,
-    nojs: c.nojs, data: c.data, anti_patterns: c.anti_patterns, layers: Object.keys(c.builders) }));
+    nojs: c.nojs, data: c.data, anti_patterns: c.anti_patterns,
+    layers: Object.keys(c.builders), renderings: Object.keys(c.renderings),
+    preference: [...c.preference], role: c.role,
+    actions: (c.actions || []).map((a) => ({ ...a })) }));
   if (!q) return docs;
   if (COMPONENTS[q]) return docs.filter((d) => d.id === q);
   const words = q.split(/\s+/);
   return docs.filter((d) => words.every((w) =>
-    `${d.id} ${d.purpose} ${d.when}`.toLowerCase().includes(w)));
+    `${d.id} ${d.purpose} ${d.when} ${d.role.job} ${d.role.useWhen}`.toLowerCase().includes(w)));
+}
+
+/** live trial set: different components through the widget
+ * adapter, text twin + negotiation beside each, for oz to
+ * evaluate the rendering shape. actions inert, labeled. */
+export function componentTrialSet(permissions = ["error:ack"]) {
+  const samples = [
+    ["error-report", { id: "trial-1", kind: "task-failure", what: "casu-maintenance rejected",
+      surface: "task-runner", streak: 3, owner: "tacitus", needsOz: false,
+      verbatim: "exit=1 publish-doctor: cloudzy verify EPROTO TLS handshake failed",
+      firstSeen: "2027-01-01 01:53", lastSeen: "2027-01-01 03:52",
+      facts: { receipt: "20261231T095043-99f3d1" } }],
+    ["error-report", { id: "trial-2", kind: "frobnicate-warp", what: "widget flux inverted",
+      surface: "trial", streak: 1, owner: "unassigned", needsOz: true,
+      gloss: "unknown kind; looks like a rendering adapter returning the wrong shape",
+      verbatim: "TypeError: flux.invert is not a function" }],
+    ["progress-viewer", { report: { id: "trial-build", owner: "tacitus",
+      label: "component registry generalization", class: "agent",
+      done: 3, total: 4, phase: "trial", note: "widget set rendering",
+      updated: "2027-01-01T19:40:00Z", terminal: null, stale: false, history: [] } }],
+    ["status-language", { state: "warn", text: "doctor auth check stale" }],
+    ["catalog-reader", { kind: "components", entries: [
+      { id: "error-report", title: "error-report", summary: "failure face + verbatim", body: "<p>declared kinds, structured facts, ack/assign/silence.</p>" },
+      { id: "progress-viewer", title: "progress-viewer", summary: "done/total + history", body: "<p>glyph + text state, whole percent, stale labeled.</p>" },
+      { id: "unit-tabs", title: "unit-tabs", summary: "switch, not scroll", body: "<p>parallel units in panes.</p>" } ] }],
+    ["unit-tabs", { id: "trial-hosts", units: [
+      { id: "ec2", label: "ec2 (3)", body: "<p>● api, infra, dashboard answering</p>" },
+      { id: "cloudzy", label: "cloudzy (1)", body: "<p>◆ draining, migration wave 4 owed</p>" } ] }],
+  ];
+  return samples.map(([id, props]) => {
+    const negotiated = renderComponentAs(id, props,
+      { capabilities: ["widget", "text"], prefer: "widget", permissions });
+    const deckOnly = renderComponentAs(id, props, { capabilities: ["deck"] });
+    return { component: id, role: COMPONENTS[id].role,
+      negotiation: { rendering: negotiated.rendering, reason: negotiated.reason,
+        available: negotiated.available, preference: negotiated.preference },
+      widget: negotiated.body, text: COMPONENTS[id].text(props),
+      deckOnly: { rendering: deckOnly.rendering, reason: deckOnly.reason },
+      actions: negotiated.actions, deniedActions: negotiated.deniedActions };
+  });
+}
+
+/** standalone trial page html: widget face, text twin, and
+ * negotiation record per component. trial actions inert. */
+export function renderComponentTrialHtml(permissions = ["error:ack"]) {
+  const trials = componentTrialSet(permissions);
+  const sections = trials.map((t, i) => `<section class="trial" data-trial="${esc(t.component)}">
+<h2>${i + 1}. ${esc(t.component)}</h2>
+<p class="role">role: ${esc(t.role.job)} · use when: ${esc(t.role.useWhen)} · avoid: ${esc(t.role.avoidWhen)}</p>
+<p class="negotiation">negotiated: <b>${esc(t.negotiation.rendering)}</b> (${esc(t.negotiation.reason)}) · available: ${esc(t.negotiation.available.join(", "))} · preference: ${esc(t.negotiation.preference.join(" > "))} · deck-only surface: ${esc(t.deckOnly.rendering)} (${esc(t.deckOnly.reason)})</p>
+<div class="widget-face">${t.widget.html}</div>
+<details><summary>▸ text twin</summary><pre>${esc(t.text)}</pre></details>
+<p class="actions">runnable actions: ${t.actions.length ? esc(t.actions.map((a) => a.id).join(", ")) : "none"} · denied: ${t.deniedActions.length ? esc(t.deniedActions.map((a) => `${a.id} (missing ${a.missing})`).join(", ")) : "none"}</p>
+</section>`).join("\n");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>component registry trial</title>
+<style>body{font-family:ui-monospace,monospace;margin:1rem auto;max-width:44rem;padding:0 1rem;line-height:1.45}
+.trial{border:1px solid #888;border-radius:.5rem;padding:1rem;margin:1rem 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}button{margin:.25rem .25rem 0 0;padding:.4rem .8rem}
+summary{cursor:pointer}.role,.negotiation,.actions{opacity:.85}</style></head>
+<body><h1>component registry trial</h1>
+<p>widget rendering, text twin, and negotiation per component. trial actions are inert demonstrations of the permission shape; they execute nothing. granted in this trial: ${esc(permissions.join(", ") || "none")}.</p>
+<p id="trial-status" aria-live="polite"></p>
+${sections}
+<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-component-action]");if(!b)return;document.getElementById("trial-status").textContent="trial action (inert): "+b.dataset.component+" / "+b.dataset.componentAction;});</script>
+</body></html>`;
 }
