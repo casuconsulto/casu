@@ -241,7 +241,19 @@ export const COMPONENTS = {
  * fills so surfaces/agents find it instead of rebuilding it.
  * actions are declared + permission-checked at render; the
  * host owns execution and its own authorization check. */
-export const RENDERINGS = ["ssr", "client", "enhance", "widget", "deck", "text"];
+export const RENDERINGS = ["ssr", "client", "enhance", "widget", "deck", "scriptable", "text"];
+
+/** scriptable adapter contract (oz go 2027-01-01): ios widget
+ * rendering via Scriptable. adapter owns styling/layout per
+ * widget family; component declares semantic intent only.
+ * losses are declared, never silent. */
+export const SCRIPTABLE_ADAPTER = {
+  rendering: "scriptable",
+  capabilities: ["rich-face", "families:small,medium,large,accessory",
+    "tap-target", "refresh-hint"],
+  losses: ["no expand/collapse", "no in-widget actions beyond tap-to-open",
+    "refresh cadence ios-controlled (hint only)", "no live data push"],
+};
 
 const stripHtml = (html) => String(html ?? "")
   .replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -321,6 +333,73 @@ COMPONENTS["error-report"] = {
   anti_patterns: ["affordance-invisibility", "delivered-below-promised"],
 };
 
+/** streak day number from a start date alone, computed at
+ * render (oz ruling 2026-12-18: never baked, never
+ * server-recomputed). inclusive: start date is day 1, matching
+ * the dashboard streak card (2026-12-18 rendered 96/46).
+ * local calendar date of `now`; invalid/future start -> null. */
+export function streakDay(start, now = new Date()) {
+  const p = String(start || "").split("-").map(Number);
+  if (p.length !== 3 || p.some((n) => !Number.isFinite(n))) return null;
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const n = Math.round((today - Date.UTC(p[0], p[1] - 1, p[2])) / 86400000) + 1;
+  return n > 0 ? n : null;
+}
+
+/** sober-counts facts: two streaks + optional definition note.
+ * props carry start dates (private config on private surfaces,
+ * never baked counts); counts derive here at render. the note
+ * keeps oz's definition and the honest strict count both
+ * visible: strict = elapsed days since the note date. */
+export function countsFacts(props = {}) {
+  const now = props.now ? new Date(props.now) : new Date();
+  const note = props.nicotineNote || null;
+  const strict = note?.date ? streakDay(note.date, now) : null;
+  return {
+    sober: streakDay(props.soberSince, now),
+    soberSince: props.soberSince || null,
+    nicotine: streakDay(props.nicotineSince, now),
+    nicotineSince: props.nicotineSince || null,
+    note: note ? { date: note.date, label: note.label || "",
+      strictDays: strict != null ? strict - 1 : null } : null,
+  };
+}
+export function countsText(props = {}) {
+  const f = countsFacts(props);
+  const lines = [
+    `● ${f.sober ?? "?"} days sober`,
+    `◆ ${f.nicotine ?? "?"} days nicotine-free`,
+  ];
+  if (f.note) lines.push(
+    `▸ note ${f.note.date}: ${f.note.label}` +
+    (f.note.strictDays != null ? ` · strict ${f.note.strictDays} days since` : ""));
+  return lines.join("\n");
+}
+export function countsHtml(props = {}) {
+  const f = countsFacts(props);
+  return `<div class="sober-counts" data-sober-counts>` +
+    `<div><strong>● ${f.sober ?? "?"}</strong> days sober</div>` +
+    `<div><strong>◆ ${f.nicotine ?? "?"}</strong> days nicotine-free</div>` +
+    (f.note ? `<div class="muted">▸ note ${esc(f.note.date)}: ${esc(f.note.label)}` +
+      (f.note.strictDays != null ? ` · strict ${f.note.strictDays} days since` : "") +
+      `</div>` : "") + `</div>`;
+}
+
+// sober-counts: first scriptable payload (oz go 2027-01-01).
+// start dates are private server config injected into the
+// auth-served widget script; the registry component itself
+// carries no dates and no counts.
+COMPONENTS["sober-counts"] = {
+  render: countsHtml,
+  purpose: "sober + nicotine-free day counts at a glance, computed at render from start dates, definition note kept visible",
+  when: "oz's phone widget and any private surface showing both streaks together",
+  how: "props {soberSince, nicotineSince, nicotineNote?{date,label}, now?}; scriptable rendering is the ios widget face, text is the floor",
+  shadow: "baked counts that go stale; server-recomputed counts needing a pipeline; definition note hidden so the streak reads stricter than oz's definition; color-alone streaks",
+  nojs: "server-rendered counts + note in markup, readable without js",
+  data: "start dates + optional note (see how); counts derived, never stored",
+  anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+};
+
 /** role + preference + text + actions per component. text is
  * mandatory; preference names declared renderings only. */
 const GENERAL = {
@@ -378,6 +457,12 @@ const GENERAL = {
       { id: "silence", label: "silence", permission: "error:silence", renderings: ["widget", "ssr", "client", "deck"] },
     ],
   },
+  "sober-counts": {
+    role: { job: "both streak counts at a glance, definition honest", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (recovery data is private) or check-in capture (cads)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    preference: ["scriptable", "widget", "ssr", "text"],
+    text: countsText,
+    actions: [],
+  },
 };
 
 const BUILDERS = {
@@ -399,6 +484,7 @@ const BUILDERS = {
     client: ({ text }) => ({ "data-search-item": "", "data-search": String(text).toLowerCase() }),
   },
   "error-report": { enhance: enhanceNone },
+  "sober-counts": { enhance: enhanceNone },
 };
 
 /** actions for a rendering, permission-checked: runnable only
@@ -429,6 +515,22 @@ const widgetAdapter = (id) => (props = {}, ctx = {}) => {
     html: `<div class="casu-widget" data-widget-component="${esc(id)}">${face}${buttons ? `<div class="casu-widget-actions">${buttons}</div>` : ""}</div>`,
     text: c.text(props), actions: runnable, deniedActions: denied };
 };
+/** scriptable descriptor: semantic intent + text lines; the
+ * scriptable adapter (src/scriptable.js) owns ListWidget
+ * styling/layout. losses declared from the adapter contract. */
+const scriptableAdapter = (id) => (props = {}, ctx = {}) => {
+  const c = COMPONENTS[id];
+  const { runnable, denied } = actionsFor(id, "scriptable", ctx.permissions || []);
+  const text = c.text(props);
+  return { kind: "scriptable", component: id, role: c.role.job,
+    family: ctx.family || "medium",
+    semantic: { emphasis: "headline-counts", density: "compact",
+      state: "ok" },
+    lines: text.split("\n"), text,
+    capabilities: [...SCRIPTABLE_ADAPTER.capabilities],
+    losses: [...SCRIPTABLE_ADAPTER.losses],
+    actions: runnable, deniedActions: denied };
+};
 const deckAdapter = (id) => (props = {}, ctx = {}) => {
   const c = COMPONENTS[id];
   const { runnable, denied } = actionsFor(id, "deck", ctx.permissions || []);
@@ -454,6 +556,7 @@ for (const [id, c] of Object.entries(COMPONENTS)) {
     enhance: (root, ctx = {}) => c.builders.enhance(root, ctx),
     widget: widgetAdapter(id),
     deck: deckAdapter(id),
+    scriptable: scriptableAdapter(id),
     text: (props) => c.text(props),
   };
 }
