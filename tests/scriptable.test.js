@@ -89,8 +89,11 @@ async function runWidgetSource(source, family) {
 }
 
 describe("widget script source", () => {
-  test("small/medium/large/accessory render counts + note shape", async () => {
-    const src = countsWidgetSource(FACTS, "1.0.0");
+  test("1.0.1: every size renders counts, no note (oz 2027-01-01)", async () => {
+    const src = countsWidgetSource(FACTS, "1.0.1");
+    // note facts never ship to the phone in 1.0.1+
+    expect(src).not.toContain(FACTS.nicotineNote.date);
+    expect(src).not.toContain(FACTS.nicotineNote.label);
     expect(() => new Function(src)).not.toThrow();
     for (const family of ["small", "medium", "large", "accessoryRectangular"]) {
       const { widget, texts } = await runWidgetSource(src, family);
@@ -99,12 +102,16 @@ describe("widget script source", () => {
       const joined = texts.join(" | ");
       expect(joined).toContain("sober");
       expect(joined).toContain("nicotine-free");
+      expect(joined).not.toContain("strict");
+      expect(joined).not.toContain("note 2026");
       if (family === "medium" || family === "large")
-        expect(joined).toContain("strict");
-      if (family === "small") expect(joined).not.toContain("strict");
+        expect(joined).toContain("casu · sober-counts v1.0.1");
     }
   });
-  test("rollback version 0.9.0 has no note (real prior shape)", async () => {
+  test("rollback 1.0.0 keeps note, 0.9.0 has none (prior shapes)", async () => {
+    const { texts: t100 } = await runWidgetSource(
+      countsWidgetSource(FACTS, "1.0.0"), "medium");
+    expect(t100.join(" ")).toContain("strict");
     const { texts } = await runWidgetSource(
       countsWidgetSource(FACTS, "0.9.0"), "medium");
     expect(texts.join(" ")).not.toContain("strict");
@@ -189,13 +196,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.0.0");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.0.0.js");
+    expect(man.version).toBe("1.0.1");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.0.1.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.0.0.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.0.1.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.0.0.js",
+      "/casu/scriptable/script/sober-counts/1.0.1.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -210,7 +217,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.0.0" } });
+        body: { component: "sober-counts", version: "1.0.1" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",

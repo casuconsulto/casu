@@ -42,11 +42,16 @@ const ENROLL_RATE_PER_HOUR = 20;
  * adapter owns styling/layout per family; labels + glyphs
  * carry meaning, never color alone (protanomaly). */
 export function countsWidgetSource(facts, version) {
-  const showNote = version !== "0.9.0";
+  // note line only in 1.0.0 (rollback shape); oz 2027-01-01:
+  // "that note doesn't have to be there at all" — 1.0.1+ drops
+  // it at every size and the note facts never reach the phone.
+  const showNote = version === "1.0.0";
+  const shipped = showNote ? facts
+    : { soberSince: facts.soberSince, nicotineSince: facts.nicotineSince };
   return `// casu widget: sober-counts v${version} (scriptable rendering,
 // component registry). counts computed on-device from start
 // dates at render; deployed via manifest, do not edit on phone.
-const FACTS = ${JSON.stringify(facts)};
+const FACTS = ${JSON.stringify(shipped)};
 const VERSION = ${JSON.stringify(version)};
 const SHOW_NOTE = ${showNote};
 ${streakDay.toString()}
@@ -74,26 +79,30 @@ function buildCountsWidget(family, statusNote) {
     t.minimumScaleFactor = 0.6;
     return t;
   };
-  const block = (parent, glyph, count, label, size) => {
+  const block = (parent, glyph, count, label, size, labelSize) => {
     const s = parent.addStack();
     s.layoutVertically();
     line(s, glyph + " " + (count == null ? "?" : count), size, true);
-    line(s, label, 12, false, dim);
+    line(s, label, labelSize || 12, false, dim);
     return s;
   };
   if (family && family.indexOf("accessory") === 0) {
     line(w, "● " + c.sober + " sober · ◆ " + c.nicotine + " nicotine-free", 13, true);
   } else if (family === "small") {
-    block(w, "●", c.sober, "days sober", 30);
-    w.addSpacer(8);
-    block(w, "◆", c.nicotine, "days nicotine-free", 30);
-    if (statusNote) { w.addSpacer(6); line(w, statusNote, 10, false, dim); }
+    w.addSpacer();
+    block(w, "●", c.sober, "days sober", 34, 12);
+    w.addSpacer(10);
+    block(w, "◆", c.nicotine, "days nicotine-free", 34, 12);
+    w.addSpacer();
+    if (statusNote) line(w, statusNote, 10, false, dim);
   } else {
+    const big = family === "large" ? 64 : 52;
+    w.addSpacer();
     const row = w.addStack();
     row.layoutHorizontally();
-    block(row, "●", c.sober, "days sober", 36);
+    block(row, "●", c.sober, "days sober", big, 14);
     row.addSpacer();
-    block(row, "◆", c.nicotine, "days nicotine-free", 36);
+    block(row, "◆", c.nicotine, "days nicotine-free", big, 14);
     if (SHOW_NOTE && FACTS.nicotineNote) {
       w.addSpacer(8);
       line(w, "▸ note " + FACTS.nicotineNote.date + ": " +
@@ -102,9 +111,9 @@ function buildCountsWidget(family, statusNote) {
         11, false, dim);
     }
     if (family === "large") {
-      w.addSpacer(8);
-      line(w, "sober since " + FACTS.soberSince, 11, false, dim);
-      line(w, "nicotine-free since " + FACTS.nicotineSince, 11, false, dim);
+      w.addSpacer(14);
+      line(w, "● sober since " + FACTS.soberSince, 13, false, dim);
+      line(w, "◆ nicotine-free since " + FACTS.nicotineSince, 13, false, dim);
     }
     w.addSpacer();
     line(w, statusNote || ("casu · sober-counts v" + VERSION), 10, false, dim);
@@ -135,8 +144,8 @@ function buildCountsWidget(family, statusNote) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.0.0",
-    versions: ["0.9.0", "1.0.0"],
+    latest: "1.0.1",
+    versions: ["0.9.0", "1.0.0", "1.0.1"],
     source: (facts, version) => countsWidgetSource(facts, version),
   },
 };
