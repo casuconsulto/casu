@@ -411,16 +411,16 @@ export const formatGames = (o) => [...o.games.map((g) =>
 export function parseCadsLog(tokens = []) {
   const entry = {};
   for (const t of tokens) {
-    const m = /^([cads])=(\d{1,2})$/.exec(t);
+    const m = /^([cnads])=(\d{1,2})$/.exec(t);
     if (m) { const v = Number(m[2]);
       if (v > 10) throw new Error(`${m[1]} must be 0-10`);
       entry[m[1]] = v; continue; }
     const kv = /^(note|process)=(.+)$/.exec(t);
     if (kv) { entry[kv[1]] = kv[2]; continue; }
-    throw new Error(`unknown cads token ${t} (c= a= d= s= 0-10, note=, process=)`);
+    throw new Error(`unknown cads token ${t} (c=💉 n=🚬 a= d= s= 0-10, note=, process=)`);
   }
-  if (!["c", "a", "d", "s"].some((k) => k in entry) && !entry.note && !entry.process)
-    throw new Error("usage: casu cads log c=<0-10> [a= d= s=] [note=...] — every score carries its indicator");
+  if (!["c", "n", "a", "d", "s"].some((k) => k in entry) && !entry.note && !entry.process)
+    throw new Error("usage: casu cads log c=<0-10> [n=🚬 a= d= s=] [note=...] — every score carries its indicator");
   return entry;
 }
 export async function cadsCmd(cmd, tokens = [], opts = {}) {

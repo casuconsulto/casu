@@ -151,6 +151,8 @@ import { cadsCmd, parseCadsLog } from "../src/api-verbs.js";
 import { env, proj } from "./registry-fixture.js";
 test("cads log parses indicators, rejects bare/out-of-range/empty", async () => {
   expect(parseCadsLog(["c=3", "a=0", "note=x"])).toEqual({ c: 3, a: 0, note: "x" });
+  expect(parseCadsLog(["c=0", "n=4"])).toEqual({ c: 0, n: 4 });
+  expect(() => parseCadsLog(["n=11"])).toThrow("0-10");
   expect(() => parseCadsLog(["3"])).toThrow("unknown cads token");
   expect(() => parseCadsLog(["c=11"])).toThrow("0-10");
   expect(() => parseCadsLog([])).toThrow("usage");
