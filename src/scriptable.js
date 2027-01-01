@@ -20,6 +20,21 @@
  * counts computed on-device at render from dates alone
  * (oz ruling 2026-12-18). dates/counts never in repo, logs,
  * or public endpoints. javascript/bun.
+ *
+ * multi-widget (slice 1 of 4, 2027-01-01): one bootstrap,
+ * args.widgetParameter selects the component id (default
+ * sober-counts, so the existing slot keeps working). dynamic
+ * facts are never baked into a widget script: a widget that
+ * declares facts gets an auth-gated GET
+ * /scriptable/facts/<component>.json (same deviceGate, token
+ * scope scriptable:read); the manifest gains facts_url, the
+ * bootstrap fetches facts each run with the keychain token,
+ * caches them beside the script, and passes
+ * globalThis.__casuFacts + __casuFactsNote before eval. only
+ * an ok:true response overwrites cached facts; failure serves
+ * cached facts with a stale note + age, no cache is facts
+ * null and the widget renders its unavailable state. the
+ * token never enters a widget script. second payload: status.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -139,14 +154,449 @@ function buildCountsWidget(family, statusNote) {
 `;
 }
 
+/** status widget source for one version. static script: all
+ * dynamic data arrives as globalThis.__casuFacts (fetched by
+ * the bootstrap from the auth-gated facts endpoint, cached
+ * beside the script) + __casuFactsNote when stale/offline.
+ * shape + label carry meaning, never color alone. */
+export function statusWidgetSource(version) {
+  return `// casu widget: status v${version} (scriptable rendering,
+// component registry). facts fetched per run by the bootstrap
+// (auth-gated), never baked in; do not edit on phone.
+const VERSION = ${JSON.stringify(version)};
+function ageLabel(ageS) {
+  if (ageS == null) return "age unknown";
+  const s = Math.max(0, Math.round(ageS));
+  if (s < 90) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  if (s < 86400) return (Math.round(s / 360) / 10) + "h ago";
+  return (Math.round(s / 8640) / 10) + "d ago";
+}
+function buildStatusWidget(family, facts, factsNote, statusNote) {
+  const w = new ListWidget();
+  w.backgroundColor = new Color("#0d1014");
+  w.setPadding(12, 14, 12, 14);
+  const ink = new Color("#f2f2f2");
+  const dim = new Color("#b8bcc4");
+  const line = (parent, text, size, bold, color) => {
+    const t = parent.addText(text);
+    t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+    t.textColor = color || ink;
+    t.minimumScaleFactor = 0.6;
+    return t;
+  };
+  const footer = () => line(w, "casu · status v" + VERSION, 10, false, dim);
+  const note = statusNote || factsNote;
+  const f = facts && facts.ok === true ? facts : null;
+  if (!f) {
+    const why = facts && facts.error ? facts.error : "no facts fetched yet";
+    if (family && family.indexOf("accessory") === 0) {
+      line(w, "▲ status unavailable", 13, true);
+    } else {
+      line(w, "▲ status unavailable", family === "small" ? 16 : 20, true);
+      w.addSpacer(6);
+      line(w, why, 12, false, dim);
+      if (note) { w.addSpacer(6); line(w, note, 11, false, dim); }
+      w.addSpacer();
+      footer();
+    }
+    w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+    return w;
+  }
+  const t = f.totals || {};
+  const pending = !f.probe || f.probe.state === "pending";
+  const down = f.down || [];
+  const unknown = f.unknown || [];
+  const units = f.failed_units;
+  const headline = pending
+    ? "◆ probe pending · ■ " + t.prod + " prod"
+    : t.down > 0 ? "▲ " + t.down + " down · ● " + t.up + "/" + t.prod + " up"
+    : t.unknown > 0 ? "◆ " + t.unknown + " unknown · ● " + t.up + "/" + t.prod + " up"
+    : t.prod > 0 ? "● all up · " + t.up + "/" + t.prod
+    : "■ no prod hosts";
+  const registryLine = (f.registry && f.registry.stale
+      ? "◆ registry stale · " : "■ registry · ") +
+    ageLabel(f.registry ? f.registry.age_s : null);
+  if (family && family.indexOf("accessory") === 0) {
+    line(w, headline +
+      (units && units.length ? " · ▲ " + units.length + " units" : ""), 13, true);
+  } else if (family === "small") {
+    line(w, "■ status", 14, true, dim);
+    w.addSpacer();
+    line(w, headline, 20, true);
+    w.addSpacer(6);
+    line(w, "■ " + t.projects + " projects · preview-only " +
+      t.preview_only + " · retired " + t.retired, 11, false, dim);
+    line(w, registryLine, 11, false, dim);
+    if (units == null) line(w, "◆ failed units unknown", 11, false, dim);
+    else if (units.length)
+      line(w, "▲ failed units: " + units.length, 11, false, dim);
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  } else {
+    const large = family === "large";
+    line(w, "■ status" + (f.env ? " · " + f.env : ""), 14, true, dim);
+    w.addSpacer(4);
+    line(w, headline, large ? 30 : 26, true);
+    line(w, "■ " + t.projects + " projects · preview-only " +
+      t.preview_only + " · retired " + t.retired, 12, false, dim);
+    const probeOld = f.probe && f.probe.state === "done" &&
+      f.probe.age_s != null && f.probe.age_s > 900;
+    if (large && (pending || probeOld ||
+        (f.registry && f.registry.stale))) {
+      w.addSpacer(6);
+      line(w, "◆ " + [pending ? "probe pending" : null,
+        probeOld ? "probe " + ageLabel(f.probe.age_s) : null,
+        f.registry && f.registry.stale
+          ? "registry stale · " + ageLabel(f.registry.age_s) : null]
+        .filter(Boolean).join(" · "), 12, true, dim);
+    }
+    w.addSpacer(8);
+    if (pending) {
+      line(w, "◆ up/down not probed yet; totals are registry only",
+        12, false, dim);
+    } else if (down.length) {
+      for (const d of down.slice(0, large ? 8 : 3))
+        line(w, "▲ " + d.name + " · " + d.signal +
+          (large && d.host ? " · " + d.host : "") +
+          (large && d.last_deploy
+            ? " · last deploy " + String(d.last_deploy).slice(0, 10) : ""),
+          large ? 12 : 13, false);
+      if (!large && down.length > 3)
+        line(w, "▲ +" + (down.length - 3) + " more down", 12, false, dim);
+    } else {
+      line(w, "● no hosts down", 13, false);
+    }
+    if (!pending && unknown.length) {
+      w.addSpacer(4);
+      line(w, "◆ unknown (not down): " +
+        unknown.slice(0, large ? 8 : 3)
+          .map((u) => u.name + " " + u.signal).join(", ") +
+        (unknown.length > (large ? 8 : 3)
+          ? " +" + (unknown.length - (large ? 8 : 3)) + " more" : ""),
+        12, false, dim);
+    }
+    if (large) {
+      w.addSpacer(8);
+      line(w, "▸ recent deploys", 12, true, dim);
+      if (f.recent_deploys && f.recent_deploys.length) {
+        for (const r of f.recent_deploys.slice(0, 5))
+          line(w, "▸ " + r.name + " · " + String(r.at).slice(0, 10) +
+            (r.evidence ? " · " + r.evidence : ""), 12, false);
+      } else line(w, "■ no deploy evidence", 12, false, dim);
+      w.addSpacer(8);
+      if (units == null) line(w, "◆ failed units unknown", 12, false, dim);
+      else if (!units.length) line(w, "● no failed units", 12, false);
+      else line(w, "▲ failed units: " + units.slice(0, 6).join(", ") +
+        (units.length > 6 ? " +" + (units.length - 6) + " more" : ""),
+        12, false);
+    } else if (f.latest_deploy) {
+      w.addSpacer(6);
+      line(w, "▸ latest deploy " + f.latest_deploy.name + " · " +
+        String(f.latest_deploy.at).slice(0, 10), 12, false, dim);
+    } else {
+      w.addSpacer(6);
+      line(w, "■ no deploy evidence", 12, false, dim);
+    }
+    if (!large && units && units.length) {
+      w.addSpacer(4);
+      line(w, "▲ failed units: " + units.length, 12, false, dim);
+    }
+    w.addSpacer();
+    line(w, registryLine +
+      (f.probe && f.probe.state === "done"
+        ? " · probe " + ageLabel(f.probe.age_s) : ""), 11, false, dim);
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  }
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  return w;
+}
+(async () => {
+  const family = (typeof config !== "undefined" && config.widgetFamily) || "medium";
+  const facts = typeof globalThis !== "undefined" ? globalThis.__casuFacts : null;
+  const factsNote = typeof globalThis !== "undefined" ? globalThis.__casuFactsNote : null;
+  const note = typeof globalThis !== "undefined" ? globalThis.__casuStatusNote : null;
+  const w = buildStatusWidget(family, facts || null,
+    factsNote || null, note || null);
+  if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
+  else if (typeof config !== "undefined" && config.runsInApp) {
+    if (family === "small") await w.presentSmall();
+    else if (family === "large") await w.presentLarge();
+    else await w.presentMedium();
+  }
+  Script.complete();
+})();
+`;
+}
+
+// ---------- status facts (registry-doctor + cached probe) ----------
+
+const REGISTRY_STALE_S = 2 * 3600;
+const PROBE_TTL_MS = 10 * 60 * 1000;
+const nowMsOf = (opts = {}) => typeof opts.now === "function"
+  ? opts.now() : Number.isFinite(opts.now) ? opts.now : Date.now();
+
+/** classify one probe response status: answering hosts are up
+ * (auth walls included), 404/other 4xx is unknown (host
+ * answered, property unconfirmed), 5xx is down. */
+export function classifyProbeStatus(status) {
+  if ((status >= 200 && status < 400) || status === 401 || status === 403)
+    return { state: "up", signal: `http ${status}` };
+  if (status >= 500) return { state: "down", signal: `http ${status}` };
+  return { state: "unknown", signal: `http ${status}` };
+}
+const probeErrorSignal = (e) => {
+  const s = `${e?.name || ""} ${e?.code || ""} ${e?.message || e || ""}`;
+  if (/abort|timeout|timed out/i.test(s)) return "timeout";
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo|dns/i.test(s)) return "dns";
+  if (/cert|tls|ssl|EPROTO|handshake/i.test(s)) return "tls";
+  return "error";
+};
+
+async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
+  const ctl = typeof AbortController !== "undefined"
+    ? new AbortController() : null;
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      try { ctl?.abort(); } catch {}
+      const e = new Error("timeout"); e.name = "TimeoutError";
+      reject(e);
+    }, timeoutMs);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([
+      fetchImpl(url, { ...init, ...(ctl ? { signal: ctl.signal } : {}) }),
+      timeout]);
+  } finally { clearTimeout(timer); }
+}
+
+async function probeOneHost(host, opts) {
+  const fetchImpl = opts.fetchImpl || opts.probeFetch || fetch;
+  const timeoutMs = opts.probeTimeoutMs ?? 3500;
+  const bare = String(host).replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const attempt = async (method) => {
+    const res = await fetchWithTimeout(fetchImpl, `https://${bare}/`,
+      { method, redirect: "manual",
+        headers: { "user-agent": "casu-status-probe/1.0" } }, timeoutMs);
+    try { await res.body?.cancel?.(); } catch {}
+    return res.status;
+  };
+  try {
+    let status = await attempt("HEAD");
+    if (status === 405) status = await attempt("GET");
+    return { host: bare, ...classifyProbeStatus(status) };
+  } catch (e) {
+    return { host: bare, state: "down", signal: probeErrorSignal(e) };
+  }
+}
+
+/** probe hosts at bounded concurrency; never throws per host. */
+export async function probeHosts(hosts, opts = {}) {
+  const results = new Map();
+  const queue = [...hosts];
+  const workers = Array.from(
+    { length: Math.min(opts.probeConcurrency ?? 8, queue.length) },
+    async () => {
+      while (queue.length) {
+        const host = queue.shift();
+        const r = await probeOneHost(host, opts);
+        results.set(host, r);
+      }
+    });
+  await Promise.all(workers);
+  return results;
+}
+
+// module-level probe cache, stale-while-revalidate: a cold
+// facts render serves registry totals + probe pending and
+// never blocks on ~100 hosts; a stale cache serves its last
+// results labeled by age while a refresh runs behind it.
+let statusProbeCache = null; // {key, at, results, promise}
+export function resetStatusProbeCache() { statusProbeCache = null; }
+
+async function probeState(hosts, opts) {
+  const key = hosts.join("\n");
+  const ttl = opts.probeTtlMs ?? PROBE_TTL_MS;
+  const kick = (keep) => {
+    const promise = probeHosts(hosts, opts)
+      .then((results) => {
+        statusProbeCache = { key, at: nowMsOf(opts), results,
+          promise: null };
+        return results;
+      })
+      .catch(() => {
+        if (statusProbeCache?.promise === promise)
+          statusProbeCache = keep
+            ? { ...statusProbeCache, promise: null } : null;
+        return keep?.results || null;
+      });
+    statusProbeCache = keep
+      ? { ...keep, promise }
+      : { key, at: null, results: null, promise };
+    return promise;
+  };
+  const cache = statusProbeCache;
+  if (cache && cache.key === key && cache.results) {
+    if (nowMsOf(opts) - cache.at > ttl && !cache.promise) kick(cache);
+    return { state: "done", at: cache.at, results: cache.results };
+  }
+  const promise = cache && cache.key === key && cache.promise
+    ? cache.promise : kick(null);
+  if (opts.awaitProbe) {
+    const results = await promise;
+    if (results) return { state: "done",
+      at: statusProbeCache?.at ?? nowMsOf(opts), results };
+  }
+  return { state: "pending", at: null, results: null };
+}
+
+async function failedUnits(opts) {
+  if (!opts.publicBase) return null; // unknown, never "none"
+  const fetchImpl = opts.fetchImpl || opts.probeFetch || fetch;
+  try {
+    const res = await fetchWithTimeout(fetchImpl,
+      `${opts.publicBase}/units.json`, { method: "GET" },
+      opts.unitsTimeoutMs ?? 2000);
+    if (res.status !== 200) return null;
+    const data = await res.json();
+    if (!Array.isArray(data?.failed)) return null;
+    return data.failed.filter((u) => typeof u === "string")
+      .map((u) => u.slice(0, 100));
+  } catch { return null; }
+}
+
+const statusUnavailable = (env, asOf, error) => ({
+  ok: false, component: "status", env, as_of: asOf, error,
+  registry: { generated_at: null, age_s: null, stale: true },
+  probe: { state: "unavailable", at: null, age_s: null, hosts: null },
+  totals: { projects: null, prod: null, up: null, down: null,
+    unknown: null, preview_only: null, retired: null },
+  down: [], unknown: [], failed_units: null,
+  recent_deploys: [], latest_deploy: null,
+});
+
+/** status facts from registry-doctor.json beside the server
+ * (same path rule as src/server.js) + cached host probe +
+ * failed units. picked fields only: source_dir, flags, and
+ * any deploy tokens never reach the phone. missing/corrupt
+ * registry is the unavailable shape, never zeros. */
+export async function statusFacts(vars = {}, opts = {}) {
+  const nowMs = nowMsOf(opts);
+  const asOf = new Date(nowMs).toISOString();
+  const env = vars.CASU_ENV || "unknown";
+  const file = vars.CASU_REGISTRY_DOCTOR_FILE ||
+    path.join(import.meta.dirname, "..", "registry-doctor.json");
+  let data;
+  try {
+    data = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (e) {
+    return statusUnavailable(env, asOf,
+      e.code === "ENOENT" ? "registry-doctor not published yet"
+        : "registry-doctor unreadable");
+  }
+  const items = data?.doctor?.items;
+  if (!Array.isArray(items))
+    return statusUnavailable(env, asOf, "registry-doctor corrupt");
+  const generatedAt = data.generated_at || null;
+  const genMs = generatedAt ? Date.parse(generatedAt) : NaN;
+  const ageS = Number.isFinite(genMs)
+    ? Math.max(0, Math.floor((nowMs - genMs) / 1000)) : null;
+  const isRetired = (i) => i.retired === true ||
+    i.tier === "retired" || i.hosting === "retired";
+  const hostName = new Map(); // canonical host -> first item name
+  let previewOnly = 0, retired = 0;
+  for (const item of items) {
+    if (!item || typeof item.name !== "string") continue;
+    if (isRetired(item)) { retired++; continue; }
+    const host = typeof item.canonical_host === "string" &&
+      item.canonical_host ? item.canonical_host : null;
+    if (host) { if (!hostName.has(host)) hostName.set(host, item.name); }
+    else if (item.preview_host || item.tier === "preview-only")
+      previewOnly++;
+  }
+  const hosts = [...hostName.keys()].sort();
+  const rows = Array.isArray(data.doctor.undeployed?.rows)
+    ? data.doctor.undeployed.rows : [];
+  const deployOf = new Map(rows
+    .filter((r) => r && typeof r.property === "string")
+    .map((r) => [r.property,
+      { last_deploy: r.last_deploy || null, evidence: r.evidence || null }]));
+  const recent = rows
+    .filter((r) => r?.last_deploy && typeof r.property === "string")
+    .sort((a, b) => String(b.last_deploy).localeCompare(String(a.last_deploy)))
+    .slice(0, 5)
+    .map((r) => ({ name: r.property, at: r.last_deploy,
+      evidence: r.evidence || null }));
+  const probe = await probeState(hosts, opts);
+  const down = [], unknown = [];
+  let up = null, downCount = null, unknownCount = null;
+  if (probe.state === "done") {
+    up = 0; downCount = 0; unknownCount = 0;
+    for (const host of hosts) {
+      const r = probe.results.get(host) ||
+        { state: "unknown", signal: "no result" };
+      const name = hostName.get(host);
+      if (r.state === "up") up++;
+      else if (r.state === "down") {
+        downCount++;
+        down.push({ name, host, signal: r.signal,
+          last_deploy: deployOf.get(name)?.last_deploy || null,
+          evidence: deployOf.get(name)?.evidence || null });
+      } else {
+        unknownCount++;
+        unknown.push({ name, signal: r.signal });
+      }
+    }
+    down.sort((a, b) => a.name.localeCompare(b.name));
+    unknown.sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return {
+    ok: true, component: "status", env, as_of: asOf,
+    registry: { generated_at: generatedAt, age_s: ageS,
+      stale: ageS == null || ageS > REGISTRY_STALE_S },
+    probe: { state: probe.state,
+      at: probe.at ? new Date(probe.at).toISOString() : null,
+      age_s: probe.at
+        ? Math.max(0, Math.floor((nowMs - probe.at) / 1000)) : null,
+      hosts: hosts.length },
+    totals: {
+      projects: Number.isFinite(data.status?.projects)
+        ? data.status.projects : items.length,
+      prod: hosts.length, up, down: downCount, unknown: unknownCount,
+      preview_only: previewOnly, retired },
+    down: down.slice(0, 8), unknown: unknown.slice(0, 8),
+    failed_units: await failedUnits(opts),
+    recent_deploys: recent,
+    latest_deploy: recent.length
+      ? { name: recent[0].name, at: recent[0].at } : null,
+  };
+}
+
 /** widget catalogue: component id -> versions. latest is the
- * default manifest pin; admin pin overrides (rollback). */
+ * default manifest pin; admin pin overrides (rollback).
+ * dispatch per component: source is static for facts widgets
+ * (source(version)); sober-counts is the legacy shape whose
+ * source(facts, version) carries private start dates, and its
+ * config gate applies to sober-counts only. facts(vars, opts)
+ * declares the auth-gated facts endpoint for that component. */
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
     latest: "1.0.1",
     versions: ["0.9.0", "1.0.0", "1.0.1"],
     source: (facts, version) => countsWidgetSource(facts, version),
+    facts: null,
+  },
+  "status": {
+    component: "status",
+    latest: "1.0.0",
+    versions: ["1.0.0"],
+    source: (version) => statusWidgetSource(version),
+    facts: (vars, opts) => statusFacts(vars, opts),
   },
 };
 
@@ -256,23 +706,30 @@ export function createScriptableHandler(vars = {}, opts = {}) {
       return safeEq(bearerOf(req) || "", admin) ? null
         : json(401, { ok: false, error: "unauthorized" });
     };
+    // public base: host-router rewrites origin/base internally,
+    // so urls must come from config/env, never req url.
+    const publicBaseOf = () => vars.CASU_SCRIPTABLE_PUBLIC_BASE ||
+      (vars.CASU_ENV === "preview"
+        ? "https://api.casuconsulto.click/casu-preview"
+        : vars.CASU_ENV === "prod"
+          ? "https://api.casuconsulto.click/casu"
+          : `${url.origin}${base}`);
     const manifestFor = (component) => {
       const w = SCRIPTABLE_WIDGETS[component];
       if (!w) return null;
       const version = store.pins[component] || w.latest;
-      const facts = factsOf(vars);
-      const source = facts ? w.source(facts, version) : "";
-      // public base: host-router rewrites origin/base internally,
-      // so script_url must come from config/env, never req url.
-      const publicBase = vars.CASU_SCRIPTABLE_PUBLIC_BASE ||
-        (vars.CASU_ENV === "preview"
-          ? "https://api.casuconsulto.click/casu-preview"
-          : vars.CASU_ENV === "prod"
-            ? "https://api.casuconsulto.click/casu"
-            : `${url.origin}${base}`);
+      // sober-counts config gate is sober-counts only: its
+      // manifest sha is null unconfigured, other components
+      // (static source + facts endpoint) never block on it.
+      const source = w.facts ? w.source(version)
+        : (() => { const f = factsOf(vars);
+            return f ? w.source(f, version) : ""; })();
+      const publicBase = publicBaseOf();
       return { ok: true, component, version,
         rendering: "scriptable",
         script_url: `${publicBase}/scriptable/script/${component}/${version}.js`,
+        ...(w.facts ? { facts_url:
+          `${publicBase}/scriptable/facts/${component}.json` } : {}),
         sha256: source ? sha256(source) : null,
         generated_at: new Date(now()).toISOString() };
     };
@@ -409,12 +866,30 @@ export function createScriptableHandler(vars = {}, opts = {}) {
         const w = SCRIPTABLE_WIDGETS[component];
         if (!w || !w.versions.includes(version))
           return json(404, { ok: false, error: "unknown component/version" });
-        const facts = factsOf(vars);
-        if (!facts) return json(503, { ok: false,
-          error: "scriptable counts closed: start-date config unconfigured" });
-        return new Response(w.source(facts, version), { status: 200,
+        let source;
+        if (w.facts) {
+          source = w.source(version); // static; facts ride the facts endpoint
+        } else {
+          const facts = factsOf(vars);
+          if (!facts) return json(503, { ok: false,
+            error: "scriptable counts closed: start-date config unconfigured" });
+          source = w.source(facts, version);
+        }
+        return new Response(source, { status: 200,
           headers: { "content-type": "text/javascript; charset=utf-8",
             "cache-control": "no-store" } });
+      }
+
+      const factsMatch = rel.match(
+        /^\/scriptable\/facts\/([\w-]+)\.json$/);
+      if (factsMatch && req.method === "GET") {
+        const { error } = deviceGate(); if (error) return error;
+        const w = SCRIPTABLE_WIDGETS[factsMatch[1]];
+        if (!w?.facts) return json(404, { ok: false,
+          error: `no facts for component: ${factsMatch[1]}` });
+        const data = await w.facts(vars,
+          { ...opts, now, publicBase: publicBaseOf() });
+        return json(data.ok ? 200 : 503, data);
       }
 
       return json(404, { ok: false, error: "unknown scriptable route" });
@@ -426,13 +901,20 @@ export function createScriptableHandler(vars = {}, opts = {}) {
 
 // ---------- bootstrap source (pasted once into scriptable) ----------
 
-export const BOOTSTRAP_SOURCE = `// casu bootstrap — paste once into scriptable, name it "casu counts".
-// fetches the widget manifest from casuconsulto, caches the
-// versioned widget script in the scriptable icloud folder, runs
-// it. updates deploy from casu; no re-paste. contains no secret:
-// the device secret + signed token live in the ios keychain.
+export const BOOTSTRAP_SOURCE = `// casu bootstrap — paste once into scriptable, name it "casu".
+// one script, every casu widget: each home/lock slot (or stack
+// slot) selects this script and sets its widget parameter to a
+// component id (sober-counts, status, ...). no parameter means
+// sober-counts, so the existing counts slot keeps working.
+// fetches the manifest (and facts, when the widget declares
+// them) from casuconsulto, caches the versioned widget script
+// + facts in the scriptable icloud folder, runs it. updates
+// deploy from casu; no re-paste. contains no secret: the
+// device secret + signed token live in the ios keychain.
 const BASE = "https://api.casuconsulto.click/casu/scriptable";
-const COMPONENT = "sober-counts";
+const rawParam = (typeof args !== "undefined" && args.widgetParameter) || "";
+const PARAM = String(rawParam).trim();
+const COMPONENT = PARAM || "sober-counts";
 const K_SECRET = "casu.scriptable.deviceSecret";
 const K_TOKEN = "casu.scriptable.token";
 const K_CODE = "casu.scriptable.pairingCode";
@@ -442,6 +924,7 @@ const dir = fm.joinPath(fm.documentsDirectory(), "casu-widgets");
 if (!fm.fileExists(dir)) fm.createDirectory(dir, true);
 const cachePath = fm.joinPath(dir, COMPONENT + ".js");
 const metaPath = fm.joinPath(dir, COMPONENT + ".json");
+const factsPath = fm.joinPath(dir, COMPONENT + ".facts.json");
 
 async function req(url, opts) {
   const r = new Request(url);
@@ -480,6 +963,34 @@ async function present(w) {
   Script.complete();
 }
 
+function ageLabel(ageS) {
+  if (ageS == null) return "age unknown";
+  const s = Math.max(0, Math.round(ageS));
+  if (s < 90) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  if (s < 86400) return (Math.round(s / 360) / 10) + "h ago";
+  return (Math.round(s / 8640) / 10) + "d ago";
+}
+
+async function loadCachedFacts() {
+  try {
+    if (!fm.fileExists(factsPath)) return null;
+    await fm.downloadFileFromiCloud(factsPath);
+    const facts = JSON.parse(fm.readString(factsPath));
+    if (!facts || facts.ok !== true) return null;
+    let ageS = null;
+    try {
+      const modified = fm.modificationDate(factsPath);
+      if (modified) ageS = (Date.now() - modified.getTime()) / 1000;
+    } catch (e) {}
+    if (ageS == null && facts.as_of) {
+      const parsed = Date.parse(facts.as_of);
+      if (parsed) ageS = (Date.now() - parsed) / 1000;
+    }
+    return { facts, ageS };
+  } catch (e) { return null; }
+}
+
 async function ensureToken(status) {
   if (Keychain.contains(K_TOKEN)) return Keychain.get(K_TOKEN);
   if (!Keychain.contains(K_SECRET)) {
@@ -513,8 +1024,16 @@ async function ensureToken(status) {
 }
 
 (async () => {
+  if (PARAM && !/^[\\w-]+$/.test(PARAM)) {
+    await present(messageWidget("▲ casu: bad widget parameter",
+      ["parameter: " + PARAM,
+       "set it to a component id, e.g. status or sober-counts"]));
+    return;
+  }
   const status = {};
   let note = null;
+  let facts = null;
+  let factsNote = null;
   try {
     const token = await ensureToken(status);
     if (!token) {
@@ -527,7 +1046,7 @@ async function ensureToken(status) {
         a.addAction("ok");
         await a.presentAlert();
       }
-      await present(messageWidget("◆ casu counts: pairing",
+      await present(messageWidget("◆ casu: pairing",
         ["code " + (status.pendingCode || "?"),
          "tell tacitus this code to approve this phone"]));
       return;
@@ -550,7 +1069,7 @@ async function ensureToken(status) {
     } catch (e) {}
     if (!meta || meta.version !== man.data.version ||
         !fm.fileExists(cachePath)) {
-      // construct from own base: manifest script_url host is
+      // construct from own base: manifest urls' host is
       // advisory (host-router rewrites origins server-side).
       const scriptUrl = BASE + "/script/" + COMPONENT + "/" +
         man.data.version + ".js";
@@ -561,16 +1080,51 @@ async function ensureToken(status) {
       fm.writeString(metaPath, JSON.stringify(
         { version: man.data.version, sha256: man.data.sha256 }));
     }
+    if (man.data.facts_url) {
+      let reason = null;
+      try {
+        const got = await req(BASE + "/facts/" + COMPONENT + ".json",
+          { headers: auth });
+        if (got.status === 200 && got.data && got.data.ok === true) {
+          facts = got.data;
+          fm.writeString(factsPath, JSON.stringify(got.data));
+        } else {
+          reason = (got.data && got.data.error) ||
+            ("facts failed: http " + got.status);
+        }
+      } catch (e) { reason = String(e.message || e); }
+      if (!facts) {
+        // only ok:true overwrites cached facts; failure serves
+        // the cache labeled stale, no cache is unavailable.
+        const cached = await loadCachedFacts();
+        if (cached) {
+          facts = cached.facts;
+          factsNote = "◆ stale facts · cached " +
+            ageLabel(cached.ageS) + " · " + reason;
+        } else {
+          factsNote = "◆ facts unavailable · " + reason;
+        }
+      }
+    }
   } catch (e) {
     note = "◆ offline · cached widget · " + String(e.message || e);
     if (!fm.fileExists(cachePath)) {
-      await present(messageWidget("▲ casu counts unavailable",
-        [String(e.message || e), "no cached widget yet; run in app on wifi"]));
+      await present(messageWidget("▲ casu unavailable",
+        [COMPONENT + ": " + String(e.message || e),
+         "no cached widget yet; run in app on wifi"]));
       return;
+    }
+    const cached = await loadCachedFacts();
+    if (cached) {
+      facts = cached.facts;
+      factsNote = "◆ stale facts · cached " + ageLabel(cached.ageS) +
+        " · offline";
     }
   }
   await fm.downloadFileFromiCloud(cachePath);
   globalThis.__casuStatusNote = note;
+  globalThis.__casuFacts = facts;
+  globalThis.__casuFactsNote = factsNote;
   eval(fm.readString(cachePath));
 })();
 `;

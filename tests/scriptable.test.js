@@ -3,9 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createScriptableHandler, countsWidgetSource,
+  statusWidgetSource, statusFacts, classifyProbeStatus,
+  probeHosts, resetStatusProbeCache, SCRIPTABLE_WIDGETS,
   BOOTSTRAP_SOURCE, mintToken, verifyToken } from "../src/scriptable.js";
-import { streakDay, countsFacts, countsText, negotiateComponent,
-  renderComponentAs, validateComponentRegistry,
+import { streakDay, countsFacts, countsText, statusText,
+  negotiateComponent, renderComponentAs, validateComponentRegistry,
   SCRIPTABLE_ADAPTER } from "../src/components.js";
 
 const FACTS = { soberSince: "2026-09-14", nicotineSince: "2026-11-03",
@@ -56,7 +58,7 @@ describe("registry scriptable rendering", () => {
 });
 
 // mock scriptable runtime: capture widget text tree per family
-async function runWidgetSource(source, family) {
+async function runWidgetSource(source, family, extraGlobals = {}) {
   const texts = [];
   class Stack {
     addText(t) { texts.push(t);
@@ -79,11 +81,19 @@ async function runWidgetSource(source, family) {
   g.Font = { boldSystemFont: (s) => s, systemFont: (s) => s };
   g.config = { widgetFamily: family, runsInWidget: true, runsInApp: false };
   g.Script = { setWidget: (w) => { widget = w; }, complete: () => {} };
+  const savedExtra = {};
+  for (const [k, v] of Object.entries(extraGlobals)) {
+    savedExtra[k] = g[k]; g[k] = v;
+  }
   try {
     eval(source);
     await new Promise((r) => setTimeout(r, 10));
   } finally {
     Object.assign(g, saved);
+    for (const k of Object.keys(extraGlobals)) {
+      if (savedExtra[k] === undefined) delete g[k];
+      else g[k] = savedExtra[k];
+    }
   }
   return { widget, texts };
 }
@@ -233,5 +243,489 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     const health = await (await call(h, "GET",
       "/casu/scriptable/health")).json();
     expect(health.configured).toBe(false);
+  });
+});
+
+// ---------- status widget + multi-widget plumbing ----------
+
+const STATUS_NOW = Date.parse("2027-01-01T18:00:00Z");
+function registryFixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-status-"));
+  const file = path.join(dir, "registry-doctor.json");
+  fs.writeFileSync(file, JSON.stringify({
+    generated_at: "2027-01-01T15:36:00Z", // 2.4h before STATUS_NOW: stale
+    status: { projects: 7, byType: {}, byTier: {} },
+    doctor: {
+      items: [
+        { name: "alpha", type: "property", tier: "personal-canonical",
+          hosting: "ec2", canonical_host: "alpha.example",
+          preview_host: "alpha.preview.example",
+          source_dir: "/secret/alpha", flags: [{ kind: "x" }] },
+        { name: "beta", canonical_host: "beta.example" },
+        { name: "gamma", canonical_host: "gamma.example" },
+        { name: "delta", canonical_host: "delta.example" },
+        { name: "eta", canonical_host: "alpha.example" }, // dup host
+        { name: "epsilon", canonical_host: null,
+          preview_host: "epsilon.preview.example" },
+        { name: "zeta", tier: "retired",
+          canonical_host: "zeta.example" },
+      ],
+      undeployed: { rows: [
+        { property: "alpha", last_deploy: "2026-12-31T10:00:00Z",
+          evidence: "audit" },
+        { property: "beta", last_deploy: "2027-01-01T09:00:00Z",
+          evidence: "ledger" },
+        { property: "gamma", last_deploy: "2026-12-30T10:00:00Z",
+          evidence: "audit" },
+        { property: "epsilon", last_deploy: null, evidence: null },
+      ] },
+    },
+  }));
+  return file;
+}
+const statusFetch = (calls = []) => async (url, init = {}) => {
+  calls.push(`${init.method || "GET"} ${url}`);
+  if (String(url).endsWith("/units.json"))
+    return { status: 200,
+      json: async () => ({ failed: ["casu-maintenance.service"] }) };
+  const host = new URL(url).hostname;
+  const status = { "alpha.example": 200,
+    "beta.example": init.method === "HEAD" ? 405 : 200,
+    "gamma.example": 503, "delta.example": 404 }[host] ?? 500;
+  return { status, body: { cancel: async () => {} } };
+};
+const statusVars = (file) => ({ CASU_ENV: "prod",
+  CASU_REGISTRY_DOCTOR_FILE: file });
+
+describe("status facts (registry-doctor + cached probe)", () => {
+  test("cold render pending, then done: totals/down/unknown/deploys", async () => {
+    resetStatusProbeCache();
+    const file = registryFixture();
+    const calls = [];
+    const opts = { now: STATUS_NOW, fetchImpl: statusFetch(calls),
+      publicBase: "https://api.example.test/casu" };
+    const cold = await statusFacts(statusVars(file), opts);
+    expect(cold.ok).toBe(true);
+    expect(cold.env).toBe("prod");
+    expect(cold.probe.state).toBe("pending"); // never blocks on probe
+    expect(cold.totals).toEqual({ projects: 7, prod: 4, up: null,
+      down: null, unknown: null, preview_only: 1, retired: 1 });
+    expect(cold.registry.stale).toBe(true); // 2.4h > 2h, labeled
+    expect(cold.registry.age_s).toBe(8640);
+    const done = await statusFacts(statusVars(file),
+      { ...opts, awaitProbe: true });
+    expect(done.probe.state).toBe("done");
+    expect(done.probe.hosts).toBe(4); // deduped, retired/preview excluded
+    expect(done.totals.up).toBe(2); // alpha 200, beta 405 HEAD -> GET 200
+    expect(done.totals.down).toBe(1);
+    expect(done.totals.unknown).toBe(1); // delta 404, never down
+    expect(done.down).toEqual([{ name: "gamma", host: "gamma.example",
+      signal: "http 503", last_deploy: "2026-12-30T10:00:00Z",
+      evidence: "audit" }]);
+    expect(done.unknown).toEqual([{ name: "delta", signal: "http 404" }]);
+    expect(done.failed_units).toEqual(["casu-maintenance.service"]);
+    expect(done.recent_deploys.map((r) => r.name))
+      .toEqual(["beta", "alpha", "gamma"]);
+    expect(done.latest_deploy).toEqual(
+      { name: "beta", at: "2027-01-01T09:00:00Z" });
+    expect(calls).toContain("GET https://beta.example/");
+    expect(calls.some((c) => c.includes("zeta"))).toBe(false);
+    expect(calls.some((c) => c.includes("epsilon"))).toBe(false);
+    const wire = JSON.stringify(done);
+    expect(wire).not.toContain("/secret");
+    expect(wire).not.toContain("source_dir");
+    expect(wire).not.toContain("flags");
+    // text floor: unknown distinct from down, stale labeled
+    const text = statusText(done);
+    expect(text).toContain("▲ 1 down · ● 2/4 up");
+    expect(text).toContain("◆ delta · http 404 (unknown, not down)");
+    expect(text).toContain("◆ registry stale");
+    expect(statusText(cold)).toContain("◆ probe pending");
+    expect(statusText(null)).toContain("▲ status unavailable");
+  });
+
+  test("missing/corrupt registry is unavailable, never zeros", async () => {
+    resetStatusProbeCache();
+    const missing = await statusFacts(
+      statusVars("/nonexistent/registry-doctor.json"),
+      { now: STATUS_NOW, fetchImpl: statusFetch() });
+    expect(missing.ok).toBe(false);
+    expect(missing.totals.projects).toBeNull();
+    expect(missing.totals.down).toBeNull();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-status-"));
+    const bad = path.join(dir, "registry-doctor.json");
+    fs.writeFileSync(bad, JSON.stringify({ doctor: { items: "nope" } }));
+    const corrupt = await statusFacts(statusVars(bad),
+      { now: STATUS_NOW, fetchImpl: statusFetch() });
+    expect(corrupt.ok).toBe(false);
+    expect(corrupt.error).toContain("corrupt");
+  });
+
+  test("failed-units fetch failure is unknown (null), not none/down", async () => {
+    resetStatusProbeCache();
+    const file = registryFixture();
+    const fetchImpl = async (url, init) => {
+      if (String(url).endsWith("/units.json"))
+        return { status: 500, json: async () => ({}) };
+      return statusFetch()(url, init);
+    };
+    const f = await statusFacts(statusVars(file),
+      { now: STATUS_NOW, fetchImpl, awaitProbe: true,
+        publicBase: "https://api.example.test/casu" });
+    expect(f.failed_units).toBeNull();
+    expect(statusText(f)).toContain("◆ failed units unknown");
+  });
+
+  test("probe classification + error signals", async () => {
+    for (const s of [200, 301, 401, 403])
+      expect(classifyProbeStatus(s).state).toBe("up");
+    expect(classifyProbeStatus(404).state).toBe("unknown");
+    expect(classifyProbeStatus(429).state).toBe("unknown");
+    expect(classifyProbeStatus(503).state).toBe("down");
+    const dns = await probeHosts(["gone.example"], {
+      fetchImpl: async () => {
+        const e = new Error("getaddrinfo ENOTFOUND gone.example");
+        e.code = "ENOTFOUND"; throw e;
+      } });
+    expect(dns.get("gone.example")).toEqual(
+      { host: "gone.example", state: "down", signal: "dns" });
+    const slow = await probeHosts(["slow.example"], {
+      probeTimeoutMs: 5, fetchImpl: () => new Promise(() => {}) });
+    expect(slow.get("slow.example").signal).toBe("timeout");
+    expect(slow.get("slow.example").state).toBe("down");
+  });
+});
+
+describe("status widget face", () => {
+  const facts = {
+    ok: true, component: "status", env: "prod",
+    as_of: "2027-01-01T18:00:00Z",
+    registry: { generated_at: "2027-01-01T15:36:00Z",
+      age_s: 8640, stale: true },
+    probe: { state: "done", at: "2027-01-01T17:59:00Z",
+      age_s: 60, hosts: 4 },
+    totals: { projects: 7, prod: 4, up: 2, down: 1, unknown: 1,
+      preview_only: 1, retired: 1 },
+    down: [{ name: "gamma", host: "gamma.example", signal: "http 503",
+      last_deploy: "2026-12-30T10:00:00Z", evidence: "audit" }],
+    unknown: [{ name: "delta", signal: "http 404" }],
+    failed_units: ["casu-maintenance.service"],
+    recent_deploys: [{ name: "beta", at: "2027-01-01T09:00:00Z",
+      evidence: "ledger" }],
+    latest_deploy: { name: "beta", at: "2027-01-01T09:00:00Z" },
+  };
+  test("every family renders shape+label, footer, ~15m refresh", async () => {
+    const src = statusWidgetSource("1.0.0");
+    expect(() => new Function(src)).not.toThrow();
+    expect(src).not.toContain("gamma.example"); // facts never baked in
+    const acc = await runWidgetSource(src, "accessoryRectangular",
+      { __casuFacts: facts });
+    expect(acc.texts.join(" ")).toContain("▲ 1 down · ● 2/4 up");
+    const small = await runWidgetSource(src, "small",
+      { __casuFacts: facts });
+    expect(small.texts.join(" | ")).toContain("7 projects");
+    expect(small.texts.join(" | ")).toContain("registry stale");
+    expect(small.texts.join(" | ")).toContain("casu · status v1.0.0");
+    const med = await runWidgetSource(src, "medium",
+      { __casuFacts: facts });
+    const medText = med.texts.join(" | ");
+    expect(medText).toContain("▲ gamma · http 503");
+    expect(medText).toContain("unknown (not down): delta");
+    expect(medText).toContain("latest deploy beta");
+    expect(medText).toContain("casu · status v1.0.0");
+    const mins = (med.widget.refreshAfterDate - Date.now()) / 60000;
+    expect(mins).toBeGreaterThan(14);
+    expect(mins).toBeLessThanOrEqual(15);
+    const large = await runWidgetSource(src, "large",
+      { __casuFacts: facts, __casuFactsNote: "◆ stale facts · cached 30m ago" });
+    const largeText = large.texts.join(" | ");
+    expect(largeText).toContain("registry stale"); // stale banner
+    expect(largeText).toContain("▲ gamma · http 503 · gamma.example");
+    expect(largeText).toContain("▸ beta · 2027-01-01 · ledger");
+    expect(largeText).toContain("▲ failed units: casu-maintenance.service");
+    expect(largeText).toContain("stale facts");
+  });
+  test("unavailable / pending / all-up are distinct states", async () => {
+    const src = statusWidgetSource("1.0.0");
+    const un = await runWidgetSource(src, "medium", { __casuFacts: null });
+    expect(un.texts.join(" ")).toContain("▲ status unavailable");
+    const pending = { ...facts, probe: { state: "pending", at: null,
+        age_s: null, hosts: 4 },
+      totals: { ...facts.totals, up: null, down: null, unknown: null },
+      down: [], unknown: [] };
+    const pen = await runWidgetSource(src, "accessoryRectangular",
+      { __casuFacts: pending });
+    expect(pen.texts.join(" ")).toContain("◆ probe pending");
+    const allUp = { ...facts, down: [], unknown: [], failed_units: [],
+      totals: { ...facts.totals, up: 4, down: 0, unknown: 0 } };
+    const up = await runWidgetSource(src, "accessoryRectangular",
+      { __casuFacts: allUp });
+    expect(up.texts.join(" ")).toContain("● all up · 4/4");
+    const upLarge = await runWidgetSource(src, "large",
+      { __casuFacts: allUp });
+    expect(upLarge.texts.join(" | ")).toContain("● no hosts down");
+    expect(upLarge.texts.join(" | ")).toContain("● no failed units");
+  });
+  test("status negotiates scriptable, text floor holds", () => {
+    expect(validateComponentRegistry()).toBe(true);
+    const n = negotiateComponent("status",
+      { capabilities: ["scriptable", "text"] });
+    expect(n.rendering).toBe("scriptable");
+    expect(negotiateComponent("status", { capabilities: ["deck"] })
+      .rendering).toBe("text");
+    expect(SCRIPTABLE_WIDGETS.status.latest).toBe("1.0.0");
+    expect(SCRIPTABLE_WIDGETS.status.versions).toEqual(["1.0.0"]);
+  });
+});
+
+describe("handler: status manifest/facts, sober gate decoupled", () => {
+  const call = (h, method, rel, { token, body } = {}) => {
+    const url = new URL("https://api.example.test" + rel);
+    return h(new Request(url, { method,
+      headers: { "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined }),
+      url.pathname.replace(/^\/casu/, ""), url);
+  };
+  async function approvedToken(h) {
+    const secret = "b".repeat(64);
+    const en = await (await call(h, "POST", "/casu/scriptable/enroll",
+      { body: { label: "iphone", secret } })).json();
+    await call(h, "POST", "/casu/scriptable/approve",
+      { token: "test-admin", body: { code: en.pairing_code } });
+    const st = await (await call(h, "GET",
+      "/casu/scriptable/enroll/status", { token: secret })).json();
+    return st.token;
+  }
+  const baseVars = (file, extra = {}) => ({
+    CASU_BASE: "/casu", CASU_ENV: "prod",
+    CASU_SCRIPTABLE_STORE: path.join(
+      fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-")), "store.json"),
+    CASU_SCRIPTABLE_SIGNING_SECRET: "test-signing",
+    CASU_SCRIPTABLE_ADMIN_TOKEN: "test-admin",
+    CASU_REGISTRY_DOCTOR_FILE: file, ...extra,
+  });
+
+  test("facts route auth-gated, manifest facts_url, pin works", async () => {
+    resetStatusProbeCache();
+    const h = createScriptableHandler(baseVars(registryFixture(), {
+      CASU_SCRIPTABLE_SOBER_SINCE: FACTS.soberSince,
+      CASU_SCRIPTABLE_NICOTINE_SINCE: FACTS.nicotineSince,
+    }), { fetchImpl: statusFetch(), now: () => STATUS_NOW,
+      awaitProbe: true });
+    expect((await call(h, "GET",
+      "/casu/scriptable/facts/status.json")).status).toBe(401);
+    const token = await approvedToken(h);
+    const man = await (await call(h, "GET",
+      "/casu/scriptable/manifest.json?component=status",
+      { token })).json();
+    expect(man.version).toBe("1.0.0");
+    expect(man.facts_url).toBe(
+      "https://api.casuconsulto.click/casu/scriptable/facts/status.json");
+    expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
+    const countsMan = await (await call(h, "GET",
+      "/casu/scriptable/manifest.json?component=sober-counts",
+      { token })).json();
+    expect(countsMan.facts_url).toBeUndefined();
+    const script = await call(h, "GET",
+      "/casu/scriptable/script/status/1.0.0.js", { token });
+    expect(script.status).toBe(200);
+    const scriptText = await script.text();
+    expect(scriptText).toContain("buildStatusWidget");
+    expect(scriptText).not.toContain(token); // token never in script
+    expect(scriptText).not.toContain("gamma.example");
+    const factsRes = await call(h, "GET",
+      "/casu/scriptable/facts/status.json", { token });
+    expect(factsRes.status).toBe(200);
+    const facts = await factsRes.json();
+    expect(facts.component).toBe("status");
+    expect(facts.totals.down).toBe(1);
+    expect((await call(h, "GET",
+      "/casu/scriptable/facts/sober-counts.json", { token })).status)
+      .toBe(404);
+    const pin = await (await call(h, "POST", "/casu/scriptable/pin",
+      { token: "test-admin",
+        body: { component: "status", version: "1.0.0" } })).json();
+    expect(pin.version).toBe("1.0.0");
+    expect(pin.facts_url).toContain("/facts/status.json");
+  });
+
+  test("sober-counts env 503 never blocks status", async () => {
+    resetStatusProbeCache();
+    const h = createScriptableHandler(baseVars(registryFixture()),
+      { fetchImpl: statusFetch(), now: () => STATUS_NOW,
+        awaitProbe: true });
+    const token = await approvedToken(h);
+    const man = await (await call(h, "GET",
+      "/casu/scriptable/manifest.json?component=status",
+      { token })).json();
+    expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect((await call(h, "GET",
+      "/casu/scriptable/script/status/1.0.0.js", { token })).status)
+      .toBe(200);
+    expect((await call(h, "GET",
+      "/casu/scriptable/facts/status.json", { token })).status).toBe(200);
+    // sober-counts alone is closed without its config
+    expect((await call(h, "GET",
+      "/casu/scriptable/script/sober-counts/1.0.1.js", { token })).status)
+      .toBe(503);
+    const countsMan = await (await call(h, "GET",
+      "/casu/scriptable/manifest.json?component=sober-counts",
+      { token })).json();
+    expect(countsMan.sha256).toBeNull();
+  });
+});
+
+// mock bootstrap runtime: parameter selection + facts
+// fetch/cache/offline against an in-memory icloud folder.
+async function runBootstrap({ parameter, routes, files = new Map(),
+  modified = new Map() }) {
+  const g = globalThis;
+  const texts = [], requests = [];
+  class Stack {
+    addText(t) { texts.push(t);
+      return { set font(v) {}, set textColor(v) {},
+        set minimumScaleFactor(v) {} }; }
+    addStack() { return new Stack(); }
+    addSpacer() {}
+    layoutVertically() {}
+    layoutHorizontally() {}
+  }
+  class ListWidget extends Stack { setPadding() {} }
+  const fm = {
+    joinPath: (a, b) => `${a}/${b}`,
+    documentsDirectory: () => "docs",
+    fileExists: (p) => files.has(p) || p === "docs/casu-widgets",
+    createDirectory: () => {},
+    readString: (p) => files.get(p),
+    writeString: (p, s) => { files.set(p, s); modified.set(p, new Date()); },
+    downloadFileFromiCloud: async () => {},
+    modificationDate: (p) => modified.get(p) || null,
+  };
+  class Request {
+    constructor(url) { this.url = url; }
+    async loadString() {
+      requests.push(this.url);
+      const r = routes(this.url);
+      if (r instanceof Error) throw r;
+      this.response = { statusCode: r.status };
+      return typeof r.body === "string" ? r.body : JSON.stringify(r.body);
+    }
+  }
+  const keychain = new Map([["casu.scriptable.token", "tok-123"]]);
+  const saved = {};
+  const set = (k, v) => { saved[k] = g[k]; g[k] = v; };
+  set("FileManager", { iCloud: () => fm });
+  set("Keychain", { contains: (k) => keychain.has(k),
+    get: (k) => keychain.get(k), set: (k, v) => keychain.set(k, v),
+    remove: (k) => keychain.delete(k) });
+  set("Request", Request);
+  set("ListWidget", ListWidget);
+  set("Color", class { constructor(c) { this.c = c; } });
+  set("Font", { boldSystemFont: (s) => s, systemFont: (s) => s });
+  set("config", { widgetFamily: "medium", runsInWidget: true,
+    runsInApp: false });
+  set("Script", { setWidget: () => {}, complete: () => {} });
+  set("args", { widgetParameter: parameter });
+  set("UUID", { string: () => "uuid" });
+  set("Alert", class { addAction() {} async presentAlert() {} });
+  delete g.__seen; delete g.__casuFacts;
+  delete g.__casuFactsNote; delete g.__casuStatusNote;
+  try {
+    eval(BOOTSTRAP_SOURCE);
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete g[k]; else g[k] = v;
+    }
+  }
+  return { texts, requests, files, seen: g.__seen };
+}
+const seenScript = "globalThis.__seen = { facts: globalThis.__casuFacts," +
+  " factsNote: globalThis.__casuFactsNote," +
+  " statusNote: globalThis.__casuStatusNote }; Script.complete();";
+const bootstrapRoutes = (factsResponse) => (url) => {
+  if (url.includes("/manifest.json")) {
+    const component = new URL(url).searchParams.get("component");
+    return { status: 200, body: { ok: true, component,
+      version: component === "status" ? "1.0.0" : "1.0.1",
+      script_url: "https://x/script.js",
+      ...(component === "status"
+        ? { facts_url: "https://x/facts/status.json" } : {}) } };
+  }
+  if (url.includes("/facts/")) return factsResponse;
+  if (url.includes("/script/")) return { status: 200, body: seenScript };
+  return { status: 404, body: { ok: false } };
+};
+
+describe("bootstrap: parameter + facts cache/offline", () => {
+  test("parameter selects status (trimmed), facts fetched + cached", async () => {
+    const facts = { ok: true, component: "status", totals: {} };
+    const r = await runBootstrap({ parameter: " status ",
+      routes: bootstrapRoutes({ status: 200, body: facts }) });
+    expect(r.requests.some((u) => u.includes("component=status")))
+      .toBe(true);
+    expect(r.requests.some((u) => u.includes("/facts/status.json")))
+      .toBe(true);
+    expect(r.seen.facts).toEqual(facts);
+    expect(r.seen.factsNote).toBeNull();
+    expect(JSON.parse(r.files.get(
+      "docs/casu-widgets/status.facts.json"))).toEqual(facts);
+  });
+  test("blank parameter defaults sober-counts, no facts fetch", async () => {
+    const r = await runBootstrap({ parameter: "",
+      routes: bootstrapRoutes({ status: 500, body: {} }) });
+    expect(r.requests.some((u) => u.includes("component=sober-counts")))
+      .toBe(true);
+    expect(r.requests.some((u) => u.includes("/facts/"))).toBe(false);
+    expect(r.seen.facts).toBeNull();
+  });
+  test("facts failure serves cache stale, cache not overwritten", async () => {
+    const cached = { ok: true, component: "status",
+      as_of: "2027-01-01T17:30:00Z", totals: { down: 1 } };
+    const files = new Map([["docs/casu-widgets/status.facts.json",
+      JSON.stringify(cached)]]);
+    const modified = new Map([["docs/casu-widgets/status.facts.json",
+      new Date(Date.now() - 30 * 60000)]]);
+    const r = await runBootstrap({ parameter: "status", files, modified,
+      routes: bootstrapRoutes({ status: 503,
+        body: { ok: false, error: "registry-doctor not published yet" } }) });
+    expect(r.seen.facts).toEqual(cached);
+    expect(r.seen.factsNote).toContain("◆ stale facts · cached 30m ago");
+    expect(r.files.get("docs/casu-widgets/status.facts.json"))
+      .toBe(JSON.stringify(cached));
+  });
+  test("facts failure, no cache: facts null + unavailable note", async () => {
+    const r = await runBootstrap({ parameter: "status",
+      routes: bootstrapRoutes(new Error("network down")) });
+    // facts request throws inside bootstrap req -> stale path
+    expect(r.seen.facts).toBeNull();
+    expect(r.seen.factsNote).toContain("◆ facts unavailable");
+  });
+  test("offline: cached script + cached facts, both labeled", async () => {
+    const cached = { ok: true, component: "status", totals: {} };
+    const files = new Map([
+      ["docs/casu-widgets/status.js", seenScript],
+      ["docs/casu-widgets/status.facts.json", JSON.stringify(cached)],
+    ]);
+    const modified = new Map([["docs/casu-widgets/status.facts.json",
+      new Date(Date.now() - 2 * 3600000)]]);
+    const r = await runBootstrap({ parameter: "status", files, modified,
+      routes: () => new Error("offline") });
+    expect(r.seen.facts).toEqual(cached);
+    expect(r.seen.factsNote).toContain("stale facts · cached 2h ago");
+    expect(r.seen.statusNote).toContain("◆ offline · cached widget");
+  });
+  test("invalid parameter is a named message, no fetch", async () => {
+    const r = await runBootstrap({ parameter: "../etc",
+      routes: bootstrapRoutes({ status: 200, body: {} }) });
+    expect(r.texts.join(" ")).toContain("bad widget parameter");
+    expect(r.requests.length).toBe(0);
+  });
+  test("bootstrap source: parameter + facts plumbing, no secret", () => {
+    expect(BOOTSTRAP_SOURCE).toContain("args.widgetParameter");
+    expect(BOOTSTRAP_SOURCE).toContain("__casuFacts");
+    expect(BOOTSTRAP_SOURCE).toContain("facts_url");
+    expect(BOOTSTRAP_SOURCE).not.toContain("2026-09-14");
   });
 });

@@ -400,6 +400,80 @@ COMPONENTS["sober-counts"] = {
   anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
 };
 
+/** status facts age, labeled, never "live" by implication. */
+export function ageLabel(ageS) {
+  if (ageS == null || !Number.isFinite(ageS)) return "age unknown";
+  const s = Math.max(0, Math.round(ageS));
+  if (s < 90) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 360) / 10}h ago`;
+  return `${Math.round(s / 8640) / 10}d ago`;
+}
+
+/** status text floor from the facts shape served at
+ * /scriptable/facts/status.json (src/scriptable.js). empty,
+ * unavailable, and partial (probe pending, unknown hosts,
+ * failed-units unknown) are distinct states; unknown is never
+ * folded into down. props is the facts object (or {facts}). */
+export function statusText(props = {}) {
+  const f = props?.facts ?? props;
+  if (!f || f.ok !== true)
+    return `▲ status unavailable${f?.error ? ` · ${f.error}` : " · no facts"}`;
+  const t = f.totals || {};
+  const lines = [];
+  if (f.probe?.state === "pending")
+    lines.push(`◆ probe pending · ■ ${t.prod} prod hosts · ${t.projects} projects`);
+  else if (t.down > 0)
+    lines.push(`▲ ${t.down} down · ● ${t.up}/${t.prod} up`);
+  else if (t.unknown > 0)
+    lines.push(`◆ ${t.unknown} unknown · ● ${t.up}/${t.prod} up`);
+  else if (t.prod > 0)
+    lines.push(`● all up · ${t.up}/${t.prod} prod`);
+  else
+    lines.push("■ no prod hosts in registry");
+  lines.push(`■ ${t.projects} projects · preview-only ${t.preview_only} · retired ${t.retired}`);
+  for (const d of f.down || [])
+    lines.push(`▲ ${d.name} · ${d.host} · ${d.signal}` +
+      (d.last_deploy ? ` · last deploy ${String(d.last_deploy).slice(0, 10)}` : ""));
+  for (const u of f.unknown || [])
+    lines.push(`◆ ${u.name} · ${u.signal} (unknown, not down)`);
+  if (f.failed_units == null) lines.push("◆ failed units unknown");
+  else if (!f.failed_units.length) lines.push("● no failed units");
+  else lines.push(`▲ failed units: ${f.failed_units.join(", ")}`);
+  if (f.recent_deploys?.length)
+    for (const r of f.recent_deploys)
+      lines.push(`▸ deploy ${r.name} · ${String(r.at).slice(0, 10)}` +
+        (r.evidence ? ` · ${r.evidence}` : ""));
+  else lines.push("■ no deploy evidence");
+  lines.push(`${f.registry?.stale ? "◆ registry stale" : "■ registry"} · ` +
+    `generated ${f.registry?.generated_at || "unknown"} · ${ageLabel(f.registry?.age_s)}` +
+    (f.probe?.state === "done" ? ` · probe ${ageLabel(f.probe.age_s)}` : ""));
+  lines.push(`■ env ${f.env || "unknown"} · as of ${f.as_of || "unknown"}`);
+  return lines.join("\n");
+}
+export function statusHtml(props = {}) {
+  const lines = statusText(props).split("\n");
+  return `<div class="status" data-status>` +
+    lines.map((l, i) => i === 0
+      ? `<div><strong>${esc(l)}</strong></div>`
+      : `<div>${esc(l)}</div>`).join("") + `</div>`;
+}
+
+// status: second scriptable payload (slice 1 of 4 widgets,
+// 2027-01-01). dynamic facts are served auth-gated per run,
+// never baked into the widget script; registry/doctor data is
+// picked fields only (no source dirs, flags, or tokens).
+COMPONENTS["status"] = {
+  render: statusHtml,
+  purpose: "estate status at a glance: prod hosts up/down/unknown, failed units, recent deploys, registry age labeled stale when old",
+  when: "oz's phone widget and any glance surface answering is casu up, what is down, how fresh is that claim",
+  how: "props is the status facts object (totals, down, unknown, failed_units, recent_deploys, registry/probe ages); scriptable rendering is the ios widget face, text is the floor",
+  shadow: "stale registry dressed as live; unknown hosts counted as down; zeros when facts are unavailable; color-alone up/down",
+  nojs: "server-rendered status lines in markup, readable without js",
+  data: "status facts object from /scriptable/facts/status.json (see how); ages always labeled",
+  anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+};
+
 /** role + preference + text + actions per component. text is
  * mandatory; preference names declared renderings only. */
 const GENERAL = {
@@ -463,6 +537,12 @@ const GENERAL = {
     text: countsText,
     actions: [],
   },
+  "status": {
+    role: { job: "estate up/down/unknown at a glance with freshness labeled", useWhen: "oz phone home/lock screen, glance status surfaces", avoidWhen: "failure detail needing action (error-report) or public surfaces (host inventory is private)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    preference: ["scriptable", "widget", "ssr", "text"],
+    text: statusText,
+    actions: [],
+  },
 };
 
 const BUILDERS = {
@@ -485,6 +565,7 @@ const BUILDERS = {
   },
   "error-report": { enhance: enhanceNone },
   "sober-counts": { enhance: enhanceNone },
+  "status": { enhance: enhanceNone },
 };
 
 /** actions for a rendering, permission-checked: runnable only
