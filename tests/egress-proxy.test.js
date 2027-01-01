@@ -10,7 +10,8 @@ import { parsePattern, matchPattern, hardDenyReason, emptyStore,
   createEgressHandler, egressRun, isTailnetHost, isTailnetUrl,
   suggestedPattern, egressRoutedFetch, checkDestination,
   createEgressTunnel, startEgressBridge, parsePorts, formatPorts,
-  portAllowed, capturedPort, grantPorts } from '../src/egress-proxy.js';
+  portAllowed, capturedPort, grantPorts, egressClientConfig,
+  EGRESS_DEFAULT_URL } from '../src/egress-proxy.js';
 
 const tmpStore = () => path.join(
   fs.mkdtempSync(path.join(os.tmpdir(), 'egress-')), 'store.json');
@@ -324,7 +325,9 @@ test('web handler: read-only scope views, cannot write', async () => {
 test('cli verb: local status/check read-only, request needs central', async () => {
   const storePath = tmpStore();
   saveStore(storePath, emptyStore());
-  const env = { CASU_EGRESS_STORE: storePath };
+  const env = { CASU_EGRESS_STORE: storePath,
+    CASU_EGRESS_CONFIG_FILE: '/nonexistent/egress.json',
+    CASU_EGRESS_TOKEN_FILE: '/nonexistent/token' };
   const status = await egressRun({ arg: 'status', args: ['egress', 'status'] }, env);
   expect(status.grants_active).toBe(0);
   const check = await egressRun(
@@ -332,7 +335,7 @@ test('cli verb: local status/check read-only, request needs central', async () =
   expect(check.allowed).toBe(false);
   await expect(egressRun(
     { arg: 'request', args: ['egress', 'request', 'https://a.example.com/'] }, env))
-    .rejects.toThrow('CASU_EGRESS_URL');
+    .rejects.toThrow('egress client config');
 });
 
 test('tailnet class: grantable exact-host, other private stays hard', async () => {
@@ -414,7 +417,9 @@ test('egressRoutedFetch: tailnet via proxy, loopback direct, denial names tap', 
   await expect(impl('http://100.67.106.48:47835/capabilities'))
     .rejects.toThrow('pending abc123');
   // unconfigured: direct, flagged
-  const bare = egressRoutedFetch({ env: {}, direct });
+  const bare = egressRoutedFetch({ env: {
+    CASU_EGRESS_CONFIG_FILE: '/nonexistent/egress.json',
+    CASU_EGRESS_TOKEN_FILE: '/nonexistent/token' }, direct });
   expect(bare.egressConfigured).toBe(false);
 });
 
@@ -550,3 +555,32 @@ test('grant ports: lists, ranges, wildcards, absent = all, invalid refused', () 
   expect(verdict.suggested_ports).toBe('2222');
 });
 
+
+test('egressClientConfig: env wins, json file, token file + default url, else null', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'egress-cfg-'));
+  const jsonFile = path.join(dir, 'egress.json');
+  const tokenFile = path.join(dir, 'CASU_EGRESS_TOKEN');
+  const none = { CASU_EGRESS_CONFIG_FILE: jsonFile,
+    CASU_EGRESS_TOKEN_FILE: tokenFile };
+  expect(egressClientConfig(none)).toBeNull();
+  fs.writeFileSync(tokenFile, 'file-token\n');
+  const fromToken = egressClientConfig(none);
+  expect(fromToken.url).toBe(EGRESS_DEFAULT_URL);
+  expect(fromToken.token).toBe('file-token');
+  expect(fromToken.source).toBe(tokenFile);
+  fs.writeFileSync(jsonFile, JSON.stringify(
+    { url: 'https://api.example.com/casu/egress/', token: 'json-token' }));
+  const fromJson = egressClientConfig(none);
+  expect(fromJson.url).toBe('https://api.example.com/casu/egress');
+  expect(fromJson.token).toBe('json-token');
+  const fromEnv = egressClientConfig({ ...none,
+    CASU_EGRESS_URL: 'https://env.example.com/egress/',
+    CASU_EGRESS_TOKEN: 'env-token' });
+  expect(fromEnv.url).toBe('https://env.example.com/egress');
+  expect(fromEnv.token).toBe('env-token');
+  expect(fromEnv.source).toBe('env');
+  // durable config makes the routed fetch configured with no env vars
+  const impl = egressRoutedFetch({ env: none,
+    direct: async () => new Response('x') });
+  expect(impl.egressConfigured).toBe(true);
+});

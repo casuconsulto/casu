@@ -769,6 +769,39 @@ export function createEgressHandler(vars = {}, opts = {}) {
   };
 }
 
+// ---- client config: env wins, else durable home config ----
+// progress/rag pattern: a route that only exists in one shell
+// env is not configured, it is remembered. resolution order:
+// CASU_EGRESS_URL+TOKEN env, then ~/.config/casu/egress.json
+// {url, token}, then the token file ~/.config/casu/
+// CASU_EGRESS_TOKEN with the canonical surface as default url.
+// null = unconfigured, named by callers, never silent.
+export const EGRESS_DEFAULT_URL =
+  "https://api.casuconsulto.click/casu/egress";
+export function egressClientConfig(env = process.env) {
+  if (env.CASU_EGRESS_URL && env.CASU_EGRESS_TOKEN)
+    return { url: env.CASU_EGRESS_URL.replace(/\/$/, ""),
+      token: env.CASU_EGRESS_TOKEN, source: "env" };
+  const jsonFile = env.CASU_EGRESS_CONFIG_FILE ||
+    path.join(os.homedir(), ".config", "casu", "egress.json");
+  try {
+    const c = JSON.parse(fs.readFileSync(jsonFile, "utf8"));
+    if (c.url && c.token)
+      return { url: String(c.url).replace(/\/$/, ""),
+        token: String(c.token), source: jsonFile };
+  } catch { /* fall through to token file */ }
+  const tokenFile = env.CASU_EGRESS_TOKEN_FILE ||
+    path.join(os.homedir(), ".config", "casu",
+      "CASU_EGRESS_TOKEN");
+  try {
+    const token = fs.readFileSync(tokenFile, "utf8").trim();
+    if (token)
+      return { url: (env.CASU_EGRESS_URL || EGRESS_DEFAULT_URL)
+        .replace(/\/$/, ""), token, source: tokenFile };
+  } catch { /* unconfigured */ }
+  return null;
+}
+
 // ---- client route: tailnet checks through the proxy ----
 // one fetch through the central egress surface. denial carries
 // pending_id + queue_url so the caller points oz at the tap;
@@ -776,13 +809,16 @@ export function createEgressHandler(vars = {}, opts = {}) {
 // is exactly the approval-card path this route replaces.
 export async function egressProxyFetch(url, opts = {}) {
   const env = opts.env || process.env;
-  if (!env.CASU_EGRESS_URL || !env.CASU_EGRESS_TOKEN)
+  const cfg = egressClientConfig(env);
+  if (!cfg)
     throw new Error('egress route unconfigured: '
-      + 'CASU_EGRESS_URL + CASU_EGRESS_TOKEN required');
+      + 'CASU_EGRESS_URL + CASU_EGRESS_TOKEN, '
+      + '~/.config/casu/egress.json, or '
+      + '~/.config/casu/CASU_EGRESS_TOKEN required');
   const fetchImpl = opts.fetchImpl || fetch;
-  const res = await fetchImpl(`${env.CASU_EGRESS_URL}/fetch`, {
+  const res = await fetchImpl(`${cfg.url}/fetch`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}`,
+    headers: { authorization: `Bearer ${cfg.token}`,
       'content-type': 'application/json' },
     body: JSON.stringify({ url, method: opts.method || 'GET',
       headers: opts.headers || {},
@@ -801,7 +837,7 @@ export async function egressProxyFetch(url, opts = {}) {
 export function egressRoutedFetch(opts = {}) {
   const env = opts.env || process.env;
   const direct = opts.direct || fetch;
-  const configured = !!(env.CASU_EGRESS_URL && env.CASU_EGRESS_TOKEN);
+  const configured = !!egressClientConfig(env);
   const impl = async (url, init = {}) => {
     if (!configured || !isTailnetUrl(String(url)))
       return direct(url, init);
@@ -1030,10 +1066,12 @@ export function createEgressSessions(vars = {}, opts = {}) {
 // only outbound surface they ever touch is the egress host.
 export function startEgressBridge(opts = {}) {
   const env = opts.env || process.env;
-  if (!env.CASU_EGRESS_URL || !env.CASU_EGRESS_TOKEN)
-    throw new Error('bridge needs CASU_EGRESS_URL + CASU_EGRESS_TOKEN');
-  const base = env.CASU_EGRESS_URL.replace(/\/$/, '');
-  const auth = { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}` };
+  const cfg = egressClientConfig(env);
+  if (!cfg)
+    throw new Error('bridge needs egress client config '
+      + '(env, ~/.config/casu/egress.json, or token file)');
+  const base = cfg.url;
+  const auth = { authorization: `Bearer ${cfg.token}` };
   const openTunnel = (host, port, onReady, onData, onClose) => {
     let id = null, closed = false;
     const writeQueue = [];
@@ -1170,11 +1208,12 @@ export async function egressRun({ arg, args }, env = process.env) {
   }
   const flag = (n) => { const i = args.indexOf(n);
     return i >= 0 ? args[i + 1] : null; };
-  const remote = env.CASU_EGRESS_URL && env.CASU_EGRESS_TOKEN;
+  const cfg = egressClientConfig(env);
+  const remote = !!cfg;
   const call = async (route, body) => {
-    const res = await fetch(`${env.CASU_EGRESS_URL}${route}`, {
+    const res = await fetch(`${cfg.url}${route}`, {
       method: body ? 'POST' : 'GET',
-      headers: { authorization: `Bearer ${env.CASU_EGRESS_TOKEN}`,
+      headers: { authorization: `Bearer ${cfg.token}`,
         'content-type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined });
     const out = await res.json().catch(() => ({}));
@@ -1227,7 +1266,7 @@ export async function egressRun({ arg, args }, env = process.env) {
     const context = { actor: flag('--actor') || 'casu-cli',
       task: flag('--task') || '', reason: flag('--reason') || '' };
     if (!remote) throw new Error(
-      'request needs CASU_EGRESS_URL + CASU_EGRESS_TOKEN (central queue)');
+      'request needs egress client config (central queue)');
     if (args.includes('--fetch')) {
       const out = await call('/fetch', { url, context });
       if (out.ok && flag('--out'))
