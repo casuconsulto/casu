@@ -16,9 +16,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-01T19:31:51.758Z",
-  "closed": null,
+  "closed": "2027-01-01T19:41:04.738Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -48,12 +48,26 @@
       "note": "casu 0d93387 pushed, tests 19+16 pass",
       "state": "running",
       "next": "driver deploy infra + verify trial live"
+    },
+    {
+      "at": "2027-01-01T19:41:04.358Z",
+      "phase": "verify",
+      "done": 4,
+      "total": 4,
+      "note": "infra trial route live gated 303, healthz ok, token 200; driver verified_live=false login content check stale",
+      "state": "running",
+      "next": "oz evaluate trial"
     }
   ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -124,6 +138,155 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-01T19:31:51.810Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydeekwz-62b0ee"
+      },
+      "ms": 0.41,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:41:04.739Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydeekwz-f2cqwr"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:41:04.739Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydeekwz-rmtc93"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:41:04.739Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 10
+      },
+      "ms": 17.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:41:04.757Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:41:04.757Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-1f02417e85d3",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "spec bce2f77, casu 0d93387, trial live infra/components-trial gated, widget trial for oz, acceptance in report",
+    "at": "2027-01-01T19:41:04.738Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: spec bce2f77, casu 0d93387, trial live infra/components-trial gated, widget trial for oz, acceptance in report",
+    "records": [
+      "tx:tx-1f02417e85d3"
+    ]
+  },
+  "summary": {
+    "id": "tx-1f02417e85d3",
+    "kind": "task",
+    "title": "component registry generalization: error first tenant, widget+text negotiation",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

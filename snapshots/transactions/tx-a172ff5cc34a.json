@@ -1,0 +1,258 @@
+{
+  "id": "tx-a172ff5cc34a",
+  "kind": "feature",
+  "lifecycleType": "feature",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump tobu freeze fix",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T20:38:12.812Z",
+  "closed": "2027-01-01T20:39:54.550Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T20:38:15.902Z",
+      "phase": "reproducing",
+      "done": 0,
+      "total": 5,
+      "note": "tobu freeze headless repro",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:38:12.813Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 58
+      },
+      "ms": 80.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:38:12.894Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:38:12.894Z"
+    },
+    {
+      "binding": "global.exec-record",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "exec.post"
+      },
+      "ms": 0.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:39:54.451Z"
+    },
+    {
+      "binding": "global.registry-snapshot-refresh",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.modified",
+                "params": {
+                  "glob": "**/registry.json"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "snapshot.stale",
+                "params": {},
+                "applicable": true,
+                "verdict": true
+              }
+            ]
+          }
+        ]
+      },
+      "action": "snapshot.refresh",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.29,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:39:54.451Z"
+    },
+    {
+      "binding": "global.new-python-justify",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.created",
+                "params": {
+                  "glob": "**/*.py"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "lang.new-python-justified",
+                "params": {},
+                "applicable": false,
+                "verdict": false
+              }
+            ]
+          }
+        ]
+      },
+      "action": "lang.python-justify",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:39:54.451Z"
+    },
+    {
+      "binding": "feature.push-discharges",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "git.pushed",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "seal-summary",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "summary": {
+          "tx": "tx-a172ff5cc34a",
+          "actions": 0,
+          "turns": 0,
+          "dischargedBy": "git push origin main"
+        }
+      },
+      "ms": 98.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:39:54.550Z"
+    }
+  ],
+  "dischargedBy": "git push origin main",
+  "sealSummary": {
+    "tx": "tx-a172ff5cc34a",
+    "actions": 0,
+    "turns": 0,
+    "dischargedBy": "git push origin main"
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "[object Object]",
+    "at": "2027-01-01T20:39:54.550Z",
+    "via": "exec.post"
+  },
+  "progressFeed": {
+    "terminal": "done (tx sealed by exec.post)",
+    "records": [
+      "tx:tx-a172ff5cc34a",
+      "corebump-tobu-fix"
+    ]
+  }
+}

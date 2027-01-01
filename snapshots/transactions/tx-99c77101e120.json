@@ -1,0 +1,265 @@
+{
+  "id": "tx-99c77101e120",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "wiki candidates monthly 2027-01-01",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/living-wiki",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T19:53:11.531Z",
+  "closed": "2027-01-01T19:59:51.603Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T19:59:51.011Z",
+      "phase": "judged",
+      "done": null,
+      "total": null,
+      "note": "15 promote-grade batch written, no nodes written",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.37,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:53:11.534Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 28
+      },
+      "ms": 19.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:53:11.553Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:53:11.554Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydf2qet-zqzmv5"
+      },
+      "ms": 2.38,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:59:51.607Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydf2qev-v751fk"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:59:51.607Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydf2qev-wp2obl"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:59:51.607Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 34
+      },
+      "ms": 68.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:59:51.676Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 22.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:59:51.698Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-99c77101e120",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "monthly wiki candidates: scan 3715 units/232 hypotheses, propose 123 new/98 likely-update/11 already-node, 15 promote-grade surfaced in living-wiki-backfill/candidates-monthly-2027-01-01.md, no wiki/kb nodes written pending oz promotion",
+    "at": "2027-01-01T19:59:51.603Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: monthly wiki candidates: scan 3715 units/232 hypotheses, propose 123 new/98 likely-update/11 already-node, 15 promote-grade surfaced in living-wiki-backfill/candidates-monthly-2027-01-01.md, no wiki/kb nodes written pending oz promotion",
+    "records": [
+      "tx:tx-99c77101e120"
+    ]
+  },
+  "summary": {
+    "id": "tx-99c77101e120",
+    "kind": "task",
+    "title": "wiki candidates monthly 2027-01-01",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

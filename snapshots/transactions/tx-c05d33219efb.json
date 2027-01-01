@@ -1,0 +1,283 @@
+{
+  "id": "tx-c05d33219efb",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "fix main ci: ModuleSettingsTests.FirstModuleRowWinsAndPatternsMerge",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-deck-fix-pattern",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T20:32:24.153Z",
+  "closed": "2027-01-01T20:50:14.554Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T20:34:01.582Z",
+      "phase": "diagnosed",
+      "done": null,
+      "total": null,
+      "note": "Find pattern loop declaration-order: * shadows policy.*; fix most-specific wins, order tiebreak, ModuleSettings.Find only; no local dotnet, ci is proof",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T20:40:43.275Z",
+      "phase": "pr-open",
+      "done": null,
+      "total": null,
+      "note": "pr 14 fix-pattern-merge cb59a5e; local build clean, local testhost hangs on this vm, ci is proof; watching checks",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T20:46:01.380Z",
+      "phase": "merged",
+      "done": null,
+      "total": null,
+      "note": "pr14 merged f271a2e; pr ci core 952/952 wpf 710/710; watching main run 53197200869",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:32:24.222Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 52
+      },
+      "ms": 128.81,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:32:24.351Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.61,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:32:24.352Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydgvixr-fdef0k"
+      },
+      "ms": 1.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:50:14.560Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydgvixs-130thd"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:50:14.560Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydgvixs-cymdbe"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:50:14.560Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 61
+      },
+      "ms": 258.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:50:14.819Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 3.94,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:50:14.823Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-c05d33219efb",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "pr14 merged f271a2e, main ci green run 53197200869 (core 952/952, wpf 710/710 on pr run 53196629255); most-specific pattern wins in ModuleSettings.Find; latent unclaimed-pattern-row hole named in pr14 body, not fixed; pr13 unblocked, needs main merged/rebased in",
+    "at": "2027-01-01T20:50:14.554Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: pr14 merged f271a2e, main ci green run 53197200869 (core 952/952, wpf 710/710 on pr run 53196629255); most-specific pattern wins in ModuleSettings.Find; latent unclaimed-pattern-row hole named in pr14 body, not fixed; pr13 unblocked, needs main merged/rebased in",
+    "records": [
+      "tx:tx-c05d33219efb"
+    ]
+  },
+  "summary": {
+    "id": "tx-c05d33219efb",
+    "kind": "task",
+    "title": "fix main ci: ModuleSettingsTests.FirstModuleRowWinsAndPatternsMerge",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

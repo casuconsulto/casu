@@ -16,9 +16,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-01T18:57:19.070Z",
-  "closed": null,
+  "closed": "2027-01-01T19:42:05.634Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -66,13 +66,42 @@
       "note": "pr ci run 612 green core 978 wpf 676; merging pr 9 to main for snapshot publish",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-01T19:41:58.827Z",
+      "phase": "done",
+      "done": 5,
+      "total": 5,
+      "note": "merged pr9 058063a, publish-gate fix a28ad4a snapshot 614, proof tweak 1c7ddc8 run 615 component-channel base_snapshot 614 edge untouched; core 978 wpf 676 green",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T19:42:03.901Z",
+      "phase": "done",
+      "done": 5,
+      "total": 5,
+      "note": "step8 mechanism + screenshots move shipped snapshot 614, channel proof run 615",
+      "state": "done",
+      "next": null
     }
   ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
-  "flags": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-7e375dcac675 already terminal (done: step8 mechanism + screenshots move shipped snapshot 614, channel proof run 615), late update refused"
+    }
+  ],
   "firings": [
     {
       "binding": "global.open-conventions",
@@ -142,6 +171,149 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-01T18:57:19.167Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydefvwk-lc32vh"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:42:05.636Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydefvwk-aanmn0"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:42:05.636Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydefvwk-4nqnsh"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:42:05.637Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 13
+      },
+      "ms": 166.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:42:05.804Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.57,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:42:05.805Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-7e375dcac675",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "step8 registration mechanism + screenshots move: snapshot 614, proof component-channel run 615, core 978 wpf 676",
+    "at": "2027-01-01T19:42:05.634Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-7e375dcac675",
+    "kind": "task",
+    "title": "casu-deck core extraction step8 registration + screenshots move",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
 }

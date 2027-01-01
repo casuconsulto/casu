@@ -16,16 +16,28 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-01T19:36:18.522Z",
-  "closed": null,
+  "closed": "2027-01-01T19:39:26.765Z",
   "turns": [],
   "actions": [],
   "progress": [],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "tests-gate",
+      "result": {
+        "result": "tests-green",
+        "via": "declared"
+      }
+    },
+    {
+      "module": "git-push",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -96,7 +108,352 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-01T19:36:18.538Z"
+    },
+    {
+      "binding": "feature-set.close-auto-commit",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "git.auto-commit",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "autoCommit": [
+          {
+            "repo": "/home/hatch/workspace/casu",
+            "result": "committed",
+            "files": [
+              "affect/baseline.jsonl",
+              "affect/capture-state.json",
+              "affect/events.jsonl",
+              "affect/publish-state.json",
+              "affect/readout.json",
+              "audit/audit.jsonl",
+              "decisions/store.json",
+              "kb/cloudzy-wave0-backup-2026-12-23.md",
+              "kb/fetch.md",
+              "kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+              "snapshots/lifecycle-jobs.jsonl",
+              "snapshots/progress-outbox.jsonl",
+              "snapshots/progress.json",
+              "snapshots/transactions/tx-029d4343aad3.json",
+              "snapshots/transactions/tx-05b8ef2b89a4.json",
+              "snapshots/transactions/tx-0bf124ae2a21.json",
+              "snapshots/transactions/tx-124c13f8255d.json",
+              "snapshots/transactions/tx-19c4123fe83c.json",
+              "snapshots/transactions/tx-19cd1ecfdca6.json",
+              "snapshots/transactions/tx-1b20f7a3f12f.json",
+              "snapshots/transactions/tx-1f02417e85d3.json",
+              "snapshots/transactions/tx-1ffb60e1025c.json",
+              "snapshots/transactions/tx-2fa91736bce1.json",
+              "snapshots/transactions/tx-31bce4f76af0.json",
+              "snapshots/transactions/tx-39c5307fd2b2.json",
+              "snapshots/transactions/tx-484b5a2dc917.json",
+              "snapshots/transactions/tx-4af82611cc63.json",
+              "snapshots/transactions/tx-4e7b53050827.json",
+              "snapshots/transactions/tx-5eb243340a3b.json",
+              "snapshots/transactions/tx-670211a1a59b.json",
+              "snapshots/transactions/tx-6d4b97c45f91.json",
+              "snapshots/transactions/tx-72def2d0e62d.json",
+              "snapshots/transactions/tx-77d06737f3f7.json",
+              "snapshots/transactions/tx-7e375dcac675.json",
+              "snapshots/transactions/tx-86ccd64c6279.json",
+              "snapshots/transactions/tx-875c929d85a9.json",
+              "snapshots/transactions/tx-931d38a1b649.json",
+              "snapshots/transactions/tx-9e03c3ef886e.json",
+              "snapshots/transactions/tx-9ef64196dc55.json",
+              "snapshots/transactions/tx-a205821b72cc.json",
+              "snapshots/transactions/tx-a2290d8e4ba9.json",
+              "snapshots/transactions/tx-ab4900d9f851.json",
+              "snapshots/transactions/tx-ab719e7a7ae8.json",
+              "snapshots/transactions/tx-acc83c9e03fd.json",
+              "snapshots/transactions/tx-b4aee456dc16.json",
+              "snapshots/transactions/tx-b862ee7f0fa8.json",
+              "snapshots/transactions/tx-c4a45e33925d.json",
+              "snapshots/transactions/tx-c965198ede07.json",
+              "snapshots/transactions/tx-cb4d02d87c61.json",
+              "snapshots/transactions/tx-ccb5144071aa.json",
+              "snapshots/transactions/tx-d262ae898688.json",
+              "snapshots/transactions/tx-d52f7d5ed8b1.json",
+              "snapshots/transactions/tx-da8910338bc3.json",
+              "snapshots/transactions/tx-e012bd7dd20b.json",
+              "snapshots/transactions/tx-f6c272dbccce.json",
+              "snapshots/transactions/tx-fb92efd83f23.json",
+              "snapshots/transactions/tx-fd1331fe794a.json"
+            ],
+            "head": "1b2c4f8",
+            "clean": true
+          }
+        ],
+        "committed": [
+          {
+            "repo": "/home/hatch/workspace/casu",
+            "result": "committed",
+            "files": [
+              "affect/baseline.jsonl",
+              "affect/capture-state.json",
+              "affect/events.jsonl",
+              "affect/publish-state.json",
+              "affect/readout.json",
+              "audit/audit.jsonl",
+              "decisions/store.json",
+              "kb/cloudzy-wave0-backup-2026-12-23.md",
+              "kb/fetch.md",
+              "kb/provenance/cloudzy-wave0-backup-2026-12-23.md",
+              "snapshots/lifecycle-jobs.jsonl",
+              "snapshots/progress-outbox.jsonl",
+              "snapshots/progress.json",
+              "snapshots/transactions/tx-029d4343aad3.json",
+              "snapshots/transactions/tx-05b8ef2b89a4.json",
+              "snapshots/transactions/tx-0bf124ae2a21.json",
+              "snapshots/transactions/tx-124c13f8255d.json",
+              "snapshots/transactions/tx-19c4123fe83c.json",
+              "snapshots/transactions/tx-19cd1ecfdca6.json",
+              "snapshots/transactions/tx-1b20f7a3f12f.json",
+              "snapshots/transactions/tx-1f02417e85d3.json",
+              "snapshots/transactions/tx-1ffb60e1025c.json",
+              "snapshots/transactions/tx-2fa91736bce1.json",
+              "snapshots/transactions/tx-31bce4f76af0.json",
+              "snapshots/transactions/tx-39c5307fd2b2.json",
+              "snapshots/transactions/tx-484b5a2dc917.json",
+              "snapshots/transactions/tx-4af82611cc63.json",
+              "snapshots/transactions/tx-4e7b53050827.json",
+              "snapshots/transactions/tx-5eb243340a3b.json",
+              "snapshots/transactions/tx-670211a1a59b.json",
+              "snapshots/transactions/tx-6d4b97c45f91.json",
+              "snapshots/transactions/tx-72def2d0e62d.json",
+              "snapshots/transactions/tx-77d06737f3f7.json",
+              "snapshots/transactions/tx-7e375dcac675.json",
+              "snapshots/transactions/tx-86ccd64c6279.json",
+              "snapshots/transactions/tx-875c929d85a9.json",
+              "snapshots/transactions/tx-931d38a1b649.json",
+              "snapshots/transactions/tx-9e03c3ef886e.json",
+              "snapshots/transactions/tx-9ef64196dc55.json",
+              "snapshots/transactions/tx-a205821b72cc.json",
+              "snapshots/transactions/tx-a2290d8e4ba9.json",
+              "snapshots/transactions/tx-ab4900d9f851.json",
+              "snapshots/transactions/tx-ab719e7a7ae8.json",
+              "snapshots/transactions/tx-acc83c9e03fd.json",
+              "snapshots/transactions/tx-b4aee456dc16.json",
+              "snapshots/transactions/tx-b862ee7f0fa8.json",
+              "snapshots/transactions/tx-c4a45e33925d.json",
+              "snapshots/transactions/tx-c965198ede07.json",
+              "snapshots/transactions/tx-cb4d02d87c61.json",
+              "snapshots/transactions/tx-ccb5144071aa.json",
+              "snapshots/transactions/tx-d262ae898688.json",
+              "snapshots/transactions/tx-d52f7d5ed8b1.json",
+              "snapshots/transactions/tx-da8910338bc3.json",
+              "snapshots/transactions/tx-e012bd7dd20b.json",
+              "snapshots/transactions/tx-f6c272dbccce.json",
+              "snapshots/transactions/tx-fb92efd83f23.json",
+              "snapshots/transactions/tx-fd1331fe794a.json"
+            ],
+            "head": "1b2c4f8",
+            "clean": true
+          }
+        ],
+        "clean": true
+      },
+      "ms": 1026.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:39:26.684Z"
+    },
+    {
+      "binding": "feature-set.close-tests",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          },
+          {
+            "id": "tests.green",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 0.25,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:39:26.685Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydechbi-7uo0qc"
+      },
+      "ms": 0.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:39:26.766Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydechbi-37g7wa"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:39:26.766Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydechbi-beuwnf"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:39:26.767Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 7
+      },
+      "ms": 24.38,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:39:26.791Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:39:26.792Z"
     }
   ],
-  "scopeDiffs": {}
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-d262ae898688",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-01T19:39:26.765Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-d262ae898688"
+    ]
+  },
+  "summary": {
+    "id": "tx-d262ae898688",
+    "kind": "feature-set",
+    "title": "inherent prod/preview/dev channels ruling + creation audit",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

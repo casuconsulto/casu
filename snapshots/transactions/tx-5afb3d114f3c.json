@@ -1,0 +1,378 @@
+{
+  "id": "tx-5afb3d114f3c",
+  "kind": "slice",
+  "lifecycleType": "slice",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump slice 7 snes",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T19:48:10.840Z",
+  "closed": "2027-01-01T20:33:59.244Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T19:56:19.318Z",
+      "phase": "implementing",
+      "done": 1,
+      "total": 8,
+      "note": "implementer building snes core from reader spec eb2d45d",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T20:27:37.626Z",
+      "phase": "implementing",
+      "done": 8,
+      "total": 8,
+      "note": "implementer done: commits 5be1fbc 6fab5a7 + docs/similarity swept into 86ba8bb, pushed, dev deployed+verified, prod untouched",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T20:33:56.835Z",
+      "phase": "done",
+      "done": 8,
+      "total": 8,
+      "note": "blockers 8/8 verified coordinator 242/242",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "slice-digest",
+      "result": {
+        "result": "digest",
+        "digest": "slice 7 snes landed: reader eb2d45d, implementer 5be1fbc/6fab5a7, blockers 8/8, tier self-reported, dev channel live, prod untouched",
+        "rollup": {
+          "children": 2,
+          "byState": {
+            "closed": 2
+          },
+          "open": 0,
+          "meter": {
+            "done": 1,
+            "total": 1
+          }
+        }
+      }
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:48:10.842Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 25
+      },
+      "ms": 24.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:48:10.866Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:48:10.866Z"
+    },
+    {
+      "binding": "slice.close-digest",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "slice"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:33:59.111Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydgamdo-z0qseg"
+      },
+      "ms": 0.19,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:33:59.244Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydgamdo-xeuy2q"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:33:59.244Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydgamdo-w3w0dt"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:33:59.244Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 58
+      },
+      "ms": 9.84,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:33:59.254Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T20:33:59.254Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "closeOpts": {
+    "message": null,
+    "digest": "slice 7 snes landed: reader eb2d45d, implementer 5be1fbc/6fab5a7, blockers 8/8, tier self-reported, dev channel live, prod untouched"
+  },
+  "closeRequestedAt": "2027-01-01T20:33:57.243Z",
+  "reconciliation": {
+    "tx": "tx-5afb3d114f3c",
+    "sharedScope": null,
+    "children": [
+      {
+        "id": "tx-d5a892ae8335",
+        "parent": "tx-5afb3d114f3c",
+        "kind": "task",
+        "title": "corebump slice 7 snes reader behavioral spec",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 1
+      },
+      {
+        "id": "tx-eb0fd03c03ce",
+        "parent": "tx-5afb3d114f3c",
+        "kind": "task",
+        "title": "corebump slice 7 snes core+schema+fixtures",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-01T20:33:59.244Z",
+    "via": "deferred-parent-close"
+  },
+  "progressFeed": {
+    "terminal": "done: slice 7 snes landed: reader eb2d45d, implementer 5be1fbc/6fab5a7, blockers 8/8, tier self-reported, dev channel live, prod untouched",
+    "records": [
+      "corebump-slice-7"
+    ]
+  },
+  "summary": {
+    "id": "tx-5afb3d114f3c",
+    "kind": "slice",
+    "title": "corebump slice 7 snes",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-d5a892ae8335",
+        "parent": "tx-5afb3d114f3c",
+        "kind": "task",
+        "title": "corebump slice 7 snes reader behavioral spec",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 1
+      },
+      {
+        "id": "tx-eb0fd03c03ce",
+        "parent": "tx-5afb3d114f3c",
+        "kind": "task",
+        "title": "corebump slice 7 snes core+schema+fixtures",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "rollup": {
+      "children": 2,
+      "byState": {
+        "closed": 2
+      },
+      "open": 0,
+      "meter": {
+        "done": 1,
+        "total": 1
+      }
+    },
+    "totals": {
+      "transactions": 3,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

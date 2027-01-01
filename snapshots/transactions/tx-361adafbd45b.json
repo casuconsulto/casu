@@ -1,0 +1,157 @@
+{
+  "id": "tx-361adafbd45b",
+  "kind": "feature",
+  "lifecycleType": "feature",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump console surface: drawer over play + full console tab",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2027-01-01T21:05:37.219Z",
+  "closed": "2027-01-01T21:13:06.451Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:05:37.221Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 70
+      },
+      "ms": 105.05,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:05:37.326Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:05:37.327Z"
+    },
+    {
+      "binding": "global.shell-log-tx-abort",
+      "hook": "tx.abort",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 5.68,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:13:06.450Z"
+    }
+  ],
+  "abortReason": "work landed 52a5469 pushed+dev live; feature close auto-commit would sweep concurrent gbc dirty files in main tree (exhibit for no-git-in-tx proposal)",
+  "outcome": {
+    "state": "aborted",
+    "reason": "work landed 52a5469 pushed+dev live; feature close auto-commit would sweep concurrent gbc dirty files in main tree (exhibit for no-git-in-tx proposal)",
+    "at": "2027-01-01T21:13:06.451Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: work landed 52a5469 pushed+dev live; feature close auto-commit would sweep concurrent gbc dirty files in main tree (exhibit for no-git-in-tx proposal)",
+    "records": [
+      "tx:tx-361adafbd45b"
+    ]
+  },
+  "summary": {
+    "id": "tx-361adafbd45b",
+    "kind": "feature",
+    "title": "corebump console surface: drawer over play + full console tab",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

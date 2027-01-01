@@ -1,0 +1,157 @@
+{
+  "id": "tx-2631855d13b7",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump server library",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2027-01-01T21:13:54.043Z",
+  "closed": "2027-01-01T21:18:21.918Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:13:54.052Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 73
+      },
+      "ms": 388.61,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:13:54.441Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:13:54.441Z"
+    },
+    {
+      "binding": "global.shell-log-tx-abort",
+      "hook": "tx.abort",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:18:21.864Z"
+    }
+  ],
+  "abortReason": "task-kind close would sweep concurrent netplay dirty tree; named-files commit 474c52e pushed, dev live",
+  "outcome": {
+    "state": "aborted",
+    "reason": "task-kind close would sweep concurrent netplay dirty tree; named-files commit 474c52e pushed, dev live",
+    "at": "2027-01-01T21:18:21.918Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: task-kind close would sweep concurrent netplay dirty tree; named-files commit 474c52e pushed, dev live",
+    "records": [
+      "tx:tx-2631855d13b7"
+    ]
+  },
+  "summary": {
+    "id": "tx-2631855d13b7",
+    "kind": "task",
+    "title": "corebump server library",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}
