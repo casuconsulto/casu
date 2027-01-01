@@ -39,16 +39,21 @@
   },
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-01T13:06:59.993Z",
-  "closed": null,
+  "closed": "2027-01-01T13:19:07.414Z",
   "turns": [],
   "actions": [],
   "progress": [],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -119,6 +124,149 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-01T13:07:00.043Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myd0rdsm-d1wmvh"
+      },
+      "ms": 1.74,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:19:07.416Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myd0rdso-gseshj"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:19:07.416Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myd0rdso-cr84cn"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:19:07.416Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 49
+      },
+      "ms": 73.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:19:07.489Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.66,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T13:19:07.490Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-75ba1033ca3b",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "deployed 343-harness a3e16ea to ec2 harness.service 127.0.0.1:18085; binary sha256 6f8e8de3; health/models/usage 200, archive route live, real completion deploy-check ledgered; backup ~/343-harness/backups/pre-a3e16ea-20270101T131848Z on ec2",
+    "at": "2027-01-01T13:19:07.414Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: deployed 343-harness a3e16ea to ec2 harness.service 127.0.0.1:18085; binary sha256 6f8e8de3; health/models/usage 200, archive route live, real completion deploy-check ledgered; backup ~/343-harness/backups/pre-a3e16ea-20270101T131848Z on ec2",
+    "records": [
+      "tx:tx-75ba1033ca3b"
+    ]
+  },
+  "summary": {
+    "id": "tx-75ba1033ca3b",
+    "kind": "task",
+    "title": "deploy 343-harness merged main to ec2 (oz authorized 2027-01-01)",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }
