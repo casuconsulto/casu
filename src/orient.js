@@ -24,9 +24,17 @@ export function orient({ task = "", path = process.cwd(),
   const next = [];
   if (st.doctor === "red")
     next.push(`doctor red (${st.doctor_red_kinds.join(", ")}): state-changing transitions refused until fixed/acknowledged (casu errors list)`);
-  if (!st.tx_open?.length)
-    next.push(`open a tx before work: casu tx open --path ${path} --title "<task>" (conventions surface at open)`);
-  else
+  // oz 2027-01-01: all work in a tx session. an open tx elsewhere
+  // (stale ones included) does not cover this path; only a tx whose
+  // path contains or is contained by this path counts as covering.
+  const norm = (p) => String(p || "").replace(/\/+$/, "");
+  const here = norm(path);
+  const covering = (st.tx_open || []).filter((t) => t.path &&
+    (norm(t.path) === here || here.startsWith(norm(t.path) + "/") ||
+     norm(t.path).startsWith(here + "/")));
+  if (!covering.length)
+    next.push(`no open tx covers ${path}: open one before work: casu tx open --path ${path} --title "<task>" (conventions surface at open; report casu tx progress at phase changes)`);
+  if (st.tx_open?.length)
     next.push(`tx open: ${st.tx_open.length} (${st.tx_open.slice(0, 3).map((t) => `${t.id} ${t.title}`).join("; ")}${st.tx_open.length > 3 ? "; …" : ""})`);
   if (fr.open) next.push(`friction: ${fr.open} open dogfood entries (casu friction review)`);
   next.push(`conventions for this task: casu conventions ${taskTypes.join(" ")} --minimal`);

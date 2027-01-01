@@ -23,3 +23,18 @@ test("orient: no signal defaults direction, tx open named", () => {
   expect(o.task_types).toEqual(["direction"]);
   expect(o.text).toContain("tx: open (1 open: work)");
 });
+
+test("orient: open tx elsewhere does not cover this path (oz 2027-01-01)", () => {
+  const o = orient({ task: "", path: "/tmp/repo-a", friction,
+    state: { doctor: "ok", doctor_red_kinds: [], tx: "open",
+      tx_open: [{ id: "tx-9", title: "stale other", path: "/tmp/repo-b" }] } });
+  expect(o.next_actions.join(" ")).toContain("no open tx covers /tmp/repo-a");
+  expect(o.next_actions.join(" ")).toContain("casu tx open --path /tmp/repo-a");
+});
+
+test("orient: tx covering path suppresses open-tx next action", () => {
+  const o = orient({ task: "", path: "/tmp/repo-a/sub", friction,
+    state: { doctor: "ok", doctor_red_kinds: [], tx: "open",
+      tx_open: [{ id: "tx-9", title: "mine", path: "/tmp/repo-a" }] } });
+  expect(o.next_actions.join(" ")).not.toContain("no open tx covers");
+});

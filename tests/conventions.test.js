@@ -55,6 +55,15 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
     expect(dir.entries.map((e) => e.id)).toContain("discussion-first");
   });
 
+  test("work-in-tx-session gate surfaces minimal for direction + code (oz 2027-01-01)", () => {
+    for (const t of ["direction", "code", "git", "deploy"]) {
+      const r = surface([t], { minimal: true });
+      const e = r.entries.find((x) => x.id === "work-in-tx-session");
+      expect(e?.strength).toBe("gate");
+      expect(e.minimal).toContain("casu tx progress");
+    }
+  });
+
   test("doctor: map + kb anchors clean against the real kb", () => {
     const r = conventionsDoctor({ missFile: tmpFile("misses.jsonl") });
     expect(r.flags).toEqual([]);
@@ -98,10 +107,10 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
   });
 
   test("every entry has a minimal form within length bounds", () => {
-    expect(HAND_ENTRIES.length).toBe(100);
-    expect(ENTRIES.length).toBe(167);
+    expect(HAND_ENTRIES.length).toBe(101);
+    expect(ENTRIES.length).toBe(168);
     expect(ENTRIES.filter((e) => e.origin === 'playbook').length).toBe(67);
-    expect(ENTRIES.filter((e) => e.origin === 'hand').length).toBe(100);
+    expect(ENTRIES.filter((e) => e.origin === 'hand').length).toBe(101);
     for (const e of ENTRIES) {
       expect(e.minimal).toBeTruthy();
       expect(e.minimal.length).toBeGreaterThanOrEqual(MINIMAL_MIN);
@@ -137,7 +146,7 @@ describe("convention surfacing slice 2 (spec casu-convention-surfacing)", () => 
     const r = syncReport();
     expect(r.playbook.generated).toBe(67);
     expect(r.playbook.candidates).toBe(17);
-    expect(r.playbook.hand_preserved).toBe(100);
+    expect(r.playbook.hand_preserved).toBe(101);
     expect(r.drift.filter((d) => d.kind.startsWith("playbook-"))).toEqual([]);
   });
 
