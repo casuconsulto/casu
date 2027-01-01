@@ -15,7 +15,7 @@ import { envOf } from "./registry.js";
 const hook = (id, sync) => ({ id, namespace: "core", kind: "hook", sync, budgetMs: 50 });
 export const HOOKS = Object.fromEntries([
   "tx.open","tx.turn","tx.action","tx.close-requested","tx.sealed",
-  "tx.abort","tx.stale","exec.pre","exec.post","time.tick",
+  "tx.abort","tx.stale","tx.suspend","tx.resume","exec.pre","exec.post","time.tick",
 ].map((id) => [id, hook(id, id === "exec.pre")]));
 
 // command classes: declaration data for transition bindings. the
@@ -488,6 +488,25 @@ export const CONDITIONS = {
     test:(c)=> c.doctor==="red" },
   "tx.open": { id:"tx.open", namespace:"tx", cost:"shell-cheap", reads:["txState","tx"],
     test:(c)=> c.txState==="open" || c.tx?.state==="open" },
+  // depth-aware tx conditions (oz 2027-01-01): named kinds
+  // primary, depth derived; bindings fire only at intended level.
+  "tx.kind": { id:"tx.kind", namespace:"tx", cost:"shell-cheap", reads:["tx"],
+    params:["kind","kinds"],
+    test:(c,p={})=> p.kinds ? p.kinds.includes(c.tx?.kind) : c.tx?.kind===(p.kind??p.value) },
+  "tx.depth": { id:"tx.depth", namespace:"tx", cost:"shell-cheap", reads:["tx"],
+    params:["op","value","min","max"], comparison:true,
+    test:(c,p={})=> compare(c.tx?.depth ?? (c.tx?.ancestors?.length||0),p) ?? false },
+  "tx.parent.kind": { id:"tx.parent.kind", namespace:"tx", cost:"shell-cheap", reads:["tx"],
+    params:["kind","kinds"],
+    test:(c,p={})=> p.kinds ? p.kinds.includes(c.tx?.parentKind) : c.tx?.parentKind===(p.kind??p.value) },
+  "tx.children.open": { id:"tx.children.open", namespace:"tx", cost:"shell-cheap",
+    reads:["tx","txChildrenOpen"], params:["op","value","min","max"], comparison:true,
+    test:(c,p={})=> compare(c.txChildrenOpen ?? c.tx?.childrenOpen ?? 0,p) ?? false },
+  "tx.ancestors": { id:"tx.ancestors", namespace:"tx", cost:"shell-cheap", reads:["tx"],
+    params:["kind","kinds","op","value","min","max"], comparison:true,
+    test:(c,p={})=>{ const a=c.tx?.ancestors||[];
+      if(p.kind||p.kinds) return (p.kinds||[p.kind]).some(k=>(c.tx?.ancestorKinds||[]).includes(k));
+      return compare(a.length,p) ?? a.length>0; } },
   "command.class": { id:"command.class", namespace:"command", cost:"shell-cheap",
     reads:["class"], params:["name","names"],
     test:(c,p={})=> p.names ? p.names.includes(c.class) : c.class===(p.name??p.class) },
@@ -654,6 +673,8 @@ export const APPLICABLE_HOOKS = {
   "doctor.ok": ["tx.open","exec.pre","tx.close-requested"],
   "doctor.red": ["tx.open","exec.pre","tx.close-requested"],
   "tx.open": ["exec.pre","tx.turn","tx.close-requested"],
+  "tx.kind": ALL_HOOKS, "tx.depth": ALL_HOOKS, "tx.parent.kind": ALL_HOOKS,
+  "tx.children.open": ALL_HOOKS, "tx.ancestors": ALL_HOOKS,
   "command.class": ["exec.pre","exec.post"],
   "command.state-changing": ["exec.pre","exec.post"],
   "command.destructive": ["exec.pre","exec.post"],
@@ -1143,11 +1164,16 @@ export const TX_TYPES={
     B("feature.push-discharges","exec.post",["git.pushed"],"seal-summary",
       {when:(c)=>c.class==="git-push"||/\bgit\b.*\bpush\b/.test(c.command||"")}),
     B("feature.close-generated-regen","tx.close-requested",["generated.stale"],"generated.regen"),
-    B("feature.close-auto-commit","tx.close-requested",[],"git.auto-commit"),
+    B("feature.close-auto-commit","tx.close-requested",[{id:"tx.kind",params:{kind:"feature"}}],"git.auto-commit"),
     B("feature.close-clean","tx.close-requested",["git.clean"],"record"),
     B("feature.close-tests","tx.close-requested",["tests.green"],"record"),
     B("feature.close-readme","tx.close-requested",
       [{id:"readme.evaluated",negate:true}],"readme.lint")]},
+  "feature-set":{ id:"feature-set", defaults:{conditions:["tests.green"]}, bindings:[
+    B("feature-set.close-auto-commit","tx.close-requested",[{id:"tx.kind",params:{kind:"feature-set"}}],"git.auto-commit"),
+    B("feature-set.close-tests","tx.close-requested",[{id:"tx.kind",params:{kind:"feature-set"}},"tests.green"],"record")]},
+  slice:{ id:"slice", defaults:{conditions:[]}, bindings:[
+    B("slice.close-digest","tx.close-requested",[{id:"tx.kind",params:{kind:"slice"}}],"record")]},
   deploy:{ id:"deploy", defaults:{conditions:["doctor.ok","orient.receipt"]}, bindings:[
     B("deploy.preflight","exec.pre",["doctor.ok","orient.receipt"],"record",
       {when:(c)=>c.class==="deploy"}),

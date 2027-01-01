@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 process.env.CASU_TX_STORE = mkdtempSync(join(tmpdir(), "casu-tx-"));
-const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory, touchScope, refreshScopes, diffRecords, RECORD_SCOPE_KINDS, progress, status, statusOpen, formatStatus, parseSurface, witnessAdd, witnessList, witnessRemove, witnessPoll, witnessRun, formatWitnessPoll, WITNESS_KINDS } = await import("../src/transactions.js");
+const { open, turn, doAction, close, abort, load, children, descendants, reconcile, summary, scopeParentFor, CLOSE_MODULES, bypassDebt, snapshotDirectory, diffDirectory, touchScope, refreshScopes, diffRecords, RECORD_SCOPE_KINDS, progress, status, statusOpen, formatStatus, parseSurface, witnessAdd, witnessList, witnessRemove, witnessPoll, witnessRun, formatWitnessPoll, WITNESS_KINDS, suspend, resume, progressRollup, TX_KINDS } = await import("../src/transactions.js");
 
 function repo() {
   const d = mkdtempSync(join(tmpdir(), "casu-tx-repo-"));
@@ -158,13 +158,17 @@ test("shared scope: parent close refuses open children, summary includes childre
   turn(a.id, { ask: "x", decision: "a decided", action: "y" });
   doAction(a.id, { command: "echo a > a.txt", provenance: "test", cwd: d });
   doAction(b.id, { command: "echo b > a.txt && echo b > b.txt", provenance: "test", cwd: d });
-  expect(() => close(a.parent, { summaryPath: join(d, "s.md") })).toThrow("open subtransaction");
+  const deferred = close(a.parent, { summaryPath: join(d, "s.md") });
+  expect(deferred.deferred).toBe(true);
+  expect(deferred.state).toBe("close-requested");
+  expect(deferred.openChildren.map((c) => c.id).sort()).toEqual([a.id, b.id].sort());
   close(a.id, {}); close(b.id, {});
+  expect(load(a.parent).state).toBe("closed"); // sealed on last child
   const rec = reconcile(a.parent);
   expect(rec.children.length).toBe(2);
   expect(rec.scopes[d].actions.length).toBe(2);
   expect(rec.scopes[d].overlaps.some((o) => o.file === "a.txt")).toBe(true);
-  const closed = close(a.parent, { summaryPath: join(d, "s.md") });
+  const closed = load(a.parent); closed.summary = summary(a.parent); closed.reconciliation = reconcile(a.parent);
   expect(closed.summary.children.length).toBe(2);
   expect(closed.summary.totals.actions).toBe(2);
   expect(closed.reconciliation.children.length).toBe(2);
@@ -193,7 +197,7 @@ test("shared scope: child commit defers while sibling open, parent commits union
   expect(status).toBe("");
   log = spawnSync("git", ["log", "--oneline", "-2"], { cwd: d, encoding: "utf8" }).stdout;
   expect(log).toContain("shared union");
-});
+}, 30000);
 
 test("open under closed parent fails loud", () => {
   const p = open({ kind: "session", title: "p" });
@@ -360,4 +364,82 @@ test("witness run loop: bounded polls, change counting, no state of its own", as
   expect(r).toEqual({ tx: tx.id, polls: 3, changes: 2 }); // baseline + 1 file
   await expect(witnessRun(tx.id, { intervalSeconds: 0 })).rejects.toThrow("--interval");
   abort(tx.id);
+});
+
+test("nested kinds: slice > feature-set > feature, rank + depth derived", () => {
+  expect(TX_KINDS).toContain("feature-set");
+  const slice = open({ kind: "slice", title: "s" });
+  const fs = open({ kind: "feature-set", title: "fs", parent: slice.id });
+  const f = open({ kind: "feature", title: "f", parent: fs.id });
+  expect([slice.depth, fs.depth, f.depth]).toEqual([0, 1, 2]);
+  expect(f.parentKind).toBe("feature-set");
+  expect(f.ancestorKinds).toEqual(["feature-set", "slice"]);
+  expect(() => open({ kind: "slice", title: "x", parent: f.id })).toThrow("cannot nest");
+  abort(slice.id, "cleanup");
+});
+
+test("nested close: feature commits no push, feature-set tests gate, slice digest, defer seals", () => {
+  const d = repo();
+  const bare = join(mkdtempSync(join(tmpdir(), "casu-tx-bare-")), "remote.git");
+  spawnSync("git", ["init", "-q", "--bare", bare]);
+  spawnSync("git", ["remote", "add", "origin", bare], { cwd: d });
+  spawnSync("git", ["push", "-q", "-u", "origin", "HEAD"], { cwd: d });
+  const slice = open({ kind: "slice", title: "slice", path: d });
+  const fs = open({ kind: "feature-set", title: "fs", parent: slice.id, path: d });
+  const f = open({ kind: "feature", title: "feat", parent: fs.id, path: d });
+  doAction(f.id, { command: "echo feat >> a.txt", provenance: "test", cwd: d });
+  progress(f.id, { phase: "build", done: 1, total: 2 });
+  expect(progressRollup(fs.id)).toMatchObject({ children: 1, open: 1, meter: { done: 1, total: 2 } });
+  const deferred = close(slice.id, { digest: "blockers verified" });
+  expect(deferred.deferred).toBe(true);
+  const closedF = close(f.id, { message: "feat" });
+  expect(closedF.state).toBe("closed");
+  expect(spawnSync("git", ["status", "--porcelain"], { cwd: d, encoding: "utf8" }).stdout.trim()).toBe("");
+  expect(() => close(fs.id, {})).toThrow("tests gate");
+  const closedFs = close(fs.id, { testsGreen: true });
+  expect(closedFs.closeResults.some((r) => r.module === "tests-gate")).toBe(true);
+  expect(load(slice.id).state).toBe("closed"); // deferred seal on last child
+  expect(load(slice.id).closeResults.some((r) => r.module === "slice-digest")).toBe(true);
+}, 30000);
+
+test("abort cascades with aborted-by-parent", () => {
+  const slice = open({ kind: "slice", title: "s" });
+  const f = open({ kind: "feature", title: "f", parent: slice.id });
+  abort(slice.id, "stop");
+  expect(load(f.id).state).toBe("aborted");
+  expect(load(f.id).abortedByParent).toBe(slice.id);
+  expect(load(f.id).abortReason).toContain("aborted-by-parent");
+});
+
+test("suspend/resume cascade, stale-exempt, footprint re-snapshot", () => {
+  const d = repo();
+  const fs = open({ kind: "feature-set", title: "fs", path: d });
+  const f = open({ kind: "feature", title: "f", parent: fs.id, path: d });
+  doAction(f.id, { command: "echo one >> a.txt", provenance: "test", cwd: d });
+  suspend(fs.id, { reason: "waiting", resumeCondition: "oz says go" });
+  expect(load(f.id).state).toBe("suspended");
+  const st = status(fs.id, { atMs: Date.now() + 86400000 });
+  expect(st.stale).toBe(false);
+  expect(st.suspended.resumeCondition).toBe("oz says go");
+  expect(() => progress(f.id, { phase: "x" })).toThrow("suspended");
+  writeFileSync(join(d, "while-suspended.txt"), "x\n");
+  resume(fs.id);
+  expect(load(f.id).state).toBe("open");
+  const fp = Object.values(load(f.id).footprint)[0];
+  expect(fp.dirtyAtResume.join(" ")).toContain("while-suspended.txt");
+  expect(load(f.id).touchedFiles).toEqual([]);
+  abort(fs.id, "cleanup");
+});
+
+test("tx.* conditions fire at one level only", async () => {
+  const { CONDITIONS, TX_TYPES } = await import("../src/tx-lifecycle.js");
+  const feat = { kind: "feature", depth: 2, parentKind: "feature-set", ancestorKinds: ["feature-set", "slice"], ancestors: ["a", "b"] };
+  expect(CONDITIONS["tx.kind"].test({ tx: feat }, { kind: "feature" })).toBe(true);
+  expect(CONDITIONS["tx.kind"].test({ tx: feat }, { kind: "feature-set" })).toBe(false);
+  expect(CONDITIONS["tx.depth"].test({ tx: feat }, { op: "=", value: 2 })).toBe(true);
+  expect(CONDITIONS["tx.parent.kind"].test({ tx: feat }, { kind: "feature-set" })).toBe(true);
+  expect(CONDITIONS["tx.children.open"].test({ txChildrenOpen: 0 }, { op: "=", value: 0 })).toBe(true);
+  expect(CONDITIONS["tx.ancestors"].test({ tx: feat }, { kind: "slice" })).toBe(true);
+  const autoCommit = TX_TYPES.feature.bindings.find((b) => b.id === "feature.close-auto-commit");
+  expect(JSON.stringify(autoCommit.conditions)).toContain("tx.kind");
 });

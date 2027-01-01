@@ -180,8 +180,8 @@ export function txStory(t = {}) {
  * unless includeTest. */
 export function splitTx(txs = list(), { includeTest = false } = {}) {
   const rows = includeTest ? txs : txs.filter((t) => !isTestTx(t));
-  const live = rows.filter((t) => t.state === "open");
-  const history = rows.filter((t) => t.state !== "open")
+  const live = rows.filter(isActive);
+  const history = rows.filter((t) => !isActive(t))
     .sort((a, b) => String(b.closed || b.opened || "")
       .localeCompare(String(a.closed || a.opened || "")));
   return { live, history, counts: { live: live.length,
@@ -216,6 +216,34 @@ export function descendants(txId) {
   walk(txId);
   return out;
 }
+// nested kinds (oz 2027-01-01): named kinds primary taxonomy,
+// slice > feature-set > feature, beside session/task/prototype.
+// depth/ancestors derived, secondary. active = not terminal.
+export const TX_KINDS = ["session", "task", "prototype", "slice", "feature-set", "feature"];
+export const KIND_RANK = { slice: 3, "feature-set": 2, feature: 1 };
+export const ACTIVE_STATES = ["open", "close-requested", "suspended"];
+export const isActive = (t) => ACTIVE_STATES.includes(t.state);
+export function ancestorsOf(tx) {
+  const out = []; let cur = tx;
+  while (cur?.parent) { try { cur = load(cur.parent); } catch { break; } out.push(cur); }
+  return out;
+}
+export const depthOf = (tx) => ancestorsOf(tx).length;
+/** progress rollup derived from children: counts by state +
+ * summed meter where children report one. never stored. */
+export function progressRollup(txId) {
+  const kids = children(txId);
+  const byState = {};
+  let done = 0, total = 0, metered = 0;
+  for (const k of kids) {
+    byState[k.state] = (byState[k.state] || 0) + 1;
+    const last = (k.progress || []).at(-1);
+    if (last?.total != null) { done += last.done || 0; total += last.total; metered++; }
+  }
+  return { children: kids.length, byState,
+    open: kids.filter((k) => k.state === "open").length,
+    meter: metered ? { done, total } : null };
+}
 export function scopeParentFor(scope) {
   const root = resolve(scope);
   return list().find((t) => t.state === "open" && t.kind === "session" && t.sharedScope === root) || null;
@@ -223,16 +251,19 @@ export function scopeParentFor(scope) {
 
 export function open({ kind = "task", lifecycleType = null, title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null, sharedScope = null } = {}) {
   if (!title) throw new Error("transaction requires title");
-  if (!["session", "task", "feature", "prototype"].includes(kind)) throw new Error(`unknown transaction kind ${kind} (session|task|feature|prototype)`);
+  if (!TX_KINDS.includes(kind)) throw new Error(`unknown transaction kind ${kind} (${TX_KINDS.join("|")})`);
   if (sharedScope && !parent && kind !== "session") {
     // nest under the common scope parent, creating it if none is open
     const root = resolve(sharedScope);
     parent = (scopeParentFor(root) || open({ kind: "session",
       title: `shared scope: ${root}`, path: root, sharedScope: root })).id;
   }
+  let parentTx = null;
   if (parent) {
-    const p = load(parent);
-    if (p.state !== "open") throw new Error(`parent transaction ${parent} is ${p.state}`);
+    parentTx = load(parent);
+    if (parentTx.state !== "open") throw new Error(`parent transaction ${parent} is ${parentTx.state}`);
+    if (KIND_RANK[parentTx.kind] && KIND_RANK[kind] && KIND_RANK[kind] >= KIND_RANK[parentTx.kind])
+      throw new Error(`${kind} cannot nest under ${parentTx.kind} (slice > feature-set > feature)`);
   }
   const inferredTypes = inferTypes(path || "", title || "");
   taskTypes = [...new Set([...taskTypes, ...inferredTypes])];
@@ -243,7 +274,11 @@ export function open({ kind = "task", lifecycleType = null, title, parent = null
     conventions = { task_types: r.task_types, matched: r.matched, surfaced: r.surfaced,
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
-  const tx0 = { id: id(), kind, lifecycleType: lifecycleType || (kind === "feature" ? "feature" : null), title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
+  const tx0 = { id: id(), kind, lifecycleType: lifecycleType || (KIND_RANK[kind] ? kind : null),
+    depth: parentTx ? (parentTx.depth ?? depthOf(parentTx)) + 1 : 0,
+    parentKind: parentTx?.kind || null,
+    ancestors: parentTx ? [parentTx.id, ...(parentTx.ancestors || [])] : [],
+    ancestorKinds: parentTx ? [parentTx.kind, ...(parentTx.ancestorKinds || [])] : [], title, parent, chat, path, sharedScope: sharedScope ? resolve(sharedScope) : null, taskTypes, inferredTypes, conventions, autonomous, origin, state: "open",
     opened: now(), closed: null, turns: [], actions: [], progress: [], witnesses: [], touchedFiles: [], footprint: {}, closeResults: [], flags: [], firings: [] };
   tx0.firings.push(...fire("tx.open", { tx: tx0 }).firings);
   return save(tx0);
@@ -265,7 +300,8 @@ export function progress(txId, { phase, done = null, total = null, note = "", st
   if (done !== null && total !== null && done > total)
     throw new Error(`progress --done ${done} exceeds --total ${total}`);
   const tx = load(txId);
-  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  if (!["open", "close-requested"].includes(tx.state))
+    throw new Error(`transaction ${txId} is ${tx.state}${tx.state === "suspended" ? " (resume before reporting progress)" : ""}`);
   const rec = { at: now(), phase, done, total, note, state, next };
   (tx.progress ||= []).push(rec);
   const saved = save(tx).progress.at(-1);
@@ -295,6 +331,10 @@ export function status(txId, { atMs = Date.now(), staleAfterSeconds = 1800 } = {
   const last = events.at(-1) || null;
   const age = last ? ageSeconds(last.at, atMs) : ageSeconds(tx.opened, atMs);
   return { id: tx.id, kind: tx.kind, title: tx.title, state: tx.state,
+    depth: tx.depth ?? depthOf(tx), parentKind: tx.parentKind || null,
+    rollup: progressRollup(txId),
+    suspended: tx.state === "suspended"
+      ? { reason: tx.suspendReason || "", resumeCondition: tx.resumeCondition || "" } : null,
     autonomous: !!tx.autonomous, parent: tx.parent || null,
     phase: last?.phase || null, progressState: last?.state || null,
     meter: last && last.total !== null
@@ -311,7 +351,7 @@ export function status(txId, { atMs = Date.now(), staleAfterSeconds = 1800 } = {
     staleAfterSeconds };
 }
 export function statusOpen(opts = {}) {
-  return list().filter((t) => t.state === "open").map((t) => status(t.id, opts));
+  return list().filter(isActive).map((t) => status(t.id, opts));
 }
 const fmtAge = (s) => s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)}m`
   : s < 172800 ? `${(s / 3600).toFixed(1)}h` : `${(s / 86400).toFixed(1)}d`;
@@ -323,7 +363,8 @@ export function formatStatus(rows) {
       `  phase: ${r.phase || "(none reported)"}${meter}` +
       (r.progressState ? ` state=${r.progressState}` : "") +
       ` last-event ${fmtAge(r.lastEventAgeSeconds)} ago` +
-      (r.stale ? ` STALE (>${fmtAge(r.staleAfterSeconds)} without progress)` : "")];
+      (r.stale ? ` STALE (>${fmtAge(r.staleAfterSeconds)} without progress)` : "") +
+      (r.suspended ? ` SUSPENDED: ${r.suspended.reason} (resume: ${r.suspended.resumeCondition || "unspecified"})` : "")];
     if (r.note) lines.push(`  note: ${r.note}`);
     for (const p of r.problems) lines.push(`  ${p.state}: [${p.phase}] ${p.note}`);
     if (r.next) lines.push(`  next: ${r.next}`);
@@ -811,6 +852,7 @@ export function summary(txId) {
     turns: tx.turns.length, actions: tx.actions.length, flags: tx.flags.length,
     children: kids.map((t) => ({ id: t.id, parent: t.parent, kind: t.kind, title: t.title,
       state: t.state, turns: t.turns.length, actions: t.actions.length, flags: t.flags.length })),
+    rollup: progressRollup(txId),
     totals: { transactions: 1 + kids.length,
       turns: tx.turns.length + kids.reduce((n, t) => n + t.turns.length, 0),
       actions: tx.actions.length + kids.reduce((n, t) => n + t.actions.length, 0),
@@ -836,7 +878,11 @@ export const CLOSE_MODULES = {
   "git-commit": {
     scope: "repo", flagClass: "error",
     prerequisites: (tx) => unionRepoRoots(tx).length > 0,
-    condition: (tx) => tx.kind === "task" || tx.kind === "prototype" || descendants(tx.id).length > 0,
+    // hierarchy kinds never take the blunt add-A path: feature/
+    // feature-set auto-commit scoped touched files via lifecycle
+    // binding; slice is a claim, not a git op (oz 2027-01-01).
+    condition: (tx) => tx.kind === "task" || tx.kind === "prototype"
+      || (tx.kind === "session" && descendants(tx.id).length > 0),
     run(tx, { message }) {
       const results = [];
       for (const root of unionRepoRoots(tx)) {
@@ -855,10 +901,38 @@ export const CLOSE_MODULES = {
       return results;
     },
   },
+  "tests-gate": {
+    scope: "repo", flagClass: "error",
+    prerequisites: () => true,
+    condition: (tx) => tx.kind === "feature-set",
+    run(tx, opts = {}) {
+      if (opts.testsGreen === true) return { result: "tests-green", via: "declared" };
+      const cmd = opts.testCommand || tx.testCommand;
+      if (cmd) {
+        const r = spawnSync("bash", ["-c", cmd],
+          { cwd: opts.cwd || tx.path || process.cwd(), encoding: "utf8", timeout: 300000 });
+        if (r.status !== 0) throw new Error(`tests gate failed: ${cmd} exit ${r.status}: ${(r.stdout || "").slice(-200)}${(r.stderr || "").slice(-200)}`);
+        return { result: "tests-green", via: cmd };
+      }
+      const acted = (tx.actions || []).some((a) => /test/.test(a.command) && a.exit === 0);
+      if (acted) return { result: "tests-green", via: "recorded test action" };
+      throw new Error("feature-set close requires tests gate: --tests-green, --test-command <cmd>, or a recorded passing test action");
+    },
+  },
+  "slice-digest": {
+    scope: "chat", flagClass: "error",
+    prerequisites: () => true,
+    condition: (tx) => tx.kind === "slice",
+    run(tx, opts = {}) {
+      const digest = opts.digest || opts.message;
+      if (!digest) throw new Error("slice close requires --digest naming blockers verified (claim, not a git op)");
+      return { result: "digest", digest, rollup: progressRollup(tx.id) };
+    },
+  },
   "git-push": {
     scope: "repo", flagClass: "error",
     prerequisites: (tx) => unionRepoRoots(tx).length > 0,
-    condition: (tx) => tx.kind === "feature",
+    condition: (tx) => tx.kind === "feature-set",
     run(tx) {
       const results = [];
       for (const root of unionRepoRoots(tx)) {
@@ -898,16 +972,34 @@ export const CLOSE_MODULES = {
   },
 };
 
+const CLOSE_OPTS = ["message", "digest", "testsGreen", "testCommand", "summaryPath", "cwd", "via"];
+/** parent close defers (oz 2027-01-01): seals when last child
+ * closes/aborts. called after every terminal transition. */
+function sealParentIfReady(tx) {
+  if (!tx.parent) return null;
+  let parent; try { parent = load(tx.parent); } catch { return null; }
+  if (parent.state !== "close-requested") return null;
+  if (descendants(parent.id).some(isActive)) return null;
+  return close(parent.id, { ...(parent.closeOpts || {}), via: "deferred-parent-close" });
+}
 export function close(txId, opts = {}) {
   const tx = load(txId);
-  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
-  const openKids = descendants(txId).filter((t) => t.state === "open");
-  if (openKids.length) throw new Error(
-    `close refused: ${openKids.length} open subtransaction(s) under ${txId}: ${openKids.map((t) => t.id).join(", ")} (close or abort them first; parent close reconciles)`);
+  if (!["open", "close-requested"].includes(tx.state))
+    throw new Error(`transaction ${txId} is ${tx.state}`);
+  const openKids = descendants(txId).filter(isActive);
+  if (openKids.length) {
+    tx.state = "close-requested";
+    tx.closeOpts = Object.fromEntries(CLOSE_OPTS.filter((k) => opts[k] !== undefined).map((k) => [k, opts[k]]));
+    tx.closeRequestedAt = now();
+    save(tx);
+    return { ...tx, deferred: true,
+      openChildren: openKids.map((t) => ({ id: t.id, kind: t.kind, state: t.state, title: t.title })) };
+  }
   // close-requested bindings first: git.auto-commit lands the commit
   // before close modules (git-push) run.
   (tx.firings ||= []).push(...fire("tx.close-requested",
-    { tx, testsGreen: opts.testsGreen, cwd: opts.cwd || tx.path,
+    { tx, testsGreen: opts.testsGreen, testCommand: opts.testCommand,
+      txChildrenOpen: 0, cwd: opts.cwd || tx.path,
       message: opts.message }).firings);
   tx.scopeDiffs = { ...(tx.scopeDiffs || {}) };
   for (const [root, fp] of Object.entries(tx.footprint))
@@ -946,24 +1038,87 @@ export function close(txId, opts = {}) {
   tx.state = "closed"; tx.closed = now();
   captureOutcome(tx, "sealed", opts.message || "", opts.via || "close");
   tx.firings.push(...fire("tx.sealed", { tx }).firings);
-  feedTerminal(tx, `done${opts.message ? `: ${opts.message}` : " (tx closed)"}`);
+  feedTerminal(tx, `done${opts.digest || opts.message ? `: ${opts.digest || opts.message}` : " (tx closed)"}`);
   save(tx);
   tx.summary = summary(txId);
-  return save(tx);
+  const sealed = save(tx);
+  sealParentIfReady(sealed);
+  return sealed;
 }
 
-export function abort(txId, reason = "") {
+export function abort(txId, reason = "", { byParent = null } = {}) {
   const tx = load(txId);
-  const openKids = descendants(txId).filter((t) => t.state === "open");
-  if (openKids.length) tx.flags.push({ class: "warning", kind: "abort-open-children",
-    detail: openKids.map((t) => t.id).join(", ") });
+  if (!isActive(tx)) throw new Error(`transaction ${txId} is ${tx.state}`);
+  // abort cascades (oz 2027-01-01): descendants first, each
+  // recording aborted-by-parent.
+  const kids = descendants(txId).filter(isActive)
+    .sort((a, b) => (b.depth || 0) - (a.depth || 0));
+  for (const k of kids) {
+    if (!isActive(load(k.id))) continue;
+    abort(k.id, `aborted-by-parent ${txId}${reason ? `: ${reason}` : ""}`, { byParent: txId });
+  }
+  if (byParent) tx.abortedByParent = byParent;
   (tx.firings ||= []).push(...fire("tx.abort", { tx }).firings);
   tx.state = "aborted"; tx.closed = now(); tx.abortReason = reason;
   captureOutcome(tx, "aborted", reason, "abort");
   feedTerminal(tx, `aborted${reason ? `: ${reason}` : " (tx aborted)"}`);
   save(tx);
   tx.summary = summary(txId);
+  const sealed = save(tx);
+  if (!byParent) sealParentIfReady(sealed);
+  return sealed;
+}
+
+/** suspend/resume cascade (oz 2027-01-01): suspended is a
+ * first-class stale-exempt state; note carries resume
+ * condition; resume re-snapshots footprint so dirtied-while-
+ * suspended is dirty-at-resume, excluded from auto-commit
+ * unless touched after resume. */
+export function suspend(txId, { reason = "", resumeCondition = "" } = {}) {
+  const tx = load(txId);
+  if (!["open", "close-requested"].includes(tx.state))
+    throw new Error(`transaction ${txId} is ${tx.state}`);
+  for (const k of descendants(txId).filter((t) => ["open", "close-requested"].includes(t.state))
+      .sort((a, b) => (b.depth || 0) - (a.depth || 0))) {
+    const kid = load(k.id);
+    if (!["open", "close-requested"].includes(kid.state)) continue;
+    kid.stateBeforeSuspend = kid.state;
+    kid.state = "suspended"; kid.suspendedByParent = txId;
+    kid.suspendReason = reason; kid.resumeCondition = resumeCondition;
+    kid.suspendedAt = now(); save(kid);
+  }
+  tx.stateBeforeSuspend = tx.state;
+  tx.state = "suspended"; tx.suspendReason = reason;
+  tx.resumeCondition = resumeCondition; tx.suspendedAt = now();
+  (tx.firings ||= []).push(...fire("tx.suspend", { tx }).firings);
   return save(tx);
+}
+export function resume(txId) {
+  const tx = load(txId);
+  if (tx.state !== "suspended") throw new Error(`transaction ${txId} is ${tx.state}`);
+  const resnapshot = (t) => {
+    for (const [root, fp] of Object.entries(t.footprint || {})) {
+      if (fp.kind !== "repo") continue;
+      fp.dirtyAtOpen = spawnSync("git", ["status", "--porcelain"],
+        { cwd: root, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
+      fp.dirtyAtResume = [...fp.dirtyAtOpen];
+    }
+    t.touchedFiles = [];
+  };
+  resnapshot(tx);
+  tx.state = tx.stateBeforeSuspend || "open";
+  tx.resumedAt = now(); delete tx.stateBeforeSuspend;
+  (tx.firings ||= []).push(...fire("tx.resume", { tx }).firings);
+  save(tx);
+  for (const k of descendants(txId).filter((t) => t.state === "suspended" && t.suspendedByParent === txId)
+      .sort((a, b) => (a.depth || 0) - (b.depth || 0))) {
+    const kid = load(k.id);
+    resnapshot(kid);
+    kid.state = kid.stateBeforeSuspend || "open";
+    kid.resumedAt = now(); delete kid.stateBeforeSuspend; delete kid.suspendedByParent;
+    save(kid);
+  }
+  return load(txId);
 }
 
 // session end (oz 2026-12-31): closing the terminal closes
@@ -972,7 +1127,7 @@ export function abort(txId, reason = "") {
 // never silently done. already-sealed tx is a no-op receipt.
 export function sessionEnd(txId, { clean = true, reason = "" } = {}) {
   const tx = load(txId);
-  if (tx.state !== "open")
+  if (!isActive(tx))
     return { tx: txId, state: tx.state, action: "none (already sealed)" };
   if (clean) {
     const closed = close(txId,

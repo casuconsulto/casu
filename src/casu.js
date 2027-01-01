@@ -822,7 +822,9 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
         else if (arg === "do") out = tx.doAction(flag("--tx"), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
         else if (arg === "turn") out = tx.turn(flag("--tx"), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
         else if (arg === "scope") out = await tx.touchScope(flag("--tx"), flag("--kind"), flag("--target") || "all");
-        else if (arg === "close") { await tx.refreshScopes(flag("--tx")); out = tx.close(flag("--tx"), { message: flag("--message") }); }
+        else if (arg === "close") { await tx.refreshScopes(flag("--tx")); out = tx.close(flag("--tx"), { message: flag("--message"), digest: flag("--digest"), testsGreen: args.includes("--tests-green") || undefined, testCommand: flag("--test-command") || undefined }); }
+        else if (arg === "suspend") out = tx.suspend(flag("--tx"), { reason: flag("--reason") || "", resumeCondition: flag("--resume-condition") || "" });
+        else if (arg === "resume") out = tx.resume(flag("--tx"));
         else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
         else if (arg === "list") { const lean = (t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length, parent: t.parent || null, sharedScope: t.sharedScope || null, outcome: tx.deriveOutcome(t) });
           if (flag("--view") || flag("--search") || flag("--limit") || flag("--offset")) {
@@ -867,7 +869,7 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
             finally { process.off("SIGINT", onSig); }
             if (!json) { console.log(`${wid}: witness stopped after ${out.polls} poll(s), ${out.changes} change(s)`); return 0; } }
           else out = { error: "usage: casu tx witness add <tx-id> --surface <kind>:<target>[?phase=P&total=N&pattern=R&field=a.b] [--phase P] [--total N] [--pattern R] [--field F] [--label L] [--next N] [--state S] [--no-complete]|list <tx-id>|poll <tx-id>|run <tx-id> [--interval seconds] [--max-polls N]|remove <tx-id> <witness-id>|--surface <kind>:<target>; kinds dir|file|log|json|proc|cmd" }; }
-        else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state running|blocked|failed|done] [--next N]|status [<tx-id>|--open] [--stale-after minutes]|witness add|list|poll|run|remove|scope|close --tx <tx-id> [--message M]|abort --tx <tx-id> [--reason R]|list|show|children|reconcile|summary; casu shell <tx-id>" };
+        else out = { error: "usage: casu tx open [--parent id|--shared-scope path]|do|turn|progress <tx-id> --phase P [--done n --total n] [--note N] [--state running|blocked|failed|done] [--next N]|status [<tx-id>|--open] [--stale-after minutes]|witness add|list|poll|run|remove|scope|close --tx <tx-id> [--message M] [--digest D] [--tests-green|--test-command C]|abort --tx <tx-id> [--reason R]|suspend --tx <tx-id> [--reason R] [--resume-condition C]|resume --tx <tx-id>|list|show|children|reconcile|summary; casu shell <tx-id>" };
       return out; };
 
 /** central logs aggregate for consumers (errors/queue/problems):
