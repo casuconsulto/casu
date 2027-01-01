@@ -21,14 +21,18 @@ export function flowsClientConfig(env = process.env) {
       return { url: String(c.url).replace(/\/$/, ""),
         token: String(c.token), source: jsonFile };
   } catch { /* fall through to token file */ }
-  const tokenFile = env.TASK_FLOWS_TOKEN_FILE ||
-    path.join(os.homedir(), ".config", "casu", "TASK_FLOWS_TOKEN");
-  try {
-    const token = fs.readFileSync(tokenFile, "utf8").trim();
-    if (token)
-      return { url: (env.TASK_FLOWS_URL || FLOWS_DEFAULT_URL)
-        .replace(/\/$/, ""), token, source: tokenFile };
-  } catch { /* unconfigured */ }
+  const tokenFiles = env.TASK_FLOWS_TOKEN_FILE
+    ? [env.TASK_FLOWS_TOKEN_FILE]
+    : [path.join(os.homedir(), ".config", "casu", "TASK_FLOWS_TOKEN"),
+       path.join(os.homedir(), ".config", "task-flows", "token")];
+  for (const tokenFile of tokenFiles) {
+    try {
+      const token = fs.readFileSync(tokenFile, "utf8").trim();
+      if (token)
+        return { url: (env.TASK_FLOWS_URL || FLOWS_DEFAULT_URL)
+          .replace(/\/$/, ""), token, source: tokenFile };
+    } catch { /* try next */ }
+  }
   return null;
 }
 
