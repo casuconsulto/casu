@@ -867,6 +867,33 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:28:34.829Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:30:02.841Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:59:25.164Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -876,14 +903,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T03:59:54.123Z",
+    "last_advance_at": "2027-01-01T04:59:25.164Z",
     "last_state_at": "2026-12-31T21:53:58.156Z",
-    "phase": "ok",
+    "phase": "pending",
     "note": null,
-    "done": 1,
+    "done": 0,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-01T03:59:54.123Z",
+    "updated": "2027-01-01T04:59:25.164Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1705,6 +1732,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:28:34.849Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:28:36.471Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:59:25.186Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:59:26.718Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1714,14 +1777,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T03:58:28.513Z",
+    "last_advance_at": "2027-01-01T04:59:26.718Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T03:58:28.513Z",
+    "updated": "2027-01-01T04:59:26.718Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -2489,6 +2552,33 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:28:34.853Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:30:03.098Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T04:59:25.189Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -2498,14 +2588,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T03:59:54.594Z",
+    "last_advance_at": "2027-01-01T04:59:25.189Z",
     "last_state_at": "2026-12-31T21:53:58.192Z",
-    "phase": "ok",
+    "phase": "pending",
     "note": null,
-    "done": 1,
+    "done": 0,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T03:59:54.594Z",
+    "updated": "2027-01-01T04:59:25.189Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
