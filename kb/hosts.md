@@ -96,3 +96,21 @@ github api / `casu ssh doctor`; material never read or printed.
 after any key rotation: doctor green, github identity
 "Hi tacitus343!", both boxes answer, registry `ssh_key` paths
 still resolve.
+
+## vm egress boundary
+
+the vm is outgoing-only: no inbound connections, no
+tailnet interface inside it. ordinary tcp leaves through
+the runtime proxy with per-destination approval — the
+card-a-minute failure mode. the answer is one casu egress
+proxy approved once: deny-default whitelist, exact or
+*.suffix grants with optional port/range lists, grants
+forever until revoked ("always allow" does not mean 30
+days), private ranges hard-denied, tailnet hosts
+grantable exact-host only, pending queue carrying
+actor/task/reason context. route is configured durably in
+the vm so probes use it instead of falling back to direct
+timeouts that misreport hosts as unreachable. approval
+budget is a real resource: spend it once at a policy
+point we own. before concluding a host is down, check
+which route the probe actually took.

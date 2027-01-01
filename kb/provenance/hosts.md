@@ -19,3 +19,6 @@ names/places/routes only — no secret values, ever.
 
 - `(kb ssh lane D)` — known_hosts durability
 
+
+- promoted 2027-01-01, jan 1 scan seq walk, oz-approved. merge of vm-egress-boundary candidate, casu-only.
+- evidence: memory 2027-01-01 claim 163410181fbb76e8bef9863b503e5016; memory 2026-12-31 claims dfb4707bad2961dbc7af2adf2c654242, 36575ef25d1bd045c67a385e86dcb1b0; memory 2026-12-30 claim 03850061d4f0c1b59f0a6b98e8f9114e.

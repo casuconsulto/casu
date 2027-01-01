@@ -37,3 +37,21 @@ env `TASK_FLOWS_URL` + `TASK_FLOWS_TOKEN` wins, else
 printed. local ratification: point TASK_FLOWS_URL at a local
 scheduler server; live route check owed until slice 2 promotion
 deploy is verified.
+
+## execution architecture
+
+decision: task-flows-flow-model (registered in decisions
+db). units chained by declared dependencies; schedule
+roots fire, downstream runs automatically. freshness is
+watermark-based by default, with per-edge per-settlement
+override. upstream failure blocks loudly — stale or skip
+only by explicit declaration, never silently. retries are
+per-unit declared, graph-executed, budget-visible.
+cycles are rejected at load; recurrence is time-bound and
+segregated. a diamond dependency fires once. agent units
+are real graph nodes via bidipoqo; the receipt settles
+the node. outputs are declared capabilities and receipt
+outputs are keyed by them. scheduler runs on ec2,
+block-to-deadline with watchdog, leases/heartbeat/
+redelivery; payloads reference registered units with
+validated args only, never raw commands.

@@ -10,3 +10,6 @@ twin of kb/environments.md. node body states the canon clean; this file carries 
 
 - `(oz criterion, \`casu canonical\` flip_ready)` — canonical flip only when fully functional
 
+
+- promoted 2027-01-01, jan 1 scan seq walk, oz-approved. merge of project/component/environment candidate + autonomous-dev-deployment permission (#15 fold). evidence: memory 2027-01-01 claim a39ffde54321af9d3945b027a40f1d98.
+- prior body described separate dev/preview subdomains and dev->preview oz approval; replaced as stale model.

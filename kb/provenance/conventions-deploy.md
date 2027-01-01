@@ -117,3 +117,5 @@ longer carries. nothing was dropped in the move.
 ### embed/og identity is a deploy gate
 
 - embed/og identity is a deploy gate (oz, Dec 19, 2026 ~18:37 cst): web-facing projects declare embed identity up front at scaffold/instantiation (title, description, og image/alt, twitter card, favicon/theme, canonical url, manifest when relevant) in the manifest/project declaration; templates generate rendered metadata from it; casu doctor/deploy validates declaration + rendered output + actual og asset/dimensions. dev nag, preview flag with deadline, prod immediate block for public web. implemented same evening (casu fa9b39c + 6ad59f0, deploy-budget 84dfc5a, infra preview+canonical live); doctor surfaced 40/67 projects with embed debt (32 invalid, 8 missing) whose prod deploys now block until fixed via `casu workpath embed-metadata`.
+
+- promoted 2027-01-01, jan 1 scan seq walk, oz-approved. stale preview-first-as-current line corrected; autonomous dev-deploy permission already stated in first deploy bullet, cross-ref kb/environments.md + kb/progression-over-promotion.md.

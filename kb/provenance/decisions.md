@@ -12,3 +12,6 @@
   decisions slice in casu (bun/js) parallel to archive slice.
 - oz, 2026-12-31 19:37 cst: kb/memory decisions mining before
   slice 2 (seq choice). candidate queue only.
+
+- promoted 2027-01-01, jan 1 scan seq walk, oz-approved. summary section appended; node already existed. evidence: memory 2026-12-31 claims bc7e349573105565ea88ed1470c9ae8e, 4eefee5b4db6c7c40389a7fabf7eca6f.
+- note: oz answered this item with the decision-linking rule rather than an explicit tap; tacitus took it as promote casu-side, no correction received.

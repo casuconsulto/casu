@@ -78,3 +78,19 @@ irreducible core; rulings pulled situationally by
 scope/taxonomy/task-type, deterministic first.
 
 provenance: kb/provenance/decisions.md
+
+## canonical store, summary
+
+this entry summarizes the store; it never restates
+rulings as a second source of truth — query the store
+(`casu decisions query|check`) for what is canonical.
+AGENTS.md/SOUL.md keep a small bootstrap core plus
+pointer; workflow rulings are queried, not rendered in.
+check before ruling; insert ratified rulings with
+taxonomy/scope/provenance; supersede by rotating the old
+record to the queryable archive. candidate-vs-ruling
+gate: unratified or ambiguous material queues as
+candidates, nothing auto-promotes, adjudication is oz's.
+review cadence daily/weekly/monthly, read-only, explicit
+zero lines. entries in kb/wiki link the canonical
+decision id where one exists.
