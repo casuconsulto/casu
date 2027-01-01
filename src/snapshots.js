@@ -74,11 +74,19 @@ export const KNOWN_DNS = [
 
 export const DNS_RESIDUAL = "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.";
 
+/** web component kinds: prod subdomain record expected from
+ * onboarding (oz 2027-01-01 per-property prod record,
+ * placeholder until promotion). non-web (cli/library/backend/
+ * worker/bot) get no record. kind absent = legacy web. */
+export const WEB_KINDS = new Set(["frontend", "service", "shell"]);
+export const isWebComponent = (comp) =>
+  !comp?.kind || WEB_KINDS.has(comp.kind);
+
 /** box a canonical host is expected to resolve to, from the
  * manifest service ssh_host; no service = cloudzy canonical
  * shell/static default (tabula stage4), labeled as such. */
-function canonicalBox(name, p) {
-  const placementHost = envOf(name, p, "prod")?.placement?.host;
+function canonicalBox(name, p, prodEnv = null) {
+  const placementHost = (prodEnv || envOf(name, p, "prod"))?.placement?.host;
   if (placementHost && BOX_IPS[placementHost])
     return { box: placementHost, how: `registry v2 prod placement host ${placementHost}` };
   const ssh = specsOf(name, p).map(({ spec }) => spec.ssh_host || "").join(" ");
@@ -103,19 +111,33 @@ export function deriveDns(projects) {
       ...(k.wildcard ? { wildcard: true } : {}), provenance: k.provenance });
   const covered = [];
   const intentional_no_record = [];
+  const missing_prod_host = [];
   for (const [name, p] of Object.entries(projects)) {
-    const prod = envOf(name, p, "prod");
-    const canonical = prod?.host;
-    if (canonical && prod.dns_intentional_no_record) {
-      intentional_no_record.push({ name: canonical, project: name,
-        reason: String(prod.dns_intentional_no_record),
-        provenance: `registry prod dns_intentional_no_record of ${name}` });
-    } else if (canonical) {
-      const { box, how } = canonicalBox(name, p);
-      const prev = records.get(canonical);
-      if (prev) prev.provenance += `; also registry prod host of ${name}`;
-      else add({ name: canonical, type_derived: "A", target: BOX_IPS[box], box,
-        provenance: `registry prod host of ${name}; ${how}` });
+    for (const comp of p.components || []) {
+      if (!isWebComponent(comp)) continue;
+      const prod = comp.environments?.prod;
+      const canonical = prod?.host;
+      if (!canonical) {
+        // web property without prod host = onboarding debt
+        // (oz 2027-01-01): record + placeholder from birth.
+        if (!prod?.dns_intentional_no_record)
+          missing_prod_host.push({ project: name,
+            component: comp.name, kind: comp.kind || null,
+            provenance: `registry ${name}/${comp.name} kind ` +
+              `${comp.kind || "legacy"} has no prod host` });
+        continue;
+      }
+      if (prod.dns_intentional_no_record) {
+        intentional_no_record.push({ name: canonical, project: name,
+          reason: String(prod.dns_intentional_no_record),
+          provenance: `registry prod dns_intentional_no_record of ${name}` });
+      } else {
+        const { box, how } = canonicalBox(name, p, prod);
+        const prev = records.get(canonical);
+        if (prev) prev.provenance += `; also registry prod host of ${name}/${comp.name}`;
+        else add({ name: canonical, type_derived: "A", target: BOX_IPS[box], box,
+          provenance: `registry prod host of ${name}/${comp.name}; ${how}` });
+      }
     }
     for (const { id, environment, env } of projectEnvironments(name, p)) {
       if (!env.host || environment === "prod") continue;
@@ -127,7 +149,9 @@ export function deriveDns(projects) {
   return { records: [...records.values()].sort((a, b) => a.name.localeCompare(b.name)),
     covered: covered.sort((a, b) => a.name.localeCompare(b.name)),
     intentional_no_record: intentional_no_record
-      .sort((a, b) => a.name.localeCompare(b.name)) };
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    missing_prod_host: missing_prod_host
+      .sort((a, b) => a.project.localeCompare(b.project)) };
 }
 
 /** live observation via cloudflare DoH (canonical.js precedent;

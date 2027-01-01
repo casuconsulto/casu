@@ -191,8 +191,13 @@ function cnameChain(zoneRecords, exp) {
 export async function dnsDoctor({ projects = {}, provider = null,
     zone = DEFAULT_ZONE, observe = null } = {}) {
   const expected = expectedFromRegistry(projects, { zone });
-  const { intentional_no_record } = deriveDns(projects);
+  const { intentional_no_record, missing_prod_host } =
+    deriveDns(projects);
   const checks = [];
+  checks.push({ id: "web-prod-host", ok: !missing_prod_host.length,
+    detail: missing_prod_host.length
+      ? `web component(s) missing prod host (onboarding debt, oz 2027-01-01 prod record at onboarding): ${missing_prod_host.map((m) => `${m.project}/${m.component}`).join(", ")}`
+      : "every web component declares a prod host" });
   let live = null;
   if (provider) {
     try {
@@ -237,7 +242,7 @@ export async function dnsDoctor({ projects = {}, provider = null,
       : "all expected names resolve" });
   return { ok: checks.every((c) => c.ok), zone, provider: provider?.name ?? null,
     expected: expected.length, checks, missing, mismatched, unobserved,
-    intentional_no_record };
+    intentional_no_record, missing_prod_host };
 }
 
 /* ---------------- standing-debt surfacing (oz 2026-12-22) ----------------
@@ -343,7 +348,12 @@ export async function dnsDebt({ projects = {}, env, envFile, zone = DEFAULT_ZONE
     observe, deadlineMs = 15000, concurrency = 8 } = {}) {
   const prov = dnsProvisioning({ env, envFile });
   const flags = prov.provisioned ? [] : [unprovisionedFlag(prov)];
-  const { records, covered, intentional_no_record } = deriveDns(projects);
+  const { records, covered, intentional_no_record,
+    missing_prod_host } = deriveDns(projects);
+  for (const m of missing_prod_host)
+    flags.push({ kind: "dns-missing-prod-host",
+      project: m.project, component: m.component,
+      detail: `${m.project}/${m.component} (kind ${m.kind || "legacy"}) is web but declares no prod host — onboarding debt: per-property prod record + placeholder tenant from birth (oz 2027-01-01); onboard via driver/new-project.py or declare dns_intentional_no_record with reason` });
   const canonical = records.filter((r) => !r.wildcard && r.name.endsWith(zone));
   const wildcards = records.filter((r) => r.wildcard);
   const obs = cachedObserve(observe);
@@ -388,7 +398,7 @@ export async function dnsDebt({ projects = {}, env, envFile, zone = DEFAULT_ZONE
       detail: `${unchecked} registry host(s) dns-unchecked (DoH failure or doctor deadline ${deadlineMs}ms); resolution unknown, not claimed ok — casu dns doctor re-checks` });
   return { ...prov, zone, checked, unchecked,
     canonical_hosts: canonical.length, covered_hosts: covered.length,
-    intentional_no_record,
+    intentional_no_record, missing_prod_host,
     canonical_nxdomain: canonicalNxdomain.sort(),
     wildcard_missing: wildcardMissing.sort(),
     covered_nxdomain: coveredNxdomain.sort(), flags };

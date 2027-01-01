@@ -289,3 +289,36 @@ describe("dns report / panel slice", () => {
     expect(r.rows.every((x) => x.status === "unchecked")).toBe(true);
   });
 });
+
+describe("prod record at onboarding (oz 2027-01-01)", () => {
+  test("web component missing prod host = debt flag; non-web ignored", async () => {
+    const projects2 = {
+      webby: { components: [{ name: "webby", kind: "frontend",
+        environments: { dev: env("webby.dev.casuconsulto.click") } }] },
+      toolie: { components: [{ name: "toolie", kind: "cli",
+        environments: { prod: { host: null } } }] },
+      libby: { components: [{ name: "libby", kind: "library",
+        environments: {} }] },
+    };
+    const r = await dnsDebt({ projects: projects2, ...noCreds,
+      observe: async () => ({ a: ["54.204.96.124"], cname: [] }) });
+    expect(r.missing_prod_host.map((m) => m.project)).toEqual(["webby"]);
+    const flag = r.flags.find((f) => f.kind === "dns-missing-prod-host");
+    expect(flag.detail).toContain("onboarding debt");
+    const d = await dnsDoctor({ projects: projects2, provider: null });
+    expect(d.missing_prod_host.map((m) => m.project)).toEqual(["webby"]);
+    expect(d.checks.find((c) => c.id === "web-prod-host").ok).toBe(false);
+  });
+  test("web prod host expected record; non-web prod host not expected", async () => {
+    const projects2 = {
+      webby: proj("webby", { prod: env("webby.casuconsulto.click") }),
+      toolie: { components: [{ name: "toolie", kind: "cli",
+        environments: { prod: env("toolie.casuconsulto.click") } }] },
+    };
+    const d = await dnsDoctor({ projects: projects2,
+      provider: { name: "fake", list: async () => [] } });
+    expect(d.missing).toContain("webby.casuconsulto.click");
+    expect(d.missing).not.toContain("toolie.casuconsulto.click");
+    expect(d.missing_prod_host).toEqual([]);
+  });
+});
