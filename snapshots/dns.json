@@ -2,7 +2,7 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2026-12-31T21:58:23Z",
+  "generated_at": "2027-01-01T01:00:06Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": null,
@@ -875,7 +875,7 @@
       "type_derived": "A",
       "target": "54.204.96.124",
       "box": "ec2",
-      "provenance": "wave4 final 2026-12-31: toys -> ec2",
+      "provenance": "wave4 final 2026-12-31: toys -> ec2; also registry prod host of toys-host",
       "observed": {
         "a": [
           "54.204.96.124"
