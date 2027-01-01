@@ -1,0 +1,362 @@
+{
+  "id": "tx-19cd1ecfdca6",
+  "kind": "feature-set",
+  "lifecycleType": "feature-set",
+  "depth": 1,
+  "parentKind": "slice",
+  "ancestors": [
+    "tx-b4aee456dc16"
+  ],
+  "ancestorKinds": [
+    "slice"
+  ],
+  "title": "slice 4 atlas layers ingestion verification",
+  "parent": "tx-b4aee456dc16",
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T19:08:56.906Z",
+  "closed": "2027-01-01T19:09:49.760Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "tests-gate",
+      "result": {
+        "result": "tests-green",
+        "via": "declared"
+      }
+    },
+    {
+      "module": "git-push",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:08:56.908Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 70
+      },
+      "ms": 104.85,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:08:57.013Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:08:57.013Z"
+    },
+    {
+      "binding": "feature-set.close-auto-commit",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "git.auto-commit",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "autoCommit": [
+          {
+            "repo": "/home/hatch/workspace/corebump",
+            "result": "clean",
+            "clean": true,
+            "pending": []
+          }
+        ],
+        "committed": [],
+        "clean": true
+      },
+      "ms": 66.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:09:49.651Z"
+    },
+    {
+      "binding": "feature-set.close-tests",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          },
+          {
+            "id": "tests.green",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 0.29,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:09:49.651Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myddae68-o5alul"
+      },
+      "ms": 0.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:09:49.761Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myddae69-v6laei"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:09:49.761Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myddae69-2ujwdp"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:09:49.761Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 76
+      },
+      "ms": 14.72,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:09:49.776Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.66,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:09:49.776Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-19cd1ecfdca6",
+    "sharedScope": null,
+    "children": [
+      {
+        "id": "tx-ccb5144071aa",
+        "parent": "tx-19cd1ecfdca6",
+        "kind": "feature",
+        "title": "atlas layer stack ingestion verification gates",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-01T19:09:49.760Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-19cd1ecfdca6"
+    ]
+  },
+  "summary": {
+    "id": "tx-19cd1ecfdca6",
+    "kind": "feature-set",
+    "title": "slice 4 atlas layers ingestion verification",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-ccb5144071aa",
+        "parent": "tx-19cd1ecfdca6",
+        "kind": "feature",
+        "title": "atlas layer stack ingestion verification gates",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "rollup": {
+      "children": 1,
+      "byState": {
+        "closed": 1
+      },
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 2,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

@@ -1,0 +1,382 @@
+{
+  "id": "tx-e012bd7dd20b",
+  "kind": "slice",
+  "lifecycleType": "slice",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump slice 2 netplay + link cable",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T18:50:12.811Z",
+  "closed": "2027-01-01T19:04:02.377Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T18:50:16.404Z",
+      "phase": "orient",
+      "done": 0,
+      "total": 8,
+      "note": "slice 1 head 2c81437 verified clean",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T18:51:50.270Z",
+      "phase": "netplay",
+      "done": 5,
+      "total": 8,
+      "note": "handshake/rollback/delay/desync/spectate/mutators tested",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T18:53:20.143Z",
+      "phase": "link-spec",
+      "done": 6,
+      "total": 8,
+      "note": "reader spec 3272946; implementer spawned",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T19:04:01.908Z",
+      "phase": "done",
+      "done": 8,
+      "total": 8,
+      "note": "blockers verified 99/99",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "slice-digest",
+      "result": {
+        "result": "digest",
+        "digest": "blockers verified: input-frames-only wire (test-asserted), handshake pins refuse named, rollback latency3+loss25% converges to offline replay hash, hash-every-10 desync artifact replayable, delay mode selectable rollback default, spectating confirmed stream, gb link-cable capability v1 pulse-granularity paired simulation spec tests 1,2,3,4,6,7,8,9,13,15 pass (5,12,14 partial, 10,11 untested declared), local transport no server, single-player untouched; 99/99 tests, manifest+bundle checks, similarity clean; stretch inter-core/rooms not built",
+        "rollup": {
+          "children": 2,
+          "byState": {
+            "closed": 2
+          },
+          "open": 0,
+          "meter": {
+            "done": 6,
+            "total": 8
+          }
+        }
+      }
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:12.812Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 49
+      },
+      "ms": 15.87,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:12.828Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:12.828Z"
+    },
+    {
+      "binding": "slice.close-digest",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "slice"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 0.19,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:04:02.255Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydd2y4q-0atlga"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:04:02.378Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydd2y4s-yfttb5"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:04:02.381Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydd2y4t-tkic92"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:04:02.381Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 61
+      },
+      "ms": 17.76,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:04:02.399Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:04:02.399Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-e012bd7dd20b",
+    "sharedScope": null,
+    "children": [
+      {
+        "id": "tx-4af82611cc63",
+        "parent": "tx-e012bd7dd20b",
+        "kind": "feature-set",
+        "title": "netplay session bundle",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-cb4d02d87c61",
+        "parent": "tx-e012bd7dd20b",
+        "kind": "feature-set",
+        "title": "game boy link cable",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-01T19:04:02.377Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: blockers verified: input-frames-only wire (test-asserted), handshake pins refuse named, rollback latency3+loss25% converges to offline replay hash, hash-every-10 desync artifact replayable, delay mode selectable rollback default, spectating confirmed stream, gb link-cable capability v1 pulse-granularity paired simulation spec tests 1,2,3,4,6,7,8,9,13,15 pass (5,12,14 partial, 10,11 untested declared), local transport no server, single-player untouched; 99/99 tests, manifest+bundle checks, similarity clean; stretch inter-core/rooms not built",
+    "records": [
+      "tx:tx-e012bd7dd20b"
+    ]
+  },
+  "summary": {
+    "id": "tx-e012bd7dd20b",
+    "kind": "slice",
+    "title": "corebump slice 2 netplay + link cable",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-4af82611cc63",
+        "parent": "tx-e012bd7dd20b",
+        "kind": "feature-set",
+        "title": "netplay session bundle",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-cb4d02d87c61",
+        "parent": "tx-e012bd7dd20b",
+        "kind": "feature-set",
+        "title": "game boy link cable",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "rollup": {
+      "children": 2,
+      "byState": {
+        "closed": 2
+      },
+      "open": 0,
+      "meter": {
+        "done": 6,
+        "total": 8
+      }
+    },
+    "totals": {
+      "transactions": 3,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

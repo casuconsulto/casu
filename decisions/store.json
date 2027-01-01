@@ -1,7 +1,7 @@
 {
   "version": 1,
   "instance": "casu-oz",
-  "revision": 4,
+  "revision": 7,
   "taxonomy": {
     "version": 1,
     "nodes": {
@@ -4145,9 +4145,72 @@
       "link_confidence": 1,
       "task_types": [],
       "strength": null
+    },
+    {
+      "id": "dec-task-flows-flow-model",
+      "subject_key": "task-flows-flow-model",
+      "taxonomy": "procedural/process",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "task flows flow model settled 2027-01-01: watermark default per-edge per-settlement; block loudly default per-edge stale/skip, deadline 24h daily else 2x period custom declarable; per-unit declared retry graph executes budget-visible; cycles rejected at load, recurrence time-bound segregated via rescheduling/scheduler-entry mutation bounded declared; agent nodes via bidipoqo receipt settles; outputs as declared capabilities keyed by caps in receipts; hybrid scheduler block-to-deadline plus watchdog poll on ec2; durable ack queue, publish down subscriber-opened connection, lease 2x expected duration heartbeat extends; registered unit validated args only capability-routed, arbitrary payloads future trusted-delegate unit; downstream clock per-unit declared default removed; units explorable/manageable/definable through infra management surface. spec specs/task-flows.md, no build call yet.",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T17:45:46.115Z",
+      "source": "task flows side chat 2027-01-01 seq discussion, spec 94da6de",
+      "rationale": null,
+      "status": "current",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null
+    },
+    {
+      "id": "dec-promotion-does-not-block-development",
+      "subject_key": "promotion-does-not-block-development",
+      "taxonomy": "procedural/deploy",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "promotion never gates forward progression. at any block with a local workaround, follow the local path: build, test, ratify locally or in dev tier, promotion occurs whenever it occurs. promotion decision gates only the deploy/promotion step itself. autonomous slice progression under an explicit build call needs no per-slice approval (oz, 2027-01-01).",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T17:57:56.548Z",
+      "source": "task flows side chat 2027-01-01",
+      "rationale": null,
+      "status": "current",
+      "instance": "casu-oz",
+      "version": 2,
+      "supersedes": [
+        "dec-promotion-does-not-block-development@v1"
+      ],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null
     }
   ],
-  "archive": [],
+  "archive": [
+    {
+      "id": "dec-promotion-does-not-block-development",
+      "subject_key": "promotion-does-not-block-development",
+      "taxonomy": "procedural/deploy",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "promotion (registry entry, driver manifest, subdomain/route, canonical flip) never blocks development: build and ratify locally or in dev tier, promotion decision can come after proof. stopping at promotion boundary to ask is for the deploy step only, not for continuing slices. autonomous slice progression under an explicit build call needs no per-slice approval (oz affirmed slice 2 starting autonomously, 2027-01-01).",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T17:57:20.271Z",
+      "source": "task flows side chat 2027-01-01",
+      "rationale": null,
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null,
+      "valid_from": "2027-01-01T17:57:20.271Z",
+      "valid_to": "2027-01-01T17:57:56.548Z",
+      "superseded_by": "dec-promotion-does-not-block-development@v2"
+    }
+  ],
   "candidates": [
     {
       "candidate_id": "cand-0ade13346ffd",

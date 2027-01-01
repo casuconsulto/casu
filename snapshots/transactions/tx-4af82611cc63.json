@@ -1,0 +1,433 @@
+{
+  "id": "tx-4af82611cc63",
+  "kind": "feature-set",
+  "lifecycleType": "feature-set",
+  "depth": 1,
+  "parentKind": "slice",
+  "ancestors": [
+    "tx-e012bd7dd20b"
+  ],
+  "ancestorKinds": [
+    "slice"
+  ],
+  "title": "netplay session bundle",
+  "parent": "tx-e012bd7dd20b",
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T18:50:38.829Z",
+  "closed": "2027-01-01T18:51:57.886Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "tests-gate",
+      "result": "failed",
+      "detail": "feature-set close requires tests gate: --tests-green, --test-command <cmd>, or a recorded passing test action"
+    },
+    {
+      "module": "tests-gate",
+      "result": {
+        "result": "tests-green",
+        "via": "node --test tests/netplay.test.mjs"
+      }
+    },
+    {
+      "module": "git-push",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:38.830Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 49
+      },
+      "ms": 15.36,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:38.846Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.54,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:38.846Z"
+    },
+    {
+      "binding": "feature-set.close-auto-commit",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "git.auto-commit",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "autoCommit": [
+          {
+            "repo": "/home/hatch/workspace/corebump",
+            "result": "committed",
+            "files": [
+              "dist/corebump.html",
+              "docs/netplay.md",
+              "src/netplay.js",
+              "tests/netplay.test.mjs",
+              "tools/bundle.mjs"
+            ],
+            "head": "c30c7a9",
+            "clean": true
+          }
+        ],
+        "committed": [
+          {
+            "repo": "/home/hatch/workspace/corebump",
+            "result": "committed",
+            "files": [
+              "dist/corebump.html",
+              "docs/netplay.md",
+              "src/netplay.js",
+              "tests/netplay.test.mjs",
+              "tools/bundle.mjs"
+            ],
+            "head": "c30c7a9",
+            "clean": true
+          }
+        ],
+        "clean": true
+      },
+      "ms": 425.64,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:50.939Z"
+    },
+    {
+      "binding": "feature-set.close-tests",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          },
+          {
+            "id": "tests.green",
+            "params": {},
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:50.939Z"
+    },
+    {
+      "binding": "feature-set.close-auto-commit",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "git.auto-commit",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "autoCommit": [
+          {
+            "repo": "/home/hatch/workspace/corebump",
+            "result": "clean",
+            "clean": true,
+            "pending": []
+          }
+        ],
+        "committed": [],
+        "clean": true
+      },
+      "ms": 64.28,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:52.728Z"
+    },
+    {
+      "binding": "feature-set.close-tests",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature-set"
+            },
+            "applicable": true,
+            "verdict": true
+          },
+          {
+            "id": "tests.green",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 2802.86,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:55.531Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydcnf3y-f96d6a"
+      },
+      "ms": 0.41,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:57.886Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydcnf3y-prd8mr"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:57.886Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydcnf3y-j42o90"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:57.887Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 52
+      },
+      "ms": 15.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:57.902Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:51:57.902Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-4af82611cc63",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "slice 2: netplay session bundle",
+    "at": "2027-01-01T18:51:57.886Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: slice 2: netplay session bundle",
+    "records": [
+      "tx:tx-4af82611cc63"
+    ]
+  },
+  "summary": {
+    "id": "tx-4af82611cc63",
+    "kind": "feature-set",
+    "title": "netplay session bundle",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

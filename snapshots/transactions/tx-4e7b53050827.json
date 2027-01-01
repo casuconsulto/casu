@@ -1,0 +1,176 @@
+{
+  "id": "tx-4e7b53050827",
+  "kind": "task",
+  "lifecycleType": null,
+  "title": "nested tx kinds slice",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2027-01-01T18:42:46.876Z",
+  "closed": "2027-01-01T18:46:35.212Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T18:42:53.099Z",
+      "phase": "implement",
+      "done": 0,
+      "total": 5,
+      "note": "nested kinds+defer+abort/suspend cascade design complete",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T18:46:27.831Z",
+      "phase": "commit",
+      "done": 4,
+      "total": 5,
+      "note": "68/68 tests (timeout 30s), cli suspend/resume smoke ok",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.28,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:42:46.880Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 34
+      },
+      "ms": 91.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:42:46.971Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:42:46.972Z"
+    },
+    {
+      "binding": "global.shell-log-tx-abort",
+      "hook": "tx.abort",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:46:35.212Z"
+    }
+  ],
+  "suspendReason": "cli smoke",
+  "resumeCondition": "immediately",
+  "suspendedAt": "2027-01-01T18:46:22.874Z",
+  "resumedAt": "2027-01-01T18:46:23.510Z",
+  "abortReason": "work landed b22912f pushed; task-kind close add-A would sweep shared dirty tree, refused",
+  "outcome": {
+    "state": "aborted",
+    "reason": "work landed b22912f pushed; task-kind close add-A would sweep shared dirty tree, refused",
+    "at": "2027-01-01T18:46:35.212Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "terminal": "aborted: work landed b22912f pushed; task-kind close add-A would sweep shared dirty tree, refused",
+    "records": [
+      "tx:tx-4e7b53050827"
+    ]
+  },
+  "summary": {
+    "id": "tx-4e7b53050827",
+    "kind": "task",
+    "title": "nested tx kinds slice",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

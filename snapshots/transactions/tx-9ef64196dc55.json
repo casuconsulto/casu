@@ -1,0 +1,405 @@
+{
+  "id": "tx-9ef64196dc55",
+  "kind": "feature",
+  "lifecycleType": "feature",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "gb link reader spec",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T18:50:31.112Z",
+  "closed": "2027-01-01T18:52:49.605Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T18:50:43.714Z",
+      "phase": "drafting",
+      "done": null,
+      "total": null,
+      "note": "read serial sections + roadmap slice 2; drafting docs/gameboy-link-spec.md",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T18:52:38.787Z",
+      "phase": "committing",
+      "done": null,
+      "total": null,
+      "note": "spec drafted; committing docs/gameboy-link-spec.md only and pushing",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:31.114Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 49
+      },
+      "ms": 18.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:31.133Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.77,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:50:31.133Z"
+    },
+    {
+      "binding": "feature.close-generated-regen",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "generated.stale",
+            "params": {},
+            "applicable": false,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "generated.regen",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.34,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:48.824Z"
+    },
+    {
+      "binding": "feature.close-auto-commit",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "git.auto-commit",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "autoCommit": [
+          {
+            "repo": "/home/hatch/workspace/corebump",
+            "result": "clean",
+            "clean": true,
+            "pending": []
+          }
+        ],
+        "committed": [],
+        "clean": true
+      },
+      "ms": 239.19,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.063Z"
+    },
+    {
+      "binding": "feature.close-clean",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "git.clean",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 227.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.290Z"
+    },
+    {
+      "binding": "feature.close-tests",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "tests.green",
+            "params": {},
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 3.96,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.294Z"
+    },
+    {
+      "binding": "feature.close-readme",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "readme.evaluated",
+            "params": {},
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "readme.lint",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 267.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.562Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydcoj0l-ny9e80"
+      },
+      "ms": 0.36,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.605Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydcoj0l-37sgvp"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.605Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydcoj0l-jdx0en"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.606Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 55
+      },
+      "ms": 57.84,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.663Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:52:49.664Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-9ef64196dc55",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "docs/gameboy-link-spec.md written, committed 3272946, pushed",
+    "at": "2027-01-01T18:52:49.605Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: docs/gameboy-link-spec.md written, committed 3272946, pushed",
+    "records": [
+      "tx:tx-9ef64196dc55"
+    ]
+  },
+  "summary": {
+    "id": "tx-9ef64196dc55",
+    "kind": "feature",
+    "title": "gb link reader spec",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "id": "tx-0bf124ae2a21",
+  "kind": "feature-set",
+  "lifecycleType": "feature-set",
+  "depth": 1,
+  "parentKind": "slice",
+  "ancestors": [
+    "tx-f6c272dbccce"
+  ],
+  "ancestorKinds": [
+    "slice"
+  ],
+  "title": "corebump slice 6 nes implementer",
+  "parent": "tx-f6c272dbccce",
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-01T19:26:04.028Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:26:04.030Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 109
+      },
+      "ms": 113.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:26:04.144Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.72,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:26:04.144Z"
+    }
+  ]
+}

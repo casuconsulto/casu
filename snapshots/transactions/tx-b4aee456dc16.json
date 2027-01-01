@@ -1,0 +1,438 @@
+{
+  "id": "tx-b4aee456dc16",
+  "kind": "slice",
+  "lifecycleType": "slice",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump slice 4 atlas ingestion + llm scenario",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T19:08:06.427Z",
+  "closed": "2027-01-01T19:15:18.137Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T19:08:11.801Z",
+      "phase": "started",
+      "done": 0,
+      "total": 7,
+      "note": "reading roadmap/repo done; design: atlas layers+ingestion, observation, scenario dsl+plain+freeform",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T19:15:17.512Z",
+      "phase": "complete",
+      "done": 7,
+      "total": 7,
+      "note": "135/135, pushed 935973a",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "slice-digest",
+      "result": {
+        "result": "digest",
+        "digest": "slice 4 blockers 7/7: atlas layers/ingestion/verification, observation, scenario dsl+plain+freeform+suite packs; 135/135 tests; commits 80c639b 0c44c5b 935973a pushed",
+        "rollup": {
+          "children": 3,
+          "byState": {
+            "closed": 3
+          },
+          "open": 0,
+          "meter": null
+        }
+      }
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-b4aee456dc16 already terminal (done: 135/135, pushed 935973a), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:08:06.428Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 70
+      },
+      "ms": 16.72,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:08:06.445Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.6,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:08:06.445Z"
+    },
+    {
+      "binding": "slice.close-digest",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "slice"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:15:17.925Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myddhfju-9k09s9"
+      },
+      "ms": 0.3,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:15:18.138Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myddhfju-03vdyd"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:15:18.138Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myddhfju-u0k275"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:15:18.138Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 91
+      },
+      "ms": 12.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:15:18.150Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:15:18.151Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-b4aee456dc16",
+    "sharedScope": null,
+    "children": [
+      {
+        "id": "tx-19cd1ecfdca6",
+        "parent": "tx-b4aee456dc16",
+        "kind": "feature-set",
+        "title": "slice 4 atlas layers ingestion verification",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-ccb5144071aa",
+        "parent": "tx-19cd1ecfdca6",
+        "kind": "feature",
+        "title": "atlas layer stack ingestion verification gates",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-931d38a1b649",
+        "parent": "tx-b4aee456dc16",
+        "kind": "feature-set",
+        "title": "slice 4 observation scenario plain freeform",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-875c929d85a9",
+        "parent": "tx-931d38a1b649",
+        "kind": "feature",
+        "title": "observation language semantic diffs drill-down",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-c4a45e33925d",
+        "parent": "tx-b4aee456dc16",
+        "kind": "feature-set",
+        "title": "slice 4 docs bundle assembly closeout",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-da8910338bc3",
+        "parent": "tx-c4a45e33925d",
+        "kind": "feature",
+        "title": "slice 4 docs bundle assembly roadmap",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-01T19:15:18.137Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-b4aee456dc16",
+    "kind": "slice",
+    "title": "corebump slice 4 atlas ingestion + llm scenario",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [
+      {
+        "id": "tx-19cd1ecfdca6",
+        "parent": "tx-b4aee456dc16",
+        "kind": "feature-set",
+        "title": "slice 4 atlas layers ingestion verification",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-ccb5144071aa",
+        "parent": "tx-19cd1ecfdca6",
+        "kind": "feature",
+        "title": "atlas layer stack ingestion verification gates",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-931d38a1b649",
+        "parent": "tx-b4aee456dc16",
+        "kind": "feature-set",
+        "title": "slice 4 observation scenario plain freeform",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-875c929d85a9",
+        "parent": "tx-931d38a1b649",
+        "kind": "feature",
+        "title": "observation language semantic diffs drill-down",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-c4a45e33925d",
+        "parent": "tx-b4aee456dc16",
+        "kind": "feature-set",
+        "title": "slice 4 docs bundle assembly closeout",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      },
+      {
+        "id": "tx-da8910338bc3",
+        "parent": "tx-c4a45e33925d",
+        "kind": "feature",
+        "title": "slice 4 docs bundle assembly roadmap",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "rollup": {
+      "children": 3,
+      "byState": {
+        "closed": 3
+      },
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 7,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "id": "tx-7e375dcac675",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "casu-deck core extraction step8 registration + screenshots move",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-deck-step8",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-01T18:57:19.070Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T18:57:20.433Z",
+      "phase": "audit",
+      "done": 0,
+      "total": 5,
+      "note": "origin/main d006afd snapshot609 per spec re-audit; fresh worktree casu-deck-step8 branch core-extract-step8-screenshots; mapping config/options/screenshots seams, toasts untouched",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T19:08:59.879Z",
+      "phase": "mechanism",
+      "done": 1,
+      "total": 5,
+      "note": "contracts v24 config-section registration + declared-settings persisted registry + host stage/persist + apply/slider rows; core build green, filtered tests running; screenshots move next, toasts untouched",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T19:14:18.368Z",
+      "phase": "screenshots-move",
+      "done": 2,
+      "total": 5,
+      "note": "mechanism committed 13e7684; screenshots domain git-mv to la.screenshots, section claimed whole 19 rows, shell seam raw reads, tests moved core->wpf; core build green, wpf build running, local testhost hangs even baseline (env), ci authoritative",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T19:16:12.026Z",
+      "phase": "pr-ci",
+      "done": 3,
+      "total": 5,
+      "note": "mechanism 13e7684 + screenshots 9b4ffba pushed, pr #9, ci run 610 watching; core+wpf builds green locally, local testhost hangs baseline too",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T19:27:37.550Z",
+      "phase": "merge",
+      "done": 4,
+      "total": 5,
+      "note": "pr ci run 612 green core 978 wpf 676; merging pr 9 to main for snapshot publish",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:57:19.071Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 55
+      },
+      "ms": 95.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:57:19.166Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T18:57:19.167Z"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "tx-1f02417e85d3",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "component registry generalization: error first tenant, widget+text negotiation",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-01T19:31:51.758Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T19:31:53.424Z",
+      "phase": "spec",
+      "done": 0,
+      "total": 4,
+      "note": "spec+provenance, build, trial, deploy/verify",
+      "state": "running",
+      "next": "write spec"
+    },
+    {
+      "at": "2027-01-01T19:32:37.337Z",
+      "phase": "build",
+      "done": 1,
+      "total": 4,
+      "note": "spec+provenance pushed bce2f77",
+      "state": "running",
+      "next": "components.js generalization + error-report"
+    },
+    {
+      "at": "2027-01-01T19:35:29.903Z",
+      "phase": "trial-deploy",
+      "done": 2,
+      "total": 4,
+      "note": "casu 0d93387 pushed, tests 19+16 pass",
+      "state": "running",
+      "next": "driver deploy infra + verify trial live"
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:31:51.760Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 109
+      },
+      "ms": 49.83,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:31:51.809Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T19:31:51.810Z"
+    }
+  ]
+}

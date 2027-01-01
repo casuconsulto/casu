@@ -50,8 +50,9 @@ declaration_version, operations}) and casu reads the declaration
 front; duplicate operation names fail loud. casu-mcp lane
 imports { fetchOperations, mcpTools, generateManifest } from
 src/fetch.js / src/fetch-operations.js. language: go/javascript
-primary; the delegate-fetch service is python and stands, the
-declaration is its shim-side contract, no rewrite.
+primary; delegate-fetch rewritten javascript/bun v0.2.0
+(oz 2026-12-28 17:00), python v0.1.0 rollback only; casu-mcp
+fetch module remains python retrofit shim on its chassis.
 
 verbs: `casu fetch submit <kind> <url> [--format f] [--lang l]
 [--wait] [--instance url]` posts origin oz to the instance api
