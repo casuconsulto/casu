@@ -2,7 +2,7 @@ import { test, expect, beforeAll, afterAll } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { flowsRun, flowsClientConfig, validateDefine } from "../src/flows.js";
+import { flowsRun, flowsClientConfig, validateDefine, flowsDoctorFindings } from "../src/flows.js";
 
 // contract test crosses the real seam: actual wake-trigger
 // scheduler server, real field names both sides.
@@ -130,4 +130,25 @@ test("validateDefine: self-dependency and cap format", () => {
     depends_on: [{ unit: "b", requires: ["nocap"] }] }))
     .toContain("name@version");
   expect(validateDefine({ name: "a" })).toBeNull();
+});
+
+test("doctor findings: wedged, blocked, unacked, stale", () => {
+  const now = Date.parse("2027-01-02T00:00:00Z");
+  const iso = (t) => new Date(t).toISOString();
+  const f = flowsDoctorFindings({ at: iso(now),
+    next_deadline: iso(now + 60000),
+    progress: { ticks: 3, last_tick_at: iso(now - 600000) },
+    units: [{ name: "scan", enabled: true,
+      blocked: [{ unit: "backup", reason: "rejected", deadline_secs: 86400 }],
+      blocked_since: iso(now - 90000000) }],
+    events: [{ id: "e1", unit: "scan", status: "queued",
+      created_at: iso(now - 7200000) }],
+    subscribers: [{ id: "vm", last_seen: iso(now - 3600000) }] },
+    { nowMs: now }).map(x => x.check);
+  expect(f).toContain("scheduler-wedged");
+  expect(f).toContain("blocked-past-deadline");
+  expect(f).toContain("unacked-events-aging");
+  expect(f).toContain("subscriber-stale");
+  expect(flowsDoctorFindings({ ok: false, error: "down" })[0].check)
+    .toBe("scheduler-unavailable");
 });

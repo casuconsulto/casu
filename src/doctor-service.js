@@ -32,6 +32,7 @@ export const CHECKS = {
   core: { blocking: true, freshMs: 3600_000 },
   dns: { blocking: true, freshMs: 3600_000 },
   auth: { blocking: false, freshMs: 3600_000 },
+  flows: { blocking: false, freshMs: 900_000 },
 };
 
 export function loadStore(path = STORE_PATH()) {
@@ -213,6 +214,12 @@ export async function defaultRunners(names = Object.keys(CHECKS), { inProcess = 
         wildcard_missing: d.wildcard_missing,
         degraded: d.checked === 0 && d.unchecked > 0,
         red: d.canonical_nxdomain.length > 0 };
+    },
+    flows: async () => {
+      const { flowsDoctor } = await import("./flows.js");
+      const r = await flowsDoctor();
+      return { findings: r.findings, degraded: r.degraded,
+        progress: r.progress, counts: r.counts, red: false };
     },
     auth: async () => {
       const r = casu.doctor(registry, { audit: false });

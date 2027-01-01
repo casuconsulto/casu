@@ -243,3 +243,63 @@ export async function flowsRun({ arg, args }, opts = {}) {
     return unavailable(`scheduler unreachable: ${e.message}`, cfg);
   }
 }
+
+// doctor findings over a raw scheduler status document (slice 5):
+// wedged = progress counter not advancing / last tick old, never
+// health-green alone. mirrors wake-trigger task-flows/doctor.mjs.
+export function flowsDoctorFindings(status, { nowMs = Date.now(),
+  wedgeSecs = 180, unackedSecs = 3600, staleSecs = 300 } = {}) {
+  if (!status || status.ok === false)
+    return [{ check: "scheduler-unavailable",
+      detail: status?.error || "no status document" }];
+  const findings = [];
+  const prog = status.progress || {};
+  if (prog.last_tick_at &&
+      nowMs - Date.parse(prog.last_tick_at) > wedgeSecs * 1000)
+    findings.push({ check: "scheduler-wedged",
+      detail: `last tick ${prog.last_tick_at}`, ticks: prog.ticks });
+  if (status.next_deadline &&
+      Date.parse(status.next_deadline) < nowMs - wedgeSecs * 1000)
+    findings.push({ check: "scheduler-wedged",
+      detail: `next_deadline ${status.next_deadline} in the past` });
+  for (const u of status.units || []) {
+    if (!u.enabled || !u.blocked?.length || !u.blocked_since) continue;
+    const dl = Math.min(...u.blocked.map(b => b.deadline_secs || 86400));
+    if ((nowMs - Date.parse(u.blocked_since)) / 1000 > dl)
+      findings.push({ check: "blocked-past-deadline", unit: u.name,
+        blocked_since: u.blocked_since, deadline_secs: dl });
+  }
+  for (const ev of status.events || []) {
+    if (ev.status !== "queued" && ev.status !== "leased") continue;
+    const age = (nowMs - Date.parse(ev.created_at)) / 1000;
+    if (age > unackedSecs)
+      findings.push({ check: "unacked-events-aging", unit: ev.unit,
+        event: ev.id, age_secs: Math.round(age) });
+  }
+  for (const sub of status.subscribers || []) {
+    if (!sub.last_seen) continue;
+    const age = (nowMs - Date.parse(sub.last_seen)) / 1000;
+    if (age > staleSecs)
+      findings.push({ check: "subscriber-stale",
+        subscriber: sub.id, age_secs: Math.round(age) });
+  }
+  return findings;
+}
+
+export async function flowsDoctor(env = process.env, fetchImpl = fetch) {
+  const cfg = flowsClientConfig(env);
+  if (!cfg) return { findings: [{ check: "scheduler-unavailable",
+    detail: "task-flows client unconfigured" }], degraded: true };
+  try {
+    const r = await api(cfg, fetchImpl, "/status");
+    if (r.status !== 200 || !r.body)
+      return { findings: [{ check: "scheduler-unavailable",
+        detail: `status ${r.status}` }], degraded: true };
+    const findings = flowsDoctorFindings(r.body);
+    return { findings, degraded: findings.length > 0,
+      progress: r.body.progress || null, counts: r.body.counts };
+  } catch (e) {
+    return { findings: [{ check: "scheduler-unavailable",
+      detail: String(e.message || e) }], degraded: true };
+  }
+}
