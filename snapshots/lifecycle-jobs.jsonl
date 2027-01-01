@@ -1780,3 +1780,6 @@
 {"id":"job-mycbxx0i-dr5ehf","kind":"rag-reindex","tx":"tx-ed1d0e172564","hook":"tx.sealed","state":"queued","at":"2027-01-01T01:44:21.858Z"}
 {"id":"job-mycbxx0l-btw60o","kind":"kb-gap","tx":"tx-ed1d0e172564","hook":"tx.sealed","state":"queued","at":"2027-01-01T01:44:21.861Z"}
 {"id":"job-mycbxx0m-xmklwd","kind":"friction-review","tx":"tx-ed1d0e172564","hook":"tx.sealed","state":"queued","at":"2027-01-01T01:44:21.862Z"}
+{"id":"job-mycfxmz6-6xn8xw","kind":"rag-reindex","tx":"tx-75e0ee818451","hook":"tx.sealed","state":"queued","at":"2027-01-01T03:36:07.314Z"}
+{"id":"job-mycfxmz6-x48w2c","kind":"kb-gap","tx":"tx-75e0ee818451","hook":"tx.sealed","state":"queued","at":"2027-01-01T03:36:07.314Z"}
+{"id":"job-mycfxmz7-j0wmf4","kind":"friction-review","tx":"tx-75e0ee818451","hook":"tx.sealed","state":"queued","at":"2027-01-01T03:36:07.315Z"}
