@@ -23,15 +23,15 @@ export const EXAMPLES_DIR = join(ROOT, "examples");
 
 /** every taxonomy type: type string, example slug, proof route. */
 export const EXAMPLE_TYPES = [
-  { type: "static", slug: "static", proof: "deploy gates dev/preview dry-run + local file/health", deployEnvs: ["dev", "preview"] },
-  { type: "ssr-module", slug: "ssr-module", proof: "deploy gates dev/preview dry-run + render", deployEnvs: ["dev", "preview"] },
-  { type: "service", slug: "service", proof: "deploy gates dev/preview dry-run + handler health", deployEnvs: ["dev", "preview"] },
+  { type: "static", slug: "static", proof: "deploy gates dev/preview dry-run + local file/health", deployEnvs: ["dev", "preview", "prod"] },
+  { type: "ssr-module", slug: "ssr-module", proof: "deploy gates dev/preview dry-run + render", deployEnvs: ["dev", "preview", "prod"] },
+  { type: "service", slug: "service", proof: "deploy gates dev/preview dry-run + handler health", deployEnvs: ["dev", "preview", "prod"] },
   { type: "delegate-backed", slug: "delegate-backed", proof: "package/test: job validation + local worker", deployEnvs: [] },
   { type: "library/cli", slug: "library-cli", proof: "package/test: import + cli argv", deployEnvs: [] },
   { type: "agent", slug: "agent", proof: "package/test: onboarding/kb/tools readable", deployEnvs: [] },
   { type: "system", slug: "system", proof: "package/test: policy allow/deny", deployEnvs: [] },
   { type: "corpus", slug: "corpus", proof: "package/test: records parse + schema validation", deployEnvs: [] },
-  { type: "content", slug: "content", proof: "deploy gates dev/preview dry-run + render", deployEnvs: ["dev", "preview"] },
+  { type: "content", slug: "content", proof: "deploy gates dev/preview dry-run + render", deployEnvs: ["dev", "preview", "prod"] },
   { type: "client/app", slug: "client-app", proof: "package/test: app manifest + update-channel check", deployEnvs: [] },
   { type: "mcp-connector", slug: "mcp-connector", proof: "package/test: mcp.json endpoint/auth/tools + CONNECTOR.md declared", deployEnvs: [] },
 ];
@@ -164,7 +164,7 @@ export function scaffold({ type, name, dir, dryRun = false, tier = "preview-only
   const plan = { ok: true, type: entry.type, slug: entry.slug, name, tier,
     from: src, dir: target, dry_run: !!dryRun, files: files.map((f) => f.to),
     next: ["git enrollment via gh (casu workpath git-enrollment)",
-      "registry entry + dev/preview hosts when deployable",
+      "property creation: driver/new-project.py (one property, dev/preview/prod channels inherent + caddy)",
       "discord git logging evaluation (#git-misc/#git-projects public, #git-log registry)",
       "review casu.json embed.identity (title/description/canonical/og/twitter/favicon/theme) — scaffold renamed template identity, rendered metadata must match",
       "casu doctor verify (embed gate)"] };
@@ -190,6 +190,15 @@ export function scaffold({ type, name, dir, dryRun = false, tier = "preview-only
           : entry.type === "library/cli" ? [{ kind: "cli" }]
           : entry.type === "mcp-connector" ? [{ kind: "mcp" }]
           : entry.type === "corpus" ? [{ kind: "store" }] : [];
+        // one property, channels inherent (oz 2027-01-01):
+        // dev/preview/prod from birth, channel is a deploy
+        // parameter, never twin properties.
+        if (!data.channels) data.channels = {
+          dev: { host: `${name}.dev.casuconsulto.click` },
+          preview: { host: `${name}.preview.casuconsulto.click` },
+          prod: { host: `${name}.casuconsulto.click`,
+                  declared_only: true },
+        };
         if (!data.mcp) data.mcp = entry.type === "mcp-connector"
           ? { status: "stub", endpoint: null }
           : { status: "none", endpoint: null };
