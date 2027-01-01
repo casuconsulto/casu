@@ -253,9 +253,17 @@ export function createScriptableHandler(vars = {}, opts = {}) {
       const version = store.pins[component] || w.latest;
       const facts = factsOf(vars);
       const source = facts ? w.source(facts, version) : "";
+      // public base: host-router rewrites origin/base internally,
+      // so script_url must come from config/env, never req url.
+      const publicBase = vars.CASU_SCRIPTABLE_PUBLIC_BASE ||
+        (vars.CASU_ENV === "preview"
+          ? "https://api.casuconsulto.click/casu-preview"
+          : vars.CASU_ENV === "prod"
+            ? "https://api.casuconsulto.click/casu"
+            : `${url.origin}${base}`);
       return { ok: true, component, version,
         rendering: "scriptable",
-        script_url: `${url.origin}${base}/scriptable/script/${component}/${version}.js`,
+        script_url: `${publicBase}/scriptable/script/${component}/${version}.js`,
         sha256: source ? sha256(source) : null,
         generated_at: new Date(now()).toISOString() };
     };

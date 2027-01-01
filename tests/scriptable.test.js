@@ -131,6 +131,7 @@ describe("signed token", () => {
 describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
   const vars = () => ({
     CASU_BASE: "/casu",
+    CASU_ENV: "prod",
     CASU_SCRIPTABLE_STORE: path.join(
       fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-")), "store.json"),
     CASU_SCRIPTABLE_SIGNING_SECRET: "test-signing",
@@ -190,6 +191,8 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     expect(man.component).toBe("sober-counts");
     expect(man.version).toBe("1.0.0");
     expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.0.0.js");
+    expect(man.script_url).toBe(
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.0.0.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
       "/casu/scriptable/script/sober-counts/1.0.0.js",
