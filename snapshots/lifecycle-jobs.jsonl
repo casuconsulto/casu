@@ -1777,3 +1777,6 @@
 {"id":"job-mybfpiw2-7b37c8","kind":"friction-review","tx":"tx-4ab0aa0b7315","hook":"tx.sealed","state":"queued","at":"2026-12-31T10:42:02.594Z"}
 {"id":"job-mybfe9vk-1nigir","kind":"rag-reindex","tx":"tx-e9e64d17d3c9","hook":"tx.sealed","state":"done","at":"2026-12-31T10:33:17.696Z","result":{"ok":true,"tail":": 5880,\n    \"primary_chunks\": 4146,\n    \"casu\": 490,\n    \"wiki\": 700,\n    \"docs\": 68,\n    \"docs_primary\": 34,\n    \"docs_public\": 34,\n    \"docs_internal\": 0,\n    \"casu_primary\": 245,\n    \"wiki_primary\": 575,\n    \"registry_projects\": 107\n  },\n  \"index_path\": \"/home/hatch/.cache/casu/rag-index.json\"\n}\n"},"finishedAt":"2026-12-31T10:42:05.773Z"}
 {"id":"job-mybfe9vk-p7mzcn","kind":"kb-gap","tx":"tx-e9e64d17d3c9","hook":"tx.sealed","state":"done","at":"2026-12-31T10:33:17.696Z","result":{"ok":true,"gap":true,"detail":"no kb/spec touch in tx record"},"finishedAt":"2026-12-31T10:42:05.779Z"}
+{"id":"job-mycbxx0i-dr5ehf","kind":"rag-reindex","tx":"tx-ed1d0e172564","hook":"tx.sealed","state":"queued","at":"2027-01-01T01:44:21.858Z"}
+{"id":"job-mycbxx0l-btw60o","kind":"kb-gap","tx":"tx-ed1d0e172564","hook":"tx.sealed","state":"queued","at":"2027-01-01T01:44:21.861Z"}
+{"id":"job-mycbxx0m-xmklwd","kind":"friction-review","tx":"tx-ed1d0e172564","hook":"tx.sealed","state":"queued","at":"2027-01-01T01:44:21.862Z"}

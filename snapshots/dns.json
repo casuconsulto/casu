@@ -2,21 +2,19 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2027-01-01T01:00:06Z",
+  "generated_at": "2027-01-01T02:01:49Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": null,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 66,
+    "records": 63,
     "wildcard_covered": 72,
-    "intentional_no_record": 2,
-    "observed_mismatch": 1,
+    "intentional_no_record": 5,
+    "observed_mismatch": 0,
     "unobserved": 0
   },
-  "observed_mismatches": [
-    "offer.casuconsulto.click"
-  ],
+  "observed_mismatches": [],
   "unobserved": [],
   "records": [
     {
@@ -405,34 +403,6 @@
       "observed_matches_derived": true
     },
     {
-      "name": "gmp-spike.casuconsulto.click",
-      "type_derived": "A",
-      "target": "54.204.96.124",
-      "box": "ec2",
-      "provenance": "registry prod host of gmp-spike; manifest service ssh_host is ec2",
-      "observed": {
-        "a": [
-          "54.204.96.124"
-        ],
-        "cname": []
-      },
-      "observed_matches_derived": true
-    },
-    {
-      "name": "gmp.casuconsulto.click",
-      "type_derived": "A",
-      "target": "54.204.96.124",
-      "box": "ec2",
-      "provenance": "registry prod host of gmp; manifest service ssh_host is ec2",
-      "observed": {
-        "a": [
-          "54.204.96.124"
-        ],
-        "cname": []
-      },
-      "observed_matches_derived": true
-    },
-    {
       "name": "go.casuconsulto.click",
       "type_derived": "A",
       "target": "54.204.96.124",
@@ -601,18 +571,6 @@
         ]
       },
       "observed_matches_derived": true
-    },
-    {
-      "name": "offer.casuconsulto.click",
-      "type_derived": "A",
-      "target": "54.204.96.124",
-      "box": "ec2",
-      "provenance": "registry prod host of offer; no service ssh_host; ec2 canonical default post cloudzy migration final 2026-12-31, per-record form unverified",
-      "observed": {
-        "a": [],
-        "cname": []
-      },
-      "observed_matches_derived": false
     },
     {
       "name": "orchestration.casuconsulto.click",
@@ -1335,10 +1293,28 @@
   ],
   "intentional_no_record": [
     {
+      "name": "gmp-spike.casuconsulto.click",
+      "project": "gmp-spike",
+      "reason": "preview only; canonical flip is oz's call, no canonical dns until flip (stray canonical a record + caddy vhost to gmp backend removed from dns 2026-12-31, profiling item 2)",
+      "provenance": "registry prod dns_intentional_no_record of gmp-spike"
+    },
+    {
+      "name": "gmp.casuconsulto.click",
+      "project": "gmp",
+      "reason": "preview only; canonical flip is oz's call, no canonical dns until flip (stray canonical a record + caddy vhost to preview unit removed from dns 2026-12-31, profiling item 2)",
+      "provenance": "registry prod dns_intentional_no_record of gmp"
+    },
+    {
       "name": "noctis-remix.casuconsulto.click",
       "project": "noctis-remix",
       "reason": "canonical flip is oz's call; preview only, no canonical dns until flip (oz 2026-12-30)",
       "provenance": "registry prod dns_intentional_no_record of noctis-remix"
+    },
+    {
+      "name": "offer.casuconsulto.click",
+      "project": "offer",
+      "reason": "preview only; canonical flip is oz's call, no canonical dns until flip (oz 2026-12-31)",
+      "provenance": "registry prod dns_intentional_no_record of offer"
     },
     {
       "name": "wanderlust.casuconsulto.click",

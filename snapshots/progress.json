@@ -759,6 +759,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:26:46.133Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:28:26.507Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:56:46.792Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:59:40.395Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -768,14 +804,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T00:58:10.728Z",
+    "last_advance_at": "2027-01-01T01:59:40.395Z",
     "last_state_at": "2026-12-31T21:53:58.156Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-01T00:58:10.728Z",
+    "updated": "2027-01-01T01:59:40.395Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1489,6 +1525,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:26:46.161Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:26:48.443Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:56:46.839Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:56:50.226Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1498,14 +1570,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T00:56:47.728Z",
+    "last_advance_at": "2027-01-01T01:56:50.226Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T00:56:47.728Z",
+    "updated": "2027-01-01T01:56:50.226Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -2165,6 +2237,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:26:46.163Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:28:27.246Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:56:46.847Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-01T01:59:41.801Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -2174,14 +2282,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-01T00:58:11.416Z",
+    "last_advance_at": "2027-01-01T01:59:41.801Z",
     "last_state_at": "2026-12-31T21:53:58.192Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-01T00:58:11.416Z",
+    "updated": "2027-01-01T01:59:41.801Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -4100,6 +4208,43 @@
     "updated": "2026-12-31T21:39:22.903Z",
     "heartbeat_at": null,
     "terminal": null,
+    "test": false
+  },
+  "tx:tx-ed1d0e172564": {
+    "id": "tx:tx-ed1d0e172564",
+    "owner": "tx",
+    "label": "wordspace data split (profiling item 3)",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-ed1d0e172564",
+    "history": [
+      {
+        "at": "2027-01-01T01:44:22.069Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: wordspace data split shipped: bundle 71de42b5, doc 337kb, data hashed immutable; after-timings contaminated by vm egress degradation (example.com ttfb 3.6s)",
+        "kind": "advancing",
+        "terminal": "done: wordspace data split shipped: bundle 71de42b5, doc 337kb, data hashed immutable; after-timings contaminated by vm egress degradation (example.com ttfb 3.6s)"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-01T01:44:22.069Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: wordspace data split shipped: bundle 71de42b5, doc 337kb, data hashed immutable; after-timings contaminated by vm egress degradation (example.com ttfb 3.6s)",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-01T01:44:22.069Z",
+    "updated": "2027-01-01T01:44:22.069Z",
+    "heartbeat_at": null,
+    "terminal": "done: wordspace data split shipped: bundle 71de42b5, doc 337kb, data hashed immutable; after-timings contaminated by vm egress degradation (example.com ttfb 3.6s)",
     "test": false
   }
 }
