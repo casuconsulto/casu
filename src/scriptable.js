@@ -541,7 +541,11 @@ async function ensureToken(status) {
     } catch (e) {}
     if (!meta || meta.version !== man.data.version ||
         !fm.fileExists(cachePath)) {
-      const script = await req(man.data.script_url, { headers: auth });
+      // construct from own base: manifest script_url host is
+      // advisory (host-router rewrites origins server-side).
+      const scriptUrl = BASE + "/script/" + COMPONENT + "/" +
+        man.data.version + ".js";
+      const script = await req(scriptUrl, { headers: auth });
       if (script.status !== 200 || !script.text)
         throw new Error("script download failed: http " + script.status);
       fm.writeString(cachePath, script.text);
