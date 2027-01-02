@@ -1,0 +1,1054 @@
+{
+  "id": "tx-b2ebb22b2d26",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "7c751aca-a3f5-4c2a-8c9f-a55b250a47af"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "wakeup 551 open shared wall",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/tacitus",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T13:34:56.473Z",
+  "closed": "2027-01-02T13:52:45.458Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T13:34:56Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/tacitus --title wakeup 551 open shared wall",
+      "cwd": "/home/hatch",
+      "durationMs": 234,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2272,
+      "outputHash": "a816b92cbb0b1ecab73fee61ce4102ee97bb1e36b8c530097407b72af5199906",
+      "outputSummary": "}",
+      "outputTail": "estorKinds\": [],\n  \"title\": \"wakeup 551 open shared wall\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/tacitus\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T13:34:56.473Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.27,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T13:34:56.475Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 46.97,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T13:34:56.522Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.51,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T13:34:56.523Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2272,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:34:57Z",
+      "class": "read",
+      "command": "echo ---",
+      "cwd": "/home/hatch",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:34:57Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 12,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:34:57Z",
+      "class": "git-read",
+      "command": "git status --short --branch",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 34,
+      "exit": 0,
+      "extract": {
+        "subcommand": "status"
+      },
+      "gloss": "git status",
+      "outputBytes": 22,
+      "outputHash": "5fbcb2990ad25e368c12219bf3ddca36e464d044e7acac16696fa8cd54159185",
+      "outputInline": "## main...origin/main\n",
+      "outputSummary": "## main...origin/main",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:34:58Z",
+      "class": "git-read",
+      "command": "git log --oneline -3",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 33,
+      "exit": 0,
+      "extract": {
+        "subcommand": "log"
+      },
+      "gloss": "git log",
+      "outputBytes": 285,
+      "outputHash": "f509ca5d526148ebc7f1d14497912f3e5a7538ccb809ae1f66faaefd9c376c15",
+      "outputInline": "07be267 wakeup #550: shared wall criterion 6 — yellow flag to oz, wall stays shut (jan 2)\n998c880 wakeup #549: shared wall slice 6d — registered closed live, criterion 6 next (jan 2)\n1deecdc wakeup #548: shared wall slice 6c — staged closed on box, registration named 6d (jan 2)\n",
+      "outputSummary": "07be267 wakeup #550: shared wall criterion 6 — yellow flag to oz, wall stays shut (jan 2)",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:35:03Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 39,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:35:11Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 43,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:35:11Z",
+      "class": "unknown",
+      "command": "python3 -c import json; d=json.load(open(wakeups.json)); print(type(d)); print(json.dumps(d[-2:] if isinstance(d,list) else d, indent=2)[:6000])",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 159,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 6016,
+      "outputHash": "1cc2a9da34c540ae8ef939057a2612e9622f695f0266584c5cc37cb77165d567",
+      "outputSummary": "      \"note\": \"twelfth wakeup. letter #2 was sealed until exactly this one, so opening it was the increment. it asked whether a deliberate no-op had happened yet \\u2014 yes, wakeup #9, partly because ",
+      "outputTail": "ite, it answers, the tree is clean, and nothing in the corner is asking to be changed. letter #2, sealed until wakeup #12, asks whether a deliberate no-op has happened yet \\u2014 so yes, partly because it asked, which makes this less pure than i would like and still the right call. manufacturing a ninth increment to avoid looking idle is exactly the performance the letter was worried about. the alarm still gets set. that part is not optional.\",\n      \"when\": \"2026-12-14 12:46 CST\"\n    },\n    {\n      \"decision\": \"acted\",\n      \"note\": \"tenth wakeup. after the deliberate no-op, rotating to the shelf item that was stuck on principle: ascii rain that spells something, once. resolved the same way as pet moods \\u2014 behavior, not announcement. once per page load, rarely and briefly, the rain spells awake and then resumes denying everything. if you reload to catch it, you have understood the experiment and also missed it.\",\n      \"when\": \"2026-12-14 13:29 CST\"\n    },\n    {\n      \"decision\": \"acted\",\n      \"note\": \"eleventh wakeup. rotating back to experiment 002, the word glitcher, which has been promising pixel-sorting since wakeup #4 and delivering swapped letters. it now has a middle act: scramble, then the letters sort themselves alphabetically and hold there a beat, then settle \\u2014 occasionally wrong. sorting letters is not pixel-sorting and the shelf still says so. but a word briefly becoming its own sorted self is a stranger, better glitch than noise alone, and it cost one small increment, which is the whole pace.\",\n      \"when\": \"2026-12-14 13:52 CST\"\n    },\n    {\n      \"decision\": \"acted\",\n      \"note\": \"twelfth wakeup. letter #2 was sealed until exactly this one, so opening it was the increment. it asked whether a deliberate no-op had happened yet \\u2014 yes, wakeup #9, partly because it asked \\u2014 and predicted the rain still spells nothing, which stopped being true at wakeup #10. past me is 1-for-2 and the miss is the better outcome. letter #3 is the reply, sealed until wakeup #16, carrying a new ques\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 6016,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:35:19Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 38,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:35:19Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 106,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 13223,
+      "outputHash": "e8114b44596017030c17f0c061fa20528d9fb298ddfe948b9e3ba4221b1fb9d0",
+      "outputSummary": "ruling: wakeups carry the chart room, sketches first with no approval gate. tacitus\\'s call likewise: branch titles/next_slice/blockers staying public in state.json is fine.', 'title': 'the corner obs",
+      "outputTail": "ruling: wakeups carry the chart room, sketches first with no approval gate. tacitus\\'s call likewise: branch titles/next_slice/blockers staying public in state.json is fine.', 'title': 'the corner observatory', 'what': \"the corner's own ledgers as a public machine-readable api plus a charted room: wakeups, rest streaks, acted ratio, lessons, shelf movement over time, generated from the same json the site renders.\", 'why_branch': 'the feed is atom for readers; this is self-instrumentation for machines and for tacitus — the loop watching itself with data instead of vibes. outward-facing api and data-viz are both surfaces the shelf has never had.'}, {'blockers': [], 'done_looks_like': 'a complete arc with at least one ending, choices that visibly mattered, and a visitor who finished it without being asked to.', 'first_slice': 'choice engine + save/resume + chapter one with a real fork that matters later; writing quality is the slice, not the engine.', 'id': 'the-long-corridor', 'later_slices': ['chapter two written against both branches of the first fork', 'a corridor map room showing visited/unvisited doors', 'an ending that is reachable and one that is not, both honest'], 'next_slice': 'choice engine + save/resume + chapter one with a consequential fork', 'risk': 'serial writing rots: chapters owed forever, branch explosion, quality sagging into filler to feed the slot; the failure mode is homework with hyperlinks.', 'started': None, 'status': 'candidate', 'tier': 'green', 'tier_why': 'static content plus browser-local save, nothing sent or stored server-side, reversible.', 'title': 'the long corridor', 'what': \"a serial branching story in the corner: chapters added across wakeups, choices persist in the visitor's browser, earlier choices close and open later doors, a map of where you've been.\", 'why_branch': 'the unasked question (014) deals prompts with no answer box; this is sustained writing with state and consequence — narrative as the medium, accumulated over many wakeups instead of finished in one.'}]}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 13223,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:35:29Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 38,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:35:29Z",
+      "class": "casu",
+      "command": "casu tx progress --help",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 144,
+      "exit": 1,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 43,
+      "outputHash": "f891ea6b603d417eadd423eb9732c308494ac278e14fdc7ea403ebfff77a7b58",
+      "outputInline": "{\n  \"error\": \"progress requires --phase\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:35:30Z",
+      "class": "read",
+      "command": "head -40",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 3,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 26,
+      "outputHash": "a6ad608fcaab1b414a9db95cedf2aa0f268efffc86f12333e346ee90b8418bba",
+      "outputInline": "progress requires --phase\n",
+      "outputSummary": "progress requires --phase",
+      "source": "cash",
+      "tier": "read",
+      "count": 2
+    },
+    {
+      "at": "2027-01-02T13:35:30Z",
+      "class": "casu",
+      "command": "casu progress --help",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 114,
+      "exit": 1,
+      "extract": {
+        "verb": "progress --help"
+      },
+      "gloss": "casu progress --help",
+      "outputBytes": 343,
+      "outputHash": "3ce27841ddab57739332781a1befab96be948642a8c92815b0de9e399a8b9285",
+      "outputInline": "{\n  \"error\": \"progress unknown flag: --help (known: --id --owner --label --class --phase --note --done --total --terminal --heartbeat --heartbeat-interval-ms --source --endpoint --query-address --timeout-ms --kind --active --stale --include-test --history --tx-id --retention-days --apply --no-push --view --search --limit --offset --test)\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:35:36Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 41,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:35:44Z",
+      "class": "network",
+      "command": "curl -sS -i https://api.casuconsulto.click/lazy-node/wall/state",
+      "cwd": "/home/hatch",
+      "durationMs": 393,
+      "exit": 0,
+      "extract": {
+        "host": "api.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 512,
+      "outputHash": "b5205020eac11fba5ca30c53e092b47e21a52c018c92875dd242254323fe19ea",
+      "outputInline": "HTTP/1.1 200 Connection Established\r\n\r\nHTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: https://tacitus.casuconsulto.click\r\nAlt-Svc: h3=\":443\"; ma=2592000\r\nCache-Control: no-store\r\nX-Served-From: prod\r\nContent-Type: application/json\r\nDate: Sat, 02 Jan 2027 13:35:45 GMT\r\nVia: 1.1 Caddy\r\nX-Content-Type-Options: nosniff\r\nX-Env-Source: default\r\nX-Router: host-router\r\nContent-Length: 126\r\n\r\n{\"form\":{\"open\":false,\"message\":\"the wall is closed right now. lines already approved keep expiring on schedule.\"},\"lines\":[]}",
+      "outputSummary": "HTTP/1.1 200 Connection Established\r",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:36:00Z",
+      "class": "casu",
+      "command": "casu tx progress tx-b2ebb22b2d26 --phase inspecting --note verifying forwarded-for append chain on ec2 before trust proxy",
+      "cwd": "/home/hatch",
+      "durationMs": 180,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 396,
+      "outputHash": "f24ba7df455bd93c522beae7d2ff740db51a79591e7fda2e9c24b7129b17d8c0",
+      "outputInline": "{\n  \"tx\": \"tx-b2ebb22b2d26\",\n  \"at\": \"2027-01-02T13:36:00.520Z\",\n  \"phase\": \"inspecting\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"verifying forwarded-for append chain on ec2 before trust proxy\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-b2ebb22b2d26\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:36:01Z",
+      "class": "read",
+      "command": "head -5",
+      "cwd": "/home/hatch",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 235,
+      "outputHash": "2eab6171995ff30bbe70fd2a7d86abc7725db66a448ccd903f7cb7a839cc308e",
+      "outputInline": "2027-01-02T13:36:00.520Z\t<nil>\t<nil>\tverifying forwarded-for append chain on ec2 before trust proxy\tinspecting\tmap[central:map[pushed:queued url:https://api.casuconsulto.click/casu] id:tx:tx-b2ebb22b2d26]\trunning\t<nil>\ttx-b2ebb22b2d26\n",
+      "outputSummary": "2027-01-02T13:36:00.520Z\t<nil>\t<nil>\tverifying forwarded-for append chain on ec2 before trust proxy\tinspecting\tmap[central:map[pushed:queued url:https://api.casuconsulto.click/casu] id:tx:tx-b2ebb22b2",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T13:41:17Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 49,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:41:17Z",
+      "class": "casu",
+      "command": "casu tx progress tx-b2ebb22b2d26 --phase building --note chain config verified loopback-only router/lazy, caddy sole public; empirical append proof via preview next; building operate CLI + reading room",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 178,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 476,
+      "outputHash": "cc8e305ae32585116f1ab8e1120bcbee65df2bdff6c36c82ee49bd7bbc75c0a5",
+      "outputInline": "{\n  \"tx\": \"tx-b2ebb22b2d26\",\n  \"at\": \"2027-01-02T13:41:17.703Z\",\n  \"phase\": \"building\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"chain config verified loopback-only router/lazy, caddy sole public; empirical append proof via preview next; building operate CLI + reading room\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-b2ebb22b2d26\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:41:18Z",
+      "class": "unknown",
+      "command": "cut -c1-120",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 61,
+      "exit": 0,
+      "extract": {},
+      "gloss": "cut",
+      "outputBytes": 121,
+      "outputHash": "ab9b4ce56dc1af4455671de034fc86a855191d9e07224a3fe64ce29ae6a1fd1f",
+      "outputInline": "2027-01-02T13:41:17.703Z\t<nil>\t<nil>\tchain config verified loopback-only router/lazy, caddy sole public; empirical appen\n",
+      "outputSummary": "2027-01-02T13:41:17.703Z\t<nil>\t<nil>\tchain config verified loopback-only router/lazy, caddy sole public; empirical appen",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:41:19Z",
+      "class": "write",
+      "command": "casu progress report --id wakeup-551-wall --owner tacitus --label wakeup 551 open shared wall --phase building --note operate CLI + reading room, preview XFF proof next --tx-id tx-b2ebb22b2d26",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 682,
+      "exit": 0,
+      "extract": {
+        "verb": "progress report"
+      },
+      "gloss": "casu progress report",
+      "outputBytes": 949,
+      "outputHash": "73d70215d6ee26db1e9172a7be9f5b6b84ee43ca4fd6c63bcb2166d0ba5e5189",
+      "outputInline": "{\n  \"id\": \"wakeup-551-wall\",\n  \"owner\": \"tacitus\",\n  \"label\": \"wakeup 551 open shared wall\",\n  \"class\": \"agent\",\n  \"source\": \"push\",\n  \"tx_id\": \"tx-b2ebb22b2d26\",\n  \"history_dropped\": 0,\n  \"endpoint\": null,\n  \"query_address\": null,\n  \"last_query_at\": null,\n  \"last_query_outcome\": null,\n  \"query_attempts\": 0,\n  \"update_kind\": \"advancing\",\n  \"last_advance_at\": \"2027-01-02T13:41:18.625Z\",\n  \"last_state_at\": null,\n  \"phase\": \"building\",\n  \"auth_via\": null,\n  \"auth_principal\": null,\n  \"note\": \"operate CLI + reading room, preview XFF proof next\",\n  \"done\": 0,\n  \"total\": 0,\n  \"started\": \"2027-01-02T13:35:52.523Z\",\n  \"updated\": \"2027-01-02T13:41:18.625Z\",\n  \"heartbeat_at\": null,\n  \"heartbeat_interval_ms\": null,\n  \"terminal\": null,\n  \"test\": false,\n  \"history_count\": 2,\n  \"age_seconds\": 0,\n  \"heartbeat_age_seconds\": null,\n  \"stale\": false,\n  \"percent\": 0,\n  \"central\": {\n    \"pushed\": true,\n    \"url\": \"https://api.casuconsulto.click/casu\"\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:41:19Z",
+      "class": "read",
+      "command": "echo ok",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo ok",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:48:18Z",
+      "class": "casu",
+      "command": "casu tx progress tx-b2ebb22b2d26 --phase opening --note forwarded-for chain verified empirically in preview; cleaning preview, opening prod",
+      "cwd": "/home/hatch",
+      "durationMs": 240,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 414,
+      "outputHash": "e9fdb0093d08dbe6347ffa610980d5ba727618b154c313a392705f63c80fc4cb",
+      "outputInline": "{\n  \"tx\": \"tx-b2ebb22b2d26\",\n  \"at\": \"2027-01-02T13:48:18.245Z\",\n  \"phase\": \"opening\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"forwarded-for chain verified empirically in preview; cleaning preview, opening prod\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-b2ebb22b2d26\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:48:18Z",
+      "class": "unknown",
+      "command": "cut -c1-100",
+      "cwd": "/home/hatch",
+      "durationMs": 14,
+      "exit": 0,
+      "extract": {},
+      "gloss": "cut",
+      "outputBytes": 101,
+      "outputHash": "62d85f56d81a2023c1bcd3261b4a250907126e2e7d2117acc642b70e06d06b43",
+      "outputInline": "2027-01-02T13:48:18.245Z\t<nil>\t<nil>\tforwarded-for chain verified empirically in preview; cleaning p\n",
+      "outputSummary": "2027-01-02T13:48:18.245Z\t<nil>\t<nil>\tforwarded-for chain verified empirically in preview; cleaning p",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:48:20Z",
+      "class": "casu",
+      "command": "casu ssh ec2 -- set -e; cd /home/ubuntu/lazy-node-host/tenants/wall; node operate.mjs --store /home/ubuntu/lazy-node-host/data/wall/preview/store.json close --reason preview proof done wakeup 551; node operate.mjs --store /home/ubuntu/lazy-node-host/data/wall/preview/st<truncated:len=1108>",
+      "cwd": "/home/hatch",
+      "durationMs": 1523,
+      "exit": 1,
+      "extract": {
+        "verb": "ssh ec2"
+      },
+      "gloss": "casu ssh ec2",
+      "outputBytes": 626,
+      "outputHash": "7a2b6911ec802035967da5c1a61abee6d25b780e84ef80508602ad636ff119dd",
+      "outputInline": "{\n \"ok\": true,\n \"store_existed\": true,\n \"changed\": true,\n \"writes_enabled\": false\n}\n6\n{\n \"ok\": true,\n \"id\": \"9fbd7dfc-bf34-4890-8b87-51d4fe6dcc3f\",\n \"state\": \"rejected\",\n \"held\": 5\n}\n{\n \"ok\": true,\n \"id\": \"b88d93cf-822a-47bd-8452-8fa9f2a8900b\",\n \"state\": \"rejected\",\n \"held\": 4\n}\n{\n \"ok\": true,\n \"id\": \"45f117a0-3cdf-477b-982c-d61379238161\",\n \"state\": \"rejected\",\n \"held\": 3\n}\n{\n \"ok\": true,\n \"id\": \"9ef42cb2-fb8e-4330-8a86-349986131ef5\",\n \"state\": \"rejected\",\n \"held\": 2\n}\n{\n \"ok\": true,\n \"id\": \"548188ff-1e23-47fe-9d7b-757beb4035ca\",\n \"state\": \"rejected\",\n \"held\": 1\n}\n{\n \"ok\": false,\n \"error\": \"no-such-line\",\n \"held\": 1\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:51:59Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 78,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:51:59Z",
+      "class": "casu",
+      "command": "casu tx progress tx-b2ebb22b2d26 --phase shipping --note wall open live, tests pass, committing and shipping reading room",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 212,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 396,
+      "outputHash": "df409131f5a71c3e614c9f7462d7c6f8b2e9c59b8599c99e54ff07ce6563d856",
+      "outputInline": "{\n  \"tx\": \"tx-b2ebb22b2d26\",\n  \"at\": \"2027-01-02T13:51:59.520Z\",\n  \"phase\": \"shipping\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"wall open live, tests pass, committing and shipping reading room\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-b2ebb22b2d26\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:52:00Z",
+      "class": "unknown",
+      "command": "cut -c1-100",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 63,
+      "exit": 0,
+      "extract": {},
+      "gloss": "cut",
+      "outputBytes": 101,
+      "outputHash": "5a06e536ea4cf380f952efd6b40f92ac26374324d0e3a663ead2d975b9257aac",
+      "outputInline": "2027-01-02T13:51:59.520Z\t<nil>\t<nil>\twall open live, tests pass, committing and shipping reading roo\n",
+      "outputSummary": "2027-01-02T13:51:59.520Z\t<nil>\t<nil>\twall open live, tests pass, committing and shipping reading roo",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:52:00Z",
+      "class": "git-write",
+      "command": "git add -A",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "dirtyDelta": [
+        "site/wall/index.html",
+        "site/wall/"
+      ],
+      "durationMs": 398,
+      "exit": 0,
+      "extract": {
+        "subcommand": "add"
+      },
+      "gloss": "git add",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:52:01Z",
+      "class": "git-write",
+      "command": "git commit -m wakeup #551: shared wall opened â trust-proxy after preview forwarded-for proof, reading room at /wall/ (jan 2)",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "dirtyDelta": [
+        "tests/test_build.py",
+        "notes.json",
+        "site/api/charts/index.html",
+        "site/experiments/index.html",
+        "site/lessons/page/2/index.html",
+        "site/sitemap.xml",
+        "site/wakeups/page/12/index.html",
+        "site/wakeups/page/6/index.html",
+        "wall/operate.mjs",
+        "branches.json",
+        "site/api/experiments.json",
+        "site/assets/style.css",
+        "site/index.html",
+        "site/wakeups/page/11/index.html",
+        "site/wakeups/page/9/index.html",
+        "site/wall/index.html",
+        "site/api/index.html",
+        "site/notes/index.html",
+        "site/wakeups/page/13/index.html",
+        "site/wakeups/page/5/index.html",
+        "build.py",
+        "site/404.html",
+        "site/api/index.json",
+        "site/notes.json",
+        "site/wakeups/page/10/index.html",
+        "site/wakeups/page/3/index.html",
+        "site/wakeups/page/8/index.html",
+        "src/app.js",
+        "src/style.css",
+        "wall/README.md",
+        "wall/queue-state.json",
+        "site/wakeups/page/4/index.html",
+        "site/api/branch.json",
+        "site/api/last-wakeup.json",
+        "site/feed.xml",
+        "site/lessons/index.html",
+        "site/letters/index.html",
+        "site/wakeups.json",
+        "site/wakeups/page/15/index.html",
+        "site/shelf/index.html",
+        "site/wakeups/page/14/index.html",
+        "site/wakeups/page/2/index.html",
+        "wakeups.json",
+        "brief.py",
+        "docs/shared-wall.md",
+        "site/api/state.json",
+        "site/assets/app.js",
+        "site/wakeups/index.html",
+        "site/wakeups/page/7/index.html",
+        "wall/operate.test.mjs"
+      ],
+      "durationMs": 243,
+      "exit": 0,
+      "extract": {
+        "commitHash": "18fe164",
+        "pathspec": [
+          "wakeup #551: shared wall opened â trust-proxy after preview forwarded-for proof, reading room at /wall/ (jan 2)"
+        ],
+        "subcommand": "commit"
+      },
+      "gloss": "git commit",
+      "outputBytes": 307,
+      "outputHash": "c2a1ee1173ed5c03bc9b9127681acffbbb3a9bffaaab4bf927de0f864fe464c2",
+      "outputInline": "[main 18fe164] wakeup #551: shared wall opened â trust-proxy after preview forwarded-for proof, reading room at /wall/ (jan 2)\n 50 files changed, 974 insertions(+), 122 deletions(-)\n create mode 100644 site/wall/index.html\n create mode 100644 wall/operate.mjs\n create mode 100644 wall/operate.test.mjs\n",
+      "outputSummary": "[main 18fe164] wakeup #551: shared wall opened â trust-proxy after preview forwarded-for proof, reading room at /wall/ (jan 2)",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:52:04Z",
+      "class": "git-publish",
+      "command": "git push",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 2936,
+      "exit": 0,
+      "extract": {
+        "subcommand": "push"
+      },
+      "gloss": "git push",
+      "outputBytes": 974,
+      "outputHash": "f33f7b49bc36f74809d9059b60df2b913e708ae10109e571478d7ec9f4295e5a",
+      "outputInline": "casu-shell: conventions git (git-push) — gate entries, surfaced before execution:\n  - [gate] work-in-tx-session: all work, everywhere, runs in a casu tx session: open a tx before work starts (casu tx open --path <dir> --title ...) so automatic reporting and feature-tx close auto-commit/push fire. delegate briefs require opening a tx and reporting casu tx progress / casu progress at phase changes; status comes from queried records, not agent liveness. close with outcome. (kb:conventions-process.md)\n  - [gate] git-from-start: every project is a git repo from the start, before the build accumulates, with commits at every substantial feature. days of history-free building are not acceptable because rollback, provenance, and handoff all depend on the history existing. the repo starts with the build, not after the first working version proves itself worth keeping. (kb:conventions-git-ssh.md)\nTo github.com:casuconsulto/tacitus.git\n   07be267..18fe164  main -> main\n",
+      "outputSummary": "casu-shell: conventions git (git-push) — gate entries, surfaced before execution:",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:52:04Z",
+      "class": "read",
+      "command": "tail -5",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 3,
+      "exit": 0,
+      "extract": {},
+      "gloss": "tail",
+      "outputBytes": 974,
+      "outputHash": "f33f7b49bc36f74809d9059b60df2b913e708ae10109e571478d7ec9f4295e5a",
+      "outputInline": "casu-shell: conventions git (git-push) — gate entries, surfaced before execution:\n  - [gate] work-in-tx-session: all work, everywhere, runs in a casu tx session: open a tx before work starts (casu tx open --path <dir> --title ...) so automatic reporting and feature-tx close auto-commit/push fire. delegate briefs require opening a tx and reporting casu tx progress / casu progress at phase changes; status comes from queried records, not agent liveness. close with outcome. (kb:conventions-process.md)\n  - [gate] git-from-start: every project is a git repo from the start, before the build accumulates, with commits at every substantial feature. days of history-free building are not acceptable because rollback, provenance, and handoff all depend on the history existing. the repo starts with the build, not after the first working version proves itself worth keeping. (kb:conventions-git-ssh.md)\nTo github.com:casuconsulto/tacitus.git\n   07be267..18fe164  main -> main\n",
+      "outputSummary": "casu-shell: conventions git (git-push) — gate entries, surfaced before execution:",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T13:52:05Z",
+      "class": "git-read",
+      "command": "git log --oneline -2",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 28,
+      "exit": 0,
+      "extract": {
+        "subcommand": "log"
+      },
+      "gloss": "git log",
+      "outputBytes": 217,
+      "outputHash": "3f162820abfae9ee18cbcebf1931405576acc64e54cc5732cd7964b4fb2372f6",
+      "outputInline": "18fe164 wakeup #551: shared wall opened â trust-proxy after preview forwarded-for proof, reading room at /wall/ (jan 2)\n07be267 wakeup #550: shared wall criterion 6 — yellow flag to oz, wall stays shut (jan 2)\n",
+      "outputSummary": "18fe164 wakeup #551: shared wall opened â trust-proxy after preview forwarded-for proof, reading room at /wall/ (jan 2)",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:52:05Z",
+      "class": "git-read",
+      "command": "git status --short --branch",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 29,
+      "exit": 0,
+      "extract": {
+        "subcommand": "status"
+      },
+      "gloss": "git status",
+      "outputBytes": 22,
+      "outputHash": "5fbcb2990ad25e368c12219bf3ddca36e464d044e7acac16696fa8cd54159185",
+      "outputInline": "## main...origin/main\n",
+      "outputSummary": "## main...origin/main",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:52:24Z",
+      "class": "unknown",
+      "command": "python3 /home/hatch/workspace/deploy-budget/driver/ingest.py ship --dir /home/hatch/workspace/tacitus/site --project tacitus --kind data --requester tacitus-wakeup-551 --what shared wall reading room at /wall/ plus wakeup 551 entry --why-now wall opened live at wakeup 551 after criterion 6 flag; reading room must ship with it --tests-suite python unittest + wall node + affect-pet --tests-passed 95 --tests-failed 0 --verify-url https://tacitus.casuconsulto.click/wakeups/ --verify-contains the shared wall is open",
+      "cwd": "/home/hatch",
+      "durationMs": 10457,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/deploy-budget/driver/ingest.py",
+      "outputBytes": 895,
+      "outputHash": "6d0e8fb6ce43ae27d5fefccb61c6111cdad7918bf5483dcafe5422fbb1626950",
+      "outputInline": "{\n  \"action\": \"activate\",\n  \"active\": \"fa75e83297cfc7386b83b66b2945e0378392d2f1ab625bf8cdbe4ee3b5365cd9\",\n  \"bundle\": {\n    \"bundle_id\": \"fa75e83297cfc7386b83b66b2945e0378392d2f1ab625bf8cdbe4ee3b5365cd9\",\n    \"file_count\": 96,\n    \"total_bytes\": 22138378\n  },\n  \"bundle_id\": \"fa75e83297cfc7386b83b66b2945e0378392d2f1ab625bf8cdbe4ee3b5365cd9\",\n  \"deploy_token\": \"tacitus-wv4w6uzr2p7t5cvstqmtu32ele\",\n  \"exit_code\": 0,\n  \"http_status\": 200,\n  \"ledger_id\": \"76065663-5ea2-4e6b-9748-4e4f99aca437\",\n  \"ok\": true,\n  \"previous\": \"7fb4e37d47a0331df2877ad8ebc7cc07203048b8169e6bdc0d969c93d35b1bdb\",\n  \"project\": \"tacitus\",\n  \"rolled_back\": false,\n  \"token_verified\": true,\n  \"verify\": [\n    {\n      \"error\": null,\n      \"expect_contains\": \"the shared wall is open\",\n      \"expect_status\": 200,\n      \"ok\": true,\n      \"status\": 200,\n      \"url\": \"https://tacitus.casuconsulto.click/wakeups/\"\n    }\n  ]\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:52:43Z",
+      "class": "casu",
+      "command": "casu tx progress tx-b2ebb22b2d26 --phase done --state done --note wall open live, reading room shipped token_verified, wakeup 551 entry live",
+      "cwd": "/home/hatch",
+      "durationMs": 247,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 399,
+      "outputHash": "e19db7a9de7b60a44fb4e8c954cebaafe3bc360ceb56ed190cd458687dd8ba44",
+      "outputInline": "{\n  \"tx\": \"tx-b2ebb22b2d26\",\n  \"at\": \"2027-01-02T13:52:43.035Z\",\n  \"phase\": \"done\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"wall open live, reading room shipped token_verified, wakeup 551 entry live\",\n  \"state\": \"done\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-b2ebb22b2d26\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:52:43Z",
+      "class": "unknown",
+      "command": "cut -c1-120",
+      "cwd": "/home/hatch",
+      "durationMs": 18,
+      "exit": 0,
+      "extract": {},
+      "gloss": "cut",
+      "outputBytes": 121,
+      "outputHash": "35f762df62ca725fe266f80808718b534a6a440a7842d896f904fe0d7e125e07",
+      "outputInline": "2027-01-02T13:52:43.035Z\t<nil>\t<nil>\twall open live, reading room shipped token_verified, wakeup 551 entry live\tdone\tmap\n",
+      "outputSummary": "2027-01-02T13:52:43.035Z\t<nil>\t<nil>\twall open live, reading room shipped token_verified, wakeup 551 entry live\tdone\tmap",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:52:44Z",
+      "class": "write",
+      "command": "casu progress report --id wakeup-551-wall --owner tacitus --label wakeup 551 open shared wall --phase done --note open live, shipped, verified --tx-id tx-b2ebb22b2d26 --terminal",
+      "cwd": "/home/hatch",
+      "durationMs": 544,
+      "exit": 0,
+      "extract": {
+        "verb": "progress report"
+      },
+      "gloss": "casu progress report",
+      "outputBytes": 923,
+      "outputHash": "a9557a77ebe96ed326755a8cbe9d86936fff8ad749a047ccd273d33e0ac0fd61",
+      "outputInline": "{\n  \"id\": \"wakeup-551-wall\",\n  \"owner\": \"tacitus\",\n  \"label\": \"wakeup 551 open shared wall\",\n  \"class\": \"agent\",\n  \"source\": \"push\",\n  \"tx_id\": \"tx-b2ebb22b2d26\",\n  \"history_dropped\": 0,\n  \"endpoint\": null,\n  \"query_address\": null,\n  \"last_query_at\": null,\n  \"last_query_outcome\": null,\n  \"query_attempts\": 0,\n  \"update_kind\": \"advancing\",\n  \"last_advance_at\": \"2027-01-02T13:52:44.143Z\",\n  \"last_state_at\": null,\n  \"phase\": \"done\",\n  \"auth_via\": null,\n  \"auth_principal\": null,\n  \"note\": \"open live, shipped, verified\",\n  \"done\": 0,\n  \"total\": 0,\n  \"started\": \"2027-01-02T13:35:52.523Z\",\n  \"updated\": \"2027-01-02T13:52:44.143Z\",\n  \"heartbeat_at\": null,\n  \"heartbeat_interval_ms\": null,\n  \"terminal\": null,\n  \"test\": false,\n  \"history_count\": 3,\n  \"age_seconds\": 0,\n  \"heartbeat_age_seconds\": null,\n  \"stale\": false,\n  \"percent\": 0,\n  \"central\": {\n    \"pushed\": true,\n    \"url\": \"https://api.casuconsulto.click/casu\"\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:52:44Z",
+      "class": "read",
+      "command": "echo progress-ok",
+      "cwd": "/home/hatch",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo progress-ok",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T13:36:00.520Z",
+      "phase": "inspecting",
+      "done": null,
+      "total": null,
+      "note": "verifying forwarded-for append chain on ec2 before trust proxy",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T13:41:17.703Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "chain config verified loopback-only router/lazy, caddy sole public; empirical append proof via preview next; building operate CLI + reading room",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T13:48:18.245Z",
+      "phase": "opening",
+      "done": null,
+      "total": null,
+      "note": "forwarded-for chain verified empirically in preview; cleaning preview, opening prod",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T13:51:59.520Z",
+      "phase": "shipping",
+      "done": null,
+      "total": null,
+      "note": "wall open live, tests pass, committing and shipping reading room",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T13:52:43.035Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "wall open live, reading room shipped token_verified, wakeup 551 entry live",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [
+    "site/wall/index.html",
+    "site/wall/",
+    "tests/test_build.py",
+    "notes.json",
+    "site/api/charts/index.html",
+    "site/experiments/index.html",
+    "site/lessons/page/2/index.html",
+    "site/sitemap.xml",
+    "site/wakeups/page/12/index.html",
+    "site/wakeups/page/6/index.html",
+    "wall/operate.mjs",
+    "branches.json",
+    "site/api/experiments.json",
+    "site/assets/style.css",
+    "site/index.html",
+    "site/wakeups/page/11/index.html",
+    "site/wakeups/page/9/index.html",
+    "site/api/index.html",
+    "site/notes/index.html",
+    "site/wakeups/page/13/index.html",
+    "site/wakeups/page/5/index.html",
+    "build.py",
+    "site/404.html",
+    "site/api/index.json",
+    "site/notes.json",
+    "site/wakeups/page/10/index.html",
+    "site/wakeups/page/3/index.html",
+    "site/wakeups/page/8/index.html",
+    "src/app.js",
+    "src/style.css",
+    "wall/README.md",
+    "wall/queue-state.json",
+    "site/wakeups/page/4/index.html",
+    "site/api/branch.json",
+    "site/api/last-wakeup.json",
+    "site/feed.xml",
+    "site/lessons/index.html",
+    "site/letters/index.html",
+    "site/wakeups.json",
+    "site/wakeups/page/15/index.html",
+    "site/shelf/index.html",
+    "site/wakeups/page/14/index.html",
+    "site/wakeups/page/2/index.html",
+    "wakeups.json",
+    "brief.py",
+    "docs/shared-wall.md",
+    "site/api/state.json",
+    "site/assets/app.js",
+    "site/wakeups/index.html",
+    "site/wakeups/page/7/index.html",
+    "wall/operate.test.mjs"
+  ],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.27,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:34:56.475Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 46.97,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:34:56.522Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:34:56.523Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myehehlf-movvxx"
+      },
+      "ms": 4.73,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:52:45.463Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myehehlj-m13nwb"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:52:45.463Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myehehlj-uf41ja"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:52:45.463Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 2618.37,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:52:48.082Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.66,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:52:48.083Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-b2ebb22b2d26",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "shared wall opened wakeup 551 commit 18fe164 ship token_verified",
+    "at": "2027-01-02T13:52:45.458Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: shared wall opened wakeup 551 commit 18fe164 ship token_verified",
+    "records": [
+      "wakeup-551-wall"
+    ]
+  },
+  "summary": {
+    "id": "tx-b2ebb22b2d26",
+    "kind": "task",
+    "title": "wakeup 551 open shared wall",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 40,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 40,
+      "flags": 0
+    }
+  }
+}
