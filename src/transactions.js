@@ -30,7 +30,7 @@ function feedTerminal(tx, terminal) {
     for (const row of rows) maybePush(row);
     tx.progressFeed = { terminal, records: rows.map((r) => r.id) };
   } catch (e) {
-    tx.flags.push({ class: "warning", kind: "progress-feed",
+    (tx.flags ||= []).push({ class: "warning", kind: "progress-feed",
       detail: `terminal feed failed: ${e.message}` });
   }
 }
@@ -162,6 +162,9 @@ export function txStory(t = {}) {
     taskTypes: t.taskTypes || [], inferredTypes: t.inferredTypes || [],
     conventions: t.conventions || null,
     autonomous: !!t.autonomous, origin: t.origin || null,
+    owner: t.owner || null,
+    reconcileEvidence: t.reconcileEvidence || null,
+    idleMark: t.idleMark || null,
     state: t.state, opened: t.opened || null, closed: t.closed || null,
     outcome: deriveOutcome(t), abortReason: t.abortReason || null,
     sealSummary: t.sealSummary || null,
@@ -250,7 +253,67 @@ export function scopeParentFor(scope) {
   return list().find((t) => t.state === "open" && t.kind === "session" && t.sharedScope === root) || null;
 }
 
-export function open({ kind = "task", lifecycleType = null, title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null, sharedScope = null } = {}) {
+// owner binding (spec casu-progress/pending owner-binding,
+// oz ratified 2027-01-02): every new tx carries owner
+// {type, id}; binding is by owner type, never uniform.
+// terminal leaf dies with its session, delegate binds to job
+// liveness, machine heartbeats, slice/feature-set/project
+// stale by inactivity only. thresholds ratified: 30m
+// leaf/delegate/agent idle, machine 3x declared heartbeat
+// interval, 24h feature-set, 72h slice/project.
+export const OWNER_TYPES = ["terminal", "delegate", "machine",
+  "slice", "feature-set", "project", "agent"];
+export const OWNER_IDLE_MS = { terminal: 30 * 60e3,
+  delegate: 30 * 60e3, agent: 30 * 60e3,
+  "feature-set": 24 * 3600e3, slice: 72 * 3600e3,
+  project: 72 * 3600e3, machine: null };
+export function resolveOwner({ kind = "task", owner = null,
+  chat = null, origin = null, txId = null,
+  env = process.env } = {}) {
+  if (owner) {
+    if (!OWNER_TYPES.includes(owner.type) || !owner.id)
+      throw new Error(`tx owner invalid: ${JSON.stringify(owner)} (type ${OWNER_TYPES.join("|")}, id required)`);
+    return { type: owner.type, id: String(owner.id),
+      ...(owner.heartbeatIntervalMs
+        ? { heartbeatIntervalMs: Number(owner.heartbeatIntervalMs) } : {}) };
+  }
+  if (env.CASU_TX_OWNER_TYPE && env.CASU_TX_OWNER_ID)
+    return resolveOwner({ owner: { type: env.CASU_TX_OWNER_TYPE,
+      id: env.CASU_TX_OWNER_ID,
+      heartbeatIntervalMs: env.CASU_HEARTBEAT_INTERVAL_MS
+        ? Number(env.CASU_HEARTBEAT_INTERVAL_MS) : null } });
+  if (kind === "slice" || kind === "feature-set")
+    return { type: kind, id: txId || kind };
+  const delegateId = env.CASU_DELEGATE_JOB_ID || env.BIDIPOQO_JOB_ID;
+  if (delegateId) return { type: "delegate", id: String(delegateId) };
+  if (env.CASU_MACHINE_PRODUCER_ID)
+    return { type: "machine", id: String(env.CASU_MACHINE_PRODUCER_ID),
+      ...(env.CASU_HEARTBEAT_INTERVAL_MS
+        ? { heartbeatIntervalMs: Number(env.CASU_HEARTBEAT_INTERVAL_MS) } : {}) };
+  const sessionId = env.CASU_SHELL_SESSION_ID || env.JARVIS_SESSION_ID;
+  if (sessionId) return { type: "terminal", id: String(sessionId) };
+  if (kind === "session") return { type: "terminal", id: txId || "session" };
+  return { type: "agent", id: String(chat || origin || "local-cli") };
+}
+export const ownerThresholdMs = (tx) => {
+  const type = tx.owner?.type;
+  if (type === "machine")
+    return tx.owner.heartbeatIntervalMs
+      ? 3 * Number(tx.owner.heartbeatIntervalMs) : null;
+  if (type && OWNER_IDLE_MS[type] != null) return OWNER_IDLE_MS[type];
+  // legacy ownerless: kind inactivity thresholds
+  if (tx.kind === "slice") return OWNER_IDLE_MS.slice;
+  if (tx.kind === "feature-set") return OWNER_IDLE_MS["feature-set"];
+  return OWNER_IDLE_MS.terminal;
+};
+export const lastActivityAt = (tx) => Math.max(
+  Date.parse(tx.opened) || 0,
+  ...(tx.turns || []).map((t) => Date.parse(t.at) || 0),
+  ...(tx.actions || []).map((a) => Date.parse(a.at) || 0),
+  ...(tx.progress || []).map((e) => Date.parse(e.at) || 0),
+  tx.owner?.lastHeartbeatAt ? Date.parse(tx.owner.lastHeartbeatAt) || 0 : 0);
+
+export function open({ kind = "task", lifecycleType = null, title, parent = null, chat = null, taskTypes = [], autonomous = false, origin = null, path = null, sharedScope = null, owner = null } = {}) {
   if (!title) throw new Error("transaction requires title");
   if (!TX_KINDS.includes(kind)) throw new Error(`unknown transaction kind ${kind} (${TX_KINDS.join("|")})`);
   if (sharedScope && !parent && kind !== "session") {
@@ -275,7 +338,9 @@ export function open({ kind = "task", lifecycleType = null, title, parent = null
     conventions = { task_types: r.task_types, matched: r.matched, surfaced: r.surfaced,
       omitted: r.omitted, entry_ids: r.entries.map((e) => e.id) };
   }
-  const tx0 = { id: id(), kind, lifecycleType: lifecycleType || (KIND_RANK[kind] ? kind : null),
+  const txId0 = id();
+  const tx0 = { id: txId0, kind,
+    owner: resolveOwner({ kind, owner, chat, origin, txId: txId0 }), lifecycleType: lifecycleType || (KIND_RANK[kind] ? kind : null),
     depth: parentTx ? (parentTx.depth ?? depthOf(parentTx)) + 1 : 0,
     parentKind: parentTx?.kind || null,
     ancestors: parentTx ? [parentTx.id, ...(parentTx.ancestors || [])] : [],
@@ -325,8 +390,21 @@ export function progress(txId, { phase, done = null, total = null, note = "", st
   return { tx: txId, ...saved, progress_feed: feed };
 }
 
+/** machine heartbeat on the tx record: moves
+ * owner.lastHeartbeatAt only; stale reads 3x declared interval. */
+export function heartbeat(txId, { atMs = Date.now(),
+  heartbeatIntervalMs = null } = {}) {
+  const tx = load(txId);
+  if (!tx.owner) tx.owner = resolveOwner({ kind: tx.kind, txId });
+  if (heartbeatIntervalMs)
+    tx.owner.heartbeatIntervalMs = Number(heartbeatIntervalMs);
+  tx.owner.lastHeartbeatAt = new Date(atMs).toISOString();
+  save(tx);
+  return { tx: txId, owner: tx.owner };
+}
+
 const ageSeconds = (iso, atMs) => Math.max(0, Math.round((atMs - Date.parse(iso)) / 1000));
-export function status(txId, { atMs = Date.now(), staleAfterSeconds = 1800 } = {}) {
+export function status(txId, { atMs = Date.now(), staleAfterSeconds = null } = {}) {
   const tx = load(txId);
   const events = tx.progress || [];
   const last = events.at(-1) || null;
@@ -336,7 +414,21 @@ export function status(txId, { atMs = Date.now(), staleAfterSeconds = 1800 } = {
   // the last progress event's running phase. prior phases stay in
   // history (tx.progress) and surface as lastPhase/lastProgressState.
   const terminal = !["open", "close-requested"].includes(tx.state);
+  // idle-alive (ratified thresholds): owner-type threshold,
+  // explicit staleAfterSeconds overrides. suspended/terminal
+  // never idle/stale. idle is waiting, never "still running".
+  const thresholdMs = staleAfterSeconds != null
+    ? staleAfterSeconds * 1000 : ownerThresholdMs(tx);
+  const idleMs = atMs - lastActivityAt(tx);
+  const idle = tx.state === "open" && thresholdMs != null
+    && idleMs > thresholdMs;
   return { id: tx.id, kind: tx.kind, title: tx.title, state: tx.state,
+    owner: tx.owner || null,
+    idle: idle ? { idle: true,
+      reason: `no activity for ${fmtAge(Math.round(idleMs / 1000))} past ${tx.owner?.type || "legacy"} threshold ${fmtAge(Math.round(thresholdMs / 1000))}; waiting on owner update`,
+      severity: idleMs > 4 * thresholdMs ? "escalated" : "idle",
+      thresholdMs, idleMs,
+      prompt: "worker: report progress or suspend with waiting reason" } : null,
     depth: tx.depth ?? depthOf(tx), parentKind: tx.parentKind || null,
     rollup: progressRollup(txId),
     suspended: tx.state === "suspended"
@@ -355,8 +447,9 @@ export function status(txId, { atMs = Date.now(), staleAfterSeconds = 1800 } = {
       .map((e) => ({ at: e.at, phase: e.phase, state: e.state, note: e.note })),
     events: events.length, lastEventAt: last?.at || null,
     lastEventAgeSeconds: age,
-    stale: tx.state === "open" && age > staleAfterSeconds,
-    staleAfterSeconds };
+    stale: idle,
+    staleAfterSeconds: thresholdMs == null ? null
+      : Math.round(thresholdMs / 1000) };
 }
 export function statusOpen(opts = {}) {
   return list().filter(isActive).map((t) => status(t.id, opts));
@@ -373,6 +466,8 @@ export function formatStatus(rows) {
       ` last-event ${fmtAge(r.lastEventAgeSeconds)} ago` +
       (r.stale ? ` STALE (>${fmtAge(r.staleAfterSeconds)} without progress)` : "") +
       (r.suspended ? ` SUSPENDED: ${r.suspended.reason} (resume: ${r.suspended.resumeCondition || "unspecified"})` : "")];
+    if (r.owner) lines.push(`  owner: ${r.owner.type}:${r.owner.id}`);
+    if (r.idle) lines.push(`  IDLE/WAITING (${r.idle.severity}): ${r.idle.reason}`);
     if (r.note) lines.push(`  note: ${r.note}`);
     for (const p of r.problems) lines.push(`  ${p.state}: [${p.phase}] ${p.note}`);
     if (r.next) lines.push(`  next: ${r.next}`);
@@ -857,14 +952,14 @@ export function summary(txId) {
   const kids = descendants(txId);
   return { id: tx.id, kind: tx.kind, title: tx.title, state: tx.state,
     sharedScope: tx.sharedScope || null,
-    turns: tx.turns.length, actions: tx.actions.length, flags: tx.flags.length,
+    turns: (tx.turns||[]).length, actions: (tx.actions||[]).length, flags: (tx.flags||[]).length,
     children: kids.map((t) => ({ id: t.id, parent: t.parent, kind: t.kind, title: t.title,
-      state: t.state, turns: t.turns.length, actions: t.actions.length, flags: t.flags.length })),
+      state: t.state, turns: (t.turns||[]).length, actions: (t.actions||[]).length, flags: (t.flags||[]).length })),
     rollup: progressRollup(txId),
     totals: { transactions: 1 + kids.length,
-      turns: tx.turns.length + kids.reduce((n, t) => n + t.turns.length, 0),
-      actions: tx.actions.length + kids.reduce((n, t) => n + t.actions.length, 0),
-      flags: tx.flags.length + kids.reduce((n, t) => n + t.flags.length, 0) } };
+      turns: (tx.turns||[]).length + kids.reduce((n, t) => n + (t.turns||[]).length, 0),
+      actions: (tx.actions||[]).length + kids.reduce((n, t) => n + (t.actions||[]).length, 0),
+      flags: (tx.flags||[]).length + kids.reduce((n, t) => n + (t.flags||[]).length, 0) } };
 }
 
 // open siblings (same parent) whose footprint touches root: committing now
@@ -1278,6 +1373,202 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
   }
   return { discharged, root, events: events.map((e) => e.kind), shell_log: shellLog };
 }
+
+// ---- owner reconcile + legacy classification (spec 1) ----
+// evidence classes, layered by strength (oz 2027-01-02):
+// landed closes, resumable suspends, litter aborts, unknown
+// listed never auto-acted. direct transitions, never close()
+// modules: reconcile must not git-commit/sweep a dirty tree.
+const LITTER_TITLES = new Set(["", "t", "p", "test", "untitled",
+  "panel work", "dyn feature"]);
+export function classifyEvidence(tx, all = []) {
+  const evidence = [];
+  const last = (tx.progress || []).at(-1);
+  const hasWork = !!(tx.turns?.length || tx.actions?.length
+    || tx.progress?.length || tx.touchedFiles?.length);
+  if (isTestTx(tx)) return { class: "litter",
+    evidence: ["test-classified record"] };
+  if (last?.state === "done") evidence.push("last progress state=done");
+  if (last?.total > 0 && last?.done >= last.total)
+    evidence.push(`meter complete ${last.done}/${last.total}`);
+  if (tx.sealSummary) evidence.push("sealSummary present");
+  if (tx.dischargedBy) evidence.push(`dischargedBy ${tx.dischargedBy}`);
+  if (evidence.length) return { class: "landed", evidence };
+  const dupes = all.filter((t) => t.id !== tx.id && isActive(t)
+    && t.kind === tx.kind && (t.title || "") === (tx.title || "")
+    && (t.path || "") === (tx.path || ""));
+  const newerDupe = dupes.some((t) =>
+    String(t.opened) > String(tx.opened));
+  if (!hasWork && LITTER_TITLES.has(String(tx.title || "").trim().toLowerCase()))
+    return { class: "litter",
+      evidence: [`empty record, litter title "${tx.title || ""}"`] };
+  if (!hasWork && newerDupe)
+    return { class: "litter",
+      evidence: [`duplicate of newer active tx ${dupes.at(-1).id}, no recorded work`] };
+  if (hasWork) return { class: "resumable", evidence: [
+    `${tx.turns?.length || 0} turns, ${tx.actions?.length || 0} actions, ${tx.progress?.length || 0} progress, ${tx.touchedFiles?.length || 0} touched files`] };
+  return { class: "unknown",
+    evidence: ["title/path only, no recorded work, no terminal evidence"] };
+}
+const OUTCOME_BY_CLASS = { landed: "closed-landed",
+  resumable: "suspended-resumable", litter: "aborted-litter" };
+function applyEvidenceOutcome(tx, cls, evidence, trigger) {
+  const outcome = OUTCOME_BY_CLASS[cls];
+  tx.reconcileEvidence = { outcome, class: cls, evidence,
+    trigger, at: now(), owner: tx.owner || null };
+  delete tx.idleMark;
+  if (cls === "landed") {
+    tx.state = "closed"; tx.closed = now();
+    captureOutcome(tx, "sealed",
+      `reconciled landed: ${evidence.join("; ")}`, trigger);
+    feedTerminal(tx, `done (reconciled landed: ${evidence.join("; ")})`);
+  } else if (cls === "resumable") {
+    tx.stateBeforeSuspend = tx.state;
+    tx.state = "suspended"; tx.suspendedAt = now();
+    tx.suspendReason = trigger === "legacy-ownerless"
+      ? "legacy-ownerless: resumable, owner unknown"
+      : `orphan: owner dead, resumable (${trigger})`;
+    tx.resumeCondition = "resume explicitly when work continues";
+  } else {
+    tx.state = "aborted"; tx.closed = now();
+    tx.abortReason = `reconciled litter: ${evidence.join("; ")}`;
+    captureOutcome(tx, "aborted", tx.abortReason, trigger);
+    feedTerminal(tx, `aborted (reconciled litter)`);
+  }
+  save(tx);
+  tx.summary = summary(tx.id);
+  const saved = save(tx);
+  sealParentIfReady(saved);
+  return saved;
+}
+const pidAlive = (pid) => {
+  try { process.kill(pid, 0); return true; }
+  catch (e) { return e.code === "EPERM"; }
+};
+/** owner liveness: declared-dead set wins; pid-bearing ids
+ * (pid:N, shell-<pid>-...) probe the process table; opaque
+ * ids are unknown, never assumed dead or alive. */
+export function ownerLiveness(tx, deadOwners = []) {
+  if (!tx.owner) return "legacy";
+  const key = `${tx.owner.type}:${tx.owner.id}`;
+  if (deadOwners.includes(key)) return "dead";
+  const m = String(tx.owner.id).match(/^(?:pid:|shell-)(\d+)(?:-|$)/);
+  if (m) return pidAlive(Number(m[1])) ? "alive" : "dead";
+  if (["slice", "feature-set", "project"].includes(tx.owner.type))
+    return "inactivity-only";
+  return "unknown";
+}
+export function ownerCensus(txs = list()) {
+  const byType = {}; let ownerless = 0;
+  for (const t of txs) {
+    if (t.owner?.type) byType[t.owner.type] = (byType[t.owner.type] || 0) + 1;
+    else ownerless++;
+  }
+  return { total: txs.length, ownerless, byType };
+}
+/** one reconcile pass. children first (depth desc) so they
+ * reconcile beneath parents; slice/feature-set/project
+ * parents stale by inactivity only. apply=false is a dry
+ * report. legacy=true includes ownerless pile with the
+ * evidence layers; legacy auto-action requires idle past
+ * the kind threshold with a 24h floor (72h slice) so live
+ * lanes' recent tx are listed, never swept. */
+export function ownerReconcile({ nowMs = Date.now(), deadOwners = [],
+  apply = false, legacy = false } = {}) {
+  const all = list();
+  const active = all.filter(isActive)
+    .sort((a, b) => (b.depth || 0) - (a.depth || 0)
+      || String(a.opened).localeCompare(String(b.opened)));
+  const rows = [];
+  const counts = { orphaned: 0, idle: 0, escalated: 0,
+    legacy: { landed: 0, resumable: 0, litter: 0, unknown: 0 },
+    applied: 0 };
+  for (const stub of active) {
+    const tx = load(stub.id);
+    if (!isActive(tx)) continue;
+    if (tx.state === "suspended") continue;
+    const thresholdMs = ownerThresholdMs(tx);
+    const idleMs = nowMs - lastActivityAt(tx);
+    const liveness = ownerLiveness(tx, deadOwners);
+    const isLegacy = !tx.owner;
+    if (isLegacy && !legacy) continue;
+    const parentKind = ["slice", "feature-set", "project"]
+      .includes(tx.owner?.type) || ["slice", "feature-set"].includes(tx.kind);
+    let row = null;
+    if (!isLegacy && liveness === "dead" && !parentKind) {
+      const { class: cls, evidence } = classifyEvidence(tx, all);
+      row = { tx: tx.id, title: tx.title, kind: tx.kind,
+        owner: tx.owner, disposition: "orphan",
+        outcome: cls === "unknown" ? "orphan-unknown" : OUTCOME_BY_CLASS[cls],
+        class: cls, evidence,
+        severity: cls === "unknown" ? "immediate" : "digest" };
+      counts.orphaned++;
+      if (apply && cls !== "unknown") {
+        applyEvidenceOutcome(tx, cls, evidence, "owner-dead");
+        row.applied = true; counts.applied++;
+      } else if (apply) {
+        tx.reconcileEvidence = { outcome: "orphan-unknown",
+          class: cls, evidence, trigger: "owner-dead",
+          at: now(), owner: tx.owner };
+        save(tx); row.applied = "marked-unknown";
+      }
+    } else if (isLegacy) {
+      const { class: cls, evidence } = classifyEvidence(tx, all);
+      const floorMs = tx.kind === "slice" ? OWNER_IDLE_MS.slice
+        : Math.max(thresholdMs || 0, 24 * 3600e3);
+      const eligible = idleMs > floorMs;
+      row = { tx: tx.id, title: tx.title, kind: tx.kind,
+        owner: null, disposition: "legacy", class: cls,
+        outcome: cls === "unknown" ? "listed-unknown"
+          : OUTCOME_BY_CLASS[cls],
+        evidence, idleDays: Math.round(idleMs / 86400e3 * 10) / 10,
+        eligible,
+        severity: cls === "unknown" && idleMs > 7 * 86400e3
+          ? "digest-escalated" : "digest" };
+      counts.legacy[cls]++;
+      if (apply && eligible && cls !== "unknown") {
+        applyEvidenceOutcome(tx, cls, evidence, "legacy-ownerless");
+        row.applied = true; counts.applied++;
+      }
+    } else if (thresholdMs != null && idleMs > thresholdMs) {
+      const severity = idleMs > 4 * thresholdMs ? "escalated" : "idle";
+      row = { tx: tx.id, title: tx.title, kind: tx.kind,
+        owner: tx.owner, disposition: "idle", severity,
+        idleMs, thresholdMs,
+        reason: `idle/waiting past ${tx.owner?.type || tx.kind} threshold; prompt worker to update or suspend with reason` };
+      counts.idle++; if (severity === "escalated") counts.escalated++;
+      if (apply) {
+        tx.idleMark = { at: now(), severity, idleMs, thresholdMs,
+          reason: row.reason,
+          prompt: "worker: report progress or suspend with waiting reason" };
+        save(tx); row.applied = true;
+      }
+    }
+    if (row) rows.push(row);
+  }
+  return { at: new Date(nowMs).toISOString(), apply, legacy,
+    census: ownerCensus(all), counts, rows };
+}
+/** session-end for every tx bound to a terminal session:
+ * evidence reconcile per tx, children first. clean exit is
+ * not blind close and crash is not blind abort — landed
+ * closes, resumable suspends, litter aborts, unknown marks. */
+export function sessionEndBound(sessionId, { clean = true,
+  reason = "" } = {}) {
+  const r = ownerReconcile({ apply: true,
+    deadOwners: [`terminal:${sessionId}`] });
+  return { session: sessionId, clean,
+    reason: reason || (clean ? "session ended (clean exit)"
+      : "orphan: session ended without clean exit"),
+    reconciled: r.rows.filter((x) => x.disposition === "orphan"),
+    counts: r.counts };
+}
+export function legacyClassification(opts = {}) {
+  const r = ownerReconcile({ ...opts, legacy: true });
+  return { ...r, report: "legacy-ownerless-classification",
+    unknown: r.rows.filter((x) => x.class === "unknown") };
+}
+
 export function staleCheck({ now = Date.now(), applyAbortEmpty = false } = {}) {
   const proposals = staleProposals(list(), now);
   const aborted = [];

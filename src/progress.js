@@ -53,7 +53,7 @@ export const HISTORY_CAP = 200;
 const FIELDS = ["id", "owner", "label", "class", "phase", "note",
   "done", "total", "terminal", "heartbeat", "test",
   "source", "endpoint", "query_address", "update_kind",
-  "tx_id", "history", "history_dropped",
+  "tx_id", "history", "history_dropped", "heartbeat_interval_ms",
   // server-set attribution (central intake overwrites any
   // producer-supplied value): api-token | legacy + principal
   "auth_via", "auth_principal"];
@@ -128,7 +128,14 @@ export function normalize(r, now = Date.now()) {
     age_seconds: Number.isFinite(ageMs) ? Math.max(0, Math.round(ageMs / 1000)) : null,
     heartbeat_age_seconds: hbMs == null || !Number.isFinite(hbMs) ? null
       : Math.max(0, Math.round(hbMs / 1000)),
-    stale: !r.terminal && Number.isFinite(ageMs) && ageMs > STALE_MS[cls],
+    // machine stale at 3x declared heartbeat interval
+    // (ratified 2027-01-02); basis is last heartbeat, falling
+    // back to updated. no declared interval: class default.
+    stale: !r.terminal && (r.heartbeat_interval_ms
+      ? (hbMs != null && Number.isFinite(hbMs) ? hbMs : ageMs)
+          > 3 * Number(r.heartbeat_interval_ms)
+      : Number.isFinite(ageMs) && ageMs > STALE_MS[cls]),
+    heartbeat_interval_ms: r.heartbeat_interval_ms || null,
     percent: r.total > 0 ? Math.round((r.done / r.total) * 100) : 0 };
 }
 
@@ -156,7 +163,9 @@ export function report(input = {}, { store = defaultStore(), now = Date.now(),
     // heartbeat only: alive, not advancing. never creates a
     // record out of nothing and never touches progress fields.
     if (!prev) throw new Error(`progress heartbeat for unknown id: ${id} (report progress first)`);
-    const rec = { ...prev, heartbeat_at: iso };
+    const rec = { ...prev, heartbeat_at: iso,
+      heartbeat_interval_ms: input.heartbeat_interval_ms
+        ?? prev.heartbeat_interval_ms ?? null };
     all[id] = rec; save(all, store);
     return normalize(rec, now);
   }
@@ -218,6 +227,8 @@ export function report(input = {}, { store = defaultStore(), now = Date.now(),
     note: curNote,
     done, total, started: prev?.started || iso, updated: iso,
     heartbeat_at: prev?.heartbeat_at || null,
+    heartbeat_interval_ms: input.heartbeat_interval_ms
+      ?? prev?.heartbeat_interval_ms ?? null,
     terminal: terminal || null, test: classifyRecord({ test, owner, id }) === "test" };
   all[id] = rec; save(all, store);
   // ntfy producers (oz 2027-01-01): terminal transition ->

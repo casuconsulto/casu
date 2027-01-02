@@ -515,3 +515,142 @@ test("cli large stdout survives a pipe past 64k (no exit truncation)", () => {
   const rows = JSON.parse(r.stdout);
   expect(rows.some((t) => t.id === "tx-seed000899")).toBe(true);
 });
+
+// ---- spec 1 owner-binding (oz ratified 2027-01-02) ----
+const ownerMod = await import("../src/transactions.js");
+
+test("owner: every new tx carries owner {type,id}; census 0 ownerless among new", () => {
+  const a = open({ title: "owner default" });
+  expect(a.owner.type).toBeTruthy(); expect(a.owner.id).toBeTruthy();
+  const b = open({ title: "owner terminal",
+    owner: { type: "terminal", id: "sess-1" } });
+  expect(load(b.id).owner).toEqual({ type: "terminal", id: "sess-1" });
+  const slice = open({ kind: "slice", title: "owner slice" });
+  expect(slice.owner).toEqual({ type: "slice", id: slice.id });
+  expect(() => open({ title: "bad owner",
+    owner: { type: "robot", id: "x" } })).toThrow("owner invalid");
+  const census = ownerMod.ownerCensus([load(a.id), load(b.id), load(slice.id)]);
+  expect(census.ownerless).toBe(0);
+});
+
+test("owner reconcile: dead terminal orphans leaf by evidence; parent inactivity-only", () => {
+  const slice = open({ kind: "slice", title: "parent slice" });
+  const fs = open({ kind: "feature-set", title: "parent fs", parent: slice.id });
+  const landed = open({ kind: "feature", title: "landed feat", parent: fs.id,
+    owner: { type: "terminal", id: "sess-dead" } });
+  progress(landed.id, { phase: "build", done: 2, total: 2, state: "done" });
+  const resumable = open({ title: "resumable task",
+    owner: { type: "terminal", id: "sess-dead" } });
+  turn(resumable.id, { ask: "a", decision: "d", action: "x" });
+  const litter = open({ title: "t",
+    owner: { type: "terminal", id: "sess-dead" } });
+  const unknown = open({ title: "mystery work with a real title",
+    owner: { type: "terminal", id: "sess-dead" } });
+  const r = ownerMod.ownerReconcile({ apply: true,
+    deadOwners: ["terminal:sess-dead"] });
+  expect(load(landed.id).state).toBe("closed");
+  expect(load(landed.id).reconcileEvidence.outcome).toBe("closed-landed");
+  expect(load(landed.id).reconcileEvidence.evidence.length).toBeGreaterThan(0);
+  expect(load(resumable.id).state).toBe("suspended");
+  expect(load(resumable.id).reconcileEvidence.outcome)
+    .toBe("suspended-resumable");
+  expect(load(litter.id).state).toBe("aborted");
+  expect(load(litter.id).reconcileEvidence.outcome).toBe("aborted-litter");
+  // unknown: marked, never auto-acted
+  expect(load(unknown.id).state).toBe("open");
+  expect(load(unknown.id).reconcileEvidence.outcome).toBe("orphan-unknown");
+  // parents not orphaned by child session death
+  expect(load(fs.id).state).toBe("open");
+  expect(load(slice.id).state).toBe("open");
+  expect(r.counts.orphaned).toBeGreaterThanOrEqual(4);
+});
+
+test("owner reconcile: delegate death orphans; pid owner liveness probed", () => {
+  const d = open({ title: "delegate work",
+    owner: { type: "delegate", id: "job-9" } });
+  turn(d.id, { ask: "a" });
+  ownerMod.ownerReconcile({ apply: true, deadOwners: ["delegate:job-9"] });
+  expect(load(d.id).state).toBe("suspended");
+  const deadPid = open({ title: "pid work",
+    owner: { type: "terminal", id: "pid:999999" } });
+  turn(deadPid.id, { ask: "a" });
+  expect(ownerMod.ownerLiveness(load(deadPid.id))).toBe("dead");
+  const livePid = open({ title: "live pid work",
+    owner: { type: "terminal", id: `pid:${process.pid}` } });
+  expect(ownerMod.ownerLiveness(load(livePid.id))).toBe("alive");
+});
+
+test("idle-alive past owner threshold shows idle/waiting; suspended exempt", () => {
+  const tx = open({ title: "idle task",
+    owner: { type: "terminal", id: "sess-live" } });
+  const later = Date.now() + 31 * 60 * 1000;
+  const st = status(tx.id, { atMs: later });
+  expect(st.idle.idle).toBe(true);
+  expect(st.idle.severity).toBe("idle");
+  expect(st.stale).toBe(true);
+  expect(formatStatus(st)).toContain("IDLE/WAITING");
+  const esc = status(tx.id, { atMs: Date.now() + 3 * 3600 * 1000 });
+  expect(esc.idle.severity).toBe("escalated");
+  suspend(tx.id, { reason: "waiting", resumeCondition: "go" });
+  const parked = status(tx.id, { atMs: later });
+  expect(parked.idle).toBe(null); expect(parked.stale).toBe(false);
+  // feature-set threshold is 24h, not 30m
+  const fs = open({ kind: "feature-set", title: "fs idle check" });
+  expect(status(fs.id, { atMs: later }).idle).toBe(null);
+  expect(status(fs.id, { atMs: Date.now() + 25 * 3600 * 1000 }).idle.idle)
+    .toBe(true);
+});
+
+test("machine heartbeat: stale at 3x declared interval, not running", () => {
+  const tx = open({ title: "machine producer",
+    owner: { type: "machine", id: "doctor", heartbeatIntervalMs: 60000 } });
+  ownerMod.heartbeat(tx.id, { atMs: Date.now() });
+  expect(status(tx.id, { atMs: Date.now() + 2 * 60000 }).idle).toBe(null);
+  const stale = status(tx.id, { atMs: Date.now() + 4 * 60000 });
+  expect(stale.idle.idle).toBe(true); expect(stale.stale).toBe(true);
+});
+
+test("session-end bound: evidence reconcile for session tx only", () => {
+  const a = open({ title: "session bound work",
+    owner: { type: "terminal", id: "sess-end-1" } });
+  turn(a.id, { ask: "a" });
+  const b = open({ title: "other session work",
+    owner: { type: "terminal", id: "sess-end-2" } });
+  turn(b.id, { ask: "a" });
+  const r = ownerMod.sessionEndBound("sess-end-1", { clean: true });
+  expect(r.reconciled.map((x) => x.tx)).toContain(a.id);
+  expect(load(a.id).state).toBe("suspended");
+  expect(load(b.id).state).toBe("open");
+});
+
+test("legacy classification: evidence layers, unknown listed, recent untouched", () => {
+  const store = process.env.CASU_TX_STORE;
+  const old = new Date(Date.now() - 3 * 86400e3).toISOString();
+  const seed = (id, extra) => writeFileSync(join(store, id + ".json"),
+    JSON.stringify({ id, kind: "task", state: "open", path: "/workspace/x",
+      opened: old, actions: [], turns: [], progress: [], ...extra }));
+  seed("tx-legacylanded1", { title: "legacy landed",
+    progress: [{ at: old, phase: "done", state: "done", done: 1, total: 1 }] });
+  seed("tx-legacyresum1", { title: "legacy resumable",
+    turns: [{ at: old, ask: "a" }] });
+  seed("tx-legacylitter1", { title: "t" });
+  seed("tx-legacyunknown", { title: "legacy mystery real title" });
+  seed("tx-legacyrecent1", { title: "t",
+    opened: new Date().toISOString() });
+  const dry = ownerMod.legacyClassification({});
+  const byId = Object.fromEntries(dry.rows.map((r) => [r.tx, r]));
+  expect(byId["tx-legacylanded1"].class).toBe("landed");
+  expect(byId["tx-legacyresum1"].class).toBe("resumable");
+  expect(byId["tx-legacylitter1"].class).toBe("litter");
+  expect(byId["tx-legacyunknown"].class).toBe("unknown");
+  expect(dry.unknown.map((r) => r.tx)).toContain("tx-legacyunknown");
+  expect(load("tx-legacylanded1").state).toBe("open"); // dry: no action
+  ownerMod.legacyClassification({ apply: true });
+  expect(load("tx-legacylanded1").state).toBe("closed");
+  expect(load("tx-legacylanded1").outcome.reason).toContain("landed");
+  expect(load("tx-legacyresum1").state).toBe("suspended");
+  expect(load("tx-legacyresum1").suspendReason).toContain("legacy-ownerless");
+  expect(load("tx-legacylitter1").state).toBe("aborted");
+  expect(load("tx-legacyunknown").state).toBe("open"); // never auto-acted
+  expect(load("tx-legacyrecent1").state).toBe("open"); // 24h floor
+});

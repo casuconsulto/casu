@@ -488,3 +488,15 @@ test("api token migration: accept, scope refusal, legacy, attribution", async ()
   expect(cfg.via).toBe("api-token");
   expect(cfg.token).toBe("tok-abc");
 });
+
+test("machine heartbeat interval: stale at 3x declared interval", () => {
+  const t0 = Date.now();
+  report({ id: "hb1", owner: "doctor", label: "hb job", class: "machine",
+    phase: "running", heartbeat_interval_ms: 60000 }, { now: t0 });
+  report({ id: "hb1", owner: "doctor", label: "hb job", heartbeat: true },
+    { now: t0 + 60000 });
+  const at = (ms) => list({ now: t0 + ms }).find((r) => r.id === "hb1");
+  expect(at(60000 + 2 * 60000).stale).toBe(false);
+  expect(at(60000 + 4 * 60000).stale).toBe(true);
+  expect(at(60000).heartbeat_interval_ms).toBe(60000);
+});
