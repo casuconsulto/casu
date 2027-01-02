@@ -443,3 +443,75 @@ test("tx.* conditions fire at one level only", async () => {
   const autoCommit = TX_TYPES.feature.bindings.find((b) => b.id === "feature.close-auto-commit");
   expect(JSON.stringify(autoCommit.conditions)).toContain("tx.kind");
 });
+
+test("terminal state overwrites phase in status projection; history retains prior phase", () => {
+  const d = repo();
+  const sealed = open({ title: "sealed job", path: d });
+  progress(sealed.id, { phase: "deploy", state: "running" });
+  close(sealed.id, { message: "done" });
+  const s = status(sealed.id);
+  expect(s.state).toBe("closed");
+  expect(s.phase).toBe("closed");
+  expect(s.progressState).toBe("closed");
+  expect(s.lastPhase).toBe("deploy");
+  expect(formatStatus(s)).not.toContain("state=running");
+  expect(load(sealed.id).progress.at(-1).phase).toBe("deploy");
+
+  const aborted = open({ title: "aborted job", path: d });
+  progress(aborted.id, { phase: "deploy", state: "running" });
+  abort(aborted.id, "stop");
+  expect(status(aborted.id).phase).toBe("aborted");
+  expect(formatStatus(status(aborted.id))).not.toContain("state=running");
+
+  const parked = open({ title: "parked job", path: d });
+  progress(parked.id, { phase: "deploy", state: "running" });
+  suspend(parked.id, { reason: "waiting", resumeCondition: "oz says go" });
+  expect(status(parked.id).phase).toBe("suspended");
+  expect(formatStatus(status(parked.id))).not.toContain("state=running");
+  resume(parked.id);
+  abort(parked.id, "cleanup");
+});
+
+test("cli positional tx id parity with --tx; unknown id named, never null", () => {
+  const d = repo();
+  const tx = open({ title: "parity job", path: d });
+  const run = (argv) => spawnSync(process.execPath,
+    ["src/casu.js", ...argv],
+    { cwd: join(import.meta.dirname, ".."), encoding: "utf8",
+      env: { ...process.env, CASU_TX_STORE: process.env.CASU_TX_STORE } });
+  for (const sub of ["show", "children", "summary", "status"]) {
+    const positional = run(["tx", sub, tx.id, "--json"]);
+    expect(positional.status).toBe(0);
+    expect(positional.stdout).not.toContain("unknown transaction");
+    const flagged = run(["tx", sub, "--tx", tx.id, "--json"]);
+    expect(flagged.status).toBe(0);
+  }
+  const unknown = run(["tx", "show", "tx-nope123", "--json"]);
+  expect(unknown.stdout).toContain("unknown transaction tx-nope123");
+  const missing = run(["tx", "show", "--json"]);
+  expect(missing.stdout).toContain("no id given");
+  expect(missing.stdout).not.toContain("unknown transaction null");
+  const closed = run(["tx", "close", tx.id, "--message", "parity close", "--json"]);
+  expect(closed.status).toBe(0);
+  expect(load(tx.id).state).toBe("closed");
+});
+
+test("cli large stdout survives a pipe past 64k (no exit truncation)", () => {
+  for (let i = 0; i < 900; i++) {
+    const id = `tx-seed${String(i).padStart(6, "0")}`;
+    writeFileSync(join(process.env.CASU_TX_STORE, id + ".json"),
+      JSON.stringify({ id, kind: "task", state: "closed",
+        title: `seeded closed transaction number ${i} for stdout volume`,
+        path: "/workspace/seed", opened: "2027-01-01T00:00:00.000Z",
+        actions: [], turns: [], progress: [] }));
+  }
+  const r = spawnSync(process.execPath,
+    ["src/casu.js", "tx", "list", "--json"],
+    { cwd: join(import.meta.dirname, ".."), encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, CASU_TX_STORE: process.env.CASU_TX_STORE } });
+  expect(r.status).toBe(0);
+  expect(r.stdout.length).toBeGreaterThan(65536);
+  const rows = JSON.parse(r.stdout);
+  expect(rows.some((t) => t.id === "tx-seed000899")).toBe(true);
+});

@@ -817,15 +817,19 @@ export function appendAudit(record, log = AUDIT_LOG) {
 const txRun = async ({ verb, arg, args, json }) => { let out;
         const tx = await import("./transactions.js");
         const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+        // positional tx id parity (slice 0, oz 2027-01-02): every
+        // tx subcommand taking an id accepts `casu tx <sub> <tx-id>`
+        // and `--tx <tx-id>` interchangeably.
+        const txId = () => flag("--tx") || (args[2] && !args[2].startsWith("--") ? args[2] : null);
         if (verb === "shell") { await tx.shell(arg); return 0; }
         else if (arg === "open") out = tx.open({ kind: flag("--kind") || "task", title: flag("--title"), parent: flag("--parent"), chat: flag("--chat"), taskTypes: (flag("--types") || "").split(",").filter(Boolean), autonomous: args.includes("--autonomous"), origin: flag("--origin"), path: flag("--path") || process.cwd(), sharedScope: flag("--shared-scope") });
-        else if (arg === "do") out = tx.doAction(flag("--tx"), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
-        else if (arg === "turn") out = tx.turn(flag("--tx"), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
-        else if (arg === "scope") out = await tx.touchScope(flag("--tx"), flag("--kind"), flag("--target") || "all");
-        else if (arg === "close") { await tx.refreshScopes(flag("--tx")); out = tx.close(flag("--tx"), { message: flag("--message"), digest: flag("--digest"), testsGreen: args.includes("--tests-green") || undefined, testCommand: flag("--test-command") || undefined }); }
-        else if (arg === "suspend") out = tx.suspend(flag("--tx"), { reason: flag("--reason") || "", resumeCondition: flag("--resume-condition") || "" });
-        else if (arg === "resume") out = tx.resume(flag("--tx"));
-        else if (arg === "abort") out = tx.abort(flag("--tx"), flag("--reason") || "");
+        else if (arg === "do") out = tx.doAction(txId(), { command: flag("--command"), provenance: flag("--provenance"), cwd: flag("--cwd") || process.cwd() });
+        else if (arg === "turn") out = tx.turn(txId(), { ask: flag("--ask") || "", decision: flag("--decision") || "", action: flag("--action") || "" });
+        else if (arg === "scope") out = await tx.touchScope(txId(), flag("--kind"), flag("--target") || "all");
+        else if (arg === "close") { await tx.refreshScopes(txId()); out = tx.close(txId(), { message: flag("--message"), digest: flag("--digest"), testsGreen: args.includes("--tests-green") || undefined, testCommand: flag("--test-command") || undefined }); }
+        else if (arg === "suspend") out = tx.suspend(txId(), { reason: flag("--reason") || "", resumeCondition: flag("--resume-condition") || "" });
+        else if (arg === "resume") out = tx.resume(txId());
+        else if (arg === "abort") out = tx.abort(txId(), flag("--reason") || "");
         else if (arg === "list") { const lean = (t) => ({ id: t.id, kind: t.kind, title: t.title, state: t.state, autonomous: !!t.autonomous, origin: t.origin || null, actions: t.actions.length, parent: t.parent || null, sharedScope: t.sharedScope || null, outcome: tx.deriveOutcome(t) });
           if (flag("--view") || flag("--search") || flag("--limit") || flag("--offset")) {
             const q = tx.queryTx({ view: flag("--view") || "all", search: flag("--search"),
@@ -833,18 +837,18 @@ const txRun = async ({ verb, arg, args, json }) => { let out;
               includeTest: args.includes("--include-test") });
             out = { ...q, rows: q.rows.filter((t) => !args.includes("--autonomous") || t.autonomous).map(lean) };
           } else out = tx.list().filter((t) => args.includes("--include-test") || !tx.isTestTx(t)).filter((t) => !args.includes("--autonomous") || t.autonomous).map(lean); }
-        else if (arg === "show") out = tx.txStory(tx.load(flag("--tx")));
+        else if (arg === "show") out = tx.txStory(tx.load(txId()));
         else if (arg === "backfill-outcomes") out = tx.backfillOutcomes({ apply: args.includes("--apply") });
-        else if (arg === "children") out = tx.children(flag("--tx"));
-        else if (arg === "reconcile") out = tx.reconcile(flag("--tx"));
-        else if (arg === "summary") out = tx.summary(flag("--tx"));
+        else if (arg === "children") out = tx.children(txId());
+        else if (arg === "reconcile") out = tx.reconcile(txId());
+        else if (arg === "summary") out = tx.summary(txId());
         else if (arg === "progress") { const num = (n) => flag(n) === null ? null : Number(flag(n));
-          out = tx.progress(flag("--tx") || (args[2] && !args[2].startsWith("--") ? args[2] : null),
+          out = tx.progress(txId(),
             { phase: flag("--phase"), done: num("--done"), total: num("--total"),
               note: flag("--note") || "", state: flag("--state") || "running", next: flag("--next") }); }
         else if (arg === "status") { const opts = { staleAfterSeconds: (Number(flag("--stale-after")) || 30) * 60 };
           out = args.includes("--open") ? tx.statusOpen(opts)
-            : tx.status(flag("--tx") || (args[2] && !args[2].startsWith("--") ? args[2] : null), opts);
+            : tx.status(txId(), opts);
           if (!json) { console.log(tx.formatStatus(out)); return 0; } }
         else if (arg === "witness") { const sub = args[2];
           const wid = flag("--tx") || (args[3] && !args[3].startsWith("--") ? args[3] : null);
@@ -1946,4 +1950,16 @@ export async function main(argv = process.argv.slice(2)) {
   return out.error || out.flip_ready === false || (Array.isArray(out.blocked) ? out.blocked.length > 0 : out.blocked) || out.ok === false ? 1 : 0;
 }
 
-if (import.meta.main) main().then((code) => { if (!process.argv.includes("panel")) process.exit(code); });
+// drain before exit (slice 0, oz 2027-01-02): process.exit right
+// after console.log truncates async pipe stdout at 64k — tx list
+// --json emitted exactly 65536 bytes mid-json when redirected.
+// empty-write callbacks fire only once queued output has flushed.
+const flushStream = (s) => new Promise((resolve) => {
+  try { s.write("", () => resolve()); } catch { resolve(); }
+});
+if (import.meta.main) main().then(async (code) => {
+  if (process.argv.includes("panel")) return;
+  process.exitCode = code;
+  await Promise.all([flushStream(process.stdout), flushStream(process.stderr)]);
+  process.exit(code);
+});

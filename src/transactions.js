@@ -43,6 +43,7 @@ const hash = (s) => createHash("sha256").update(s).digest("hex");
 function ensure() { mkdirSync(join(STORE, "outputs"), { recursive: true }); }
 function save(tx) { ensure(); writeFileSync(join(STORE, tx.id + ".json"), JSON.stringify(tx, null, 2)); return tx; }
 export function load(txId) {
+  if (!txId) throw new Error("unknown transaction (no id given; pass positional <tx-id> or --tx <tx-id>)");
   const p = join(STORE, txId + ".json");
   if (!existsSync(p)) throw new Error(`unknown transaction ${txId}`);
   return JSON.parse(readFileSync(p, "utf8"));
@@ -330,13 +331,20 @@ export function status(txId, { atMs = Date.now(), staleAfterSeconds = 1800 } = {
   const events = tx.progress || [];
   const last = events.at(-1) || null;
   const age = last ? ageSeconds(last.at, atMs) : ageSeconds(tx.opened, atMs);
+  // terminal projection (slice 0, oz 2027-01-02): a sealed/aborted/
+  // suspended tx's current phase/state is its terminal state, never
+  // the last progress event's running phase. prior phases stay in
+  // history (tx.progress) and surface as lastPhase/lastProgressState.
+  const terminal = !["open", "close-requested"].includes(tx.state);
   return { id: tx.id, kind: tx.kind, title: tx.title, state: tx.state,
     depth: tx.depth ?? depthOf(tx), parentKind: tx.parentKind || null,
     rollup: progressRollup(txId),
     suspended: tx.state === "suspended"
       ? { reason: tx.suspendReason || "", resumeCondition: tx.resumeCondition || "" } : null,
     autonomous: !!tx.autonomous, parent: tx.parent || null,
-    phase: last?.phase || null, progressState: last?.state || null,
+    phase: terminal ? tx.state : last?.phase || null,
+    progressState: terminal ? tx.state : last?.state || null,
+    lastPhase: last?.phase || null, lastProgressState: last?.state || null,
     meter: last && last.total !== null
       ? { done: last.done, total: last.total,
           percent: last.done === null ? null : Math.round((last.done / last.total) * 100) }
