@@ -713,6 +713,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
 // folder. default source is the served entry script
 // (sober-counts 1.2.0 dispatcher) the dumb bootstrap evals.
 async function runBootstrap({ parameter, routes, files = new Map(),
+  localSeed = new Map(),
   modified = new Map(), writeMode = null, runsInApp = false,
   alertPicks = [], textFields = [],
   source = countsWidgetSource(null, "1.3.1") }) {
@@ -729,7 +730,7 @@ async function runBootstrap({ parameter, routes, files = new Map(),
     layoutHorizontally() {}
   }
   class ListWidget extends Stack { setPadding() {} }
-  const localFiles = new Map();
+  const localFiles = new Map(localSeed);
   const mkFm = (store, throws) => ({
     joinPath: (a, b) => `${a}/${b}`,
     documentsDirectory: () => "docs",
@@ -832,7 +833,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       .toBe(true);
     expect(r.seen.facts).toEqual(facts);
     expect(r.seen.factsNote).toBeNull();
-    expect(JSON.parse(r.files.get(
+    expect(JSON.parse(r.localFiles.get(
       "docs/casu-widgets/status.facts.json"))).toEqual(facts);
   });
   test("blank parameter renders counts in place, no fetch", async () => {
@@ -882,12 +883,13 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       JSON.stringify(cached)]]);
     const modified = new Map([["docs/casu-widgets/status.facts.json",
       new Date(Date.now() - 30 * 60000)]]);
-    const r = await runBootstrap({ parameter: "status", files, modified,
+    const r = await runBootstrap({ parameter: "status",
+      localSeed: files, modified,
       routes: bootstrapRoutes({ status: 503,
         body: { ok: false, error: "registry-doctor not published yet" } }) });
     expect(r.seen.facts).toEqual(cached);
     expect(r.seen.factsNote).toContain("◆ stale facts · cached 30m ago");
-    expect(r.files.get("docs/casu-widgets/status.facts.json"))
+    expect(r.localFiles.get("docs/casu-widgets/status.facts.json"))
       .toBe(JSON.stringify(cached));
   });
   test("facts failure, no cache: facts null + unavailable note", async () => {
@@ -905,16 +907,18 @@ describe("dispatcher: parameter + facts cache/offline", () => {
     ]);
     const modified = new Map([["docs/casu-widgets/status.facts.json",
       new Date(Date.now() - 2 * 3600000)]]);
-    const r = await runBootstrap({ parameter: "status", files, modified,
+    const r = await runBootstrap({ parameter: "status",
+      localSeed: files, modified,
       routes: () => new Error("offline") });
     expect(r.seen.facts).toEqual(cached);
     expect(r.seen.factsNote).toContain("stale facts · cached 2h ago");
     expect(r.seen.statusNote).toContain("◆ offline · cached widget");
   });
-  test("icloud write throws: local fallback, fresh render, no offline",
+  test("cache local-only: icloud never written, fresh render",
     async () => {
-      // oz 2027-01-01 18:38 cst: parameter slot showed
-      // "offline - cached widget - failed writing to disk".
+      // oz 2027-01-01 18:38 + 19:23 cst: disk-write failures,
+      // phone storage full, icloud folder unavailable.
+      // dispatcher cache is local FileManager only.
       const facts = { ok: true, component: "status", totals: {} };
       const r = await runBootstrap({ parameter: "status",
         writeMode: "icloud-throws",
@@ -925,6 +929,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       expect(JSON.parse(r.localFiles.get(
         "docs/casu-widgets/status.facts.json"))).toEqual(facts);
       expect(r.localFiles.has("docs/casu-widgets/status.js")).toBe(true);
+      expect(r.files.size).toBe(0); // icloud untouched
     });
   test("all writes throw: fresh render, cache-write-failed labels",
     async () => {

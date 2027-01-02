@@ -422,15 +422,18 @@ ${counts}
        "set it to a component id, e.g. status or sober-counts"]));
     return;
   }
-  // cache stores: icloud first (counts-era cache), local
-  // fallback. a cache write must never break render (oz
+  // cache store: local FileManager only, dedicated
+  // casu-widgets subfolder, storage-frugal (oz 19:23 cst:
+  // phone storage full, icloud folder unavailable; cache
+  // writes must not add icloud pressure or touch script
+  // files — no remove/move anywhere in this script).
+  // a cache write must never break render (oz
   // 2027-01-01 18:38 cst: "offline - cached widget - failed
   // writing to disk" on a parameter slot): writes are
   // best-effort per store, fresh script/facts render from
   // memory, failure is labeled cache-write-failed, never
   // offline. reads check both stores.
   const __stores = [];
-  try { __stores.push(FileManager.iCloud()); } catch (e) {}
   try { __stores.push(FileManager.local()); } catch (e) {}
   const __dirOf = (__fm) =>
     __fm.joinPath(__fm.documentsDirectory(), "casu-widgets");
@@ -444,7 +447,6 @@ ${counts}
       try {
         const __path = __fm.joinPath(__dirOf(__fm), __name);
         if (!__fm.fileExists(__path)) continue;
-        try { await __fm.downloadFileFromiCloud(__path); } catch (e) {}
         const __text = __fm.readString(__path);
         if (__text == null) continue;
         let __modified = null;
@@ -459,12 +461,6 @@ ${counts}
     for (const __fm of __stores) {
       try {
         const __path = __fm.joinPath(__ensureDir(__fm), __name);
-        // existing icloud placeholder must materialize before
-        // overwrite, else writeString throws failed-writing.
-        if (__fm.fileExists(__path)) {
-          try { await __fm.downloadFileFromiCloud(__path); }
-          catch (e) {}
-        }
         __fm.writeString(__path, __text);
         return true;
       } catch (e) { __cacheWriteError = String(e.message || e); }
@@ -561,8 +557,10 @@ ${counts}
           __BASE + "/facts/" + __param + ".json", __auth);
         if (__got.status === 200 && __got.data && __got.data.ok === true) {
           __facts = __got.data;
-          if (!await __writeCached(__param + ".facts.json",
-              JSON.stringify(__got.data)))
+          const __factsText = JSON.stringify(__got.data);
+          if (__factsText.length <= 65536 &&
+              !await __writeCached(__param + ".facts.json",
+              __factsText))
             __factsNote = "◆ cache write failed · fresh facts · " +
               (__cacheWriteError || "unknown");
         } else {
