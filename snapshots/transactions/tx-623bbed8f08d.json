@@ -1,0 +1,755 @@
+{
+  "id": "tx-623bbed8f08d",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "a163bf03-bd78-46ef-9d8c-d14d217ac55e"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "daily async-note 2027-01-02",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/goals/daily-async-note-and-weekly-meeting",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T18:43:08.151Z",
+  "closed": "2027-01-02T18:47:41.604Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T18:43:08Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/goals/daily-async-note-and-weekly-meeting --title daily async-note 2027-01-02",
+      "cwd": "/home/hatch",
+      "durationMs": 205,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2306,
+      "outputHash": "90f02207d2eb164c039836ee43dc29142a4a71c82b6a4eacf1b57c37d61757cb",
+      "outputSummary": "}",
+      "outputTail": " async-note 2027-01-02\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/goals/daily-async-note-and-weekly-meeting\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T18:43:08.151Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.15,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T18:43:08.152Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 47.31,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T18:43:08.200Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.47,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T18:43:08.200Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2306,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T18:43:08Z",
+      "class": "read",
+      "command": "head -20",
+      "cwd": "/home/hatch",
+      "durationMs": 4,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 1134,
+      "outputHash": "d6a67b8c955d123298a974f9a6cf3973fe5bfd4e97636bad5db435a27f767330",
+      "outputInline": "[]\t[]\t[]\tfalse\t<nil>\t[]\t<nil>\t<nil>\t0\t[map[action:surface-conventions at:2027-01-02T18:43:08.152Z binding:global.open-conventions budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:allow hook:tx.open ms:0.15 outcome:ran overBudget:false result:map[surfaced:conventions:direction]] map[action:lifecycle.jobs-drain at:2027-01-02T18:43:08.200Z binding:global.open-jobs-drain budgetMs:50 conditions:map[children:[map[applicable:true id:lifecycle.queue-depth params:map[op:> value:0] verdict:false]] op:all verdict:false] decision:allow hook:tx.open ms:47.31 outcome:inapplicable overBudget:false result:<nil>] map[action:log.write at:2027-01-02T18:43:08.200Z binding:global.shell-log-tx-open budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:allow hook:tx.open ms:0.47 outcome:ran overBudget:false result:map[kind:shell.tx logWrite:queued]]]\t[]\tmap[]\ttx-623bbed8f08d\t[]\ttask\t<nil>\t2027-01-02T18:43:08.151Z\t<nil>\tmap[id:a163bf03-bd78-46ef-9d8c-d14d217ac55e type:terminal]\t<nil>\t<nil>\t/home/hatch/workspace/goals/daily-async-note-and-weekly-meeting\t[]\t<nil>\topen\t[]\tdaily async-note 2027-01-02\t[]\t[]\t[]\n",
+      "outputSummary": "[]\t[]\t[]\tfalse\t<nil>\t[]\t<nil>\t<nil>\t0\t[map[action:surface-conventions at:2027-01-02T18:43:08.152Z binding:global.open-conventions budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:a",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T18:43:09Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/casu",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 46,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/casu",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:09Z",
+      "class": "unknown",
+      "command": "bun run src/casu.js doctor --json",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 155,
+      "exit": 0,
+      "extract": {},
+      "gloss": "bun run",
+      "outputBytes": 4348,
+      "outputHash": "5807813644fad80b273945f596639b0a4438ba11e546ac98f74d5a35121808be",
+      "outputSummary": "}",
+      "outputTail": "     \"red\": true\n      }\n    },\n    {\n      \"name\": \"auth\",\n      \"state\": \"ok\",\n      \"blocking\": false,\n      \"started_at\": \"2027-01-02T18:37:08.108Z\",\n      \"finished_at\": \"2027-01-02T18:38:49.074Z\",\n      \"last_good_at\": \"2027-01-02T18:38:49.074Z\",\n      \"age_ms\": 260491,\n      \"stale\": false,\n      \"last_error\": null,\n      \"result\": {\n        \"flags\": [\n          \"auth-store-shape\"\n        ],\n        \"red\": false\n      }\n    },\n    {\n      \"name\": \"flows\",\n      \"state\": \"ok\",\n      \"blocking\": false,\n      \"started_at\": \"2027-01-02T18:37:08.108Z\",\n      \"finished_at\": \"2027-01-02T18:37:08.809Z\",\n      \"last_good_at\": \"2027-01-02T18:37:08.809Z\",\n      \"age_ms\": 360756,\n      \"stale\": false,\n      \"last_error\": null,\n      \"result\": {\n        \"findings\": [\n          {\n            \"check\": \"blocked-past-deadline\",\n            \"unit\": \"wiki-candidates-scan\",\n            \"blocked_since\": \"2027-01-01T18:36:33.975Z\",\n            \"deadline_secs\": 86400\n          },\n          {\n            \"check\": \"unacked-events-aging\",\n            \"unit\": \"fetch-backup-content\",\n            \"event\": \"1dfdd964-5952-4f19-875d-ef7402419a60\",\n            \"age_secs\": 82981\n          },\n          {\n            \"check\": \"unacked-events-aging\",\n            \"unit\": \"fetch-backup-content\",\n            \"event\": \"8338b84a-64d7-4339-ac68-41e1502a92e1\",\n            \"age_secs\": 25809\n          }\n        ],\n        \"degraded\": true,\n        \"progress\": {\n          \"ticks\": 2344,\n          \"last_tick_at\": \"2027-01-02T18:37:09.262Z\",\n          \"events_created\": 4,\n          \"acks\": 2,\n          \"redeliveries\": 1,\n          \"escalations\": 1\n        },\n        \"counts\": {\n          \"units\": 4,\n          \"queued\": 2,\n          \"leased\": 0,\n          \"acked\": 3\n        },\n        \"red\": false\n      }\n    }\n  ],\n  \"pending\": [],\n  \"stale\": [],\n  \"forces\": 0,\n  \"kickoff\": {\n    \"kicked\": true,\n    \"pid\": 316256,\n    \"pending\": [\n      \"core\",\n      \"dns\",\n      \"auth\",\n      \"flows\"\n    ],\n    \"store\": \"/home/hatch/.cache/casu/doctor-store.json\"\n  }\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4348,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T18:43:10Z",
+      "class": "read",
+      "command": "echo doctor_exit:0",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 16,
+      "extract": {},
+      "gloss": "echo doctor_exit:0",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:10Z",
+      "class": "read",
+      "command": "wc -c <secret:len=99>",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 3,
+      "exit": 0,
+      "extract": {},
+      "gloss": "wc",
+      "outputBytes": 105,
+      "outputHash": "d759692f6c4a30e3a48caad54935b59287e17690474181c7c51db9e83396c233",
+      "outputInline": "2534 <secret:len=99>\n",
+      "outputSummary": "2534 <secret:len=99>",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T18:43:11Z",
+      "class": "read",
+      "command": "head -c 2000 <secret:len=98>",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T18:43:11Z",
+      "class": "read",
+      "command": "echo ===UNDEPLOYED===",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo ===UNDEPLOYED===",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:13Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/casu",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 271,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/casu",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:39Z",
+      "class": "write",
+      "command": "bun src/casu.js deploy undeployed --shape daily-collapsed",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 25176,
+      "exit": 0,
+      "extract": {
+        "verb": "src/casu.js deploy"
+      },
+      "gloss": "casu src/casu.js deploy",
+      "outputBytes": 26975,
+      "outputHash": "7c7999c7f1fffe39cbfdb4e219a3a709d02f2b30cf04689e87ca83524a52e0df",
+      "outputSummary": "}",
+      "outputTail": "e dragging\",\n      \"last_touched\": \"2027-01-02T07:10:41+00:00\",\n      \"hash\": \"84cf22ba3\",\n      \"dirty\": 0,\n      \"last_deploy\": \"2027-01-02T07:11:02Z\",\n      \"evidence\": \"deploy-ledger\",\n      \"age_business_days\": 0,\n      \"verdict\": \"deployed-current\"\n    },\n    {\n      \"property\": \"player\",\n      \"last_thing\": \"player-api: daemon device bearer receives commands, marks oz\",\n      \"last_touched\": \"2027-01-01T17:02:23+00:00\",\n      \"hash\": \"e512f76e3\",\n      \"dirty\": 1,\n      \"last_deploy\": \"2027-01-02T13:27:36Z\",\n      \"evidence\": \"deploy-ledger\",\n      \"age_business_days\": 0,\n      \"verdict\": \"deployed-current\"\n    },\n    {\n      \"property\": \"player-api\",\n      \"last_thing\": \"player-api: daemon device bearer receives commands, marks oz\",\n      \"last_touched\": \"2027-01-01T17:02:23+00:00\",\n      \"hash\": \"e512f76e3\",\n      \"dirty\": 1,\n      \"last_deploy\": \"2027-01-01T17:03:20Z\",\n      \"evidence\": \"deploy-ledger\",\n      \"age_business_days\": 0,\n      \"verdict\": \"deployed-current\"\n    },\n    {\n      \"property\": \"polybius\",\n      \"last_thing\": \"wall tenant: register tacitus shared wall closed on lazy-node-host (wakeup #549)\",\n      \"last_touched\": \"2027-01-02T06:10:53-06:00\",\n      \"hash\": \"db7a09efe\",\n      \"dirty\": 2,\n      \"last_deploy\": null,\n      \"evidence\": null,\n      \"age_business_days\": 0,\n      \"verdict\": \"deploy-evidence-unknown\"\n    },\n    {\n      \"property\": \"retention-pond\",\n      \"last_thing\": \"pond 2.1.0: record suno_public on suno entries, boot backfill\",\n      \"last_touched\": \"2027-01-01T13:01:01+00:00\",\n      \"hash\": \"375a5df5e\",\n      \"dirty\": 0,\n      \"last_deploy\": \"2027-01-01T13:06:52Z\",\n      \"evidence\": \"deploy-ledger\",\n      \"age_business_days\": 0,\n      \"verdict\": \"deployed-current\"\n    },\n    {\n      \"property\": \"toys-host\",\n      \"last_thing\": \"toy: dialect\",\n      \"last_touched\": \"2027-01-02T08:55:38+00:00\",\n      \"hash\": \"b59286eeb\",\n      \"dirty\": 0,\n      \"last_deploy\": null,\n      \"evidence\": null,\n      \"age_business_days\": 0,\n      \"verdict\": \"deploy-evidence-unknown\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 26975,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T18:43:43Z",
+      "class": "read",
+      "command": "echo exit:0",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo exit:0",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0,
+      "count": 2
+    },
+    {
+      "at": "2027-01-02T18:43:44Z",
+      "class": "read",
+      "command": "wc -c <secret:len=103>",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 5,
+      "exit": 0,
+      "extract": {},
+      "gloss": "wc",
+      "outputBytes": 110,
+      "outputHash": "9c74893af7a47057ed22ab4141238175531d626a675524fea7871a87eea063b8",
+      "outputInline": "19095 <secret:len=103>\n",
+      "outputSummary": "19095 <secret:len=103>",
+      "source": "cash",
+      "tier": "read",
+      "count": 2
+    },
+    {
+      "at": "2027-01-02T18:43:41Z",
+      "class": "read",
+      "command": "echo ===AUTONOMOUS===",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo ===AUTONOMOUS===",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:41Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/casu",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 76,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/casu",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:43Z",
+      "class": "write",
+      "command": "bun src/casu.js tx list --autonomous --json",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 640,
+      "exit": 0,
+      "extract": {
+        "verb": "src/casu.js tx"
+      },
+      "gloss": "casu src/casu.js tx",
+      "outputBytes": 11871,
+      "outputHash": "fcb839836c87dec99607df1aa9229bd79386d9714d51eef40bf27db3b32bdadb",
+      "outputSummary": "]",
+      "outputTail": "\"aborted\",\n      \"reason\": \"reconciled litter: empty record, litter title \\\"p\\\"\",\n      \"at\": \"2027-01-02T08:35:36.252Z\",\n      \"via\": \"legacy-ownerless\",\n      \"evidence\": \"outcome\"\n    }\n  },\n  {\n    \"id\": \"tx-4e7e76a28ae9\",\n    \"kind\": \"task\",\n    \"title\": \"delegate job\",\n    \"state\": \"aborted\",\n    \"autonomous\": true,\n    \"origin\": null,\n    \"owner\": null,\n    \"actions\": 0,\n    \"parent\": null,\n    \"sharedScope\": null,\n    \"outcome\": {\n      \"state\": \"aborted\",\n      \"reason\": \"test done\",\n      \"at\": \"2026-12-31T09:15:11.102Z\",\n      \"via\": \"abort\",\n      \"evidence\": \"outcome\"\n    }\n  },\n  {\n    \"id\": \"tx-5544aa2f5eb0\",\n    \"kind\": \"task\",\n    \"title\": \"bake-off\",\n    \"state\": \"aborted\",\n    \"autonomous\": true,\n    \"origin\": null,\n    \"owner\": null,\n    \"actions\": 0,\n    \"parent\": null,\n    \"sharedScope\": null,\n    \"outcome\": {\n      \"state\": \"aborted\",\n      \"reason\": \"\",\n      \"at\": \"2026-12-31T09:15:12.953Z\",\n      \"via\": \"abort\",\n      \"evidence\": \"outcome\"\n    }\n  },\n  {\n    \"id\": \"tx-759ba6b48f46\",\n    \"kind\": \"prototype\",\n    \"title\": \"p\",\n    \"state\": \"open\",\n    \"autonomous\": true,\n    \"origin\": \"concept: test\",\n    \"owner\": null,\n    \"actions\": 0,\n    \"parent\": null,\n    \"sharedScope\": null,\n    \"outcome\": null\n  },\n  {\n    \"id\": \"tx-eb7c20161ce0\",\n    \"kind\": \"task\",\n    \"title\": \"delegate job\",\n    \"state\": \"aborted\",\n    \"autonomous\": true,\n    \"origin\": null,\n    \"owner\": null,\n    \"actions\": 0,\n    \"parent\": null,\n    \"sharedScope\": null,\n    \"outcome\": {\n      \"state\": \"aborted\",\n      \"reason\": \"test done\",\n      \"at\": \"2027-01-02T06:43:02.433Z\",\n      \"via\": \"abort\",\n      \"evidence\": \"outcome\"\n    }\n  },\n  {\n    \"id\": \"tx-985049643b38\",\n    \"kind\": \"task\",\n    \"title\": \"bake-off\",\n    \"state\": \"aborted\",\n    \"autonomous\": true,\n    \"origin\": null,\n    \"owner\": null,\n    \"actions\": 0,\n    \"parent\": null,\n    \"sharedScope\": null,\n    \"outcome\": {\n      \"state\": \"aborted\",\n      \"reason\": \"\",\n      \"at\": \"2027-01-02T06:44:01.352Z\",\n      \"via\": \"abort\",\n      \"evidence\": \"outcome\"\n    }\n  }\n]\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 11871,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T18:43:45Z",
+      "class": "read",
+      "command": "echo ===CLOUDZY===",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo ===CLOUDZY===",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:46Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/casu",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 282,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/casu",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:43:47Z",
+      "class": "casu",
+      "command": "bun src/casu.js cloudzy",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 752,
+      "exit": 0,
+      "extract": {
+        "verb": "src/casu.js cloudzy"
+      },
+      "gloss": "casu src/casu.js cloudzy",
+      "outputBytes": 1116,
+      "outputHash": "59c1e7481156a42556c008f2b4420673adbe948223e38b10b0fb775eca0fb856",
+      "outputInline": "casu cloudzy plan: hosting={\"ec2\":102,\"retired\":2} waves={\"wave-0\":101,\"wave-4\":3}\n  triggers fired=[{\"id\":\"cloudzy-degrading\",\"detail\":\"failed units: fwupd-refresh.service\"}] watch=[]\n  verdict: trigger fired: execution planning with oz, waves in order\n  ec2: live=true structure=66 processes=202 units=80 failed=[\"fwupd-refresh.service\"] unregistered=[\"ansi-label\",\"archive-service\",\"archive-service-data\",\"backups\",\"bgutil-pot-provider\",\"bidipoqo-page\",\"casu-auth\",\"casu-delegate\",\"casu-host-cloudzy-archive-20261231\",\"chat-backup-server\",\"delegate-master\",\"gigglebitch-data\",\"harness-home\",\"m<truncated:len=342>\n  cloudzy: live=true structure=66 processes=202 units=80 failed=[\"fwupd-refresh.service\"] unregistered=[\"ansi-label\",\"archive-service\",\"archive-service-data\",\"backups\",\"bgutil-pot-provider\",\"bidipoqo-page\",\"casu-auth\",\"casu-delegate\",\"casu-host-cloudzy-archive-20261231\",\"chat-backup-server\",\"delegate-master\",\"gigglebitch-data\",\"harness-home\",\"m<truncated:len=342>\n",
+      "outputSummary": "casu cloudzy plan: hosting={\"ec2\":102,\"retired\":2} waves={\"wave-0\":101,\"wave-4\":3}",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T18:43:48Z",
+      "class": "read",
+      "command": "head -60",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 69,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 1116,
+      "outputHash": "59c1e7481156a42556c008f2b4420673adbe948223e38b10b0fb775eca0fb856",
+      "outputInline": "casu cloudzy plan: hosting={\"ec2\":102,\"retired\":2} waves={\"wave-0\":101,\"wave-4\":3}\n  triggers fired=[{\"id\":\"cloudzy-degrading\",\"detail\":\"failed units: fwupd-refresh.service\"}] watch=[]\n  verdict: trigger fired: execution planning with oz, waves in order\n  ec2: live=true structure=66 processes=202 units=80 failed=[\"fwupd-refresh.service\"] unregistered=[\"ansi-label\",\"archive-service\",\"archive-service-data\",\"backups\",\"bgutil-pot-provider\",\"bidipoqo-page\",\"casu-auth\",\"casu-delegate\",\"casu-host-cloudzy-archive-20261231\",\"chat-backup-server\",\"delegate-master\",\"gigglebitch-data\",\"harness-home\",\"m<truncated:len=342>\n  cloudzy: live=true structure=66 processes=202 units=80 failed=[\"fwupd-refresh.service\"] unregistered=[\"ansi-label\",\"archive-service\",\"archive-service-data\",\"backups\",\"bgutil-pot-provider\",\"bidipoqo-page\",\"casu-auth\",\"casu-delegate\",\"casu-host-cloudzy-archive-20261231\",\"chat-backup-server\",\"delegate-master\",\"gigglebitch-data\",\"harness-home\",\"m<truncated:len=342>\n",
+      "outputSummary": "casu cloudzy plan: hosting={\"ec2\":102,\"retired\":2} waves={\"wave-0\":101,\"wave-4\":3}",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T18:43:48Z",
+      "class": "read",
+      "command": "echo cloudzy_exit:0",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo cloudzy_exit:0",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:44:16Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 385,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 6191,
+      "outputHash": "2169ad60adc755f939144d12a6d83eac6bfbe0f6e005c33ec8138b5d5c2d4b42",
+      "outputSummary": "TAIL: r hash:84cf22ba3 last_deploy:2027-01-02T07:11:02Z last_thing:explore sliders: pointer capture, defer render while dragging last_touched:2027-01-02T07:10:41+00:00 property:output-explorer verdict",
+      "outputTail": "me dated narration to docs/history, jargon glossary (2026-12-28) deploy-evidence-unknown age 4\nblog — doctor campaign wave 2+3: readme dated narration to docs/history, jargon glossary (2026-12-28) undeployed-fresh age 4\nblog-api — doctor campaign wave 2+3: readme dated narration to docs/history, jargon glossary (2026-12-28) deploy-evidence-unknown age 4\nai-or-nah — doctor campaign wave 2+3: readme dated narration to docs/history, jargon glossary (2026-12-28) deploy-evidence-unknown age 4\n\nAGED >=5 or verdict contains aged:\n0 []\n\nTAIL: r hash:84cf22ba3 last_deploy:2027-01-02T07:11:02Z last_thing:explore sliders: pointer capture, defer render while dragging last_touched:2027-01-02T07:10:41+00:00 property:output-explorer verdict:deployed-current] map[age_business_days:0 dirty:1 evidence:deploy-ledger hash:e512f76e3 last_deploy:2027-01-02T13:27:36Z last_thing:player-api: daemon device bearer receives commands, marks oz last_touched:2027-01-01T17:02:23+00:00 property:player verdict:deployed-current] map[age_business_days:0 dirty:1 evidence:deploy-ledger hash:e512f76e3 last_deploy:2027-01-01T17:03:20Z last_thing:player-api: daemon device bearer receives commands, marks oz last_touched:2027-01-01T17:02:23+00:00 property:player-api verdict:deployed-current] map[age_business_days:0 dirty:2 evidence:<nil> hash:db7a09efe last_deploy:<nil> last_thing:wall tenant: register tacitus shared wall closed on lazy-node-host (wakeup #549) last_touched:2027-01-02T06:10:53-06:00 property:polybius verdict:deploy-evidence-unknown] map[age_business_days:0 dirty:0 evidence:deploy-ledger hash:375a5df5e last_deploy:2027-01-01T13:06:52Z last_thing:pond 2.1.0: record suno_public on suno entries, boot backfill last_touched:2027-01-01T13:01:01+00:00 property:retention-pond verdict:deployed-current] map[age_business_days:0 dirty:0 evidence:<nil> hash:b59286eeb last_deploy:<nil> last_thing:toy: dialect last_touched:2027-01-02T08:55:38+00:00 property:toys-host verdict:deploy-evidence-unknown]]\tdaily-collapsed\tbuilt-but-undeployed: none aged\n\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 6191,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T18:44:33Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 413,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 2741,
+      "outputHash": "ce470b8ec193b94766f97f20c22a6209c767d30b29dae99a444a80be555801a2",
+      "outputInline": "moved on 2027-01-02 (local/utc mixed dates): 19 ['casu-api', 'egress-proxy', 'harness-gate', 'infra', 'dialect', '343-harness', 'toys-host', 'casu-mcp', 'hardchats', 'hardchats-relay', 'output-explorer', 'auth', 'deploy-budget', 'host-router', 'lazy-node-host', 'polybius', 'diglet', 'ntfy', 'bownser']\ncasu-api — snapshot: 3 file(s) changed (2027-01-02T18:26:36+00:00) undeployed-fresh\negress-proxy — snapshot: 3 file(s) changed (2027-01-02T18:26:36+00:00) undeployed-fresh\nharness-gate — snapshot: 3 file(s) changed (2027-01-02T18:26:36+00:00) undeployed-fresh\ninfra — snapshot: 3 file(s) changed (2027-01-02T18:26:36+00:00) undeployed-fresh\ndialect — data expansion: archive non-native (osf) + common voice synthetic ipa, two-level verdict, guest export (2027-01-02T09:50:52+00:00) deployed-current\n343-harness — harness shell floor: message content fold, snapshot messages, pending/empty states, approval unbound=queue, of (2027-01-02T09:07:46+00:00) deploy-evidence-unknown\ntoys-host — toy: dialect (2027-01-02T08:55:38+00:00) deploy-evidence-unknown\ncasu-mcp — minter mcp: vault-only secret destination (2027-01-02T08:18:35+00:00) deploy-evidence-unknown\nhardchats — relay harness route: unified-auth api tokens (harness:inference:use introspect), deck session bearer + HARNESS (2027-01-02T08:02:51+00:00) deployed-current\nhardchats-relay — relay harness route: unified-auth api tokens (harness:inference:use introspect), deck session bearer + HARNESS (2027-01-02T08:02:51+00:00) deployed-current\noutput-explorer — explore sliders: pointer capture, defer render while dragging (2027-01-02T07:10:41+00:00) deployed-current\nauth — wall tenant: register tacitus shared wall closed on lazy-node-host (wakeup #549) (2027-01-02T06:10:53-06:00) undeployed-fresh\ndeploy-budget — wall tenant: register tacitus shared wall closed on lazy-node-host (wakeup #549) (2027-01-02T06:10:53-06:00) deployed-current\nhost-router — wall tenant: register tacitus shared wall closed on lazy-node-host (wakeup #549) (2027-01-02T06:10:53-06:00) deployed-current\nlazy-node-host — wall tenant: register tacitus shared wall closed on lazy-node-host (wakeup #549) (2027-01-02T06:10:53-06:00) undeployed-fresh\npolybius — wall tenant: register tacitus shared wall closed on lazy-node-host (wakeup #549) (2027-01-02T06:10:53-06:00) deploy-evidence-unknown\ndiglet — guard rom size shift against invalid header bytes (2027-01-02T01:53:24-06:00) deployed-current\nntfy — casu-ntfy: self-hosted ntfy config + unit (oz 2027-01-01) (2027-01-02T01:11:11+00:00) deploy-evidence-unknown\nbownser — bownser: pidfile alive check verifies identity, recycled pid no longer blocks brain start (2027-01-02T01:08:55+00:00) deploy-evidence-unknown\n",
+      "outputSummary": "moved on 2027-01-02 (local/utc mixed dates): 19 ['casu-api', 'egress-proxy', 'harness-gate', 'infra', 'dialect', '343-harness', 'toys-host', 'casu-mcp', 'hardchats', 'hardchats-relay', 'output-explore",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T18:44:36Z",
+      "class": "network",
+      "command": "curl -s -o /dev/null -w %{http_code}\\n --max-time 10 https://casuconsulto.click",
+      "cwd": "/home/hatch",
+      "durationMs": 1884,
+      "exit": 0,
+      "extract": {
+        "host": "casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 4,
+      "outputHash": "c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f",
+      "outputInline": "200\n",
+      "outputSummary": "200",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T18:44:37Z",
+      "class": "network",
+      "command": "curl -s -o /dev/null -w %{http_code}\\n --max-time 10 https://tacitus.casuconsulto.click",
+      "cwd": "/home/hatch",
+      "durationMs": 573,
+      "exit": 0,
+      "extract": {
+        "host": "tacitus.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 4,
+      "outputHash": "c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f",
+      "outputInline": "200\n",
+      "outputSummary": "200",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T18:44:39Z",
+      "class": "network",
+      "command": "curl -s -o /dev/null -w %{http_code}\\n --max-time 10 https://infra.casuconsulto.click",
+      "cwd": "/home/hatch",
+      "durationMs": 510,
+      "exit": 0,
+      "extract": {
+        "host": "infra.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 4,
+      "outputHash": "c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f",
+      "outputInline": "200\n",
+      "outputSummary": "200",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T18:44:40Z",
+      "class": "network",
+      "command": "curl -s -o /dev/null -w %{http_code}\\n --max-time 10 https://auth.casuconsulto.click",
+      "cwd": "/home/hatch",
+      "durationMs": 503,
+      "exit": 0,
+      "extract": {
+        "host": "auth.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 4,
+      "outputHash": "38c62c0e8256ed8bcb1b23a308d84d8271d6d77121b6e739a993139ee42fa950",
+      "outputInline": "303\n",
+      "outputSummary": "303",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T18:44:41Z",
+      "class": "network",
+      "command": "curl -s -o /dev/null -w %{http_code}\\n --max-time 10 https://corebump.dev.casuconsulto.click",
+      "cwd": "/home/hatch",
+      "durationMs": 539,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.dev.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 4,
+      "outputHash": "c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f",
+      "outputInline": "200\n",
+      "outputSummary": "200",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T18:45:17Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/casu",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 16,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/casu",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T18:45:18Z",
+      "class": "unknown",
+      "command": "getent hosts living-wiki-explorer.casuconsulto.click",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 122,
+      "exit": 0,
+      "extract": {},
+      "gloss": "getent hosts",
+      "outputBytes": 56,
+      "outputHash": "84fb13e3925c11fb9afc825c5321b0611a2bd1a76747d53300df8b4ab4a498f5",
+      "outputInline": "198.18.130.93   living-wiki-explorer.casuconsulto.click\n",
+      "outputSummary": "198.18.130.93   living-wiki-explorer.casuconsulto.click",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T18:45:18Z",
+      "class": "unknown",
+      "command": "getent hosts poop-structures.casuconsulto.click",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 76,
+      "exit": 0,
+      "extract": {},
+      "gloss": "getent hosts",
+      "outputBytes": 51,
+      "outputHash": "d5ca9bb876850b8397c5000e8694020089672fff28d0259b080917333a7250f6",
+      "outputInline": "198.18.130.94   poop-structures.casuconsulto.click\n",
+      "outputSummary": "198.18.130.94   poop-structures.casuconsulto.click",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T18:45:18Z",
+      "class": "unknown",
+      "command": "getent hosts redline.casuconsulto.click",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 73,
+      "exit": 0,
+      "extract": {},
+      "gloss": "getent hosts",
+      "outputBytes": 43,
+      "outputHash": "17dabc854f8463e9aa4e46f8f7154ff397b10eba9f815b2f0fa1d83e983c0ae3",
+      "outputInline": "198.18.130.95   redline.casuconsulto.click\n",
+      "outputSummary": "198.18.130.95   redline.casuconsulto.click",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T18:45:19Z",
+      "class": "unknown",
+      "command": "getent hosts retention-pond-page.casuconsulto.click",
+      "cwd": "/home/hatch/workspace/casu",
+      "durationMs": 77,
+      "exit": 0,
+      "extract": {},
+      "gloss": "getent hosts",
+      "outputBytes": 55,
+      "outputHash": "a7b9f58d9c852154b372ece56948d0736ce5856dfc20289e6003eebd345eafec",
+      "outputInline": "198.18.130.96   retention-pond-page.casuconsulto.click\n",
+      "outputSummary": "198.18.130.96   retention-pond-page.casuconsulto.click",
+      "source": "cash",
+      "tier": "unknown"
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:43:08.152Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 47.31,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:43:08.200Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:43:08.200Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myerxs11-252w32"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:47:41.606Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myerxs12-wwjxrr"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:47:41.606Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myerxs12-6q33md"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:47:41.606Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 2298.64,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:47:43.905Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.53,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T18:47:43.905Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-623bbed8f08d",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T18:47:41.604Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-623bbed8f08d"
+    ]
+  },
+  "summary": {
+    "id": "tx-623bbed8f08d",
+    "kind": "task",
+    "title": "daily async-note 2027-01-02",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 32,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 32,
+      "flags": 0
+    }
+  }
+}
