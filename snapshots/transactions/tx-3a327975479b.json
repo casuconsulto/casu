@@ -1,0 +1,724 @@
+{
+  "id": "tx-3a327975479b",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "6b05dc4b-7597-4d7c-8304-87208582355b"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "dash refresh 2027-01-02",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/dash-refresh",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T12:57:51.578Z",
+  "closed": "2027-01-02T13:04:40.647Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T12:57:52Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/dash-refresh --title dash refresh 2027-01-02",
+      "cwd": "/home/hatch",
+      "durationMs": 503,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2273,
+      "outputHash": "7e80110364f4f79dc6c36607c5905b0c5e526a3cb5fe1c3528967e2a20e42152",
+      "outputSummary": "}",
+      "outputTail": "storKinds\": [],\n  \"title\": \"dash refresh 2027-01-02\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/dash-refresh\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T12:57:51.578Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.16,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T12:57:51.584Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 140.3,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T12:57:51.724Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.52,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T12:57:51.725Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2273,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T12:57:53Z",
+      "class": "read",
+      "command": "head -5",
+      "cwd": "/home/hatch",
+      "durationMs": 4,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 1101,
+      "outputHash": "ad9354fbf3f3de32411fe964c7b1419d4f84c2b429e82ab5222370f56cbc367c",
+      "outputInline": "[]\t[]\t[]\tfalse\t<nil>\t[]\t<nil>\t<nil>\t0\t[map[action:surface-conventions at:2027-01-02T12:57:51.584Z binding:global.open-conventions budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:allow hook:tx.open ms:0.16 outcome:ran overBudget:false result:map[surfaced:conventions:direction]] map[action:lifecycle.jobs-drain at:2027-01-02T12:57:51.724Z binding:global.open-jobs-drain budgetMs:50 conditions:map[children:[map[applicable:true id:lifecycle.queue-depth params:map[op:> value:0] verdict:false]] op:all verdict:false] decision:allow hook:tx.open ms:140.3 outcome:inapplicable overBudget:false result:<nil>] map[action:log.write at:2027-01-02T12:57:51.725Z binding:global.shell-log-tx-open budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:allow hook:tx.open ms:0.52 outcome:ran overBudget:false result:map[kind:shell.tx logWrite:queued]]]\t[]\tmap[]\ttx-3a327975479b\t[]\ttask\t<nil>\t2027-01-02T12:57:51.578Z\t<nil>\tmap[id:6b05dc4b-7597-4d7c-8304-87208582355b type:terminal]\t<nil>\t<nil>\t/home/hatch/workspace/dash-refresh\t[]\t<nil>\topen\t[]\tdash refresh 2027-01-02\t[]\t[]\t[]\n",
+      "outputSummary": "[]\t[]\t[]\tfalse\t<nil>\t[]\t<nil>\t<nil>\t0\t[map[action:surface-conventions at:2027-01-02T12:57:51.584Z binding:global.open-conventions budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:a",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T12:57:54Z",
+      "class": "unknown",
+      "command": "python3 /home/hatch/workspace/dash-refresh/fetch_tasks.py --out <secret:len=94>",
+      "cwd": "/home/hatch",
+      "durationMs": 833,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/dash-refresh/fetch_tasks.py",
+      "outputBytes": 180,
+      "outputHash": "874833534ec6a5a3c5f8c882782c17643383f83ef012e944c2d89e63a67a6580",
+      "outputInline": "fetched 47 tasks from https://api.casuconsulto.click/tasks, emitting 20 active\nwrote <secret:len=94>\n",
+      "outputSummary": "fetched 47 tasks from https://api.casuconsulto.click/tasks, emitting 20 active",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T12:57:54Z",
+      "class": "read",
+      "command": "ls -l <secret:len=94>",
+      "cwd": "/home/hatch",
+      "durationMs": 3,
+      "exit": 0,
+      "extract": {},
+      "gloss": "ls",
+      "outputBytes": 140,
+      "outputHash": "948146b70b457a3e0d880918b868eb1943405cbd91fbdb9fb1140bdd3fd479e3",
+      "outputInline": "-rw-rw---- 1 root nogroup 41885 Jan  2 06:57 <secret:len=94>\n",
+      "outputSummary": "-rw-rw---- 1 root nogroup 41885 Jan  2 06:57 <secret:len=94>",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T12:58:14Z",
+      "class": "file-mutation",
+      "command": "sed -n 1,80p /opt/hatch/connectors/google_calendar/CONNECTOR.md",
+      "cwd": "/home/hatch",
+      "durationMs": 69,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "1,80p",
+          "/opt/hatch/connectors/google_calendar/CONNECTOR.md"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 6397,
+      "outputHash": "69308a4a5ff3f8cb8b6a885d83ec7a0a48d1d7ef8e9c31c6f6fcbedb566a6f76",
+      "outputSummary": "- Timed events use RFC3339 `dateTime` values with an offset. All-day events use `date` values with an exclusive end, so a one-day event ends on the next date, and one event never mixes the two.",
+      "outputTail": "imeMax\":\"<RFC3339>\",\"singleEvents\":true,\"orderBy\":\"startTime\"}'\nevents get --params '{\"calendarId\":\"<calendar-id>\",\"eventId\":\"<event-id>\"}'\nfreebusy query --json '{\"timeMin\":\"<RFC3339>\",\"timeMax\":\"<RFC3339>\",\"items\":[{\"id\":\"primary\"}]}'\n```\n\n- Use `calendarList list` to name the connected calendars or target one by name. Use `events list` instead of `+agenda` when you need one calendar, fields `+agenda` leaves out or event IDs, and keep `singleEvents` so each occurrence of a recurring event appears on its own date.\n\n- Use `freebusy query` to check whether a time is free. It is refused while the user's Access events permission is set to ask or deny, so then use `events list`, which asks the user when needed, or explain the restriction.\n\n- Describe attendee responses in plain words, such as accepted, declined, maybe or no reply yet, never as raw values like `needsAction`.\n\n- Returned timed events add `event_starts_at` and `event_ends_at`, and recurring instances add `event_original_starts_at`, each in UTC and user-local forms. Prefer `user_local` in replies, and keep all-day dates as dates without shifting them between timezones. In `+agenda` output an all-day event carries `all_day: true` and its exclusive end date as `end_exclusive`.\n\n## Create, change or delete an event\n\n```text\nevents insert --params '{\"calendarId\":\"primary\"}' --json '{\"summary\":\"Focus block\",\"start\":{\"dateTime\":\"2026-04-16T14:00:00-07:00\"},\"end\":{\"dateTime\":\"2026-04-16T15:00:00-07:00\"}}'\nevents insert --params '{\"calendarId\":\"primary\"}' --json '{\"summary\":\"Offsite\",\"start\":{\"date\":\"2026-04-17\"},\"end\":{\"date\":\"2026-04-18\"}}'\nevents patch --params '{\"calendarId\":\"<calendar-id>\",\"eventId\":\"<event-id>\",\"sendUpdates\":\"all\"}' --json '{\"location\":\"Room A\"}'\nevents delete --params '{\"calendarId\":\"<calendar-id>\",\"eventId\":\"<event-id>\",\"sendUpdates\":\"all\"}'\n```\n\n- Timed events use RFC3339 `dateTime` values with an offset. All-day events use `date` values with an exclusive end, so a one-day event ends on the next date, and one event never mixes the two.\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 6397,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T12:58:18Z",
+      "class": "unknown",
+      "command": "/opt/hatch/bin/hatch_gws_cli calendar +agenda --days 4 --timezone America/Chicago --format json",
+      "cwd": "/home/hatch",
+      "durationMs": 874,
+      "exit": 0,
+      "extract": {},
+      "gloss": "hatch_gws_cli calendar",
+      "outputBytes": 4880,
+      "outputHash": "8455650abec75fffcc04f4a57a881f25bb9f45b7689bc7ca272b4baf7c820fdd",
+      "outputSummary": "}",
+      "outputTail": "00\", \"event_starts_at\": {\"user_local\": \"2027-01-05T11:30:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-05T17:30:00.000Z\"}, \"event_ends_at\": {\"user_local\": \"2027-01-05T13:00:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-05T19:00:00.000Z\"}, \"location\": \"Communities for Recovery, 4110 Guadalupe St #635, Austin, TX 78751\", \"calendar\": \"kybalious@gmail.com\"},\n{\"summary\": \"digital literacy volunteering — communities for recovery\", \"start\": \"2027-01-05T14:30:00-05:00\", \"end\": \"2027-01-05T15:30:00-05:00\", \"event_starts_at\": {\"user_local\": \"2027-01-05T13:30:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-05T19:30:00.000Z\"}, \"event_ends_at\": {\"user_local\": \"2027-01-05T14:30:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-05T20:30:00.000Z\"}, \"location\": \"Communities for Recovery, 4110 Guadalupe St #635, Austin, TX 78751\", \"calendar\": \"kybalious@gmail.com\"},\n{\"summary\": \"outdoor vocal practice\", \"start\": \"2027-01-05T16:50:00-05:00\", \"end\": \"2027-01-05T17:10:00-05:00\", \"event_starts_at\": {\"user_local\": \"2027-01-05T15:50:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-05T21:50:00.000Z\"}, \"event_ends_at\": {\"user_local\": \"2027-01-05T16:10:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-05T22:10:00.000Z\"}, \"location\": \"outside\", \"calendar\": \"kybalious@gmail.com\"},\n{\"summary\": \"iop\", \"start\": \"2027-01-05T19:00:00-05:00\", \"end\": \"2027-01-05T22:00:00-05:00\", \"event_starts_at\": {\"user_local\": \"2027-01-05T18:00:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-06T00:00:00.000Z\"}, \"event_ends_at\": {\"user_local\": \"2027-01-05T21:00:00.000-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-06T03:00:00.000Z\"}, \"location\": \"\", \"calendar\": \"kybalious@gmail.com\"}\n],\n\"retrieved_at\": {\"user_local\": \"2027-01-02T06:58:18.911-06:00\", \"user_timezone\": \"America/Chicago\", \"utc\": \"2027-01-02T12:58:18.911Z\"},\n\"timeMax\": \"2027-01-06T06:58:18.184993189-06:00\",\n\"timeMin\": \"2027-01-02T06:58:18.184993189-06:00\"\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4880,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T12:58:30Z",
+      "class": "unknown",
+      "command": "python3 -c import json b=/home/hatch/workspace/goals/muse-dash-public-dashboard/hidden_files/ e=json.load(open(b+digest-edition-2027-01-01.json)); print(e.keys(), len(e[stories]), e.get(alsoNoted)) y=json.load(open(b+dash-data-2027-01-01.json)); print(y.ke<truncated:len=644>",
+      "cwd": "/home/hatch",
+      "durationMs": 459,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 947,
+      "outputHash": "4c768eba6681aba9679817f18937ec8294c1821b0c037e9f7b3928c96a86ddd8",
+      "outputInline": "dict_keys(['date', 'generatedAt', 'notes', 'overview', 'projects', 'stories']) 14 None\ndict_keys(['profile', 'updatedAt', 'groups', 'agenda', 'basics', 'crossword', 'modules', 'shared', 'github', 'projects', 'digest', 'travel', 'cadpems'])\ngh 111 {'name': 'casu', 'url': 'https://github.com/casuconsulto/casu', 'description': 'deterministic front gate and librarian for casuconsulto infrastructure', 'language': 'JavaScript', 'branch': 'main', 'commitMessage': 'snapshot: 1 file(s) changed', 'commitHash': 'cdb52a3', 'commitUrl': 'https://github.com/casuconsulto/casu/commit/cdb52a383b5ffe6565ef3a2d1d541c9cdf60021e', 'commitAuthor': 'tacitus343', 'commitDate': 'Jan 1, 2027'}\ncad dict_keys(['range', 'entries', 'missed', 'measures', 'latest', 'source']) {'start': '2026-11-23', 'end': '2026-12-31'} 47\ngroups [('Health', 1), ('Recovery', 2), ('Music', 7), ('Money', 1), ('Systems', 5), ('Making', 2), ('Messages', 2)]\nsober 111\nnic 61\nchantix 76\n",
+      "outputSummary": "dict_keys(['date', 'generatedAt', 'notes', 'overview', 'projects', 'stories']) 14 None",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T12:58:46Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 3821,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 332,
+      "outputHash": "d52bb1d4fc6f3bdda9880ac8a7f71260d22ba2e1a455460af4f863479a537967",
+      "outputInline": "115 tacitus 2027-01-02T12:44:31Z\nchanged since jan1 build: 20 ['tacitus', 'casu', 'deploy-budget', 'specs', 'casu-shell', 'dialect-detector', 'corebump', 'casu-pythonista', '343-harness', 'toys', 'casu-mcp', 'hardchats', 'wake-trigger', 'diglet', 'output-explorer', 'casu-deck', 'project-time-map', 'bownser', 'la-logos', 'player']\n",
+      "outputSummary": "115 tacitus 2027-01-02T12:44:31Z",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T12:58:56Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 141,
+      "exit": 1,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T12:59:33Z",
+      "class": "unknown",
+      "command": "python3 <secret:len=90>",
+      "cwd": "/home/hatch",
+      "durationMs": 10989,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/goals/muse-dash-public-dashboard/hidden_files/gh_fetch_2027_01_02.py",
+      "outputBytes": 455,
+      "outputHash": "6b619b3271f951dc62b5b930fa66f7c8a2242549353e754bd247dd584887e48c",
+      "outputInline": "new: ['dialect-detector', 'corebump', 'casu-pythonista', 'project-time-map']\ntacitus 07be267\ncasu 8058066\ndeploy-budget db7a09e\nspecs 1bada05\ncasu-shell ed6dec6\ndialect-detector 332662a\ncorebump 23b51da\ncasu-pythonista 4055b38\n343-harness 721d1e4\ntoys b59286e\ncasu-mcp d9c2d18\nhardchats 9b5b43e\nwake-trigger 03d752f\ndiglet 71e7f2b\noutput-explorer 84cf22b\ncasu-deck f76d8df\nproject-time-map 3247464\nbownser eb78e48\nla-logos 281b418\nplayer e512f76\n20 of 20\n",
+      "outputSummary": "new: ['dialect-detector', 'corebump', 'casu-pythonista', 'project-time-map']",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T12:59:56Z",
+      "class": "unknown",
+      "command": "python3 -c import json b=/home/hatch/workspace/goals/muse-dash-public-dashboard/hidden_files/ y=json.load(open(b+dash-data-2027-01-01.json)) print(json.dumps(y[digest][archive][:2],indent=1)) print(y[agenda],y[basics],y[modules]) t=json.load(open(b+ta<truncated:len=356>",
+      "cwd": "/home/hatch",
+      "durationMs": 147,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 3083,
+      "outputHash": "79799f657c732bd29e97d660be058a55d6cbafa5e4673dce34b42cff4eea8448",
+      "outputInline": "[\n {\n  \"date\": \"2027-01-01\",\n  \"generatedAt\": \"2027-01-01T12:32:22.190Z\",\n  \"overview\": \"Playful mechanism work leads the edition, from in-browser painting restoration to hardware-accelerated NetBSD on a Wii U. Agent trust is the other dominant thread, spanning license enforcement, analytics leakage, open-weight and frontier model capability, and AI-followable home-automation setup. The essay lane revisits email, cryptography, operating-system design, and permacomputing, while preservation and small-system projects round out the day.\",\n  \"projectCount\": 2,\n  \"storyCount\": 14\n },\n {\n  \"date\": \"2026-12-31\",\n  \"generatedAt\": \"2026-12-31T12:31:39.564Z\",\n  \"overview\": \"Mechanism-play leads the edition, from a pentational Busy Beaver record and an SSH-accessible Linux toy to VLC's Santa hat and a skill file that doses agents. Security and systems stories examine metadata around encrypted chats, a PII-redacting font, Ladybird on Windows, and non-spec USB-C hardware. Language and platform pieces round it out, with Gleam's SemVer verification, an argument against backwards compatibility, and essays favoring RSS and leaving GitHub.\",\n  \"projectCount\": 2,\n  \"storyCount\": 14\n }\n]\n{'today': [{'time': '12:00', 'title': 'Battery check-in prompt', 'detail': 'Daily check-in prompt around noon'}, {'time': '15:50', 'title': 'Outdoor vocal practice', 'detail': '15:50–16:10 outside'}, {'time': '17:00', 'title': 'Fun Friday volunteering', 'detail': 'Fun Friday 17:00–19:00 at Communities for Recovery, 4110 Guadalupe St'}], 'upcoming': [{'date': 'Jan 2', 'title': 'Bouldin Group 17:30', 'detail': 'Sat vocal practice 15:50, Bouldin Group 17:30–18:30 at 601 Bouldin Ave'}, {'date': 'Jan 4', 'title': 'Counselor + IOP', 'detail': 'Mon vocal practice 15:50, counselor Tracy 17:00–18:00, IOP 18:00–21:00'}, {'date': 'Weekly', 'title': 'Standing schedule', 'detail': 'IOP Mon/Tue/Thu 18:00–21:00 · counselor Mon 17:00–18:00 · alumni Wed · Bouldin Sat 17:30'}]} ['Sober day 110', 'Nicotine-free day 60', '65°F cloudy, high 74°F', 'Vocal practice 15:50', 'Fun Friday 17:00'] [{'kind': 'streak', 'title': '110 days sober', 'detail': '60 days nicotine-free · the daily log is live', 'soberStart': '2026-09-14', 'nicotineStart': '2026-11-03'}, {'kind': 'weather', 'title': 'Austin · 65°F, cloudy', 'detail': 'Now 65°F, cloudy · humidity 92% · wind SSW 5 mph · no weather alerts · Sunrise 07:27, sunset 17:41 CST · Today Fri Jan 1: AM clouds/PM sun, high 74°F, low 64°F, rain 20% · Tomorrow Sat Jan 2: cloudy, high 77°F, low 64°F, rain 20%'}]\n[('Health', ['sober-glance']), ('Recovery', ['bridge-clinic', 'three-meetings']), ('Music', ['kinetic-typography', 'lyrics-db', 'old-lyrics', 'personal-music-db', 'suno-library', 'suno-youtube', 'yung-innanet-youtube']), ('Money', ['email-service']), ('Systems', ['learned-glitch', 'model-native-primitives', 'stateful-dictation', 'vercel-apps-taskitus', 'wiki-candidate-audit-agent-onboarding-front-door-2026-12-23']), ('Making', ['bde-substack', 'gta-tracker']), ('Messages', ['google-recovery', 'lisa-letters'])]\n",
+      "outputSummary": "[",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:01:38Z",
+      "class": "unknown",
+      "command": "python3 <secret:len=92>",
+      "cwd": "/home/hatch",
+      "durationMs": 1629,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/goals/muse-dash-public-dashboard/hidden_files/build_data_2027_01_02.py",
+      "outputBytes": 391,
+      "outputHash": "645be98efaa21e7d1f4f415421ee73d082103bad94f5829757581f97c3a84544",
+      "outputInline": "2027-01-02 07:01:38 CST cadpems: entries from cads api\n<secret:len=93>\nupdatedAt Saturday, January 2, 2027, 07:01 CST items 20 projects 17 stalled 4 github 115 tacitus 07be267 digest 2027-01-02 14 archive 26 cadpems 49 {'start': '2026-11-23', 'end': '2027-01-01'} https://api.casuconsulto.click/cads/entries.json\n",
+      "outputSummary": "2027-01-02 07:01:38 CST cadpems: entries from cads api",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:03:08Z",
+      "class": "file-mutation",
+      "command": "sed -n 1,120p /home/hatch/workspace/dash-refresh/dashboard_sync.py",
+      "cwd": "/home/hatch",
+      "durationMs": 49,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "1,120p",
+          "/home/hatch/workspace/dash-refresh/dashboard_sync.py"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 5306,
+      "outputHash": "03ac0014dc845e2557453c25c2bd4070a602f60fd69b9a3c18b520ba86e6273d",
+      "outputSummary": "    except OSError:",
+      "outputTail": "e\nimport datetime\nimport hashlib\nimport json\nimport os\nimport re\nimport subprocess\nimport sys\nimport time\nimport urllib.error\nimport urllib.request\nfrom zoneinfo import ZoneInfo\n\nWS = \"/home/hatch/workspace/\"\nEXPORT = WS + \"your_files/your-muse-dash/your-muse-dash.html\"\nFALLBACK = os.path.join(os.path.dirname(os.path.abspath(__file__)),\n                        \"cadpems-fallback.json\")\nDASH_DIR = WS + \"vercel-apps/dashboard/\"\nSHELL = DASH_DIR + \"index.html\"\nVIEW_SHELL = DASH_DIR + \"view.html\"\nBUILD_SHELL = DASH_DIR + \"build-shell.py\"\nREFRESH_TOKEN_FILE = os.path.expanduser(\"~/.config/dashboard/DASHBOARD_REFRESH_TOKEN\")\nINGEST = WS + \"deploy-budget/driver/ingest.py\"\nINGEST_URL = \"https://dashboard.casuconsulto.click/api/dashboard/ingest\"\nSITE_URL = \"https://dashboard.casuconsulto.click\"\nSHARED_CONFIG = DASH_DIR + \"api/dashboard/shared.json\"\nLOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), \"dashboard-sync.log\")\nCT = ZoneInfo(\"America/Chicago\")\n\nPRIVATE_STRINGS = [\n    \"Sober Sessions\", \"Bouldin\", \"gigglebitch\",\n    \"transaction #3461151\", \"Mint Mobile\", \"kybalious\",\n]\n\n# strings that must never appear in the public view-data payload:\n# dispatch fields, the per-item request (action) text, view-token or\n# passcode/secret material. (\"token\" and \"secret\" alone are not listed\n# — the digest legitimately contains the words \"training weight\n# tokens\", \"token streaming\", and the story title \"Why UUIDs won't\n# protect your secrets\". the key forms \"passcode\": / \"secret\": are\n# what a credential field would look like in JSON.)\nVIEW_FORBIDDEN_STRINGS = [\n    \"dispatch_state\", \"dispatch_job_id\", \"dispatch_report\",\n    \"dispatch_updated_at\", '\"request\"', \"view-token\",\n    \"DASHBOARD_\", '\"passcode\":', '\"secret\":',\n]\n\nDRIVER = WS + \"deploy-budget/driver/deploy.py\"\n\n\ndef log_line(msg):\n    ts = datetime.datetime.now(CT).strftime(\"%Y-%m-%d %H:%M:%S %Z\")\n    line = f\"{ts} {msg}\"\n    print(line, flush=True)\n    try:\n        with open(LOG, \"a\", encoding=\"utf-8\") as f:\n            f.write(line + \"\\n\")\n    except OSError:\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 5306,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:03:09Z",
+      "class": "file-mutation",
+      "command": "sed -n 260,360p /home/hatch/workspace/dash-refresh/dashboard_sync.py",
+      "cwd": "/home/hatch",
+      "durationMs": 16,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "260,360p",
+          "/home/hatch/workspace/dash-refresh/dashboard_sync.py"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 3999,
+      "outputHash": "1cf4b36027fccb5a2ac6b0d563b974b4567bed9d304360f548697b1bf3867064",
+      "outputSummary": "        return fail(f\"shell: build-shell.py failed rc={r.returncode}: {(r.stderr or r.stdout)[-500:]}\")",
+      "outputTail": "ared = json.load(open(SHARED_CONFIG, encoding=\"utf-8\"))\n        if isinstance(shared, list):\n            data[\"shared\"] = shared\n            log_line(f\"data: shared from config ({len(shared)} items)\")\n    except OSError as e:\n        log_line(f\"data: shared config unreadable ({e}); omitting shared\")\n    return data\n\n\ndef data_push():\n    data = build_fallback_payload()\n    body = json.dumps(data).encode()\n    log_line(f\"data: fallback keys={sorted(data.keys())} payload_bytes={len(body)}\")\n    try:\n        tok = pull_token()\n    except RuntimeError as e:\n        return fail(f\"data push: {e}\")\n    log_line(\"data: refresh token obtained from ~/.config/dashboard (value not logged)\")\n    req = urllib.request.Request(\n        INGEST_URL, data=body, method=\"POST\",\n        headers={\"Authorization\": \"Bearer \" + tok,\n                 \"Content-Type\": \"application/json\"})\n    try:\n        with urllib.request.urlopen(req, timeout=60) as resp:\n            log_line(f\"data: ingest status={resp.status} body={resp.read().decode()[:300]}\")\n            return 0\n    except urllib.error.HTTPError as e:\n        log_line(f\"data: ingest FAILED status={e.code} body={e.read().decode()[:300]}\")\n        return 1\n    except Exception as e:  # noqa: BLE001\n        log_line(f\"data: ingest FAILED transport: {e}\")\n        return 1\n\n\ndef shell_sync():\n    try:\n        before = open(SHELL, \"rb\").read()\n    except OSError as e:\n        return fail(f\"shell: cannot read current shell: {e}\")\n    try:\n        before_view = open(VIEW_SHELL, \"rb\").read()\n    except OSError:\n        before_view = None  # no view shell on disk yet — rebuild + deploy\n    before_hash = hashlib.sha256(before).hexdigest()\n    before_view_hash = hashlib.sha256(before_view).hexdigest() if before_view is not None else None\n    r = subprocess.run([sys.executable, BUILD_SHELL, EXPORT],\n                       capture_output=True, text=True, timeout=120)\n    if r.returncode != 0:\n        return fail(f\"shell: build-shell.py failed rc={r.returncode}: {(r.stderr or r.stdout)[-500:]}\")\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 3999,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:03:36Z",
+      "class": "unknown",
+      "command": "python3 /home/hatch/workspace/dash-refresh/dashboard_sync.py --data-only",
+      "cwd": "/home/hatch",
+      "durationMs": 2273,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/dash-refresh/dashboard_sync.py",
+      "outputBytes": 710,
+      "outputHash": "9436f870db9a4323bbee003305c07f4599ff03201f6fb3bcd7d8290e52032814",
+      "outputInline": "2027-01-02 07:03:34 CST --- sync run start (data=True shell=False) ---\n2027-01-02 07:03:35 CST data: groups from tasks api (20 items)\n2027-01-02 07:03:36 CST cadpems: entries from cads api\n2027-01-02 07:03:36 CST data: cadpems entries=49 range=2026-11-23..2027-01-01\n2027-01-02 07:03:36 CST data: shared from config (1 items)\n2027-01-02 07:03:36 CST data: fallback keys=['basics', 'cadpems', 'groups', 'modules', 'profile', 'shared', 'updatedAt'] payload_bytes=128137\n2027-01-02 07:03:36 CST data: refresh token obtained from ~/.config/dashboard (value not logged)\n2027-01-02 07:03:36 CST data: ingest status=200 body={\"ok\":true,\"stored\":[\"fallback\",\"shared\"]}\n2027-01-02 07:03:36 CST --- sync run end: OK ---\n",
+      "outputSummary": "2027-01-02 07:03:34 CST --- sync run start (data=True shell=False) ---",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:03:49Z",
+      "class": "unknown",
+      "command": "python3 /home/hatch/workspace/dash-refresh/dashboard_sync.py --shell-only",
+      "cwd": "/home/hatch",
+      "durationMs": 1099,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/dash-refresh/dashboard_sync.py",
+      "outputBytes": 418,
+      "outputHash": "3d09786d9085f193f22c9f2f495d654296efeac284f27800d852617a61b5d646",
+      "outputInline": "2027-01-02 07:03:48 CST --- sync run start (data=False shell=True) ---\n2027-01-02 07:03:48 CST shell: build-shell.py ok (wrote /home/hatch/workspace/vercel-apps/dashboard/index.html 316744 chars\nwrote /home/hatch/workspace/vercel-apps/dashboard/view.html 309839 chars)\n2027-01-02 07:03:49 CST shell: rebuilt shells identical to live bundle (sha256 match) — no deploy\n2027-01-02 07:03:49 CST --- sync run end: OK ---\n",
+      "outputSummary": "2027-01-02 07:03:48 CST --- sync run start (data=False shell=True) ---",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:03:59Z",
+      "class": "network",
+      "command": "curl -s -o /dev/null -w root %{http_code}\\n https://dashboard.casuconsulto.click/",
+      "cwd": "/home/hatch",
+      "durationMs": 401,
+      "exit": 0,
+      "extract": {
+        "host": "dashboard.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 9,
+      "outputHash": "c864d2f9cbf155bd2844c2a16342d25b8d6450ba55dac791f99a30508b6cdcc7",
+      "outputInline": "root 303\n",
+      "outputSummary": "root 303",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:03:59Z",
+      "class": "network",
+      "command": "curl -s -o /dev/null -w data unauth %{http_code}\\n https://dashboard.casuconsulto.click/api/dashboard/data",
+      "cwd": "/home/hatch",
+      "durationMs": 301,
+      "exit": 0,
+      "extract": {
+        "host": "dashboard.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 16,
+      "outputHash": "4afcf056c87707020de194b1afd6309db324f1682300c22be99c408db5619acb",
+      "outputInline": "data unauth 401\n",
+      "outputSummary": "data unauth 401",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:04:03Z",
+      "class": "unknown",
+      "command": "python3 /home/hatch/workspace/dash-refresh/verify-view-live.py",
+      "cwd": "/home/hatch",
+      "durationMs": 3854,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/dash-refresh/verify-view-live.py",
+      "outputBytes": 946,
+      "outputHash": "83f9248d276f52dcafb4dd06d92ab8b6c46f766f5cb8f9f6909f43dedb6a513f",
+      "outputInline": "PASS: view-data without token returns public minimal subset status=200 keys=['agenda', 'basics', 'cadpems', 'cadpemsLive', 'crossword', 'digest', 'github', 'groups', 'modules', 'profile', 'projects', 'sectionsLive', 'shared', 'tasksLive', 'travel', 'updatedAt'] groups=7 items=20 no forbidden strings\nPASS: view-data with stale ?token= still 200 (param ignored) status=200\nPASS: POST dispatch without auth 401s status=401\nPASS: GET dispatch-status without auth 401s status=401\nPASS: GET /api/dashboard/data without auth 401s status=401\nPASS: GET /view serves 200 status=200\nPASS: /view shell has DASH_READONLY flag \nPASS: /view shell has view-data wiring \nPASS: /view shell has no gate markup \nPASS: /view shell has no DASHBOARD_ names \nPASS: /view shell has no token wiring \nNOTE: rendered-DOM check (no dispatch box / copy-request / customize / check-off) needs a live browser render — not covered by this script.\nALL LIVE VIEW CHECKS PASSED\n",
+      "outputSummary": "PASS: view-data without token returns public minimal subset status=200 keys=['agenda', 'basics', 'cadpems', 'cadpemsLive', 'crossword', 'digest', 'github', 'groups', 'modules', 'profile', 'projects', ",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:04:04Z",
+      "class": "casu",
+      "command": "casu tx progress tx-3a327975479b --note dash refresh 2027-01-02 done: space verbatim, ingest 200, shell identical no deploy",
+      "cwd": "/home/hatch",
+      "durationMs": 116,
+      "exit": 1,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 43,
+      "outputHash": "f891ea6b603d417eadd423eb9732c308494ac278e14fdc7ea403ebfff77a7b58",
+      "outputInline": "{\n  \"error\": \"progress requires --phase\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:04:04Z",
+      "class": "read",
+      "command": "head -3",
+      "cwd": "/home/hatch",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 26,
+      "outputHash": "a6ad608fcaab1b414a9db95cedf2aa0f268efffc86f12333e346ee90b8418bba",
+      "outputInline": "progress requires --phase\n",
+      "outputSummary": "progress requires --phase",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T13:04:14Z",
+      "class": "network",
+      "command": "curl -s https://dashboard.casuconsulto.click/api/dashboard/view-data",
+      "cwd": "/home/hatch",
+      "durationMs": 735,
+      "exit": 0,
+      "extract": {
+        "host": "dashboard.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 180742,
+      "outputHash": "42eafaa4effafbbd129cf4c1d73bf0b40d793f4c892813fd118da0c8d2225dec",
+      "outputSummary": "},{\"name\":\"Depression\",\"emoji\":\"😔\",\"label\":\"depression\",\"polarity\":\"negative\",\"pair\":\"Inspiration\",\"ascii\":\"D\",\"definition\":\"0-10 (😔)\"},{\"name\":\"Discontent\",\"emoji\":\"⏭️\",\"label\":\"discontent\"",
+      "outputTail": "},{\"name\":\"Depression\",\"emoji\":\"😔\",\"label\":\"depression\",\"polarity\":\"negative\",\"pair\":\"Inspiration\",\"ascii\":\"D\",\"definition\":\"0-10 (😔)\"},{\"name\":\"Discontent\",\"emoji\":\"⏭️\",\"label\":\"discontent\",\"polarity\":\"negative\",\"pair\":\"Contentment\",\"ascii\":\"S\",\"definition\":\"0-10, desire to change the way i'm feeling (⏭️); named skip dec 11-14 2026, renamed discontent dec 14\"},{\"name\":\"Satisfaction\",\"emoji\":\"😌\",\"label\":\"satisfaction\",\"polarity\":\"positive\",\"pair\":\"Cravings\",\"ascii\":null,\"definition\":\"0-10 (😌), craving's inverse\"},{\"name\":\"Comfort\",\"emoji\":\"🫠\",\"label\":\"comfort\",\"polarity\":\"positive\",\"pair\":\"Anxiety\",\"ascii\":null,\"definition\":\"0-10 (🫠), anxiety's inverse\"},{\"name\":\"Inspiration\",\"emoji\":\"✨\",\"label\":\"inspiration\",\"polarity\":\"positive\",\"pair\":\"Depression\",\"ascii\":null,\"definition\":\"0-10 (✨), depression's inverse\"},{\"name\":\"Contentment\",\"emoji\":\"▶️\",\"label\":\"contentment\",\"polarity\":\"positive\",\"pair\":\"Discontent\",\"ascii\":null,\"definition\":\"0-10 (▶️), discontent's inverse\"}],\"legend\":\"💉 craving · 🚬 nicotine craving · 😬 anxiety · 😔 depression · ⏭️ discontent · 😌 satisfaction · 🫠 comfort · ✨ inspiration · ▶️ contentment\"},\"range\":{\"start\":\"2026-11-23\",\"end\":\"2027-01-01\"},\"missed\":[\"2026-11-25\"],\"latest\":{\"Cravings\":{\"value\":0,\"timestamp\":\"2027-01-01T19:12:17.121000-06:00\",\"date\":\"2027-01-01\"},\"Anxiety\":{\"value\":0,\"timestamp\":\"2027-01-01T12:46:23.020000-06:00\",<truncated:len=858>",
+      "source": "cash",
+      "tailExcerptOfBytes": 180742,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:04:14Z",
+      "class": "unknown",
+      "command": "python3 -c import json,sys; d=json.load(sys.stdin); d=d.get(data,d) print(d.get(updatedAt), d.get(profile)) print(travel,d.get(travel)) print(digest,(d.get(digest) or {}).get(edition,{}).get(date)) print(github,len(d.get(github) or []),basics<truncated:len=274>",
+      "cwd": "/home/hatch",
+      "durationMs": 51,
+      "exit": 1,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:04:29Z",
+      "class": "file-mutation",
+      "command": "sed -n 40,66p /home/hatch/workspace/dash-refresh/verify-view-live.py",
+      "cwd": "/home/hatch",
+      "durationMs": 41,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "40,66p",
+          "/home/hatch/workspace/dash-refresh/verify-view-live.py"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 771,
+      "outputHash": "78e8f4942b18095b778a5b764f7602a2f4afc9b6aec54cade5fcb9cd67d66dc4",
+      "outputInline": "    \"dispatch_state\", \"dispatch_job_id\", \"dispatch_report\",\n    \"dispatch_updated_at\", '\"request\"', \"view-token\",\n    \"DASHBOARD_\", '\"passcode\":', '\"secret\":',\n]\n\n\n\ndef req(method, path, headers=None, body=None):\n    r = urllib.request.Request(SITE + path, method=method,\n                               data=body, headers=headers or {})\n    try:\n        with urllib.request.urlopen(r, timeout=30) as resp:\n            return resp.status, resp.read()\n    except urllib.error.HTTPError as e:\n        return e.code, e.read()\n    except Exception as e:\n        return None, str(e).encode()\n\n\ndef main():\n    failures = []\n\n    def check(name, ok, detail=\"\"):\n        print(f\"{'PASS' if ok else 'FAIL'}: {name} {detail}\")\n        if not ok:\n            failures.append(name)\n\n",
+      "outputSummary": "    \"dispatch_state\", \"dispatch_job_id\", \"dispatch_report\",",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:04:30Z",
+      "class": "network",
+      "command": "curl -sI https://dashboard.casuconsulto.click/api/dashboard/view-data",
+      "cwd": "/home/hatch",
+      "durationMs": 353,
+      "exit": 0,
+      "extract": {
+        "host": "dashboard.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 319,
+      "outputHash": "a25a57c7c6db7bad124f9aa70586327db965e3e401fd0c1302aef1cd4ec62aaf",
+      "outputInline": "HTTP/1.1 200 Connection Established\r\n\r\nHTTP/1.1 405 Method Not Allowed\r\nAllow: GET\r\nAlt-Svc: h3=\":443\"; ma=2592000\r\nCache-Control: no-store\r\nContent-Type: application/json\r\nDate: Sat, 02 Jan 2027 13:04:30 GMT\r\nVia: 1.1 Caddy\r\nX-Env-Source: host\r\nX-Module-Host: in-process\r\nX-Router: host-router\r\nX-Served-From: prod\r\n\r\n",
+      "outputSummary": "HTTP/1.1 200 Connection Established\r",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:04:40Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 944,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 7052,
+      "outputHash": "98fd8a507a75e0df8813cb96f7260639eb2c3d8d424d21ffd1bbd4b0f6ce3ea8",
+      "outputSummary": "basics ['65°F cloudy', 'outdoor vocal practice 15:50', 'bouldin group meeting 17:30']",
+      "outputTail": "id': 'preferred', 'score': 45.5, 'components': {'slack_min': 13, 'late_min': 0, 'duration_min': 33, 'transfers': 0, 'walk_min': 16, 'longest_wait_min': 0, 'recovery_min': 0, 'preference': 0.5}, 'reasons': ['33m door to door', 'no transfer', '16m walk'], 'legs': [{'mode': 'bus', 'route': '7', 'depart': '18:51', 'arrive': '19:08', 'from': 'vic mathias/auditorium shores (sb)', 'to': 'home stop', 'realtime': False}]}, {'leave': '18:59', 'arrive_at': '19:32', 'slack_min': 29, 'realtime': False, 'pattern_id': 'preferred', 'score': 53.5, 'components': {'slack_min': 29, 'late_min': 0, 'duration_min': 33, 'transfers': 0, 'walk_min': 16, 'longest_wait_min': 0, 'recovery_min': 0, 'preference': 0.5}, 'reasons': ['33m door to door', 'no transfer', '16m walk'], 'legs': [{'mode': 'bus', 'route': '7', 'depart': '19:07', 'arrive': '19:24', 'from': 'vic mathias/auditorium shores (sb)', 'to': 'home stop', 'realtime': False}]}, {'leave': '19:15', 'arrive_at': '19:48', 'slack_min': 45, 'realtime': False, 'pattern_id': 'preferred', 'score': 61.5, 'components': {'slack_min': 45, 'late_min': 0, 'duration_min': 33, 'transfers': 0, 'walk_min': 16, 'longest_wait_min': 0, 'recovery_min': 0, 'preference': 0.5}, 'reasons': ['33m door to door', 'no transfer', '16m walk'], 'legs': [{'mode': 'bus', 'route': '7', 'depart': '19:23', 'arrive': '19:40', 'from': 'vic mathias/auditorium shores (sb)', 'to': 'home stop', 'realtime': False}]}, {'leave': '19:31', 'arrive_at': '20:04', 'slack_min': 61, 'realtime': False, 'pattern_id': 'preferred', 'score': 69.5, 'components': {'slack_min': 61, 'late_min': 0, 'duration_min': 33, 'transfers': 0, 'walk_min': 16, 'longest_wait_min': 0, 'recovery_min': 0, 'preference': 0.5}, 'reasons': ['33m door to door', 'no transfer', '16m walk'], 'legs': [{'mode': 'bus', 'route': '7', 'depart': '19:39', 'arrive': '19:56', 'from': 'vic mathias/auditorium shores (sb)', 'to': 'home stop', 'realtime': False}]}]}]}\ndigest 2026-12-20 github 45\nbasics ['65°F cloudy', 'outdoor vocal practice 15:50', 'bouldin group meeting 17:30']\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 7052,
+      "tier": "unknown"
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [
+    "1,80p",
+    "/opt/hatch/connectors/google_calendar/CONNECTOR.md",
+    "1,120p",
+    "/home/hatch/workspace/dash-refresh/dashboard_sync.py",
+    "260,360p",
+    "40,66p",
+    "/home/hatch/workspace/dash-refresh/verify-view-live.py"
+  ],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:57:51.584Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 140.3,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:57:51.724Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:57:51.725Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myefonns-8z2mwj"
+      },
+      "ms": 2.61,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:04:40.650Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myefonnu-loq8gs"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:04:40.651Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myefonnv-gey3d8"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:04:40.651Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 2394.77,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:04:43.045Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.24,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:04:43.047Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-3a327975479b",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T13:04:40.647Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-3a327975479b"
+    ]
+  },
+  "summary": {
+    "id": "tx-3a327975479b",
+    "kind": "task",
+    "title": "dash refresh 2027-01-02",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 26,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 26,
+      "flags": 0
+    }
+  }
+}

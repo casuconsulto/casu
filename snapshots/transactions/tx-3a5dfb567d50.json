@@ -1,0 +1,391 @@
+{
+  "id": "tx-3a5dfb567d50",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "d02f8844-b7e2-4c00-abd4-71bbf6135bfe"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "merged tally scan jan 2 2027",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/goals/echo-tally-daily-scan",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T13:09:09.156Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T13:09:09Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/goals/echo-tally-daily-scan --title merged tally scan jan 2 2027",
+      "cwd": "/home/hatch",
+      "durationMs": 144,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2290,
+      "outputHash": "647438610302d82b1e5226143d8c42714c33b40fab322fa22a55926178e7ea47",
+      "outputSummary": "}",
+      "outputTail": " \"title\": \"merged tally scan jan 2 2027\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/goals/echo-tally-daily-scan\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T13:09:09.156Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.15,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T13:09:09.158Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 11,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T13:09:09.169Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.44,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T13:09:09.169Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2290,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:12:03Z",
+      "class": "unknown",
+      "command": "node <secret:len=83>",
+      "cwd": "/home/hatch",
+      "durationMs": 159,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node /home/hatch/workspace/goals/echo-tally-daily-scan/hidden_files/apply-2027-01-02.mjs",
+      "outputBytes": 11,
+      "outputHash": "b229b0edd5094766440a6a48f4cbb07a480af42b879b20c085dbe1608649ea81",
+      "outputInline": "applied ok\n",
+      "outputSummary": "applied ok",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:12:04Z",
+      "class": "unknown",
+      "command": "node -e const s=require(process.argv[1]); console.log(process.argv[1], s.tally_total, s.last_scan_local) /home/hatch/workspace/echo-tally/state.json",
+      "cwd": "/home/hatch",
+      "durationMs": 144,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 68,
+      "outputHash": "bafaa5696b75a1d74a3b3617954c910a3451f5550ead203a3083a70848c35fa3",
+      "outputInline": "/home/hatch/workspace/echo-tally/state.json 75 2027-01-02 07:00 CST\n",
+      "outputSummary": "/home/hatch/workspace/echo-tally/state.json 75 2027-01-02 07:00 CST",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:12:04Z",
+      "class": "unknown",
+      "command": "node -e const s=require(process.argv[1]); console.log(process.argv[1], s.tally_total, s.last_scan_local) /home/hatch/workspace/servant-mode-tally/state.json",
+      "cwd": "/home/hatch",
+      "durationMs": 95,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 76,
+      "outputHash": "a6d8ba2fce4008d89398361954151c15548701df59fca17e23cbf19868ce155b",
+      "outputInline": "/home/hatch/workspace/servant-mode-tally/state.json 15 2027-01-02 07:00 CST\n",
+      "outputSummary": "/home/hatch/workspace/servant-mode-tally/state.json 15 2027-01-02 07:00 CST",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:12:05Z",
+      "class": "unknown",
+      "command": "node -e const s=require(process.argv[1]); console.log(process.argv[1], s.tally_total, s.last_scan_local) /home/hatch/workspace/or-whatever-tally/state.json",
+      "cwd": "/home/hatch",
+      "durationMs": 101,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 77,
+      "outputHash": "0f55774081168973b3caf833e4b5c9ef3eae140252bb815ce4eab901049605b9",
+      "outputInline": "/home/hatch/workspace/or-whatever-tally/state.json 1726 2027-01-02 07:00 CST\n",
+      "outputSummary": "/home/hatch/workspace/or-whatever-tally/state.json 1726 2027-01-02 07:00 CST",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:12:05Z",
+      "class": "unknown",
+      "command": "node -e const s=require(process.argv[1]); console.log(process.argv[1], s.tally_total, s.last_scan_local) /home/hatch/workspace/if-that-makes-sense-tally/state.json",
+      "cwd": "/home/hatch",
+      "durationMs": 90,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 83,
+      "outputHash": "6b88275338ca8c78bedb5488a0c1414e9c9ad3be329a6af3b67caea336ee4dfe",
+      "outputInline": "/home/hatch/workspace/if-that-makes-sense-tally/state.json 45 2027-01-02 07:00 CST\n",
+      "outputSummary": "/home/hatch/workspace/if-that-makes-sense-tally/state.json 45 2027-01-02 07:00 CST",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:12:06Z",
+      "class": "unknown",
+      "command": "diff -q <secret:len=69> /home/hatch/workspace/echo-tally/tally.md",
+      "cwd": "/home/hatch",
+      "durationMs": 16,
+      "exit": 0,
+      "extract": {},
+      "gloss": "diff",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:12:06Z",
+      "class": "unknown",
+      "command": "diff -q <secret:len=69> /home/hatch/workspace/or-whatever-tally/tally.md",
+      "cwd": "/home/hatch",
+      "durationMs": 62,
+      "exit": 0,
+      "extract": {},
+      "gloss": "diff",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T13:12:54Z",
+      "class": "read",
+      "command": "ls <secret:len=32>",
+      "cwd": "/home/hatch",
+      "durationMs": 33,
+      "exit": 0,
+      "extract": {},
+      "gloss": "ls /home/hatch/memory/2027-01-02.md",
+      "outputBytes": 33,
+      "outputHash": "4e8c5888e979ec4643806bb68b4029049bdf2aadac73badbe65856543f02f1e8",
+      "outputInline": "<secret:len=32>\n",
+      "outputSummary": "<secret:len=32>",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T13:12:55Z",
+      "class": "read",
+      "command": "tail -5 <secret:len=32>",
+      "cwd": "/home/hatch",
+      "durationMs": 8,
+      "exit": 0,
+      "extract": {},
+      "gloss": "tail",
+      "outputBytes": 796,
+      "outputHash": "e0a201e8055ddd0cdb2d8f89d5ec56ec4c905861e87414a3763e44d9b6679281",
+      "outputInline": "  - sources: message:8279e2c6-521f-4468-9805-b42e0fb01636, message:subagent-progress:01a2d4ec-9e33-7ed5-8ffe-93276da227e8:completion:fb169c5c-33f5-47b8-8f64-5cb26ac4b054\n- [preference|low] Oz holds that a debug menu is the best class of cheat code in any video game, worth even the most arduous cheat code of all time (the Star Wars: Shadows of the Empire _Wampa__Stompa debug cheat), and that this is why the debug menu is being built into corebump as a first-class devtools surface.\n  - claim: <secret:len=32>\n  - quote: \"but it's worth it for a debug menu. debug menu the best class of cheat code for any video game ever ngl\"\n  - sources: message:dd0b73f0-43f3-4aa3-be8d-fb4248c8b79c, message:1a0e6305-17b8-4ba4-a1cb-a5b88372c6e6, message:59c899a2-f7dc-4bba-9143-8d0b1b303be3\n",
+      "outputSummary": "  - sources: message:8279e2c6-521f-4468-9805-b42e0fb01636, message:subagent-progress:01a2d4ec-9e33-7ed5-8ffe-93276da227e8:completion:fb169c5c-33f5-47b8-8f64-5cb26ac4b054",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T13:12:55Z",
+      "class": "casu",
+      "command": "casu tx progress --help",
+      "cwd": "/home/hatch",
+      "durationMs": 130,
+      "exit": 1,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 43,
+      "outputHash": "f891ea6b603d417eadd423eb9732c308494ac278e14fdc7ea403ebfff77a7b58",
+      "outputInline": "{\n  \"error\": \"progress requires --phase\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:12:55Z",
+      "class": "read",
+      "command": "head -20",
+      "cwd": "/home/hatch",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 26,
+      "outputHash": "a6ad608fcaab1b414a9db95cedf2aa0f268efffc86f12333e346ee90b8418bba",
+      "outputInline": "progress requires --phase\n",
+      "outputSummary": "progress requires --phase",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T13:13:08Z",
+      "class": "write",
+      "command": "cat",
+      "cwd": "/home/hatch",
+      "durationMs": 60,
+      "exit": 0,
+      "extract": {},
+      "gloss": "cat",
+      "outputBytes": 974,
+      "outputHash": "314702f48053ac8503fbe6049fb39862aa7e9615fde3bf586153912703168c8c",
+      "outputInline": "- merged tally scan jan 2, 2027 (window jan 1 07:00 cst–jan 2 07:00 cst, ~315 chats checked across 6 readers, ~1,315 genuine oz messages): echo +2 pure (#145 corebump jan 1 22:19 scene/strings restatement oz flagged himself; #146 casu progress jan 2 04:08 \"but the spec\" bare mirror), total 75 (69 pure, 6 partial). servant-mode +3, all corebump (#13 jan 1 21:50 discourse-mode slip / \"servant shape wearing a spec hat\"; #14 jan 1 21:55 \"do you ever not say something is the right shape?\"; #15 jan 2 04:58 blind-obedience correction), total 15. or-whatever +116 (or whatever 54, you know 36, sort of 7, standalone whatever 7, i guess 6, kind of 5, and stuff 1; corebump 49 of them; jan 1 day total 106), total 1726. if-that-makes-sense +0, total stays 45. all four state.json watermarks advanced to 2027-01-02 07:00 cst; per-occurrence messages delivered to echo (×2) and servant-mode (×3) tally chats, daily messages to or-whatever and if-that-makes-sense tally chats.\n",
+      "outputSummary": "- merged tally scan jan 2, 2027 (window jan 1 07:00 cst–jan 2 07:00 cst, ~315 chats checked across 6 readers, ~1,315 genuine oz messages): echo +2 pure (#145 corebump jan 1 22:19 scene/strings resta",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T13:13:09Z",
+      "class": "casu",
+      "command": "casu tx progress --phase done --note merged tally scan jan 2: echo +2 (75), servant +3 (15), or-whatever +116 (1726), if-that +0 (45); watermarks advanced, tally-chat messages delivered",
+      "cwd": "/home/hatch",
+      "durationMs": 125,
+      "exit": 1,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 92,
+      "outputHash": "01e7d45c29e346af20fd5a0de2dda1261b5c2488f441f8efbe25e9117abdf00d",
+      "outputInline": "{\n  \"error\": \"unknown transaction (no id given; pass positional <tx-id> or --tx <tx-id>)\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T13:13:14Z",
+      "class": "read",
+      "command": "head -5",
+      "cwd": "/home/hatch",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 75,
+      "outputHash": "efff7dcca4ec3c187b27705bfa11bfadd7a48caf86b5f338a25bdd38f949e37e",
+      "outputInline": "unknown transaction (no id given; pass positional <tx-id> or --tx <tx-id>)\n",
+      "outputSummary": "unknown transaction (no id given; pass positional <tx-id> or --tx <tx-id>)",
+      "source": "cash",
+      "tier": "read",
+      "count": 2
+    },
+    {
+      "at": "2027-01-02T13:13:09Z",
+      "class": "read",
+      "command": "echo ok",
+      "cwd": "/home/hatch",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo ok",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T13:13:14Z",
+      "class": "casu",
+      "command": "casu tx progress tx-3a5dfb567d50 --phase done --note merged tally scan jan 2: echo +2 (75), servant +3 (15), or-whatever +116 (1726), if-that +0 (45); watermarks advanced, tally-chat messages delivered",
+      "cwd": "/home/hatch",
+      "durationMs": 222,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 476,
+      "outputHash": "97006f84832f5391fd394c4e381979ef8f5b9f71e215fcb7238032e03a5de650",
+      "outputInline": "{\n  \"tx\": \"tx-3a5dfb567d50\",\n  \"at\": \"2027-01-02T13:13:13.986Z\",\n  \"phase\": \"done\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"merged tally scan jan 2: echo +2 (75), servant +3 (15), or-whatever +116 (1726), if-that +0 (45); watermarks advanced, tally-chat messages delivered\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-3a5dfb567d50\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T13:13:13.986Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "merged tally scan jan 2: echo +2 (75), servant +3 (15), or-whatever +116 (1726), if-that +0 (45); watermarks advanced, tally-chat messages delivered",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:09:09.158Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:09:09.169Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T13:09:09.169Z"
+    }
+  ]
+}
