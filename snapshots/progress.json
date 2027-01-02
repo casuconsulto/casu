@@ -1677,6 +1677,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:22:39.902Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:24:20.195Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:53:22.853Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:55:01.548Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1686,14 +1722,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:54:02.216Z",
+    "last_advance_at": "2027-01-02T03:55:01.548Z",
     "last_state_at": "2027-01-02T02:22:21.128Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T02:54:02.216Z",
+    "updated": "2027-01-02T03:55:01.548Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3433,6 +3469,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:22:39.915Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:22:42.907Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:53:22.904Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:53:25.416Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3442,14 +3514,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:52:23.975Z",
+    "last_advance_at": "2027-01-02T03:53:25.416Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T02:52:23.975Z",
+    "updated": "2027-01-02T03:53:25.416Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -4955,6 +5027,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:22:39.927Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:24:20.660Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:53:22.914Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:55:01.771Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -4964,14 +5072,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:54:02.925Z",
+    "last_advance_at": "2027-01-02T03:55:01.771Z",
     "last_state_at": "2027-01-02T02:22:21.147Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T02:54:02.925Z",
+    "updated": "2027-01-02T03:55:01.771Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -7462,6 +7570,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:22:39.935Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:22:41.008Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:53:22.921Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:53:23.884Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -7471,14 +7615,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:52:22.245Z",
+    "last_advance_at": "2027-01-02T03:53:23.884Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T02:52:22.245Z",
+    "updated": "2027-01-02T03:53:23.884Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -17050,6 +17194,52 @@
     "updated": "2027-01-02T03:15:25.375Z",
     "heartbeat_at": null,
     "terminal": "--note",
+    "test": false
+  },
+  "tx:tx-541347aec1ab": {
+    "id": "tx:tx-541347aec1ab",
+    "owner": "tx",
+    "label": "corebump pokemon gold black screen round3",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T03:23:28.444Z",
+        "phase": "implement",
+        "done": 3,
+        "total": 5,
+        "note": "mode3 penalties, hdma restart/dest-counter, diagnostic row, synthetic boot; targeted tests running",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:26:11.454Z",
+        "phase": "deploy",
+        "done": 5,
+        "total": 5,
+        "note": "cf9e698 pushed, dev pill corebump-6m7edt cf9e698 verified, canonical placeholder untouched",
+        "kind": "advancing",
+        "terminal": "done: cf9e698 pushed, dev pill corebump-6m7edt cf9e698 verified, canonical placeholder untouched"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T03:26:11.454Z",
+    "last_state_at": null,
+    "phase": "deploy",
+    "note": "cf9e698 pushed, dev pill corebump-6m7edt cf9e698 verified, canonical placeholder untouched",
+    "done": 5,
+    "total": 5,
+    "started": "2027-01-02T03:23:28.444Z",
+    "updated": "2027-01-02T03:26:11.454Z",
+    "heartbeat_at": null,
+    "terminal": "done: cf9e698 pushed, dev pill corebump-6m7edt cf9e698 verified, canonical placeholder untouched",
     "test": false
   }
 }

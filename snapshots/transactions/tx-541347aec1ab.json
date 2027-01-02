@@ -21,7 +21,35 @@
   "closed": null,
   "turns": [],
   "actions": [],
-  "progress": [],
+  "progress": [
+    {
+      "at": "2027-01-02T03:23:28.441Z",
+      "phase": "implement",
+      "done": 3,
+      "total": 5,
+      "note": "mode3 penalties, hdma restart/dest-counter, diagnostic row, synthetic boot; targeted tests running",
+      "state": "running",
+      "next": "tests, commit, deploy dev"
+    },
+    {
+      "at": "2027-01-02T03:26:11.453Z",
+      "phase": "deploy",
+      "done": 5,
+      "total": 5,
+      "note": "cf9e698 pushed, dev pill corebump-6m7edt cf9e698 verified, canonical placeholder untouched",
+      "state": "done",
+      "next": "oz retest gold + diagnostic row"
+    },
+    {
+      "at": "2027-01-02T03:27:24.336Z",
+      "phase": "deploy",
+      "done": 5,
+      "total": 5,
+      "note": "49b08e2 routing fix pushed, dev pill corebump-eud77q 49b08e2 verified",
+      "state": "done",
+      "next": "oz retest gold fresh library load"
+    }
+  ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
