@@ -42,9 +42,9 @@
   },
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-02T10:00:02.168Z",
-  "closed": null,
+  "closed": "2027-01-02T10:09:50.724Z",
   "turns": [],
   "actions": [
     {
@@ -553,7 +553,13 @@
   "touchedFiles": [],
   "footprint": {},
   "closeResults": [],
-  "flags": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-6caa1b4a2ee9 already terminal (done: partial build landed+pushed; warning presentation open excluded), late update refused"
+    }
+  ],
   "firings": [
     {
       "binding": "global.open-conventions",
@@ -716,7 +722,353 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-02T10:09:47.036Z"
+    },
+    {
+      "binding": "feature.close-generated-regen",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "generated.stale",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "generated.regen",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "regenerated": [
+          {
+            "output": "/home/hatch/workspace/casu/src/conventions-generated.js",
+            "command": "bun scripts/generate-conventions.mjs",
+            "ok": true,
+            "tail": "generated 67 entries (53 code, 14 direction); candidates excluded 17; hand-preserved skipped 0: \n"
+          }
+        ],
+        "ok": true,
+        "stillStale": false
+      },
+      "ms": 84.27,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:47.537Z"
+    },
+    {
+      "binding": "feature.close-auto-commit",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "tx.kind",
+            "params": {
+              "kind": "feature"
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "git.auto-commit",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "autoCommit": [
+          {
+            "repo": "/home/hatch/workspace/casu",
+            "result": "committed",
+            "files": [
+              "affect/capture-state.json",
+              "affect/events.jsonl",
+              "affect/publish-state.json",
+              "affect/readout.json",
+              "audit/audit.jsonl",
+              "snapshots/lifecycle-jobs.jsonl",
+              "snapshots/progress.json",
+              "snapshots/transactions/bypass.jsonl",
+              "snapshots/transactions/tx-1c959c3d277d.json",
+              "snapshots/transactions/tx-2990bd11cd6f.json",
+              "snapshots/transactions/tx-2dd1c0131cfd.json",
+              "snapshots/transactions/tx-40d1214dee5a.json",
+              "snapshots/transactions/tx-46651c0c4f40.json",
+              "snapshots/transactions/tx-4e6c08228f3f.json",
+              "snapshots/transactions/tx-6caa1b4a2ee9.json",
+              "snapshots/transactions/tx-737f69f12243.json",
+              "snapshots/transactions/tx-7f22e3a38117.json",
+              "snapshots/transactions/tx-8dc2bb73a35f.json",
+              "snapshots/transactions/tx-a3f981102f82.json",
+              "snapshots/transactions/tx-c04e261d9777.json",
+              "snapshots/transactions/tx-c450ec64cfde.json",
+              "snapshots/transactions/tx-c607130ad383.json",
+              "snapshots/transactions/tx-d7598bc671f2.json"
+            ],
+            "head": "bc9f992",
+            "clean": true
+          }
+        ],
+        "committed": [
+          {
+            "repo": "/home/hatch/workspace/casu",
+            "result": "committed",
+            "files": [
+              "affect/capture-state.json",
+              "affect/events.jsonl",
+              "affect/publish-state.json",
+              "affect/readout.json",
+              "audit/audit.jsonl",
+              "snapshots/lifecycle-jobs.jsonl",
+              "snapshots/progress.json",
+              "snapshots/transactions/bypass.jsonl",
+              "snapshots/transactions/tx-1c959c3d277d.json",
+              "snapshots/transactions/tx-2990bd11cd6f.json",
+              "snapshots/transactions/tx-2dd1c0131cfd.json",
+              "snapshots/transactions/tx-40d1214dee5a.json",
+              "snapshots/transactions/tx-46651c0c4f40.json",
+              "snapshots/transactions/tx-4e6c08228f3f.json",
+              "snapshots/transactions/tx-6caa1b4a2ee9.json",
+              "snapshots/transactions/tx-737f69f12243.json",
+              "snapshots/transactions/tx-7f22e3a38117.json",
+              "snapshots/transactions/tx-8dc2bb73a35f.json",
+              "snapshots/transactions/tx-a3f981102f82.json",
+              "snapshots/transactions/tx-c04e261d9777.json",
+              "snapshots/transactions/tx-c450ec64cfde.json",
+              "snapshots/transactions/tx-c607130ad383.json",
+              "snapshots/transactions/tx-d7598bc671f2.json"
+            ],
+            "head": "bc9f992",
+            "clean": true
+          }
+        ],
+        "clean": true
+      },
+      "ms": 2098.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:49.636Z"
+    },
+    {
+      "binding": "feature.close-clean",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "git.clean",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "tx.close-requested"
+      },
+      "ms": 177.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:49.813Z"
+    },
+    {
+      "binding": "feature.close-tests",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "tests.green",
+            "params": {},
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:49.814Z"
+    },
+    {
+      "binding": "feature.close-readme",
+      "hook": "tx.close-requested",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "readme.evaluated",
+            "params": {},
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "readme.lint",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 736.93,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:50.551Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye9ftl1-dgncj0"
+      },
+      "ms": 0.39,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:50.725Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye9ftl1-bltx9q"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:50.725Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye9ftl1-xlczqg"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:50.725Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 3930.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:54.656Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:54.657Z"
     }
   ],
-  "scopeDiffs": {}
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-6caa1b4a2ee9",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "spec 2 capture-record partial build: gloss/scrub/streaming/blob/bypass recording; warning presentation open",
+    "at": "2027-01-02T10:09:50.724Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-6caa1b4a2ee9",
+    "kind": "feature",
+    "title": "casu-progress spec 2 capture-record partial build",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 39,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 39,
+      "flags": 1
+    }
+  }
 }

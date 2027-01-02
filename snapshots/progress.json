@@ -113,60 +113,6 @@
     "tx_id": null,
     "history": [
       {
-        "at": "2026-12-31T07:35:11.494Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T07:39:35.970Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T08:09:05.313Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T08:09:57.985Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T08:10:46.802Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T08:12:05.491Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
         "at": "2026-12-31T08:12:23.541Z",
         "phase": "pending",
         "done": 0,
@@ -1911,16 +1857,70 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:21:20.451Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:23:24.909Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:29:14.458Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:31:22.429Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:59:18.978Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T11:01:12.482Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
-    "history_dropped": 0,
+    "history_dropped": 6,
     "endpoint": "/home/hatch/.cache/casu/doctor-store.json",
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T10:00:48.213Z",
+    "last_advance_at": "2027-01-02T11:01:12.482Z",
     "last_state_at": "2027-01-02T04:54:32.258Z",
     "phase": "ok",
     "auth_via": null,
@@ -1929,7 +1929,7 @@
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T10:00:48.213Z",
+    "updated": "2027-01-02T11:01:12.482Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -1943,60 +1943,6 @@
     "source": "direct",
     "tx_id": null,
     "history": [
-      {
-        "at": "2026-12-31T10:41:49.311Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T10:41:50.992Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T11:12:33.968Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T11:12:36.053Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T11:42:44.095Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T11:42:45.842Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
       {
         "at": "2026-12-31T12:12:54.252Z",
         "phase": "pending",
@@ -3742,16 +3688,70 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:21:20.569Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:21:30.981Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:29:14.488Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:29:16.746Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:59:19.025Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:59:21.268Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
-    "history_dropped": 20,
+    "history_dropped": 26,
     "endpoint": "/home/hatch/.cache/casu/doctor-store.json",
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T09:58:57.734Z",
+    "last_advance_at": "2027-01-02T10:59:21.268Z",
     "last_state_at": null,
     "phase": "ok",
     "auth_via": null,
@@ -3760,7 +3760,7 @@
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T09:58:57.734Z",
+    "updated": "2027-01-02T10:59:21.268Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -5501,6 +5501,60 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:21:20.605Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:28:01.215Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:29:14.516Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:36:52.955Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:59:19.041Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T11:01:12.784Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -5510,7 +5564,7 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T10:00:48.514Z",
+    "last_advance_at": "2027-01-02T11:01:12.784Z",
     "last_state_at": "2027-01-02T04:54:32.301Z",
     "phase": "ok",
     "auth_via": null,
@@ -5519,7 +5573,7 @@
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T10:00:48.514Z",
+    "updated": "2027-01-02T11:01:12.784Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -8288,6 +8342,60 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:21:20.664Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:21:30.145Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:29:14.551Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:30:22.050Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:59:19.061Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:59:19.944Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -8297,7 +8405,7 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T09:58:56.459Z",
+    "last_advance_at": "2027-01-02T10:59:19.944Z",
     "last_state_at": null,
     "phase": "ok",
     "auth_via": null,
@@ -8306,7 +8414,7 @@
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T09:58:56.459Z",
+    "updated": "2027-01-02T10:59:19.944Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -24304,6 +24412,149 @@
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": "done: partial build landed+pushed; warning presentation open excluded",
+    "test": false
+  },
+  "tx:tx-28d2496df83c": {
+    "id": "tx:tx-28d2496df83c",
+    "owner": "tx",
+    "label": "ec2 upgrade thrashing downtime approved oz",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T10:27:04.147Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "t3.micro x86 to t4g.medium arm migration",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:31:06.053Z",
+        "phase": "snapshot-launch",
+        "done": 0,
+        "total": 0,
+        "note": "old rescue snapshot deleted, new root snapshot + t4g.medium launch",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:31:36.833Z",
+        "phase": "blocked-free-plan",
+        "done": 0,
+        "total": 0,
+        "note": "t4g.medium launch denied free plan, snapshot snap-01fe87183e55e0d3a pending, old rescue deleted",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:35:54.942Z",
+        "phase": "arm-launch",
+        "done": 0,
+        "total": 0,
+        "note": "t4g.small chosen oz no paid plan; snapshot pending; launching arm ami",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T10:41:42.167Z",
+        "phase": "volume-transplant",
+        "done": 0,
+        "total": 0,
+        "note": "snapshot stuck 12pct thrash; stop old detach vol attach arm data; eip move after verify dns unchanged",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T11:03:49.079Z",
+        "phase": "arm-live",
+        "done": 0,
+        "total": 0,
+        "note": "t4g.small running eip moved dns unchanged public 200 auth303 harness ok 68+ services; old t3 stopped rollback volume attached arm data; ntfy schema residue; snapshot prune after soak",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T11:06:40.389Z",
+        "phase": "residue-fix",
+        "done": 0,
+        "total": 0,
+        "note": "ntfy schema17 build, giggle renderer/gmp, toy-helper, soak, verify corebump/auth/harness, snapshot prune if clean",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T11:19:51.863Z",
+        "phase": "residue-fixed",
+        "done": 0,
+        "total": 0,
+        "note": "ntfy2.41 arm active; renderer+gmp arm rebuilt socket-activated; toy-helper user/rootfs/casu-shell arm fixed; 21 sockets+23 drop-ins+6 timers+tailscale state transplanted; delegate/archive fixed; 0 failed load~0.9; snapshot snap-01fe87183e55e0d3a pruned; toys-host/registry 8017 conflict parked flagged-content approval",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T11:19:51.863Z",
+    "last_state_at": null,
+    "phase": "residue-fixed",
+    "auth_via": null,
+    "auth_principal": null,
+    "note": "ntfy2.41 arm active; renderer+gmp arm rebuilt socket-activated; toy-helper user/rootfs/casu-shell arm fixed; 21 sockets+23 drop-ins+6 timers+tailscale state transplanted; delegate/archive fixed; 0 failed load~0.9; snapshot snap-01fe87183e55e0d3a pruned; toys-host/registry 8017 conflict parked flagged-content approval",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T10:27:04.147Z",
+    "updated": "2027-01-02T11:19:51.863Z",
+    "heartbeat_at": null,
+    "heartbeat_interval_ms": null,
+    "terminal": null,
+    "test": false
+  },
+  "tx:tx-660ef2f5a4ca": {
+    "id": "tx:tx-660ef2f5a4ca",
+    "owner": "tx",
+    "label": "wakeup #546: estate dark, wall slice 6c blocked on box",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-660ef2f5a4ca",
+    "history": [
+      {
+        "at": "2027-01-02T10:41:04.229Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: wakeup #546 recorded estate-dark, 6c blocked on box, commit ff14f8c pushed, deploy owed",
+        "kind": "advancing",
+        "terminal": "done: wakeup #546 recorded estate-dark, 6c blocked on box, commit ff14f8c pushed, deploy owed"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T10:41:04.229Z",
+    "last_state_at": null,
+    "phase": "done",
+    "auth_via": null,
+    "auth_principal": null,
+    "note": "done: wakeup #546 recorded estate-dark, 6c blocked on box, commit ff14f8c pushed, deploy owed",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T10:41:04.229Z",
+    "updated": "2027-01-02T10:41:04.229Z",
+    "heartbeat_at": null,
+    "heartbeat_interval_ms": null,
+    "terminal": "done: wakeup #546 recorded estate-dark, 6c blocked on box, commit ff14f8c pushed, deploy owed",
     "test": false
   }
 }

@@ -1,0 +1,195 @@
+{
+  "id": "tx-28d2496df83c",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "fd9eb40f-1a48-4704-8ca3-190368d88006"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "ec2 upgrade thrashing downtime approved oz",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T10:26:25.209Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T10:26:25Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace --title ec2 upgrade thrashing downtime approved oz",
+      "cwd": "/home/hatch",
+      "durationMs": 277,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2279,
+      "outputHash": "e66c5db59f1dba965c22342c2d303f80a33688ff11c2a3721a54948010914f69",
+      "outputSummary": "}",
+      "outputTail": "nds\": [],\n  \"title\": \"ec2 upgrade thrashing downtime approved oz\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T10:26:25.209Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.18,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T10:26:25.210Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 44.55,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T10:26:25.255Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.62,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T10:26:25.256Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2279,
+      "tier": "casu"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T10:27:04.146Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "t3.micro x86 to t4g.medium arm migration",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T10:31:06.051Z",
+      "phase": "snapshot-launch",
+      "done": null,
+      "total": null,
+      "note": "old rescue snapshot deleted, new root snapshot + t4g.medium launch",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T10:31:36.831Z",
+      "phase": "blocked-free-plan",
+      "done": null,
+      "total": null,
+      "note": "t4g.medium launch denied free plan, snapshot snap-01fe87183e55e0d3a pending, old rescue deleted",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T10:35:54.940Z",
+      "phase": "arm-launch",
+      "done": null,
+      "total": null,
+      "note": "t4g.small chosen oz no paid plan; snapshot pending; launching arm ami",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T10:41:42.166Z",
+      "phase": "volume-transplant",
+      "done": null,
+      "total": null,
+      "note": "snapshot stuck 12pct thrash; stop old detach vol attach arm data; eip move after verify dns unchanged",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T11:03:49.078Z",
+      "phase": "arm-live",
+      "done": null,
+      "total": null,
+      "note": "t4g.small running eip moved dns unchanged public 200 auth303 harness ok 68+ services; old t3 stopped rollback volume attached arm data; ntfy schema residue; snapshot prune after soak",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T11:06:40.388Z",
+      "phase": "residue-fix",
+      "done": null,
+      "total": null,
+      "note": "ntfy schema17 build, giggle renderer/gmp, toy-helper, soak, verify corebump/auth/harness, snapshot prune if clean",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T11:19:51.859Z",
+      "phase": "residue-fixed",
+      "done": null,
+      "total": null,
+      "note": "ntfy2.41 arm active; renderer+gmp arm rebuilt socket-activated; toy-helper user/rootfs/casu-shell arm fixed; 21 sockets+23 drop-ins+6 timers+tailscale state transplanted; delegate/archive fixed; 0 failed load~0.9; snapshot snap-01fe87183e55e0d3a pruned; toys-host/registry 8017 conflict parked flagged-content approval",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:26:25.210Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 44.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:26:25.255Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.62,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:26:25.256Z"
+    }
+  ]
+}
