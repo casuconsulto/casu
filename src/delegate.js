@@ -106,11 +106,23 @@ export function spotUrlsForEnv(env) {
   return [...new Set(urls.filter((u) => /^https:\/\//.test(u)))];
 }
 
-/** spot sample: first declared url per component-environment,
+/** resident prod only is spot-checkable https state: dev/preview
+ * and on-demand tenants rest idle-evicted by design, so their urls
+ * being down is resting, not a mismatch (2027-01-01: spot sample
+ * was 4/5 dev/preview on-demand). entries with no declared
+ * environment/tenancy are legacy reports, judged as before. pure. */
+export function isResidentSpotEntry(e) {
+  if (e?.environment && e.environment !== "prod") return false;
+  if (e?.tenancy && e.tenancy !== "resident") return false;
+  return true;
+}
+
+/** spot sample: first declared url per resident prod entry,
  * spread across entries. pure. */
 export function spotSampleUrls(entries, limit = 5) {
   const urls = [];
   for (const e of entries || []) {
+    if (!isResidentSpotEntry(e)) continue;
     if (e.spot_urls?.length) urls.push(e.spot_urls[0]);
     else if (e.host && e.mode !== "manual") urls.push(`https://${e.host}/`);
     if (urls.length >= limit) break;
@@ -169,7 +181,12 @@ export function desiredForHost(registry, host = "ec2") {
           mode: env.mode || null, tenancy: env.tenancy || null,
           pool: placement.pool || null,
           ...(expectedInactive ? { expected_inactive: expectedInactive } : {}),
-          spot_urls: spotUrlsForEnv(env) });
+          // spot_urls are declared-live resident urls only: dev/
+          // preview/on-demand rest by design, never spot https.
+          // filtering here (vm-side) holds even when the host's
+          // delegate.mjs copy is older than this code.
+          spot_urls: isResidentSpotEntry({ environment, tenancy: env.tenancy })
+            ? spotUrlsForEnv(env) : [] });
       }
   }
   entries.sort((a, b) => a.id.localeCompare(b.id));
@@ -223,7 +240,8 @@ export function collectApplied(desired, { exists = existsSync,
       catch { unitActive = false; }
     }
     return { id: e.id, project: e.project, component: e.component,
-      environment: e.environment, remote_dir: e.remote_dir,
+      environment: e.environment, tenancy: e.tenancy || null,
+      remote_dir: e.remote_dir,
       dir_exists: dirExists, deploy_token_hash: tokenHash, unit: e.unit,
       unit_active: unitActive, host: e.host || null,
       mode: e.mode || null, spot_urls: e.spot_urls || [] };
@@ -248,6 +266,15 @@ export function buildReport({ delegateId, host, desired, privatePem,
     redaction: { policy: REDACTION_POLICY, fields_removed: counter.removed } };
   return signReport(unsigned, privatePem);
 }
+
+/** flag kinds that are information, never divergence/hard:
+ * running units outside desired, resolved baseline debt,
+ * expected-inactive absence, on-demand tenants resting. every
+ * consumer (doctor ok, human glyph, maintenance detail) judges
+ * against this one list. */
+export const INFORMATIONAL_FLAG_KINDS = ["delegate-extra",
+  "delegate-divergence-resolved", "delegate-expected-inactive",
+  "delegate-on-demand-resting"];
 
 /* ---- core-side doctor ---- */
 /** desired-vs-applied divergence + stale/no-report/bad-signature flags. pure. */
@@ -356,8 +383,7 @@ export function delegateDoctor({ desired, report, publicPem = null,
   const counts = {};
   for (const f of flags) counts[f.kind] = (counts[f.kind] || 0) + 1;
   const hard = flags.filter((f) =>
-    !["delegate-extra", "delegate-divergence-resolved",
-      "delegate-expected-inactive", "delegate-on-demand-resting"].includes(f.kind));
+    !INFORMATIONAL_FLAG_KINDS.includes(f.kind));
   return { ok: hard.length === 0, delegate_id: report.delegate_id,
     generated_at: report.generated_at, age_seconds: ageS,
     disk_free_percent: disk?.free_percent ?? null,
@@ -496,7 +522,8 @@ function sshRun(host, cmd, input = null) {
 async function spotCheck(report, host = "cloudzy") {
   const sec = Object.fromEntries(report.sections.map((s) => [s.type, s.data]));
   const units = (sec["applied_registry.v1"]?.entries || [])
-    .filter((e) => e.unit).slice(0, 5).map((e) => e.unit);
+    .filter((e) => e.unit && isResidentSpotEntry(e))
+    .slice(0, 5).map((e) => e.unit);
   const out = sshRun(host,
     `df -B1 --output=avail / | tail -1; for u in ${units.join(" ")}; do echo "$u $(systemctl is-active $u 2>/dev/null || true)"; done`);
   const lines = out.trim().split("\n");
@@ -632,7 +659,7 @@ export function formatDelegate(out) {
       (h.refresh_error ? ` refresh_error=${h.refresh_error}` : ""));
     if (out.cmd !== "status")
       for (const f of h.flags || [])
-        lines.push(`    ${["delegate-extra", "delegate-divergence-resolved"].includes(f.kind) ? "◆" : "▲"} ${f.kind}: ${f.detail}`);
+        lines.push(`    ${INFORMATIONAL_FLAG_KINDS.includes(f.kind) ? "◆" : "▲"} ${f.kind}: ${f.detail}`);
   }
   return lines.join("\n");
 }

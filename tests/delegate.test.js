@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildReport, canonical, classifyDivergences, compareSpot, DELEGATE_HOSTS, delegateCli, delegateDoctor, formatDelegate,
-  desiredForHost, evidenceHash, keygen, loadBaseline, parseUnits, redact, spotSampleUrls, spotUrlsForEnv,
+  desiredForHost, evidenceHash, INFORMATIONAL_FLAG_KINDS, isResidentSpotEntry, keygen, loadBaseline, parseUnits, redact, spotSampleUrls, spotUrlsForEnv,
   unitForSpec, validateBaseline, validateReport, verifyReport } from "../src/delegate.js";
 
 const env = (host, placement, extra = {}) => ({ host, placement,
@@ -12,7 +12,8 @@ const registry = { _meta: { schema: "casu.registry", version: 2 }, projects: {
         service: { ssh_host: "tacitus@cloud.casuconsulto.click", unit: { name: "alpha" }, remote_dir: "/srv/projects/alpha" } }) } }] },
   beta: { components: [{ name: "beta", kind: "frontend", environments: {
     preview: env("beta.preview.example", { pool: "shared-services", host: "cloudzy", dir: "/srv/preview/beta" },
-      { mode: "generic", label: "beta", tenancy: "on-demand" }) } }] },
+      { mode: "generic", label: "beta", tenancy: "on-demand",
+        verify_urls: ["https://beta.preview.example/"] }) } }] },
   gamma: { components: [{ name: "gamma", kind: "service", environments: {
     prod: env(null, { pool: "dedicated", host: "ec2", unit: "gamma", dir: "/home/ubuntu/gamma" },
       { service: { ssh_host: "ubuntu@54.204.96.124", unit: "gamma", remote_dir: "/home/ubuntu/gamma" } }) } }] },
@@ -103,7 +104,7 @@ describe("delegate schema v1", () => {
       expect(h.identity).toStartWith("/home/hatch/.ssh/");
       expect(h.remoteDir).toEndWith("casu-delegate");
     }
-    expect(DELEGATE_HOSTS.ec2.target).toBe("ubuntu@54.204.96.124");
+    expect(DELEGATE_HOSTS.ec2.target).toBe("ubuntu@44.217.154.1");
   });
 
   test("spot urls come from declared verify urls, not nominal host", () => {
@@ -117,6 +118,23 @@ describe("delegate schema v1", () => {
       { host: "phantom.preview.example", mode: "manual" },
       { host: "real.preview.example", mode: "generic" },
     ])).toEqual(["https://a.example/", "https://real.preview.example/"]);
+  });
+  test("spot https is resident prod only: dev/preview/on-demand rest, never sampled", () => {
+    // desired manifest carries no spot urls for on-demand preview,
+    // even with declared verify urls
+    const beta = desired.entries.find((e) => e.id === "beta/beta@preview");
+    expect(beta.spot_urls).toEqual([]);
+    expect(isResidentSpotEntry({ environment: "prod", tenancy: "resident" })).toBe(true);
+    expect(isResidentSpotEntry({ environment: "dev", tenancy: "resident" })).toBe(false);
+    expect(isResidentSpotEntry({ environment: "preview", tenancy: "on-demand" })).toBe(false);
+    expect(isResidentSpotEntry({ environment: "prod", tenancy: "on-demand" })).toBe(false);
+    // standing reports with old desired: sample still filters
+    expect(spotSampleUrls([
+      { environment: "dev", tenancy: "on-demand", spot_urls: ["https://x.dev.example/"] },
+      { environment: "preview", tenancy: "on-demand", host: "x.preview.example", mode: "generic" },
+      { environment: "prod", tenancy: "on-demand", spot_urls: ["https://lazy.example/"] },
+      { environment: "prod", tenancy: "resident", spot_urls: ["https://alpha.example/"] },
+    ])).toEqual(["https://alpha.example/"]);
   });
   test("signed report validates + verifies; tamper fails", () => {
     const r = mkReport();
@@ -175,6 +193,24 @@ describe("delegate doctor", () => {
       report: r, now });
     expect(d.divergence_count).toBe(2);
     expect(d.counts["delegate-desired-stale"]).toBe(1);
+  });
+  test("informational running units + on-demand resting are not divergence", () => {
+    const r = mkReport({ now });
+    // beta preview dir not materialized (resting) + extra running
+    // units outside desired: both informational, ok stays true
+    r.sections[2].data.entries[1].dir_exists = false;
+    r.sections[2].evidence_hash = evidenceHash(r.sections[2].data);
+    const d = delegateDoctor({ desired, report: r, now, baseline: [] });
+    expect(d.ok).toBe(true);
+    expect(d.divergence_count).toBe(0);
+    expect(d.counts["delegate-extra"]).toBe(1);
+    expect(d.counts["delegate-on-demand-resting"]).toBe(1);
+    for (const f of d.flags)
+      expect(INFORMATIONAL_FLAG_KINDS).toContain(f.kind);
+    const human = formatDelegate({ cmd: "doctor", ok: true,
+      hosts: [{ host: "cloudzy", ok: true, counts: d.counts, flags: d.flags }] });
+    expect(human).toContain("◆ delegate-on-demand-resting");
+    expect(human).not.toContain("▲");
   });
   test("spot compare: unit mismatch + https down", () => {
     const s = compareSpot(mkReport(), { disk_free_bytes: 41,

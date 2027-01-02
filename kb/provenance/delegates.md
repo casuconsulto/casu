@@ -42,3 +42,7 @@ fetch planned, cloudzy/ec2 host-report reporting.
   fcd609191da536cc82c0e345487485a0.
 - merged 2026-12-31 from the manual dec 24-30 candidate
   sample, oz-approved cohort (updates as merges).
+- 2027-01-01: spot sample measured 4/5 dev/preview on-demand urls
+  on ec2 desired (205 on-demand of 272 entries); resting tenants
+  spot-https-down read as mismatch. fix: resident-prod-only spot
+  urls/units, informational kinds unified.
