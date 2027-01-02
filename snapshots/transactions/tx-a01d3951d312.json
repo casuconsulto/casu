@@ -1,0 +1,265 @@
+{
+  "id": "tx-a01d3951d312",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "approval-watchdog hook",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:04:12.563Z",
+  "closed": "2027-01-02T05:05:48.561Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:05:47.264Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "approval-watchdog hook enabled 60s, dry-run silent admitted + wake approved live transition",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:04:12.577Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 61
+      },
+      "ms": 105.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:04:12.683Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.54,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:04:12.683Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydyktua-nxakzt"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:05:48.562Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydyktua-p7wh4k"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:05:48.562Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydyktua-2w6qi5"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:05:48.562Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 64
+      },
+      "ms": 29.42,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:05:48.592Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 2.05,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:05:48.594Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-a01d3951d312",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "approval-watchdog hook live",
+    "at": "2027-01-02T05:05:48.561Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: approval-watchdog hook live",
+    "records": [
+      "tx:tx-a01d3951d312"
+    ]
+  },
+  "summary": {
+    "id": "tx-a01d3951d312",
+    "kind": "task",
+    "title": "approval-watchdog hook",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

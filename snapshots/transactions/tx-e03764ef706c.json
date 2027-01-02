@@ -47,6 +47,15 @@
       "note": "ssh proposal admitted, awaiting oz passkey approval, expires 20:39 cst",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T05:04:42.176Z",
+      "phase": "blocked",
+      "done": null,
+      "total": null,
+      "note": "prior grant expired 21:24 cst unused, key lost; re-proposed intent-20270102-050412-f546d800710e297b awaiting oz passkey, expires 23:19 cst",
+      "state": "running",
+      "next": "oz approve, then ssh diagnostics read-only, revoke, delete key"
     }
   ],
   "witnesses": [],

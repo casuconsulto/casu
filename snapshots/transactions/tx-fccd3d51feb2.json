@@ -1,0 +1,292 @@
+{
+  "id": "tx-fccd3d51feb2",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop pass 1: devtools workspace",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:00:59.653Z",
+  "closed": "2027-01-02T05:08:19.813Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:01:09.800Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "pass 1 devtools workspace: reading spec, inventory against acceptance criteria",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:01:45.579Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory done docs/devtools-workspace-inventory.md; delta tabs/machine/default/status/floors/undock-size; building model+shell",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:02:20.201Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "delta built; targeted 23/23; running bundle/manifest/full tests",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:07:02.312Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "acceptance 490/490, pushed e749aa3, deploying dev",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:00:59.659Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 61
+      },
+      "ms": 50.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:00:59.710Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.76,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:00:59.710Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydyo2jq-n61h4o"
+      },
+      "ms": 0.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:08:19.814Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydyo2jq-97dav0"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:08:19.814Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydyo2jq-3zusvf"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:08:19.814Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 70
+      },
+      "ms": 17.95,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:08:19.832Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:08:19.833Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-fccd3d51feb2",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T05:08:19.813Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: loop pass 1 devtools workspace done: inventory docs/devtools-workspace-inventory.md, delta built, 490/490 tests, corebump e749aa3 pushed, dev pill corebump-am76zr e749aa3 verified, canonical untouched, spec pending->done specs b18a623+b3f1fa4, eyeball residue livability desktop/phone",
+    "records": [
+      "tx:tx-fccd3d51feb2"
+    ]
+  },
+  "summary": {
+    "id": "tx-fccd3d51feb2",
+    "kind": "task",
+    "title": "corebump pending loop pass 1: devtools workspace",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

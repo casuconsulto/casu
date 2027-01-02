@@ -16,9 +16,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-02T04:19:36.347Z",
-  "closed": null,
+  "closed": "2027-01-02T04:27:58.529Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -53,7 +53,12 @@
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -124,6 +129,155 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-02T04:19:36.427Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydx869u-fwlfgb"
+      },
+      "ms": 4.8,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:27:58.534Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydx869y-7rk7wf"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:27:58.534Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydx869y-kb7llk"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:27:58.535Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 49
+      },
+      "ms": 49.97,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:27:58.585Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:27:58.585Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-42d7018fbc82",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "hardchats-relay oom crash loop fixed: cap25/heap16 -> cap48/heap40 drop-in + registry, deploy-budget 39b252b pushed, unit active 0 restarts 5min, delegate ec2 ok divergence0, maintenance exit0 alert false",
+    "at": "2027-01-02T04:27:58.529Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: hardchats-relay oom crash loop fixed: cap25/heap16 -> cap48/heap40 drop-in + registry, deploy-budget 39b252b pushed, unit active 0 restarts 5min, delegate ec2 ok divergence0, maintenance exit0 alert false",
+    "records": [
+      "tx:tx-42d7018fbc82"
+    ]
+  },
+  "summary": {
+    "id": "tx-42d7018fbc82",
+    "kind": "task",
+    "title": "ec2 hardchats-relay prod unit-inactive fix",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }
