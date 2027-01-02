@@ -1,7 +1,7 @@
 {
   "version": 1,
   "instance": "casu-oz",
-  "revision": 7,
+  "revision": 17,
   "taxonomy": {
     "version": 1,
     "nodes": {
@@ -91,17 +91,17 @@
     "conventions": {
       "backfilled": true,
       "count": 165,
-      "at": "2026-12-31T22:18:43.404Z"
+      "at": "2027-01-01T21:00:16.232Z"
     },
     "agents-core": {
       "backfilled": true,
-      "count": 13,
-      "at": "2026-12-31T22:18:43.404Z"
+      "count": 12,
+      "at": "2027-01-01T21:00:16.232Z"
     },
     "soul-core": {
       "backfilled": true,
       "count": 15,
-      "at": "2026-12-31T22:18:43.404Z"
+      "at": "2027-01-01T21:00:16.232Z"
     },
     "kb": {
       "backfilled": true,
@@ -137,15 +137,17 @@
       "taxonomy": "procedural/deploy",
       "class": "procedural",
       "scope": "global",
-      "statement": "work prod directly, deploy as feature sets settle, rollback is revert. dev is the prototype tier with no subdomain yet; promotion earns subdomain, registry entry, and driver manifest and is oz's call. preview only where the registry names it for public-facing, risky, or second-person work; ransom preview-only batches are the named exception. check box-versus-repo diff before deploying a surface with known undeployed work.",
+      "statement": "work prod directly where promoted, deploy as feature sets settle, rollback is revert. one property, channels dev/preview/prod inherent; dev deploy anytime without approval; promotion = same property channel=prod, when is oz's call. ransom preview-only batches are the named exception. check box-versus-repo diff before deploying a surface with known undeployed work.",
       "decided_by": "oz",
-      "decided_at": "2026-12-31T22:18:43.404Z",
+      "decided_at": "2027-01-01T21:00:16.232Z",
       "source": "casu kb/conventions-deploy.md#prod-direct default",
       "rationale": "conventions registry entry prod-direct-default (gate); provenance: oz",
       "status": "current",
       "instance": "casu-oz",
-      "version": 1,
-      "supersedes": [],
+      "version": 2,
+      "supersedes": [
+        "dec-convention-prod-direct-default@v1"
+      ],
       "link_confidence": 1,
       "task_types": [
         "deploy"
@@ -263,15 +265,17 @@
       "taxonomy": "procedural/deploy",
       "class": "procedural",
       "scope": "global",
-      "statement": "new projects start in the dev tier, toys-like but for actual projects: no subdomain, no registry entry, no driver manifest yet. promotion to prod is oz's call and means earning the subdomain plus registry and driver manifest and og/embed declaration in one move. until promotion, work stays local or dev-hosted and is not presented as a live property.",
+      "statement": "every property is one property; dev/preview/prod channels inherent from birth, never twins (oz 2027-01-01). dev deploy anytime, no approval, no dns record (wildcards). web frontend component gets prod subdomain record at onboarding (ensure, conflict named) + placeholder tenant until promotion; non-web none; record is not promotion. promotion = channel=prod, when oz call.",
       "decided_by": "oz",
-      "decided_at": "2026-12-31T22:18:43.404Z",
-      "source": "casu kb/conventions-deploy.md#new projects start in dev tier",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "casu kb/conventions-deploy.md#new projects get a property at start",
       "rationale": "conventions registry entry new-projects-dev-tier (rule); provenance: oz",
       "status": "current",
       "instance": "casu-oz",
-      "version": 1,
-      "supersedes": [],
+      "version": 2,
+      "supersedes": [
+        "dec-convention-new-projects-dev-tier@v1"
+      ],
       "link_confidence": 1,
       "task_types": [
         "deploy"
@@ -284,15 +288,17 @@
       "taxonomy": "procedural/deploy",
       "class": "procedural",
       "scope": "global",
-      "statement": "preview is opt-in per project, named in the registry entry, never assumed as a stage. opted-in projects get a switchable preview at the canonical url so oz can flip between canonical and preview; projects that never opted in deploy prod-direct with revert as rollback. public-facing, risky migration, or second-person-mid-use are the reasons to opt in.",
+      "statement": "no switch-flip notion (oz 2027-01-01): environment selection per-visitor, ?env=dev|preview|prod drops in, cookie stores until ?env=clear, default prod; each environment a lazy-loaded tenant serving its channel; dev/preview pill fixed viewport bottom naming environment + build, tap clears back to prod. switch layer migrates per property, never the promotion path.",
       "decided_by": "oz",
-      "decided_at": "2026-12-31T22:18:43.404Z",
-      "source": "casu kb/conventions-deploy.md#preview switch where preview opted in",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "casu kb/conventions-deploy.md#preview channel inherent like dev/prod",
       "rationale": "conventions registry entry preview-switch-opted-in (rule); provenance: oz",
       "status": "current",
       "instance": "casu-oz",
-      "version": 1,
-      "supersedes": [],
+      "version": 2,
+      "supersedes": [
+        "dec-convention-preview-switch-opted-in@v1"
+      ],
       "link_confidence": 1,
       "task_types": [
         "deploy"
@@ -3715,15 +3721,17 @@
       "taxonomy": "principle/core",
       "class": "principle",
       "scope": "global",
-      "statement": "discussion first: a proposal is a candidate, not scope. iron out goal, behavior, state, edge/failure cases, output shape, and acceptance/proof before implementation; output must expose source, scope, freshness, empty vs unavailable vs partial, unknowns, and drill-down evidence so deficient function cannot hide behind deficient presentation. missing detail is a spec gap, not builder discretion. build on oz explicit call or formalized spec, no second go. oz pays the tax of saying build it when immediate implementation is wanted.",
+      "statement": "discussion first: a proposal is a candidate, not scope. iron out goal, behavior, state, edge/failure cases, output shape, and acceptance/proof before implementation; output must expose source, scope, freshness, empty vs unavailable vs partial, unknowns, and drill-down evidence so deficient function cannot hide behind deficient presentation. missing detail is a spec gap, not builder discretion. build on oz explicit call or formalized spec, no second go. oz pays the tax of saying build it when immediate implementation is wanted. acceptance criteria are objective and checkable wherever the thing allows it: done means criteria pass with evidence, not oz approval; genuinely subjective criteria are named as such, never dressed as objective. known issue confessed by tests (oz, 2027-01-01): notation is fine, abandonment is not — something must be working on it, fixing it is acceptance criteria, not a later-date pin. exception (oz, 2027-01-01): failure expected by design — test made to fail, fixture built to do that — is a different story; that pin is the spec, not a defect.",
       "decided_by": "oz",
-      "decided_at": "2026-12-31T22:18:43.404Z",
+      "decided_at": "2027-01-01T21:00:16.232Z",
       "source": "~/AGENTS.md",
       "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
       "status": "current",
       "instance": "casu-oz",
-      "version": 1,
-      "supersedes": [],
+      "version": 2,
+      "supersedes": [
+        "dec-core-agents-discussion-first@v1"
+      ],
       "link_confidence": 1,
       "task_types": [],
       "strength": null
@@ -3734,15 +3742,17 @@
       "taxonomy": "principle/core",
       "class": "principle",
       "scope": "global",
-      "statement": "quick options help oz orient in discussion: offer genuinely divergent choices in plain language, not only the predicted answer; an option is a prompt for his judgment, not a decision made for him.",
+      "statement": "quick options help oz orient in discussion: offer genuinely divergent choices in plain language, not only the predicted answer; an option is a prompt for his judgment, not a decision made for him. when the options are combinable suggestions (not mutually exclusive), end the list with an \"all of the above\" option — oz often wants all of them.",
       "decided_by": "oz",
-      "decided_at": "2026-12-31T22:18:43.404Z",
+      "decided_at": "2027-01-01T21:00:16.232Z",
       "source": "~/AGENTS.md",
       "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
       "status": "current",
       "instance": "casu-oz",
-      "version": 1,
-      "supersedes": [],
+      "version": 2,
+      "supersedes": [
+        "dec-core-agents-quick-options-help-oz-orient-in-discussion@v1"
+      ],
       "link_confidence": 1,
       "task_types": [],
       "strength": null
@@ -3829,15 +3839,18 @@
       "taxonomy": "principle/core",
       "class": "principle",
       "scope": "global",
-      "statement": "deploys/repos/dns are tacitus's job, never oz's step. prod-direct default. verify live before claiming live.",
+      "statement": "deploys/repos/dns are tacitus's job, never oz's step. prod-direct default. verify live before claiming live. deploy doctrine — channels inherent from birth, promotion = channel=prod, prod subdomain record at onboarding, per-visitor env selection — lives in conventions only (oz, 2027-01-01): `casu conventions deploy`, kb/conventions-deploy.md. core carries the pointer, not the doctrine.",
       "decided_by": "oz",
-      "decided_at": "2026-12-31T22:18:43.404Z",
-      "source": "~/AGENTS.md",
+      "decided_at": "2027-01-02T00:33:18.550Z",
+      "source": "/home/hatch/AGENTS.md",
       "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
       "status": "current",
       "instance": "casu-oz",
-      "version": 1,
-      "supersedes": [],
+      "version": 3,
+      "supersedes": [
+        "dec-core-agents-deploys-repos-dns-are-tacitus-s-job-never-oz-s-s@v1",
+        "dec-core-agents-deploys-repos-dns-are-tacitus-s-job-never-oz-s-s@v2"
+      ],
       "link_confidence": 1,
       "task_types": [],
       "strength": null
@@ -4185,6 +4198,113 @@
       "link_confidence": 1,
       "task_types": [],
       "strength": null
+    },
+    {
+      "id": "dec-convention-objective-acceptance-criteria",
+      "subject_key": "convention:objective-acceptance-criteria",
+      "taxonomy": "procedural/process",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "when specifying anything, define acceptance criteria up front, objective and checkable wherever the thing allows it. done means the criteria pass with evidence, not oz approval; oz eyeball is only the genuinely subjective or device-bound residue, named as such, never dressed as objective. a criterion nobody can check is a spec gap, same as missing detail.",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "casu kb/conventions-process.md#objective acceptance criteria",
+      "rationale": "conventions registry entry objective-acceptance-criteria (gate); provenance: oz 2027-01-01, stolen from berserker",
+      "status": "current",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [
+        "spec",
+        "direction"
+      ],
+      "strength": "gate"
+    },
+    {
+      "id": "dec-convention-ui-discussion-stage",
+      "subject_key": "convention:ui-discussion-stage",
+      "taxonomy": "procedural/process",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "builds that need visual representation get a ui discussion stage before presentation is built: discuss the visual representation, tacitus generates code mockups or visual sketches oz can approve or steer, and the approved direction steers the actual presentation. presentation gets first-class treatment, not leftover styling. mockups are sketches for steering, labeled as such, never shipped as the thing.",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "casu kb/conventions-process.md#ui discussion stage",
+      "rationale": "conventions registry entry ui-discussion-stage (gate); provenance: oz 2027-01-01",
+      "status": "current",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [
+        "ui",
+        "spec",
+        "direction"
+      ],
+      "strength": "gate"
+    },
+    {
+      "id": "dec-convention-work-in-tx-session",
+      "subject_key": "convention:work-in-tx-session",
+      "taxonomy": "procedural/process",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "all work, everywhere, runs in a casu tx session: open a tx before work starts (casu tx open --path <dir> --title ...) so automatic reporting and feature-tx close auto-commit/push fire. delegate briefs require opening a tx and reporting casu tx progress / casu progress at phase changes; status comes from queried records, not agent liveness. close with outcome.",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "casu kb/conventions-process.md#work in a casu tx session",
+      "rationale": "conventions registry entry work-in-tx-session (gate); provenance: oz 2027-01-01",
+      "status": "current",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [
+        "deploy",
+        "git",
+        "code",
+        "direction"
+      ],
+      "strength": "gate"
+    },
+    {
+      "id": "dec-core-agents-ui-discussion-stage-oz-2027-01-01",
+      "subject_key": "core:agents:ui-discussion-stage-oz-2027-01-01",
+      "taxonomy": "principle/core",
+      "class": "principle",
+      "scope": "global",
+      "statement": "ui discussion stage (oz, 2027-01-01): builds that need visual representation get a ui discussion stage before presentation is built — discuss visual representation, tacitus generates code mockups or visual sketches oz can approve/steer, approved direction steers actual presentation. presentation gets first-class treatment, not leftover styling. mockups are sketches for steering, labeled as such, never shipped as the thing.",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "~/AGENTS.md",
+      "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
+      "status": "current",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null
+    },
+    {
+      "id": "dec-core-agents-bare-mu-the-chinese-character",
+      "subject_key": "core:agents:bare-mu-the-chinese-character",
+      "taxonomy": "principle/core",
+      "class": "principle",
+      "scope": "global",
+      "statement": "bare `mu` (無, the chinese character): oz doesn't care, tacitus decides, records it as tacitus's call bound by mu — never as oz's ruling — states it in one line, and moves on without re-asking. covers whatever fork oz points it at; tacitus is always welcome to push back on a mu if oz should make the decision — one sentence naming the consequence, not a veto.",
+      "decided_by": "oz",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "~/AGENTS.md",
+      "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
+      "status": "current",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null
     }
   ],
   "archive": [
@@ -4209,6 +4329,168 @@
       "valid_from": "2027-01-01T17:57:20.271Z",
       "valid_to": "2027-01-01T17:57:56.548Z",
       "superseded_by": "dec-promotion-does-not-block-development@v2"
+    },
+    {
+      "id": "dec-convention-prod-direct-default",
+      "subject_key": "convention:prod-direct-default",
+      "taxonomy": "procedural/deploy",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "work prod directly, deploy as feature sets settle, rollback is revert. dev is the prototype tier with no subdomain yet; promotion earns subdomain, registry entry, and driver manifest and is oz's call. preview only where the registry names it for public-facing, risky, or second-person work; ransom preview-only batches are the named exception. check box-versus-repo diff before deploying a surface with known undeployed work.",
+      "decided_by": "oz",
+      "decided_at": "2026-12-31T22:18:43.404Z",
+      "source": "casu kb/conventions-deploy.md#prod-direct default",
+      "rationale": "conventions registry entry prod-direct-default (gate); provenance: oz",
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [
+        "deploy"
+      ],
+      "strength": "gate",
+      "valid_from": "2026-12-31T22:18:43.404Z",
+      "valid_to": "2027-01-02T00:32:43.968Z",
+      "superseded_by": "dec-convention-prod-direct-default@v2"
+    },
+    {
+      "id": "dec-convention-new-projects-dev-tier",
+      "subject_key": "convention:new-projects-dev-tier",
+      "taxonomy": "procedural/deploy",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "new projects start in the dev tier, toys-like but for actual projects: no subdomain, no registry entry, no driver manifest yet. promotion to prod is oz's call and means earning the subdomain plus registry and driver manifest and og/embed declaration in one move. until promotion, work stays local or dev-hosted and is not presented as a live property.",
+      "decided_by": "oz",
+      "decided_at": "2026-12-31T22:18:43.404Z",
+      "source": "casu kb/conventions-deploy.md#new projects start in dev tier",
+      "rationale": "conventions registry entry new-projects-dev-tier (rule); provenance: oz",
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [
+        "deploy"
+      ],
+      "strength": "rule",
+      "valid_from": "2026-12-31T22:18:43.404Z",
+      "valid_to": "2027-01-02T00:32:47.448Z",
+      "superseded_by": "dec-convention-new-projects-dev-tier@v2"
+    },
+    {
+      "id": "dec-convention-preview-switch-opted-in",
+      "subject_key": "convention:preview-switch-opted-in",
+      "taxonomy": "procedural/deploy",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "preview is opt-in per project, named in the registry entry, never assumed as a stage. opted-in projects get a switchable preview at the canonical url so oz can flip between canonical and preview; projects that never opted in deploy prod-direct with revert as rollback. public-facing, risky migration, or second-person-mid-use are the reasons to opt in.",
+      "decided_by": "oz",
+      "decided_at": "2026-12-31T22:18:43.404Z",
+      "source": "casu kb/conventions-deploy.md#preview switch where preview opted in",
+      "rationale": "conventions registry entry preview-switch-opted-in (rule); provenance: oz",
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [
+        "deploy"
+      ],
+      "strength": "rule",
+      "valid_from": "2026-12-31T22:18:43.404Z",
+      "valid_to": "2027-01-02T00:32:47.956Z",
+      "superseded_by": "dec-convention-preview-switch-opted-in@v2"
+    },
+    {
+      "id": "dec-core-agents-discussion-first",
+      "subject_key": "core:agents:discussion-first",
+      "taxonomy": "principle/core",
+      "class": "principle",
+      "scope": "global",
+      "statement": "discussion first: a proposal is a candidate, not scope. iron out goal, behavior, state, edge/failure cases, output shape, and acceptance/proof before implementation; output must expose source, scope, freshness, empty vs unavailable vs partial, unknowns, and drill-down evidence so deficient function cannot hide behind deficient presentation. missing detail is a spec gap, not builder discretion. build on oz explicit call or formalized spec, no second go. oz pays the tax of saying build it when immediate implementation is wanted.",
+      "decided_by": "oz",
+      "decided_at": "2026-12-31T22:18:43.404Z",
+      "source": "~/AGENTS.md",
+      "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null,
+      "valid_from": "2026-12-31T22:18:43.404Z",
+      "valid_to": "2027-01-02T00:32:48.439Z",
+      "superseded_by": "dec-core-agents-discussion-first@v2"
+    },
+    {
+      "id": "dec-core-agents-quick-options-help-oz-orient-in-discussion",
+      "subject_key": "core:agents:quick-options-help-oz-orient-in-discussion",
+      "taxonomy": "principle/core",
+      "class": "principle",
+      "scope": "global",
+      "statement": "quick options help oz orient in discussion: offer genuinely divergent choices in plain language, not only the predicted answer; an option is a prompt for his judgment, not a decision made for him.",
+      "decided_by": "oz",
+      "decided_at": "2026-12-31T22:18:43.404Z",
+      "source": "~/AGENTS.md",
+      "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null,
+      "valid_from": "2026-12-31T22:18:43.404Z",
+      "valid_to": "2027-01-02T00:32:48.881Z",
+      "superseded_by": "dec-core-agents-quick-options-help-oz-orient-in-discussion@v2"
+    },
+    {
+      "id": "dec-core-agents-deploys-repos-dns-are-tacitus-s-job-never-oz-s-s",
+      "subject_key": "core:agents:deploys-repos-dns-are-tacitus-s-job-never-oz-s-s",
+      "taxonomy": "principle/core",
+      "class": "principle",
+      "scope": "global",
+      "statement": "deploys/repos/dns are tacitus's job, never oz's step. prod-direct default. verify live before claiming live.",
+      "decided_by": "oz",
+      "decided_at": "2026-12-31T22:18:43.404Z",
+      "source": "~/AGENTS.md",
+      "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null,
+      "valid_from": "2026-12-31T22:18:43.404Z",
+      "valid_to": "2027-01-02T00:33:12.439Z",
+      "superseded_by": "dec-core-agents-deploys-repos-dns-are-tacitus-s-job-never-oz-s-s@v2"
+    },
+    {
+      "id": "dec-core-agents-deploys-repos-dns-are-tacitus-s-job-never-oz-s-s",
+      "subject_key": "core:agents:deploys-repos-dns-are-tacitus-s-job-never-oz-s-s",
+      "taxonomy": "principle/core",
+      "class": "principle",
+      "scope": "global",
+      "statement": "deploys/repos/dns are tacitus's job, never oz's step. prod-direct default. verify live before claiming live. deploy doctrine â channels inherent from birth, promotion = channel=prod, prod subdomain record at onboarding, per-visitor env selection â lives in conventions only (oz, 2027-01-01): casu conventions deploy, kb/conventions-deploy.md. core carries the pointer, not the doctrine.",
+      "decided_by": "oz",
+      "decided_at": "2027-01-02T00:33:12.439Z",
+      "source": "/home/hatch/AGENTS.md",
+      "rationale": "bootstrap core backfill slice one (character/principles, always true before everything)",
+      "status": "superseded",
+      "instance": "casu-oz",
+      "version": 2,
+      "supersedes": [
+        "dec-core-agents-deploys-repos-dns-are-tacitus-s-job-never-oz-s-s@v1"
+      ],
+      "link_confidence": 1,
+      "task_types": [],
+      "strength": null,
+      "valid_from": "2027-01-02T00:33:12.439Z",
+      "valid_to": "2027-01-02T00:33:18.550Z",
+      "superseded_by": "dec-core-agents-deploys-repos-dns-are-tacitus-s-job-never-oz-s-s@v3"
     }
   ],
   "candidates": [
@@ -5675,7 +5957,41 @@
       "strength": null,
       "reason": "mined candidate; adjudication required, never silently current",
       "queued_at": "2027-01-01T01:39:07.155Z"
+    },
+    {
+      "candidate_id": "cand-64538ac56c60",
+      "id": "dec-convention-google-fonts-spaces",
+      "subject_key": "convention:google-fonts-spaces",
+      "taxonomy": "procedural/ui",
+      "class": "procedural",
+      "scope": "global",
+      "statement": "untested hypothesis: some spaces hang loading fonts.googleapis, so strip external google fonts and use system fonts or self-hosted woff2 instead. check whether the hang actually reproduces before treating this as settled; the preference is cheap insurance, not a proven diagnosis. self-hosting also removes a third-party dependency from first paint.",
+      "decided_by": "tacitus-inference",
+      "decided_at": "2027-01-01T21:00:16.232Z",
+      "source": "casu kb/conventions-ui.md#Google Fonts breaks spaces",
+      "rationale": "conventions registry entry google-fonts-spaces (preference); provenance: inference, untested",
+      "status": "candidate",
+      "instance": "casu-oz",
+      "version": 1,
+      "supersedes": [],
+      "link_confidence": 1,
+      "task_types": [
+        "ui"
+      ],
+      "strength": "preference",
+      "reason": "not ratified: candidate-vs-ruling gate (proposal/thinking-aloud never silently promoted)",
+      "queued_at": "2027-01-01T21:00:16.232Z"
     }
   ],
-  "misses": []
+  "misses": [],
+  "exclusions": [
+    {
+      "key": "candidate:core:agents:deploys-repos-dns-are-tacitus-s-job-never-oz-s-s:50779b23ba3c",
+      "action": "reject",
+      "by": "oz",
+      "reason": "oz 2027-01-01: deploy doctrine lives in conventions only; AGENTS core trimmed to pointer, long-form core statement not promoted",
+      "at": "2027-01-02T00:33:21.742Z",
+      "until": null
+    }
+  ]
 }
