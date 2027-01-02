@@ -232,7 +232,7 @@ test("doctor: declared auth host probes idp into the debt ledger", async () => {
   expect(r.auth.legacy_oz_session).toEqual(["store"]);
 });
 
-test("mint verb: writes secret file 600, never prints it", async () => {
+test("mint verb: vault is THE destination, ingest pulls to file 600, never prints", async () => {
   const fs = await import("node:fs");
   const os = await import("node:os");
   const path = await import("node:path");
@@ -247,33 +247,30 @@ test("mint verb: writes secret file 600, never prints it", async () => {
       principal: "progress-producer",
       scopes: ["progress:report"] }) };
   };
+  let relayed = null;
   const out = await authRun({ arg: "mint", args: ["auth", "mint",
     "token", "--principal", "progress-producer",
-    "--scopes", "progress:report", "--to-file", dest,
-    "--instruction", "oz ruling 2027-01-02"] },
-    { CASU_AUTH_URL: "http://idp.test",
-      TACITUS_AUTH_TOKEN: "tacitus-token-abc" }, { fetchImpl });
-  expect(seen.body.instruction_ref).toBe("oz ruling 2027-01-02");
-  expect(seen.auth).toBe("Bearer tacitus-token-abc");
-  expect(fs.readFileSync(dest, "utf8").trim())
-    .toBe("minted-secret-value-xyz");
-  expect(fs.statSync(dest).mode & 0o777).toBe(0o600);
-  expect(JSON.stringify(out)).not.toContain("minted-secret-value-xyz");
-  expect(JSON.stringify(out)).not.toContain("tacitus-token-abc");
-  fs.unlinkSync(dest);
-  // vault destination relays sealed, output metadata only
-  let relayed = null;
-  const out2 = await authRun({ arg: "mint", args: ["auth", "mint",
-    "token", "--principal", "p", "--scopes", "a:b",
-    "--to-vault", "some-recipient",
+    "--scopes", "progress:report", "--ingest-to", dest,
     "--instruction", "oz ruling 2027-01-02"] },
     { CASU_AUTH_URL: "http://idp.test",
       TACITUS_AUTH_TOKEN: "tacitus-token-abc" },
-    { fetchImpl, vaultRelay: async (fields, o) => {
-        relayed = { fields, recipient: o.recipient };
+    { fetchImpl,
+      vaultRelay: async (fields, o) => {
+        relayed = { fields, recipient: o.recipient, scope: o.scope };
         return { ok: true, id: "req123", recipient: o.recipient };
-      } });
-  expect(relayed.fields.SECRET).toBe("minted-secret-value-xyz");
-  expect(out2.delivered.vault_request_id).toBe("req123");
-  expect(JSON.stringify(out2)).not.toContain("minted-secret-value-xyz");
+      },
+      vaultPull: async (id, scope, recipient) => ({
+        ok: true, id, fields: { SECRET: relayed.fields.SECRET } }) });
+  expect(seen.body.instruction_ref).toBe("oz ruling 2027-01-02");
+  expect(seen.body.destination).toContain("vault:tacitus-minter");
+  expect(seen.auth).toBe("Bearer tacitus-token-abc");
+  expect(relayed.recipient).toBe("tacitus-minter");
+  expect(fs.readFileSync(dest, "utf8").trim())
+    .toBe("minted-secret-value-xyz");
+  expect(fs.statSync(dest).mode & 0o777).toBe(0o600);
+  expect(out.delivered.vault_request_id).toBe("req123");
+  expect(out.delivered.ingested_to).toBe(dest);
+  expect(JSON.stringify(out)).not.toContain("minted-secret-value-xyz");
+  expect(JSON.stringify(out)).not.toContain("tacitus-token-abc");
+  fs.unlinkSync(dest);
 });

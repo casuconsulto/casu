@@ -35,7 +35,8 @@ export const AUTH_USAGE =
   "usage: casu auth status|sessions|grants | mint " +
   "token|client|grant|list|revoke (tacitus minter, oz " +
   "2027-01-02; --instruction '<oz ref>' required, secret to " +
-  "--to-file <~/.config/casu/...> or --to-vault <recipient>, " +
+  "vault is THE destination [--to-vault <recipient>] " +
+  "[--ingest-to <~/.config/casu/...> pulls from vault], " +
   "never printed)";
 
 const countOf = (v) => {
@@ -223,9 +224,10 @@ export async function authMintRun(args, env = process.env,
   const base = String(env.CASU_AUTH_URL || AUTH_ISSUER)
     .replace(/\/$/, "");
   const fetchImpl = opts.fetchImpl || fetch;
-  const destination = flags["to-vault"]
-    ? `vault:${flags["to-vault"]}`
-    : flags["to-file"] ? `file:${flags["to-file"]}` : "caller";
+  const recipient = flags["to-vault"] || "tacitus-minter";
+  const ingestTo = flags["ingest-to"] || flags["to-file"];
+  const destination = `vault:${recipient}` +
+    (ingestTo ? ` ingest:${ingestTo}` : "");
   let body = null;
   if (kind === "token") body = {
     principal: flags.principal, label: flags.label,
@@ -265,45 +267,50 @@ export async function authMintRun(args, env = process.env,
   delete data.secret;
   let delivered = null;
   if (secret) {
-    if (flags["to-vault"]) {
-      const { vaultRelaySecret } = await import("./vault.js");
-      const field = flags["vault-field"] || "SECRET";
-      const out = await (opts.vaultRelay || vaultRelaySecret)(
-        { [field]: secret }, {
-          recipient: flags["to-vault"],
-          name: `minted ${kind} ${data.principal || data.client_id || ""}`.trim(),
-          purpose: `tacitus minter relay; instruction: ${flags.instruction}`,
-          scope: { relay: "minted-secret", kind,
-            principal: data.principal || data.client_id || null,
-            scopes: data.scopes || [] },
-          ...(opts.vaultOpts || {}) });
-      if (!out.ok) throw new Error(
-        `minted but vault relay failed: ${out.error} ` +
-        `(revoke via casu auth mint revoke; secret not printed)`);
-      delivered = { vault_request_id: out.id,
-        recipient: out.recipient };
-    } else if (flags["to-file"]) {
-      const dest = flags["to-file"].replace(/^~/, os.homedir());
+    // vault is THE secret destination (oz 2027-01-02): relay
+    // sealed into vault first; env file populated by ingesting
+    // (pull+decrypt) from vault, never direct mint-to-env.
+    const vault = await import("./vault.js");
+    const field = flags["vault-field"] || "SECRET";
+    const scope = { relay: "minted-secret", kind,
+      principal: data.principal || data.client_id || null,
+      scopes: data.scopes || [] };
+    const relay = await (opts.vaultRelay || vault.vaultRelaySecret)(
+      { [field]: secret }, {
+        recipient,
+        name: `minted ${kind} ${data.principal || data.client_id || ""}`.trim(),
+        purpose: `tacitus minter relay; instruction: ${flags.instruction}`,
+        scope, ...(opts.vaultOpts || {}) });
+    if (!relay.ok) throw new Error(
+      `minted but vault relay failed: ${relay.error} ` +
+      `(revoke via casu auth mint revoke; secret not printed)`);
+    delivered = { vault_request_id: relay.id, recipient };
+    if (ingestTo) {
+      const dest = ingestTo.replace(/^~/, os.homedir());
       const allowed = [
         path.join(os.homedir(), ".config", "casu") + path.sep,
         "/tmp/"];
       if (!allowed.some((p) => dest.startsWith(p)))
         throw new Error(
-          `--to-file allowlist: ~/.config/casu/ or /tmp/ (got ${dest}); ` +
-          "secret minted but not written, revoke it");
+          `--ingest-to allowlist: ~/.config/casu/ or /tmp/ (got ${dest}); ` +
+          `secret is in vault request ${relay.id}`);
+      const pull = await (opts.vaultPull || vault.vaultPullSecret)(
+        relay.id, scope, recipient, opts.vaultOpts || {});
+      if (!pull.ok) throw new Error(
+        `vault ingest failed: ${pull.error}; ` +
+        `secret remains in vault request ${relay.id}`);
+      const value = pull.fields[field];
       fs.mkdirSync(path.dirname(dest),
         { recursive: true, mode: 0o700 });
       const text = flags["env-name"]
-        ? `${flags["env-name"]}=${secret}\n` : `${secret}\n`;
+        ? `${flags["env-name"]}=${value}\n` : `${value}\n`;
       const tmp = `${dest}.tmp-${process.pid}`;
       fs.writeFileSync(tmp, text, { mode: 0o600 });
       fs.chmodSync(tmp, 0o600);
       fs.renameSync(tmp, dest);
       fs.chmodSync(dest, 0o600);
-      delivered = { file: dest, mode: "600" };
-    } else {
-      throw new Error("secret minted but no destination: pass " +
-        "--to-file or --to-vault; revoke the minted secret");
+      delivered.ingested_to = dest;
+      delivered.mode = "600";
     }
   }
   const out = { ok: true, cmd: `mint-${kind}`, ...data,
@@ -312,10 +319,11 @@ export async function authMintRun(args, env = process.env,
     (data.principal ? ` principal=${data.principal}` : "") +
     (data.client_id ? ` client=${data.client_id}` : "") +
     (data.scopes ? ` scopes=${data.scopes.join(" ")}` : "") +
-    (delivered?.file ? ` -> ${delivered.file} (mode 600)` : "") +
     (delivered?.vault_request_id
       ? ` -> vault request ${delivered.vault_request_id} ` +
         `recipient=${delivered.recipient}` : "") +
+    (delivered?.ingested_to
+      ? ` -> ingested ${delivered.ingested_to} (mode 600)` : "") +
     " (secret never printed)";
   return out;
 }

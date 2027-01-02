@@ -1040,6 +1040,30 @@ export async function vaultRelaySecret(fields, opts = {}) {
   return { ok: true, id, recipient, filled: true };
 }
 
+/** pull + decrypt a filled request locally (ingestion step:
+ * vault is THE secret destination, env files are populated
+ * from vault as necessary — oz 2027-01-02). returns fields
+ * object to the caller for immediate file write; caller must
+ * never print/log values. */
+export async function vaultPullSecret(id, scope, recipient,
+    opts = {}) {
+  const pemPath = join(recipientsDir(opts), `${recipient}.pem`);
+  if (!existsSync(pemPath))
+    return { ok: false,
+      error: `vault_recipient_key_missing: ${pemPath}` };
+  const r = await vaultApi("POST", `/api/requests/${id}/pull`,
+    { scope }, opts);
+  if (!r.ok) return { ok: false, id, ...r };
+  try {
+    const fields = decryptPull(r.data, scope,
+      readFileSync(pemPath, "utf8"));
+    return { ok: true, id, fields };
+  } catch (e) {
+    return { ok: false, id,
+      error: `vault_decrypt_failed: ${e.message}` };
+  }
+}
+
 export function formatVault(out) {
   if (out.error && out.cmd !== "doctor") return out.error;
   const lines = [`casu vault ${out.cmd}: ${out.base}`];
