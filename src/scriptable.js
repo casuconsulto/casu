@@ -273,12 +273,55 @@ ${counts}
        "set it to a component id, e.g. status or sober-counts"]));
     return;
   }
-  const __fm = FileManager.iCloud();
-  const __dir = __fm.joinPath(__fm.documentsDirectory(), "casu-widgets");
-  if (!__fm.fileExists(__dir)) __fm.createDirectory(__dir, true);
-  const __cachePath = __fm.joinPath(__dir, __param + ".js");
-  const __metaPath = __fm.joinPath(__dir, __param + ".json");
-  const __factsPath = __fm.joinPath(__dir, __param + ".facts.json");
+  // cache stores: icloud first (counts-era cache), local
+  // fallback. a cache write must never break render (oz
+  // 2027-01-01 18:38 cst: "offline - cached widget - failed
+  // writing to disk" on a parameter slot): writes are
+  // best-effort per store, fresh script/facts render from
+  // memory, failure is labeled cache-write-failed, never
+  // offline. reads check both stores.
+  const __stores = [];
+  try { __stores.push(FileManager.iCloud()); } catch (e) {}
+  try { __stores.push(FileManager.local()); } catch (e) {}
+  const __dirOf = (__fm) =>
+    __fm.joinPath(__fm.documentsDirectory(), "casu-widgets");
+  const __ensureDir = (__fm) => {
+    const __dir = __dirOf(__fm);
+    if (!__fm.fileExists(__dir)) __fm.createDirectory(__dir, true);
+    return __dir;
+  };
+  const __readCached = async (__name) => {
+    for (const __fm of __stores) {
+      try {
+        const __path = __fm.joinPath(__dirOf(__fm), __name);
+        if (!__fm.fileExists(__path)) continue;
+        try { await __fm.downloadFileFromiCloud(__path); } catch (e) {}
+        const __text = __fm.readString(__path);
+        if (__text == null) continue;
+        let __modified = null;
+        try { __modified = __fm.modificationDate(__path); } catch (e) {}
+        return { text: __text, modified: __modified };
+      } catch (e) {}
+    }
+    return null;
+  };
+  let __cacheWriteError = null;
+  const __writeCached = async (__name, __text) => {
+    for (const __fm of __stores) {
+      try {
+        const __path = __fm.joinPath(__ensureDir(__fm), __name);
+        // existing icloud placeholder must materialize before
+        // overwrite, else writeString throws failed-writing.
+        if (__fm.fileExists(__path)) {
+          try { await __fm.downloadFileFromiCloud(__path); }
+          catch (e) {}
+        }
+        __fm.writeString(__path, __text);
+        return true;
+      } catch (e) { __cacheWriteError = String(e.message || e); }
+    }
+    return false;
+  };
   const __req = async (url, headers) => {
     const r = new Request(url);
     r.method = "GET";
@@ -300,15 +343,13 @@ ${counts}
   };
   const __cachedFacts = async () => {
     try {
-      if (!__fm.fileExists(__factsPath)) return null;
-      await __fm.downloadFileFromiCloud(__factsPath);
-      const facts = JSON.parse(__fm.readString(__factsPath));
+      const __hit = await __readCached(__param + ".facts.json");
+      if (!__hit) return null;
+      const facts = JSON.parse(__hit.text);
       if (!facts || facts.ok !== true) return null;
       let ageS = null;
-      try {
-        const modified = __fm.modificationDate(__factsPath);
-        if (modified) ageS = (Date.now() - modified.getTime()) / 1000;
-      } catch (e) {}
+      if (__hit.modified)
+        ageS = (Date.now() - __hit.modified.getTime()) / 1000;
       if (ageS == null && facts.as_of) {
         const parsed = Date.parse(facts.as_of);
         if (parsed) ageS = (Date.now() - parsed) / 1000;
@@ -319,6 +360,7 @@ ${counts}
   let __note = null;
   let __facts = null;
   let __factsNote = null;
+  let __scriptText = null;
   try {
     if (!Keychain.contains("casu.scriptable.token"))
       throw new Error("not paired yet; run casu counts in app");
@@ -340,20 +382,27 @@ ${counts}
       throw new Error("manifest failed: http " + __man.status);
     let __meta = null;
     try {
-      if (__fm.fileExists(__metaPath)) {
-        await __fm.downloadFileFromiCloud(__metaPath);
-        __meta = JSON.parse(__fm.readString(__metaPath));
-      }
+      const __hit = await __readCached(__param + ".json");
+      if (__hit) __meta = JSON.parse(__hit.text);
     } catch (e) {}
-    if (!__meta || __meta.version !== __man.data.version ||
-        !__fm.fileExists(__cachePath)) {
+    if (__meta && __meta.version === __man.data.version) {
+      const __hit = await __readCached(__param + ".js");
+      if (__hit) __scriptText = __hit.text;
+    }
+    if (!__scriptText) {
       const __script = await __req(__BASE + "/script/" + __param +
         "/" + __man.data.version + ".js", __auth);
       if (__script.status !== 200 || !__script.text)
         throw new Error("script download failed: http " + __script.status);
-      __fm.writeString(__cachePath, __script.text);
-      __fm.writeString(__metaPath, JSON.stringify(
-        { version: __man.data.version, sha256: __man.data.sha256 }));
+      __scriptText = __script.text;
+      const __wroteScript =
+        await __writeCached(__param + ".js", __script.text);
+      const __wroteMeta = await __writeCached(__param + ".json",
+        JSON.stringify({ version: __man.data.version,
+          sha256: __man.data.sha256 }));
+      if (!__wroteScript || !__wroteMeta)
+        __note = "◆ cache write failed · fresh widget · " +
+          (__cacheWriteError || "unknown");
     }
     if (__man.data.facts_url) {
       let __reason = null;
@@ -362,7 +411,10 @@ ${counts}
           __BASE + "/facts/" + __param + ".json", __auth);
         if (__got.status === 200 && __got.data && __got.data.ok === true) {
           __facts = __got.data;
-          __fm.writeString(__factsPath, JSON.stringify(__got.data));
+          if (!await __writeCached(__param + ".facts.json",
+              JSON.stringify(__got.data)))
+            __factsNote = "◆ cache write failed · fresh facts · " +
+              (__cacheWriteError || "unknown");
         } else {
           __reason = (__got.data && __got.data.error) ||
             ("facts failed: http " + __got.status);
@@ -380,25 +432,30 @@ ${counts}
       }
     }
   } catch (e) {
-    __note = "◆ offline · cached widget · " + String(e.message || e);
-    if (!__fm.fileExists(__cachePath)) {
+    if (!__scriptText) {
+      const __hit = await __readCached(__param + ".js");
+      if (__hit) __scriptText = __hit.text;
+    }
+    if (!__scriptText) {
       await __present(__message("▲ casu unavailable",
         [__param + ": " + String(e.message || e),
          "no cached widget yet; run in app on wifi"]));
       return;
     }
-    const __cached = await __cachedFacts();
-    if (__cached) {
-      __facts = __cached.facts;
-      __factsNote = "◆ stale facts · cached " +
-        __ageLabel(__cached.ageS) + " · offline";
+    __note = "◆ offline · cached widget · " + String(e.message || e);
+    if (!__facts) {
+      const __cached = await __cachedFacts();
+      if (__cached) {
+        __facts = __cached.facts;
+        __factsNote = "◆ stale facts · cached " +
+          __ageLabel(__cached.ageS) + " · offline";
+      }
     }
   }
-  await __fm.downloadFileFromiCloud(__cachePath);
   globalThis.__casuStatusNote = __note;
   globalThis.__casuFacts = __facts;
   globalThis.__casuFactsNote = __factsNote;
-  eval(__fm.readString(__cachePath));
+  eval(__scriptText);
 })();
 `;
 }
@@ -410,7 +467,8 @@ ${counts}
  * <=1.0.1 legacy shapes take facts (start dates) injected
  * from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
-  if (version === "1.2.0") return countsDispatcherSource(version);
+  if (version === "1.2.0" || version === "1.2.1")
+    return countsDispatcherSource(version);
   if (version === "1.1.0")
     return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
   // note line only in 1.0.0 (rollback shape); oz 2027-01-01:
@@ -2007,11 +2065,11 @@ export async function batteryFacts(vars = {}, opts = {}) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.2.0",
-    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0"],
+    latest: "1.2.1",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1"],
     source: (facts, version) => countsWidgetSource(facts, version),
     sourceFor: (vars, version) =>
-      version === "1.1.0" || version === "1.2.0"
+      version === "1.1.0" || version === "1.2.0" || version === "1.2.1"
       ? countsWidgetSource(null, version)
       : (() => { const f = factsOf(vars);
           return f ? countsWidgetSource(f, version) : null; })(),

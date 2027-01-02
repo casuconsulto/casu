@@ -310,13 +310,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.2.0");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.2.0.js");
+    expect(man.version).toBe("1.2.1");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.2.1.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.2.0.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.2.1.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.2.0.js",
+      "/casu/scriptable/script/sober-counts/1.2.1.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -331,7 +331,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.2.0" } });
+        body: { component: "sober-counts", version: "1.2.1" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",
@@ -677,7 +677,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
     const countsMan = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token })).json();
-    expect(countsMan.version).toBe("1.2.0");
+    expect(countsMan.version).toBe("1.2.1");
     expect(countsMan.sha256).toMatch(/^[0-9a-f]{64}$/);
     // legacy <=1.0.1 rollback shapes still fail closed
     // without their private-config env
@@ -692,8 +692,8 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
 // folder. default source is the served entry script
 // (sober-counts 1.2.0 dispatcher) the dumb bootstrap evals.
 async function runBootstrap({ parameter, routes, files = new Map(),
-  modified = new Map(),
-  source = countsWidgetSource(null, "1.2.0") }) {
+  modified = new Map(), writeMode = null,
+  source = countsWidgetSource(null, "1.2.1") }) {
   const g = globalThis;
   const texts = [], requests = [];
   class Stack {
@@ -706,16 +706,23 @@ async function runBootstrap({ parameter, routes, files = new Map(),
     layoutHorizontally() {}
   }
   class ListWidget extends Stack { setPadding() {} }
-  const fm = {
+  const localFiles = new Map();
+  const mkFm = (store, throws) => ({
     joinPath: (a, b) => `${a}/${b}`,
     documentsDirectory: () => "docs",
-    fileExists: (p) => files.has(p) || p === "docs/casu-widgets",
+    fileExists: (p) => store.has(p) || p === "docs/casu-widgets",
     createDirectory: () => {},
-    readString: (p) => files.get(p),
-    writeString: (p, s) => { files.set(p, s); modified.set(p, new Date()); },
+    readString: (p) => store.get(p),
+    writeString: (p, s) => {
+      if (throws) throw new Error("failed writing to disk");
+      store.set(p, s); modified.set(p, new Date());
+    },
     downloadFileFromiCloud: async () => {},
     modificationDate: (p) => modified.get(p) || null,
-  };
+  });
+  const fm = mkFm(files,
+    writeMode === "icloud-throws" || writeMode === "all-throw");
+  const localFm = mkFm(localFiles, writeMode === "all-throw");
   class Request {
     constructor(url) { this.url = url; }
     async loadString() {
@@ -729,7 +736,7 @@ async function runBootstrap({ parameter, routes, files = new Map(),
   const keychain = new Map([["casu.scriptable.token", "tok-123"]]);
   const saved = {};
   const set = (k, v) => { saved[k] = g[k]; g[k] = v; };
-  set("FileManager", { iCloud: () => fm });
+  set("FileManager", { iCloud: () => fm, local: () => localFm });
   set("Keychain", { contains: (k) => keychain.has(k),
     get: (k) => keychain.get(k), set: (k, v) => keychain.set(k, v),
     remove: (k) => keychain.delete(k) });
@@ -753,7 +760,7 @@ async function runBootstrap({ parameter, routes, files = new Map(),
       if (v === undefined) delete g[k]; else g[k] = v;
     }
   }
-  return { texts, requests, files, seen: g.__seen };
+  return { texts, requests, files, localFiles, seen: g.__seen };
 }
 const seenScript = "globalThis.__seen = { facts: globalThis.__casuFacts," +
   " factsNote: globalThis.__casuFactsNote," +
@@ -793,7 +800,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
     const joined = r.texts.join(" | ");
     expect(joined).toContain("days sober");
     expect(joined).toContain("days nicotine-free");
-    expect(joined).toContain("casu · sober-counts v1.2.0");
+    expect(joined).toContain("casu · sober-counts v1.2.1");
   });
   test("sober-counts parameter renders counts, no fetch", async () => {
     const r = await runBootstrap({ parameter: " sober-counts ",
@@ -806,7 +813,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       countsWidgetSource(null, "1.1.0"), "medium");
     const after = await runBootstrap({ parameter: "",
       routes: () => new Error("no fetch expected") });
-    expect(after.texts.map((t) => t.replace("v1.2.0", "v1.1.0")))
+    expect(after.texts.map((t) => t.replace("v1.2.1", "v1.1.0")))
       .toEqual(before.texts);
   });
   test("unknown component is a named error widget, no crash", async () => {
@@ -862,6 +869,34 @@ describe("dispatcher: parameter + facts cache/offline", () => {
     expect(r.seen.factsNote).toContain("stale facts · cached 2h ago");
     expect(r.seen.statusNote).toContain("◆ offline · cached widget");
   });
+  test("icloud write throws: local fallback, fresh render, no offline",
+    async () => {
+      // oz 2027-01-01 18:38 cst: parameter slot showed
+      // "offline - cached widget - failed writing to disk".
+      const facts = { ok: true, component: "status", totals: {} };
+      const r = await runBootstrap({ parameter: "status",
+        writeMode: "icloud-throws",
+        routes: bootstrapRoutes({ status: 200, body: facts }) });
+      expect(r.seen.facts).toEqual(facts);
+      expect(r.seen.statusNote).toBeNull();
+      expect(r.seen.factsNote).toBeNull();
+      expect(JSON.parse(r.localFiles.get(
+        "docs/casu-widgets/status.facts.json"))).toEqual(facts);
+      expect(r.localFiles.has("docs/casu-widgets/status.js")).toBe(true);
+    });
+  test("all writes throw: fresh render, cache-write-failed labels",
+    async () => {
+      const facts = { ok: true, component: "status", totals: {} };
+      const r = await runBootstrap({ parameter: "status",
+        writeMode: "all-throw",
+        routes: bootstrapRoutes({ status: 200, body: facts }) });
+      expect(r.seen.facts).toEqual(facts);
+      expect(r.seen.statusNote).toContain(
+        "◆ cache write failed · fresh widget · failed writing to disk");
+      expect(r.seen.statusNote).not.toContain("offline");
+      expect(r.seen.factsNote).toContain(
+        "◆ cache write failed · fresh facts · failed writing to disk");
+    });
   test("invalid parameter is a named message, no fetch", async () => {
     const r = await runBootstrap({ parameter: "../etc",
       routes: bootstrapRoutes({ status: 200, body: {} }) });
