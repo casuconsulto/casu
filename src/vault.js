@@ -14,7 +14,8 @@ import { existsSync, readFileSync, writeFileSync, renameSync,
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { privateDecrypt, createDecipheriv, constants,
-  createHash } from "node:crypto";
+  createHash, createCipheriv, publicEncrypt, randomBytes }
+  from "node:crypto";
 
 export const VAULT_USAGE =
   "casu vault request --name N --purpose P --recipient R " +
@@ -961,6 +962,82 @@ export async function vaultCli(args, opts = {}) {
   }
 
   return { cmd, ok: false, error: `usage: ${VAULT_USAGE}` };
+}
+
+/** relay a minted secret into vault (oz 2027-01-02: "the
+ * secrets can be relayed into vault if need be"): create a
+ * request for recipient, verify signed manifest, seal fields
+ * locally (same crypto contract as widget), POST ciphertext
+ * fill. plaintext never printed/logged/returned. returns
+ * {ok, id, recipient} metadata only. */
+export async function vaultRelaySecret(fields, opts = {}) {
+  const recipient = opts.recipient;
+  if (!recipient || !SLUG.test(recipient))
+    return { ok: false, error: `bad recipient: ${recipient}` };
+  const scope = opts.scope || { relay: "minted-secret" };
+  const fieldNames = Object.keys(fields || {});
+  if (!fieldNames.length ||
+      fieldNames.some((n) => !FIELD_NAME.test(n)))
+    return { ok: false, error: "fields: env-safe names only" };
+  const pubPath = join(recipientsDir(opts), `${recipient}.pub.b64`);
+  const pubkey = opts.pubkey || (existsSync(pubPath)
+    ? readFileSync(pubPath, "utf8").trim() : null);
+  if (!pubkey)
+    return { ok: false,
+      error: `vault_recipient_pubkey_missing: ${pubPath}` };
+  const created = await vaultApi("POST", "/api/requests", {
+    name: opts.name || "minted secret relay",
+    purpose: opts.purpose || "minted secret relayed into vault",
+    recipient, scope, recipient_pubkey_spki_b64: pubkey,
+    fields: fieldNames.map((n) => ({ name: n, label: n,
+      kind: "secret", required: true })),
+  }, opts);
+  if (!created.ok) return { ok: false, ...created };
+  const id = reqOf(created.data)?.id;
+  if (!id) return { ok: false, error: "vault_request_no_id" };
+  const ident = await vaultApi("GET", "/api/identity",
+    undefined, opts);
+  const identityPubkey = ident.data?.identity_pubkey_spki_b64 ||
+    ident.data?.pubkey_spki_b64 ||
+    ident.data?.identity?.pubkey_spki_b64;
+  if (!ident.ok || !identityPubkey)
+    return { ok: false, id, error: "vault_identity_unavailable" };
+  const t = await vaultApi("POST",
+    `/api/requests/${id}/fill-token`, {}, opts);
+  if (!t.ok || !t.data?.fill_token)
+    return { ok: false, id, error: "vault_fill_token_missing" };
+  const man = await vaultApi("GET",
+    `/api/requests/${id}/manifest`, undefined,
+    { ...opts, headers: { "x-fill-token": t.data.fill_token } });
+  if (!man.ok)
+    return { ok: false, id, error: "vault_manifest_unavailable" };
+  const v = await verifyManifest(man.data, identityPubkey,
+    { requestId: id });
+  if (!v.ok)
+    return { ok: false, id, error: `vault_manifest_refused: ${v.error}` };
+  const m = v.manifest;
+  const dataKey = randomBytes(32);
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", dataKey, iv);
+  cipher.setAAD(Buffer.from(canonicalJson(m.scope || scope), "utf8"));
+  const ct = Buffer.concat([cipher.update(
+    JSON.stringify({ fields }), "utf8"), cipher.final(),
+    cipher.getAuthTag()]);
+  const wrapped = publicEncrypt({
+    key: { key: Buffer.from(m.recipient_pubkey_spki_b64, "base64"),
+      format: "der", type: "spki" },
+    padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256",
+  }, dataKey);
+  const fillPath = (m.fill_endpoint || `/api/requests/${id}/fill`)
+    .replace(/^https?:\/\/[^/]+/, "");
+  const r = await vaultApi("POST", fillPath, {
+    scope: m.scope || scope,
+    ciphertext_b64: ct.toString("base64"),
+    iv_b64: iv.toString("base64"),
+    wrapped_key_b64: wrapped.toString("base64"),
+  }, { ...opts, headers: { "x-fill-token": t.data.fill_token } });
+  if (!r.ok) return { ok: false, id, ...r };
+  return { ok: true, id, recipient, filled: true };
 }
 
 export function formatVault(out) {

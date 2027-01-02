@@ -32,8 +32,11 @@ export function authSurfaces(registry) {
 export const AUTH_HOST = "auth.casuconsulto.click";
 export const AUTH_ISSUER = `https://${AUTH_HOST}`;
 export const AUTH_USAGE =
-  "usage: casu auth status|sessions|grants (read-only; " +
-  "sessions/grants need CASU_AUTH_READ_TOKEN or the web ui)";
+  "usage: casu auth status|sessions|grants | mint " +
+  "token|client|grant|list|revoke (tacitus minter, oz " +
+  "2027-01-02; --instruction '<oz ref>' required, secret to " +
+  "--to-file <~/.config/casu/...> or --to-vault <recipient>, " +
+  "never printed)";
 
 const countOf = (v) => {
   if (typeof v === "number" && Number.isFinite(v)) return v;
@@ -190,9 +193,137 @@ function formatAuthStatus(out) {
  * sessions/grants read via CASU_AUTH_READ_TOKEN bearer (minted
  * on box, mode-600 env) or not at all — the cli cannot mint an
  * admin session cookie, and grants never mutate from here. */
+/** tacitus minter verb (oz 2027-01-02). token from
+ * ~/.config/casu/tacitus-auth-token (mode 600) or
+ * TACITUS_AUTH_TOKEN env. secret destination: --to-file
+ * (allowlist ~/.config/casu/ + /tmp/) written mode 600, or
+ * --to-vault <recipient> relayed sealed into casu vault.
+ * output carries path/principal/scopes only, never secret. */
+export async function authMintRun(args, env = process.env,
+    opts = {}) {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const os = await import("node:os");
+  const kind = args[2];
+  if (!["token", "client", "grant", "list", "revoke"].includes(kind))
+    throw new Error(AUTH_USAGE);
+  const flags = {};
+  const positional = [];
+  for (let i = 3; i < args.length; i++) {
+    if (args[i].startsWith("--")) flags[args[i].slice(2)] = args[++i];
+    else positional.push(args[i]);
+  }
+  const tokenFile = env.TACITUS_AUTH_TOKEN_FILE ||
+    path.join(os.homedir(), ".config", "casu", "tacitus-auth-token");
+  const token = env.TACITUS_AUTH_TOKEN ||
+    (fs.existsSync(tokenFile)
+      ? fs.readFileSync(tokenFile, "utf8").trim() : null);
+  if (!token) throw new Error(
+    `tacitus minter token missing: ${tokenFile} (mode 600)`);
+  const base = String(env.CASU_AUTH_URL || AUTH_ISSUER)
+    .replace(/\/$/, "");
+  const fetchImpl = opts.fetchImpl || fetch;
+  const destination = flags["to-vault"]
+    ? `vault:${flags["to-vault"]}`
+    : flags["to-file"] ? `file:${flags["to-file"]}` : "caller";
+  let body = null;
+  if (kind === "token") body = {
+    principal: flags.principal, label: flags.label,
+    scopes: (flags.scopes || "").split(/[\s,]+/).filter(Boolean),
+    days: flags.days ? Number(flags.days) : undefined };
+  else if (kind === "client") body = {
+    client_id: flags["client-id"], name: flags.name,
+    environment: flags.environment || "prod",
+    kind: flags.kind || "public",
+    redirect_uris: (flags.redirects || "").split(/[\s,]+/)
+      .filter(Boolean),
+    scopes: (flags.scopes || "").split(/[\s,]+/).filter(Boolean) };
+  else if (kind === "grant") body = {
+    principal: flags.principal,
+    create_service: flags["create-service"] === "true",
+    scopes: (flags.scopes || "").split(/[\s,]+/).filter(Boolean) };
+  else if (kind === "revoke") body = {
+    kind: flags.kind || positional[0], id: flags.id || positional[1] };
+  if (body) {
+    if (!flags.instruction)
+      throw new Error("--instruction '<oz ref>' required");
+    body.instruction_ref = flags.instruction;
+    body.destination = destination;
+  }
+  const res = await fetchImpl(`${base}/api/mint/${kind}`, {
+    method: kind === "list" ? "GET" : "POST",
+    headers: { authorization: `Bearer ${token}`,
+      "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok)
+    throw new Error(`casu auth mint ${kind}: ${res.status} ` +
+      `${data?.error || "unreachable"}`);
+  const secret = data.secret;
+  delete data.secret;
+  let delivered = null;
+  if (secret) {
+    if (flags["to-vault"]) {
+      const { vaultRelaySecret } = await import("./vault.js");
+      const field = flags["vault-field"] || "SECRET";
+      const out = await (opts.vaultRelay || vaultRelaySecret)(
+        { [field]: secret }, {
+          recipient: flags["to-vault"],
+          name: `minted ${kind} ${data.principal || data.client_id || ""}`.trim(),
+          purpose: `tacitus minter relay; instruction: ${flags.instruction}`,
+          scope: { relay: "minted-secret", kind,
+            principal: data.principal || data.client_id || null,
+            scopes: data.scopes || [] },
+          ...(opts.vaultOpts || {}) });
+      if (!out.ok) throw new Error(
+        `minted but vault relay failed: ${out.error} ` +
+        `(revoke via casu auth mint revoke; secret not printed)`);
+      delivered = { vault_request_id: out.id,
+        recipient: out.recipient };
+    } else if (flags["to-file"]) {
+      const dest = flags["to-file"].replace(/^~/, os.homedir());
+      const allowed = [
+        path.join(os.homedir(), ".config", "casu") + path.sep,
+        "/tmp/"];
+      if (!allowed.some((p) => dest.startsWith(p)))
+        throw new Error(
+          `--to-file allowlist: ~/.config/casu/ or /tmp/ (got ${dest}); ` +
+          "secret minted but not written, revoke it");
+      fs.mkdirSync(path.dirname(dest),
+        { recursive: true, mode: 0o700 });
+      const text = flags["env-name"]
+        ? `${flags["env-name"]}=${secret}\n` : `${secret}\n`;
+      const tmp = `${dest}.tmp-${process.pid}`;
+      fs.writeFileSync(tmp, text, { mode: 0o600 });
+      fs.chmodSync(tmp, 0o600);
+      fs.renameSync(tmp, dest);
+      fs.chmodSync(dest, 0o600);
+      delivered = { file: dest, mode: "600" };
+    } else {
+      throw new Error("secret minted but no destination: pass " +
+        "--to-file or --to-vault; revoke the minted secret");
+    }
+  }
+  const out = { ok: true, cmd: `mint-${kind}`, ...data,
+    ...(delivered ? { delivered } : {}) };
+  out.text = `casu auth mint ${kind}: ok` +
+    (data.principal ? ` principal=${data.principal}` : "") +
+    (data.client_id ? ` client=${data.client_id}` : "") +
+    (data.scopes ? ` scopes=${data.scopes.join(" ")}` : "") +
+    (delivered?.file ? ` -> ${delivered.file} (mode 600)` : "") +
+    (delivered?.vault_request_id
+      ? ` -> vault request ${delivered.vault_request_id} ` +
+        `recipient=${delivered.recipient}` : "") +
+    " (secret never printed)";
+  return out;
+}
+
 export async function authRun({ arg, args = [] }, env = process.env,
     opts = {}) {
   const sub = arg || "status";
+  if (sub === "mint") return authMintRun(args, env, opts);
   if (!["status", "sessions", "grants"].includes(sub) || args.length > 2)
     throw new Error(AUTH_USAGE);
   const base = String(env.CASU_AUTH_URL || AUTH_ISSUER).replace(/\/$/, "");

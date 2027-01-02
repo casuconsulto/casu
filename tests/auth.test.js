@@ -231,3 +231,49 @@ test("doctor: declared auth host probes idp into the debt ledger", async () => {
   expect(r.auth.unified.signup_mode).toBe("open");
   expect(r.auth.legacy_oz_session).toEqual(["store"]);
 });
+
+test("mint verb: writes secret file 600, never prints it", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const dest = path.join(os.tmpdir(),
+    `casu-mint-test-${process.pid}`);
+  let seen = null;
+  const fetchImpl = async (url, opts) => {
+    seen = { url, body: JSON.parse(opts.body),
+      auth: opts.headers.authorization };
+    return { ok: true, status: 200, json: async () => ({
+      ok: true, secret: "minted-secret-value-xyz",
+      principal: "progress-producer",
+      scopes: ["progress:report"] }) };
+  };
+  const out = await authRun({ arg: "mint", args: ["auth", "mint",
+    "token", "--principal", "progress-producer",
+    "--scopes", "progress:report", "--to-file", dest,
+    "--instruction", "oz ruling 2027-01-02"] },
+    { CASU_AUTH_URL: "http://idp.test",
+      TACITUS_AUTH_TOKEN: "tacitus-token-abc" }, { fetchImpl });
+  expect(seen.body.instruction_ref).toBe("oz ruling 2027-01-02");
+  expect(seen.auth).toBe("Bearer tacitus-token-abc");
+  expect(fs.readFileSync(dest, "utf8").trim())
+    .toBe("minted-secret-value-xyz");
+  expect(fs.statSync(dest).mode & 0o777).toBe(0o600);
+  expect(JSON.stringify(out)).not.toContain("minted-secret-value-xyz");
+  expect(JSON.stringify(out)).not.toContain("tacitus-token-abc");
+  fs.unlinkSync(dest);
+  // vault destination relays sealed, output metadata only
+  let relayed = null;
+  const out2 = await authRun({ arg: "mint", args: ["auth", "mint",
+    "token", "--principal", "p", "--scopes", "a:b",
+    "--to-vault", "some-recipient",
+    "--instruction", "oz ruling 2027-01-02"] },
+    { CASU_AUTH_URL: "http://idp.test",
+      TACITUS_AUTH_TOKEN: "tacitus-token-abc" },
+    { fetchImpl, vaultRelay: async (fields, o) => {
+        relayed = { fields, recipient: o.recipient };
+        return { ok: true, id: "req123", recipient: o.recipient };
+      } });
+  expect(relayed.fields.SECRET).toBe("minted-secret-value-xyz");
+  expect(out2.delivered.vault_request_id).toBe("req123");
+  expect(JSON.stringify(out2)).not.toContain("minted-secret-value-xyz");
+});
