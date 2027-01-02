@@ -1364,11 +1364,13 @@ function buildBatteryWidget(family, facts, factsNote, statusNote) {
 `;
 }
 
-/** battery graph widgets (oz 2027-01-01 18:41-18:43 cst):
+/** battery graph widgets (oz 2027-01-01 18:41-18:56 cst):
  * two parameters/slots — battery-rolling and battery-now —
- * existing battery values widget stays. medium face of each
- * graphs both (rolling + current), primary graph first and
- * larger; large both full stacked; small primary only.
+ * existing battery values widget stays. each widget graphs
+ * only its own graph, full height (oz 18:56 correction:
+ * rolling does not belong in battery-now; v1.0.0 medium
+ * split height across both and compressed the y-scale).
+ * large single graph + legend; small single graph.
  * dashboard conventions: rolling 30d window, points at
  * actual check-in times, line breaks on gaps >36h and
  * unscored dimensions, no zero-fill; negatives flipped
@@ -1379,8 +1381,8 @@ function buildBatteryWidget(family, facts, factsNote, statusNote) {
 export function batteryGraphWidgetSource(kind, version) {
   const id = kind === "rolling" ? "battery-rolling" : "battery-now";
   return `// casu widget: ${id} v${version} (scriptable rendering,
-// component registry). battery graphs: rolling 30d +
-// current values, negatives below axis, positives above.
+// component registry). single graph only, full height,
+// negatives below axis, positives above.
 // facts fetched per run auth-gated, oz phone only, never
 // baked in, never logged; do not edit on phone.
 const VERSION = ${JSON.stringify(version)};
@@ -1408,29 +1410,35 @@ function drawNow(f, width, height) {
   ctx.opaque = false;
   ctx.respectScreenScale = true;
   const axes = f.axes || [];
-  const labelH = 14, top = 12;
+  // left gutter holds axis labels; emoji row sits directly
+  // under the plot. bar height = value/10 of half-plot.
+  const labelH = 16, top = 13, gutter = 30;
   const plotH = height - labelH - top;
   const zeroY = top + plotH / 2;
-  const scale = (plotH / 2 - 2) / 10;
-  ctx.setStrokeColor(new Color("#8e8e93"));
-  ctx.setLineWidth(1);
-  const axis = new Path();
-  axis.move(new Point(0, zeroY));
-  axis.addLine(new Point(width, zeroY));
-  ctx.addPath(axis);
-  ctx.strokePath();
-  ctx.setFont(Font.systemFont(9));
-  ctx.setTextColor(new Color("#b8bcc4"));
-  ctx.drawTextInRect("+10", new Rect(0, 0, 26, 10));
-  ctx.drawTextInRect("-10", new Rect(0, height - labelH - 10, 26, 10));
-  const slot = width / Math.max(1, axes.length);
+  const scale = (plotH / 2 - 1) / 10;
+  const plotW = width - gutter - 4;
+  for (const gv of [10, 5, 0, -5, -10]) {
+    const gy = zeroY - gv * scale;
+    ctx.setStrokeColor(new Color(gv === 0 ? "#8e8e93" : "#2c313a"));
+    ctx.setLineWidth(1);
+    const gl = new Path();
+    gl.move(new Point(gutter, gy));
+    gl.addLine(new Point(width - 4, gy));
+    ctx.addPath(gl);
+    ctx.strokePath();
+    ctx.setFont(Font.systemFont(9));
+    ctx.setTextColor(new Color("#b8bcc4"));
+    ctx.drawTextInRect(gv > 0 ? "+" + gv : String(gv),
+      new Rect(2, gy - 5, gutter - 6, 10));
+  }
+  const slot = plotW / Math.max(1, axes.length);
   axes.forEach((a, i) => {
-    const cx = slot * i + slot / 2;
+    const cx = gutter + slot * i + slot / 2;
     const style = AXIS_STYLE[a.id] || ["#f2f2f2", []];
     ctx.setTextColor(new Color("#f2f2f2"));
-    ctx.setFont(Font.systemFont(11));
+    ctx.setFont(Font.systemFont(12));
     ctx.drawTextInRect(a.emoji,
-      new Rect(cx - slot / 2, height - labelH, slot, labelH));
+      new Rect(cx - slot / 2, height - labelH + 1, slot, labelH));
     if (a.value == null) {
       ctx.setTextColor(new Color("#b8bcc4"));
       ctx.setFont(Font.systemFont(11));
@@ -1439,7 +1447,7 @@ function drawNow(f, width, height) {
     }
     const signed = a.polarity === "negative" ? -a.value : a.value;
     const barH = Math.abs(signed) * scale;
-    const barW = Math.min(18, slot * 0.55);
+    const barW = Math.min(24, slot * 0.6);
     ctx.setFillColor(new Color(style[0]));
     ctx.fillRect(new Rect(cx - barW / 2,
       signed >= 0 ? zeroY - barH : zeroY, barW,
@@ -1456,24 +1464,33 @@ function drawRolling(f, width, height) {
   ctx.size = new Size(width, height);
   ctx.opaque = false;
   ctx.respectScreenScale = true;
-  const labelH = 13, top = 11;
+  // left gutter axis labels, right gutter end emoji so
+  // labels never overlap the plot.
+  const labelH = 14, top = 7, gutter = 30, endGutter = 18;
   const plotH = height - labelH - top;
   const zeroY = top + plotH / 2;
-  const scale = (plotH / 2 - 2) / 10;
-  ctx.setStrokeColor(new Color("#8e8e93"));
-  ctx.setLineWidth(1);
-  const axis = new Path();
-  axis.move(new Point(0, zeroY));
-  axis.addLine(new Point(width, zeroY));
-  ctx.addPath(axis);
-  ctx.strokePath();
+  const scale = (plotH / 2 - 1) / 10;
+  const plotRight = width - endGutter;
+  for (const gv of [10, 5, 0, -5, -10]) {
+    const gy = zeroY - gv * scale;
+    ctx.setStrokeColor(new Color(gv === 0 ? "#8e8e93" : "#2c313a"));
+    ctx.setLineWidth(1);
+    const gl = new Path();
+    gl.move(new Point(gutter, gy));
+    gl.addLine(new Point(plotRight, gy));
+    ctx.addPath(gl);
+    ctx.strokePath();
+    ctx.setFont(Font.systemFont(9));
+    ctx.setTextColor(new Color("#b8bcc4"));
+    ctx.drawTextInRect(gv > 0 ? "+" + gv : String(gv),
+      new Rect(2, gy - 5, gutter - 6, 10));
+  }
   ctx.setFont(Font.systemFont(9));
   ctx.setTextColor(new Color("#b8bcc4"));
-  ctx.drawTextInRect("+10", new Rect(0, 0, 26, 10));
-  ctx.drawTextInRect("-10", new Rect(0, height - labelH - 10, 26, 10));
-  ctx.drawTextInRect("30d ago", new Rect(0, height - labelH, 44, labelH));
+  ctx.drawTextInRect("30d ago",
+    new Rect(gutter, height - labelH + 1, 44, labelH));
   ctx.drawTextInRect("now",
-    new Rect(width - 30, height - labelH, 30, labelH));
+    new Rect(plotRight - 30, height - labelH + 1, 30, labelH));
   const history = f.history;
   if (!history || !history.series) {
     ctx.setTextColor(new Color("#f2f2f2"));
@@ -1499,7 +1516,7 @@ function drawRolling(f, width, height) {
     };
     for (const pt of points) {
       const t = pt[0], v = pt[1];
-      const x = 28 + (width - 34) * (t - fromMs) / span;
+      const x = gutter + (plotRight - gutter) * (t - fromMs) / span;
       const signed = a.polarity === "negative" ? -v : v;
       const y = zeroY - signed * scale;
       if (!path || (prevT != null && t - prevT > 36 * 3600 * 1000)) {
@@ -1516,13 +1533,14 @@ function drawRolling(f, width, height) {
     flush();
     if (ctx.setLineDash) ctx.setLineDash([]);
     const last = points[points.length - 1];
-    const lx = 28 + (width - 34) * (last[0] - fromMs) / span;
     const lsigned = a.polarity === "negative" ? -last[1] : last[1];
     ctx.setFont(Font.systemFont(10));
     ctx.setTextColor(new Color("#f2f2f2"));
+    // end emoji in reserved right gutter, clamped to plot
     ctx.drawTextInRect(a.emoji,
-      new Rect(Math.min(width - 14, lx + 2),
-        zeroY - lsigned * scale - 6, 14, 12));
+      new Rect(plotRight + 2,
+        Math.max(top, Math.min(height - labelH - 12,
+          zeroY - lsigned * scale - 6)), endGutter - 2, 12));
   }
   return ctx.getImage();
 }
@@ -1558,17 +1576,15 @@ function buildBatteryGraphWidget(family, facts, factsNote, statusNote) {
     ? Date.parse(f.latest_timestamp) : NaN;
   const stale = isFinite(latestMs) &&
     Date.now() - latestMs > 36 * 3600 * 1000;
-  const title = KIND === "rolling" ? "battery rolling 30d"
+  const title = KIND === "rolling" ? "battery rolling"
     : "battery now";
   line((stale ? "◆ stale · " : "■ ") + title + " · " +
     (present ? "as of " + ageLabel(f.latest_timestamp)
-      : "no check-in yet"), 12, true, dim);
+      : "no check-in yet") + " · negatives below axis",
+    12, true, dim);
   const legend = axes.map((a) => a.emoji + " " + a.label).join("  ");
-  const addGraph = (which, width, height) => {
-    line(which === "rolling"
-      ? "rolling · negatives below axis"
-      : "current · negatives below axis", 10, false, dim);
-    const img = which === "rolling"
+  const addGraph = (width, height) => {
+    const img = KIND === "rolling"
       ? drawRolling(f, width, height) : drawNow(f, width, height);
     const view = w.addImage(img);
     view.imageSize = new Size(width, height);
@@ -1579,19 +1595,18 @@ function buildBatteryGraphWidget(family, facts, factsNote, statusNote) {
         (a.value != null ? a.value : "—")).join(" · "), 13, true);
     return w;
   }
+  // single graph only, full height (oz 18:56 correction).
+  // extra note/partial lines shrink the graph, never overflow.
+  const extraLines = ((present && present < axes.length) ? 1 : 0) +
+    (note ? 1 : 0);
   if (family === "small") {
-    addGraph(KIND, 128, 84);
+    addGraph(140, 104 - extraLines * 12);
   } else if (family === "large") {
-    addGraph(KIND, 300, 128);
-    w.addSpacer(6);
-    addGraph(KIND === "rolling" ? "now" : "rolling", 300, 128);
+    addGraph(332, 284 - extraLines * 12);
     w.addSpacer(4);
     line(legend, 10, false, dim);
   } else {
-    // medium graphs both (oz 2027-01-01 18:43 cst), primary
-    // first and taller
-    addGraph(KIND, 300, 58);
-    addGraph(KIND === "rolling" ? "now" : "rolling", 300, 44);
+    addGraph(332, 116 - extraLines * 12);
   }
   if (present && present < axes.length)
     line("◆ partial · " + present + "/" + axes.length + " axes",
@@ -2408,15 +2423,15 @@ export const SCRIPTABLE_WIDGETS = {
   },
   "battery-rolling": {
     component: "battery-rolling",
-    latest: "1.0.0",
-    versions: ["1.0.0"],
+    latest: "1.0.1",
+    versions: ["1.0.0", "1.0.1"],
     source: (version) => batteryGraphWidgetSource("rolling", version),
     facts: (vars, opts) => batteryFacts(vars, opts),
   },
   "battery-now": {
     component: "battery-now",
-    latest: "1.0.0",
-    versions: ["1.0.0"],
+    latest: "1.0.1",
+    versions: ["1.0.0", "1.0.1"],
     source: (version) => batteryGraphWidgetSource("now", version),
     facts: (vars, opts) => batteryFacts(vars, opts),
   },

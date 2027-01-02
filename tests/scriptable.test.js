@@ -2013,56 +2013,69 @@ describe("battery graph widgets (rolling + now, oz 2027-01-01)", () => {
     expect(f.history).toBeNull();
     expect(f.history_error).toContain("cads entries");
   });
-  test("medium graphs both, primary first, both parameters", async () => {
+  test("medium single graph full height, both parameters", async () => {
     for (const [kind, id] of [["rolling","battery-rolling"],
         ["now","battery-now"]]) {
-      const src = batteryGraphWidgetSource(kind, "1.0.0");
+      const src = batteryGraphWidgetSource(kind, "1.0.1");
       expect(() => new Function(src)).not.toThrow();
       const r = await runWidgetSource(src, "medium",
         { __casuFacts: graphFacts() });
       const joined = r.texts.join(" | ");
-      expect(joined).toContain("rolling · negatives below axis");
-      expect(joined).toContain("current · negatives below axis");
-      expect(joined).toContain("casu · " + id + " v1.0.0");
-      expect(r.drawn.images).toBe(2);
-      // emoji labels + signed axis labels drawn, null as —
-      expect(r.drawn.texts).toContain("🚬");
+      expect(joined).toContain("negatives below axis");
+      expect(joined).not.toContain("current · negatives");
+      expect(joined).not.toContain("rolling · negatives");
+      expect(joined).toContain("casu · " + id + " v1.0.1");
+      expect(r.drawn.images).toBe(1); // own graph only (oz 18:56)
       expect(r.drawn.texts).toContain("+10");
       expect(r.drawn.texts).toContain("-10");
-      expect(r.drawn.texts).toContain("—");
-      expect(r.drawn.rects.length).toBe(8); // 8 valued axes, null no bar
-      expect(r.drawn.paths).toBeGreaterThan(8); // axis + series segments
+      if (kind === "now") {
+        expect(r.drawn.texts).toContain("🚬");
+        expect(r.drawn.texts).toContain("—");
+        expect(r.drawn.rects.length).toBe(8);
+        // y-scale: tallest synthetic bar spans value/10 of
+        // half-plot; medium graph 116pt, partial line shrinks
+        // to 104, half-plot ~37pt, value 7 bar ~26pt — not
+        // the ~8pt compressed v1.0.0 bar.
+        const tallest = Math.max(...r.drawn.rects.map((x) => x.height));
+        expect(tallest).toBeGreaterThan(22);
+        // negatives hang below zero axis, positives above
+        const zeroApprox = 13 + (104 - 16 - 13) / 2;
+        expect(r.drawn.rects.some((x) => x.y >= zeroApprox - 1)).toBe(true);
+        expect(r.drawn.rects.some((x) => x.y < zeroApprox - 10)).toBe(true);
+      } else {
+        expect(r.drawn.rects.length).toBe(0);
+        expect(r.drawn.paths).toBeGreaterThan(8);
+      }
     }
   });
-  test("small primary only, large both + legend, unavailable named", async () => {
+  test("small single, large single + legend, unavailable named", async () => {
     const facts = graphFacts();
     const small = await runWidgetSource(
-      batteryGraphWidgetSource("now", "1.0.0"), "small",
+      batteryGraphWidgetSource("now", "1.0.1"), "small",
       { __casuFacts: facts });
     expect(small.drawn.images).toBe(1);
-    expect(small.texts.join(" ")).toContain("current");
     const large = await runWidgetSource(
-      batteryGraphWidgetSource("rolling", "1.0.0"), "large",
+      batteryGraphWidgetSource("rolling", "1.0.1"), "large",
       { __casuFacts: facts });
-    expect(large.drawn.images).toBe(2);
+    expect(large.drawn.images).toBe(1);
     expect(large.texts.join(" ")).toContain("🚬 nicotine craving");
     const un = await runWidgetSource(
-      batteryGraphWidgetSource("rolling", "1.0.0"), "medium",
+      batteryGraphWidgetSource("rolling", "1.0.1"), "medium",
       { __casuFacts: { ok: false, error: "cads latest unreachable" } });
     expect(un.texts.join(" ")).toContain(
       "▲ battery-rolling unavailable");
     const noHist = graphFacts(); noHist.history = null;
     noHist.history_error = "cads entries unavailable";
     const nh = await runWidgetSource(
-      batteryGraphWidgetSource("rolling", "1.0.0"), "medium",
+      batteryGraphWidgetSource("rolling", "1.0.1"), "medium",
       { __casuFacts: noHist });
     expect(nh.drawn.texts.join(" ")).toContain("history unavailable");
   });
   test("catalogue registers both with facts", () => {
     for (const id of ["battery-rolling", "battery-now"]) {
-      expect(SCRIPTABLE_WIDGETS[id].latest).toBe("1.0.0");
+      expect(SCRIPTABLE_WIDGETS[id].latest).toBe("1.0.1");
       expect(typeof SCRIPTABLE_WIDGETS[id].facts).toBe("function");
-      expect(SCRIPTABLE_WIDGETS[id].source("1.0.0")).toContain(id);
+      expect(SCRIPTABLE_WIDGETS[id].source("1.0.1")).toContain(id);
     }
   });
 });
