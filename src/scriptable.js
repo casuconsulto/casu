@@ -73,6 +73,23 @@
  * accepted (memo below). stale marker past 36h is inference
  * from the noon+daily check-in cadence, not an oz ruling:
  * age is always labeled, ◆ only past that threshold.
+ *
+ * dumb bootstrap (oz ruling 2027-01-01 18:26 cst): the
+ * bootstrapper has no opinion and just loads the things; it
+ * should never need to change. all selection/dispatch logic
+ * lives in the server-served entry script. the bootstrap
+ * hardcoded to the sober-counts entry is therefore final:
+ * it enrolls, fetches that manifest, caches, evals — and
+ * because eval runs in the bootstrap's own context,
+ * args.widgetParameter is visible to the served script.
+ * sober-counts 1.2.0+ is that dispatcher: blank/sober-counts
+ * renders counts, any other parameter fetches that
+ * component's manifest+script+facts with the keychain token,
+ * caches per component, evals it; unknown/invalid parameter
+ * is a named error widget, never a crash. this supersedes
+ * the multi-widget slice's parameter-selecting bootstrap:
+ * oz never re-pastes for a new widget, slots differ only by
+ * parameter on the existing "casu counts" script.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -188,11 +205,212 @@ function buildCountsWidget(family, statusNote) {
 `;
 }
 
-/** counts widget source for one version. 1.1.0+ is the
- * generic day-count composition (params in composition, no
- * private config); <=1.0.1 legacy shapes take facts (start
- * dates) injected from private config, rollback only. */
+/** dispatch decision for a widget parameter (oz 2027-01-01
+ * 18:26 cst: bootstrap dumb, served script decides). blank
+ * or sober-counts renders counts in place; a well-formed id
+ * dispatches to that component; anything else is a named
+ * error, never fetched. unknown-but-well-formed is decided
+ * by the manifest 404 at dispatch time, also named. */
+export function dispatchTarget(parameter) {
+  const param = String(parameter ?? "").trim();
+  if (!param || param === "sober-counts") return { kind: "counts" };
+  if (!/^[\w-]+$/.test(param)) return { kind: "invalid", param };
+  return { kind: "component", id: param };
+}
+
+/** sober-counts 1.2.0+: counts face + dispatcher. the dumb
+ * bootstrap evals this entry script in its own context, so
+ * args.widgetParameter is visible here. blank/sober-counts
+ * renders the composition exactly as 1.1.0 (footer version
+ * aside); any other parameter fetches that component's
+ * manifest + script + facts with the keychain token, caches
+ * per component beside the counts cache, passes facts
+ * globals, evals it. facts failure serves cached facts
+ * stale-labeled, offline serves cached script + facts
+ * labeled, unknown component is a named error widget. */
+export function countsDispatcherSource(version) {
+  const counts = dayCountCompositionWidgetSource(
+    SOBER_COUNTS_COMPOSITION, version);
+  return `// casu entry widget: sober-counts v${version} (scriptable
+// rendering, component registry). dispatcher: the bootstrap
+// is a dumb loader with no opinion (oz 2027-01-01); all
+// selection lives here, server-served. blank parameter (or
+// sober-counts) renders counts; any other parameter loads
+// that component. deployed via manifest, do not edit.
+(async () => {
+  const __param = String(
+    (typeof args !== "undefined" && args.widgetParameter) || "").trim();
+  if (!__param || __param === "sober-counts") {
+${counts}
+    return;
+  }
+  const __BASE = "https://api.casuconsulto.click/casu/scriptable";
+  const __present = async (w) => {
+    if (config.runsInWidget) Script.setWidget(w);
+    else await w.presentMedium();
+    Script.complete();
+  };
+  const __message = (title, lines) => {
+    const w = new ListWidget();
+    w.backgroundColor = new Color("#0d1014");
+    w.setPadding(12, 14, 12, 14);
+    const t = w.addText(title);
+    t.font = Font.boldSystemFont(15);
+    t.textColor = new Color("#f2f2f2");
+    for (const line of lines) {
+      w.addSpacer(6);
+      const x = w.addText(line);
+      x.font = Font.systemFont(12);
+      x.textColor = new Color("#b8bcc4");
+      x.minimumScaleFactor = 0.6;
+    }
+    w.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
+    return w;
+  };
+  if (!/^[\\w-]+$/.test(__param)) {
+    await __present(__message("▲ casu: bad widget parameter",
+      ["parameter: " + __param,
+       "set it to a component id, e.g. status or sober-counts"]));
+    return;
+  }
+  const __fm = FileManager.iCloud();
+  const __dir = __fm.joinPath(__fm.documentsDirectory(), "casu-widgets");
+  if (!__fm.fileExists(__dir)) __fm.createDirectory(__dir, true);
+  const __cachePath = __fm.joinPath(__dir, __param + ".js");
+  const __metaPath = __fm.joinPath(__dir, __param + ".json");
+  const __factsPath = __fm.joinPath(__dir, __param + ".facts.json");
+  const __req = async (url, headers) => {
+    const r = new Request(url);
+    r.method = "GET";
+    r.headers = Object.assign({ "content-type": "application/json" },
+      headers || {});
+    try { r.timeoutInterval = 15; } catch (e) {}
+    const text = await r.loadString();
+    let data = null;
+    try { data = JSON.parse(text); } catch (e) {}
+    return { status: r.response ? r.response.statusCode : 0, text, data };
+  };
+  const __ageLabel = (ageS) => {
+    if (ageS == null) return "age unknown";
+    const s = Math.max(0, Math.round(ageS));
+    if (s < 90) return s + "s ago";
+    if (s < 3600) return Math.round(s / 60) + "m ago";
+    if (s < 86400) return (Math.round(s / 360) / 10) + "h ago";
+    return (Math.round(s / 8640) / 10) + "d ago";
+  };
+  const __cachedFacts = async () => {
+    try {
+      if (!__fm.fileExists(__factsPath)) return null;
+      await __fm.downloadFileFromiCloud(__factsPath);
+      const facts = JSON.parse(__fm.readString(__factsPath));
+      if (!facts || facts.ok !== true) return null;
+      let ageS = null;
+      try {
+        const modified = __fm.modificationDate(__factsPath);
+        if (modified) ageS = (Date.now() - modified.getTime()) / 1000;
+      } catch (e) {}
+      if (ageS == null && facts.as_of) {
+        const parsed = Date.parse(facts.as_of);
+        if (parsed) ageS = (Date.now() - parsed) / 1000;
+      }
+      return { facts, ageS };
+    } catch (e) { return null; }
+  };
+  let __note = null;
+  let __facts = null;
+  let __factsNote = null;
+  try {
+    if (!Keychain.contains("casu.scriptable.token"))
+      throw new Error("not paired yet; run casu counts in app");
+    const __auth = { authorization:
+      "Bearer " + Keychain.get("casu.scriptable.token") };
+    const __man = await __req(
+      __BASE + "/manifest.json?component=" + __param, __auth);
+    if (__man.status === 401) {
+      Keychain.remove("casu.scriptable.token");
+      throw new Error("token refused; re-pair on next run");
+    }
+    if (__man.status === 404) {
+      await __present(__message("▲ casu: unknown component",
+        ["parameter: " + __param,
+         "known: sober-counts, status, today, queue, battery"]));
+      return;
+    }
+    if (__man.status !== 200 || !__man.data || !__man.data.script_url)
+      throw new Error("manifest failed: http " + __man.status);
+    let __meta = null;
+    try {
+      if (__fm.fileExists(__metaPath)) {
+        await __fm.downloadFileFromiCloud(__metaPath);
+        __meta = JSON.parse(__fm.readString(__metaPath));
+      }
+    } catch (e) {}
+    if (!__meta || __meta.version !== __man.data.version ||
+        !__fm.fileExists(__cachePath)) {
+      const __script = await __req(__BASE + "/script/" + __param +
+        "/" + __man.data.version + ".js", __auth);
+      if (__script.status !== 200 || !__script.text)
+        throw new Error("script download failed: http " + __script.status);
+      __fm.writeString(__cachePath, __script.text);
+      __fm.writeString(__metaPath, JSON.stringify(
+        { version: __man.data.version, sha256: __man.data.sha256 }));
+    }
+    if (__man.data.facts_url) {
+      let __reason = null;
+      try {
+        const __got = await __req(
+          __BASE + "/facts/" + __param + ".json", __auth);
+        if (__got.status === 200 && __got.data && __got.data.ok === true) {
+          __facts = __got.data;
+          __fm.writeString(__factsPath, JSON.stringify(__got.data));
+        } else {
+          __reason = (__got.data && __got.data.error) ||
+            ("facts failed: http " + __got.status);
+        }
+      } catch (e) { __reason = String(e.message || e); }
+      if (!__facts) {
+        const __cached = await __cachedFacts();
+        if (__cached) {
+          __facts = __cached.facts;
+          __factsNote = "◆ stale facts · cached " +
+            __ageLabel(__cached.ageS) + " · " + __reason;
+        } else {
+          __factsNote = "◆ facts unavailable · " + __reason;
+        }
+      }
+    }
+  } catch (e) {
+    __note = "◆ offline · cached widget · " + String(e.message || e);
+    if (!__fm.fileExists(__cachePath)) {
+      await __present(__message("▲ casu unavailable",
+        [__param + ": " + String(e.message || e),
+         "no cached widget yet; run in app on wifi"]));
+      return;
+    }
+    const __cached = await __cachedFacts();
+    if (__cached) {
+      __facts = __cached.facts;
+      __factsNote = "◆ stale facts · cached " +
+        __ageLabel(__cached.ageS) + " · offline";
+    }
+  }
+  await __fm.downloadFileFromiCloud(__cachePath);
+  globalThis.__casuStatusNote = __note;
+  globalThis.__casuFacts = __facts;
+  globalThis.__casuFactsNote = __factsNote;
+  eval(__fm.readString(__cachePath));
+})();
+`;
+}
+
+/** counts widget source for one version. 1.2.0+ is the
+ * dispatcher (counts + parameter dispatch, oz 2027-01-01
+ * dumb-bootstrap ruling); 1.1.0 is the generic day-count
+ * composition (params in composition, no private config);
+ * <=1.0.1 legacy shapes take facts (start dates) injected
+ * from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
+  if (version === "1.2.0") return countsDispatcherSource(version);
   if (version === "1.1.0")
     return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
   // note line only in 1.0.0 (rollback shape); oz 2027-01-01:
@@ -1789,10 +2007,11 @@ export async function batteryFacts(vars = {}, opts = {}) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.1.0",
-    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0"],
+    latest: "1.2.0",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0"],
     source: (facts, version) => countsWidgetSource(facts, version),
-    sourceFor: (vars, version) => version === "1.1.0"
+    sourceFor: (vars, version) =>
+      version === "1.1.0" || version === "1.2.0"
       ? countsWidgetSource(null, version)
       : (() => { const f = factsOf(vars);
           return f ? countsWidgetSource(f, version) : null; })(),
@@ -2126,20 +2345,18 @@ export function createScriptableHandler(vars = {}, opts = {}) {
 
 // ---------- bootstrap source (pasted once into scriptable) ----------
 
-export const BOOTSTRAP_SOURCE = `// casu bootstrap — paste once into scriptable, name it "casu".
-// one script, every casu widget: each home/lock slot (or stack
-// slot) selects this script and sets its widget parameter to a
-// component id (sober-counts, status, today, queue, battery, ...). no parameter means
-// sober-counts, so the existing counts slot keeps working.
-// fetches the manifest (and facts, when the widget declares
-// them) from casuconsulto, caches the versioned widget script
-// + facts in the scriptable icloud folder, runs it. updates
-// deploy from casu; no re-paste. contains no secret: the
-// device secret + signed token live in the ios keychain.
+export const BOOTSTRAP_SOURCE = `// casu bootstrap \u2014 paste once into scriptable, name it
+// "casu counts". dumb loader, no opinion (oz 2027-01-01):
+// enrolls this phone, fetches the entry manifest from
+// casuconsulto, caches the versioned entry script in the
+// scriptable icloud folder, runs it. which widget a slot
+// shows is decided by the served entry script from the
+// slot's widget parameter \u2014 never here \u2014 so this file
+// should never need to change or be re-pasted. contains
+// no secret: device secret + signed token live in the
+// ios keychain.
 const BASE = "https://api.casuconsulto.click/casu/scriptable";
-const rawParam = (typeof args !== "undefined" && args.widgetParameter) || "";
-const PARAM = String(rawParam).trim();
-const COMPONENT = PARAM || "sober-counts";
+const COMPONENT = "sober-counts";
 const K_SECRET = "casu.scriptable.deviceSecret";
 const K_TOKEN = "casu.scriptable.token";
 const K_CODE = "casu.scriptable.pairingCode";
@@ -2149,7 +2366,6 @@ const dir = fm.joinPath(fm.documentsDirectory(), "casu-widgets");
 if (!fm.fileExists(dir)) fm.createDirectory(dir, true);
 const cachePath = fm.joinPath(dir, COMPONENT + ".js");
 const metaPath = fm.joinPath(dir, COMPONENT + ".json");
-const factsPath = fm.joinPath(dir, COMPONENT + ".facts.json");
 
 async function req(url, opts) {
   const r = new Request(url);
@@ -2188,34 +2404,6 @@ async function present(w) {
   Script.complete();
 }
 
-function ageLabel(ageS) {
-  if (ageS == null) return "age unknown";
-  const s = Math.max(0, Math.round(ageS));
-  if (s < 90) return s + "s ago";
-  if (s < 3600) return Math.round(s / 60) + "m ago";
-  if (s < 86400) return (Math.round(s / 360) / 10) + "h ago";
-  return (Math.round(s / 8640) / 10) + "d ago";
-}
-
-async function loadCachedFacts() {
-  try {
-    if (!fm.fileExists(factsPath)) return null;
-    await fm.downloadFileFromiCloud(factsPath);
-    const facts = JSON.parse(fm.readString(factsPath));
-    if (!facts || facts.ok !== true) return null;
-    let ageS = null;
-    try {
-      const modified = fm.modificationDate(factsPath);
-      if (modified) ageS = (Date.now() - modified.getTime()) / 1000;
-    } catch (e) {}
-    if (ageS == null && (facts.as_of || facts.served_at)) {
-      const parsed = Date.parse(facts.as_of || facts.served_at);
-      if (parsed) ageS = (Date.now() - parsed) / 1000;
-    }
-    return { facts, ageS };
-  } catch (e) { return null; }
-}
-
 async function ensureToken(status) {
   if (Keychain.contains(K_TOKEN)) return Keychain.get(K_TOKEN);
   if (!Keychain.contains(K_SECRET)) {
@@ -2249,16 +2437,8 @@ async function ensureToken(status) {
 }
 
 (async () => {
-  if (PARAM && !/^[\\w-]+$/.test(PARAM)) {
-    await present(messageWidget("▲ casu: bad widget parameter",
-      ["parameter: " + PARAM,
-       "set it to a component id, e.g. status or sober-counts"]));
-    return;
-  }
   const status = {};
   let note = null;
-  let facts = null;
-  let factsNote = null;
   try {
     const token = await ensureToken(status);
     if (!token) {
@@ -2271,7 +2451,7 @@ async function ensureToken(status) {
         a.addAction("ok");
         await a.presentAlert();
       }
-      await present(messageWidget("◆ casu: pairing",
+      await present(messageWidget("\u25C6 casu counts: pairing",
         ["code " + (status.pendingCode || "?"),
          "tell tacitus this code to approve this phone"]));
       return;
@@ -2294,7 +2474,7 @@ async function ensureToken(status) {
     } catch (e) {}
     if (!meta || meta.version !== man.data.version ||
         !fm.fileExists(cachePath)) {
-      // construct from own base: manifest urls' host is
+      // construct from own base: manifest script_url host is
       // advisory (host-router rewrites origins server-side).
       const scriptUrl = BASE + "/script/" + COMPONENT + "/" +
         man.data.version + ".js";
@@ -2305,51 +2485,16 @@ async function ensureToken(status) {
       fm.writeString(metaPath, JSON.stringify(
         { version: man.data.version, sha256: man.data.sha256 }));
     }
-    if (man.data.facts_url) {
-      let reason = null;
-      try {
-        const got = await req(BASE + "/facts/" + COMPONENT + ".json",
-          { headers: auth });
-        if (got.status === 200 && got.data && got.data.ok === true) {
-          facts = got.data;
-          fm.writeString(factsPath, JSON.stringify(got.data));
-        } else {
-          reason = (got.data && got.data.error) ||
-            ("facts failed: http " + got.status);
-        }
-      } catch (e) { reason = String(e.message || e); }
-      if (!facts) {
-        // only ok:true overwrites cached facts; failure serves
-        // the cache labeled stale, no cache is unavailable.
-        const cached = await loadCachedFacts();
-        if (cached) {
-          facts = cached.facts;
-          factsNote = "◆ stale facts · cached " +
-            ageLabel(cached.ageS) + " · " + reason;
-        } else {
-          factsNote = "◆ facts unavailable · " + reason;
-        }
-      }
-    }
   } catch (e) {
-    note = "◆ offline · cached widget · " + String(e.message || e);
+    note = "\u25C6 offline \u00B7 cached widget \u00B7 " + String(e.message || e);
     if (!fm.fileExists(cachePath)) {
-      await present(messageWidget("▲ casu unavailable",
-        [COMPONENT + ": " + String(e.message || e),
-         "no cached widget yet; run in app on wifi"]));
+      await present(messageWidget("\u25B2 casu counts unavailable",
+        [String(e.message || e), "no cached widget yet; run in app on wifi"]));
       return;
-    }
-    const cached = await loadCachedFacts();
-    if (cached) {
-      facts = cached.facts;
-      factsNote = "◆ stale facts · cached " + ageLabel(cached.ageS) +
-        " · offline";
     }
   }
   await fm.downloadFileFromiCloud(cachePath);
   globalThis.__casuStatusNote = note;
-  globalThis.__casuFacts = facts;
-  globalThis.__casuFactsNote = factsNote;
   eval(fm.readString(cachePath));
 })();
 `;

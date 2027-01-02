@@ -8,7 +8,7 @@ import { createScriptableHandler, countsWidgetSource,
   todayWidgetSource, todayFacts, resetTodayFactsCache,
   queueWidgetSource, queueFacts, queueTerminalKind,
   batteryWidgetSource, batteryFacts, resetBatteryFactsCache,
-  BOOTSTRAP_SOURCE, mintToken, verifyToken } from "../src/scriptable.js";
+  BOOTSTRAP_SOURCE, dispatchTarget, mintToken, verifyToken } from "../src/scriptable.js";
 import { streakDay, countsFacts, countsText, countsHtml, statusText,
   todayText, queueText, batteryText, FACTS_TYPES, countableFacts, countText,
   countHtml, dayCountValue, dayCountFacts, dayCountText,
@@ -310,13 +310,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.1.0");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.1.0.js");
+    expect(man.version).toBe("1.2.0");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.2.0.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.1.0.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.2.0.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.1.0.js",
+      "/casu/scriptable/script/sober-counts/1.2.0.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -331,7 +331,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.1.0" } });
+        body: { component: "sober-counts", version: "1.2.0" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",
@@ -669,15 +669,15 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
       .toBe(200);
     expect((await call(h, "GET",
       "/casu/scriptable/facts/status.json", { token })).status).toBe(200);
-    // sober-counts 1.1.0 composition needs no private config
+    // sober-counts 1.2.0 dispatcher needs no private config
     // (oz 2027-01-01: dates not private, params in composition)
     expect((await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.1.0.js", { token })).status)
+      "/casu/scriptable/script/sober-counts/1.2.0.js", { token })).status)
       .toBe(200);
     const countsMan = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token })).json();
-    expect(countsMan.version).toBe("1.1.0");
+    expect(countsMan.version).toBe("1.2.0");
     expect(countsMan.sha256).toMatch(/^[0-9a-f]{64}$/);
     // legacy <=1.0.1 rollback shapes still fail closed
     // without their private-config env
@@ -687,10 +687,13 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
   });
 });
 
-// mock bootstrap runtime: parameter selection + facts
-// fetch/cache/offline against an in-memory icloud folder.
+// mock scriptable runtime: dispatcher parameter selection +
+// facts fetch/cache/offline against an in-memory icloud
+// folder. default source is the served entry script
+// (sober-counts 1.2.0 dispatcher) the dumb bootstrap evals.
 async function runBootstrap({ parameter, routes, files = new Map(),
-  modified = new Map() }) {
+  modified = new Map(),
+  source = countsWidgetSource(null, "1.2.0") }) {
   const g = globalThis;
   const texts = [], requests = [];
   class Stack {
@@ -743,7 +746,7 @@ async function runBootstrap({ parameter, routes, files = new Map(),
   delete g.__seen; delete g.__casuFacts;
   delete g.__casuFactsNote; delete g.__casuStatusNote;
   try {
-    eval(BOOTSTRAP_SOURCE);
+    eval(source);
     await new Promise((r) => setTimeout(r, 30));
   } finally {
     for (const [k, v] of Object.entries(saved)) {
@@ -769,7 +772,7 @@ const bootstrapRoutes = (factsResponse) => (url) => {
   return { status: 404, body: { ok: false } };
 };
 
-describe("bootstrap: parameter + facts cache/offline", () => {
+describe("dispatcher: parameter + facts cache/offline", () => {
   test("parameter selects status (trimmed), facts fetched + cached", async () => {
     const facts = { ok: true, component: "status", totals: {} };
     const r = await runBootstrap({ parameter: " status ",
@@ -783,13 +786,45 @@ describe("bootstrap: parameter + facts cache/offline", () => {
     expect(JSON.parse(r.files.get(
       "docs/casu-widgets/status.facts.json"))).toEqual(facts);
   });
-  test("blank parameter defaults sober-counts, no facts fetch", async () => {
+  test("blank parameter renders counts in place, no fetch", async () => {
     const r = await runBootstrap({ parameter: "",
       routes: bootstrapRoutes({ status: 500, body: {} }) });
-    expect(r.requests.some((u) => u.includes("component=sober-counts")))
-      .toBe(true);
-    expect(r.requests.some((u) => u.includes("/facts/"))).toBe(false);
-    expect(r.seen.facts).toBeNull();
+    expect(r.requests.length).toBe(0);
+    const joined = r.texts.join(" | ");
+    expect(joined).toContain("days sober");
+    expect(joined).toContain("days nicotine-free");
+    expect(joined).toContain("casu · sober-counts v1.2.0");
+  });
+  test("sober-counts parameter renders counts, no fetch", async () => {
+    const r = await runBootstrap({ parameter: " sober-counts ",
+      routes: bootstrapRoutes({ status: 500, body: {} }) });
+    expect(r.requests.length).toBe(0);
+    expect(r.texts.join(" ")).toContain("days sober");
+  });
+  test("counts face unchanged from 1.1.0 but footer version", async () => {
+    const before = await runWidgetSource(
+      countsWidgetSource(null, "1.1.0"), "medium");
+    const after = await runBootstrap({ parameter: "",
+      routes: () => new Error("no fetch expected") });
+    expect(after.texts.map((t) => t.replace("v1.2.0", "v1.1.0")))
+      .toEqual(before.texts);
+  });
+  test("unknown component is a named error widget, no crash", async () => {
+    const r = await runBootstrap({ parameter: "nope",
+      routes: () => ({ status: 404,
+        body: { ok: false, error: "unknown component: nope" } }) });
+    const joined = r.texts.join(" ");
+    expect(joined).toContain("unknown component");
+    expect(joined).toContain("parameter: nope");
+    expect(joined).toContain("status, today, queue, battery");
+  });
+  test("dispatchTarget: blank/counts/component/invalid", () => {
+    expect(dispatchTarget("")).toEqual({ kind: "counts" });
+    expect(dispatchTarget(null)).toEqual({ kind: "counts" });
+    expect(dispatchTarget(" sober-counts ")).toEqual({ kind: "counts" });
+    expect(dispatchTarget(" battery "))
+      .toEqual({ kind: "component", id: "battery" });
+    expect(dispatchTarget("../etc").kind).toBe("invalid");
   });
   test("facts failure serves cache stale, cache not overwritten", async () => {
     const cached = { ok: true, component: "status",
@@ -809,7 +844,7 @@ describe("bootstrap: parameter + facts cache/offline", () => {
   test("facts failure, no cache: facts null + unavailable note", async () => {
     const r = await runBootstrap({ parameter: "status",
       routes: bootstrapRoutes(new Error("network down")) });
-    // facts request throws inside bootstrap req -> stale path
+    // facts request throws inside dispatcher req -> stale path
     expect(r.seen.facts).toBeNull();
     expect(r.seen.factsNote).toContain("◆ facts unavailable");
   });
@@ -833,11 +868,25 @@ describe("bootstrap: parameter + facts cache/offline", () => {
     expect(r.texts.join(" ")).toContain("bad widget parameter");
     expect(r.requests.length).toBe(0);
   });
-  test("bootstrap source: parameter + facts plumbing, no secret", () => {
-    expect(BOOTSTRAP_SOURCE).toContain("args.widgetParameter");
-    expect(BOOTSTRAP_SOURCE).toContain("__casuFacts");
-    expect(BOOTSTRAP_SOURCE).toContain("facts_url");
+  test("bootstrap is a dumb loader: no opinion, no secret", () => {
+    // oz 2027-01-01 18:26 cst: bootstrapper just loads the
+    // entry script; selection lives server-side, so the
+    // bootstrap never reads the parameter or fetches facts.
+    expect(BOOTSTRAP_SOURCE).not.toContain("widgetParameter");
+    expect(BOOTSTRAP_SOURCE).not.toContain("__casuFacts");
+    expect(BOOTSTRAP_SOURCE).not.toContain("facts_url");
+    expect(BOOTSTRAP_SOURCE).toContain('COMPONENT = "sober-counts"');
     expect(BOOTSTRAP_SOURCE).not.toContain("2026-09-14");
+  });
+  test("dumb bootstrap evals entry script whatever the parameter", async () => {
+    for (const parameter of ["", "status", "battery"]) {
+      const r = await runBootstrap({ parameter,
+        source: BOOTSTRAP_SOURCE,
+        routes: bootstrapRoutes({ status: 200, body: {} }) });
+      expect(r.requests.some((u) =>
+        u.includes("component=sober-counts"))).toBe(true);
+      expect(r.requests.some((u) => u.includes("/facts/"))).toBe(false);
+    }
   });
 });
 
