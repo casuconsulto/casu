@@ -16,9 +16,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-02T06:06:41.227Z",
-  "closed": null,
+  "closed": "2027-01-02T06:29:57.826Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -48,12 +48,26 @@
       "note": "analyzer strings targeted 20/20 with text+analyzer, manifest pass, full suite running",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T06:26:33.223Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "analyzer strings 526/526, pushed 65c54dc, deploying dev",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -124,6 +138,155 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-02T06:06:41.251Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1l1vn-vl0d97"
+      },
+      "ms": 16.27,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:57.844Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1l1w4-v1pjzw"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:57.844Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1l1w4-yjpvjb"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:57.844Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 118
+      },
+      "ms": 389.85,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:58.234Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.73,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:58.236Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-04ca522439e1",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T06:29:57.826Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: analyzer strings done: inventory docs/analyzer-strings-inventory.md, candidate encoding induction src/analyzer-strings.js, targeted 20/20 full 526/526 manifest pass, corebump 65c54dc pushed, dev pill corebump-fzkud5 a83f184 verified analyzeStrings live canonical untouched, spec pending->done specs d9a32d6, eyeball candidate quality real corpus",
+    "records": [
+      "tx:tx-04ca522439e1"
+    ]
+  },
+  "summary": {
+    "id": "tx-04ca522439e1",
+    "kind": "task",
+    "title": "corebump pending loop: analyzer strings",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

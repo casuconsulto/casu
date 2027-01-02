@@ -1,0 +1,145 @@
+{
+  "id": "tx-df5caf1c3cac",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T06:41:25.230Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T06:41:26.135Z",
+      "command": "echo hello",
+      "provenance": "test",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/casu"
+      },
+      "exit": 0,
+      "outputHash": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "outputSummary": "hello",
+      "outputTail": "hello\n",
+      "flags": []
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "3adf6b2dfbdc49211c9a7627b632e139eade85eb",
+      "dirtyAtOpen": [
+        " M affect/capture-state.json",
+        " M affect/events.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/server.md",
+        " M server/README.md",
+        " M snapshots/lifecycle-jobs.jsonl",
+        " M snapshots/progress.json",
+        " M snapshots/transactions/tx-04ca522439e1.json",
+        " M snapshots/transactions/tx-1604afff04ff.json",
+        " M snapshots/transactions/tx-8af4f7ae0e13.json",
+        " M snapshots/transactions/tx-cae3569af3fe.json",
+        " M src/scriptable.js",
+        " M src/server.js",
+        "?? snapshots/transactions/tx-15ac3a4af156.json",
+        "?? snapshots/transactions/tx-79cd37d33301.json",
+        "?? snapshots/transactions/tx-b616bb0977b2.json",
+        "?? snapshots/transactions/tx-d23699f45d3b.json",
+        "?? snapshots/transactions/tx-df5caf1c3cac.json",
+        "?? snapshots/transactions/tx-ecc1eb311692.json",
+        "?? src/typed-reads.js",
+        "?? tests/typed-reads.test.js"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:41:25.233Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 6.87,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:41:25.240Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:41:25.240Z"
+    }
+  ]
+}

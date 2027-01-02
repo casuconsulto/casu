@@ -1,0 +1,301 @@
+{
+  "id": "tx-b616bb0977b2",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop: reactive input procedures events",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T06:36:02.570Z",
+  "closed": "2027-01-02T06:47:58.026Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:36:13.889Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "input procedures events lane started, reading spec",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:36:32.312Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory done: press/conditions/scenario passing, raw seq/timing/events/procedures missing; building src/input-procedures.js",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:37:19.447Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "targeted 10/10 bundle manifest pass, running full suite",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:46:53.526Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "corebump 0047883 pushed rebased over callbacks, full 557/557 pre-rebase targeted+bundle 16/16 post, deploying dev",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:47:52.443Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "spec done specs 191ea39, closing",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:36:02.572Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 121
+      },
+      "ms": 40.78,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:36:02.613Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.53,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:36:02.613Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye287d7-wjkxr9"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:47:58.028Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye287d8-q82qcq"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:47:58.028Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye287d8-lxsufb"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:47:58.028Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 4
+      },
+      "ms": 20.97,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:47:58.049Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:47:58.049Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-b616bb0977b2",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "input procedures events done",
+    "at": "2027-01-02T06:47:58.026Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: corebump 0047883, targeted 10/10 full 557/557, dev pill corebump-uuykxl 0047883, spec done specs 191ea39, canonical untouched",
+    "records": [
+      "tx:tx-b616bb0977b2"
+    ]
+  },
+  "summary": {
+    "id": "tx-b616bb0977b2",
+    "kind": "task",
+    "title": "corebump pending loop: reactive input procedures events",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

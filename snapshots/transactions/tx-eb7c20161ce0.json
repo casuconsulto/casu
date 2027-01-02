@@ -1,0 +1,170 @@
+{
+  "id": "tx-eb7c20161ce0",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "delegate job",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": true,
+  "origin": null,
+  "state": "aborted",
+  "opened": "2027-01-02T06:43:01.936Z",
+  "closed": "2027-01-02T06:43:02.433Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:43:01.944Z",
+      "phase": "install",
+      "done": 2,
+      "total": 5,
+      "note": "whisperx in",
+      "state": "running",
+      "next": "qwen3"
+    },
+    {
+      "at": "2027-01-02T06:43:01.944Z",
+      "phase": "install",
+      "done": 2,
+      "total": 5,
+      "note": "ctc failed both routes",
+      "state": "failed",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:43:01.936Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 7.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:43:01.943Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:43:01.943Z"
+    },
+    {
+      "binding": "global.shell-log-tx-abort",
+      "hook": "tx.abort",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:43:02.433Z"
+    }
+  ],
+  "abortReason": "test done",
+  "outcome": {
+    "state": "aborted",
+    "reason": "test done",
+    "at": "2027-01-02T06:43:02.433Z",
+    "via": "abort"
+  },
+  "progressFeed": {
+    "skipped": "test tx store, no progress store"
+  },
+  "summary": {
+    "id": "tx-eb7c20161ce0",
+    "kind": "task",
+    "title": "delegate job",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "id": "tx-103a98edb2b8",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop: reactive spectator feedback",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T07:04:18.704Z",
+  "closed": "2027-01-02T07:10:52.225Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:04:29.780Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "spectator-feedback inventory start: spectator substrate + casuconsulto auth",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:05:56.594Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "spectator hub built: live join/stream, branch+spawn, feedback presence, scope matrix; auth live client registration named blocker",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:10:19.945Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "586/586 full, bundle/manifest pass, corebump 8ab2522 pushed; deploying dev, auth live client blocker remains",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:10:51.855Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "dev commit-serving 8ab2522 verified marker live, canonical 200 untouched, deploy token 404 known defect; spec stays pending auth blocker specs 772ad6f",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:04:18.706Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 25
+      },
+      "ms": 25.36,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:04:18.731Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:04:18.732Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye31npe-h4v5ji"
+      },
+      "ms": 0.62,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:10:52.227Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye31npf-pyejf2"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:10:52.227Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye31npf-7xab07"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:10:52.227Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 31
+      },
+      "ms": 18.86,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:10:52.246Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:10:52.247Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-103a98edb2b8",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "spectator-feedback partial: hub/branch/spawn/feedback/scope matrix built 586/586 corebump 8ab2522; stays pending, live casuconsulto oidc client registration oz web-tap blocker",
+    "at": "2027-01-02T07:10:52.225Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: spectator-feedback partial: hub/branch/spawn/feedback/scope matrix built 586/586 corebump 8ab2522; stays pending, live casuconsulto oidc client registration oz web-tap blocker",
+    "records": [
+      "tx:tx-103a98edb2b8"
+    ]
+  },
+  "summary": {
+    "id": "tx-103a98edb2b8",
+    "kind": "task",
+    "title": "corebump pending loop: reactive spectator feedback",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

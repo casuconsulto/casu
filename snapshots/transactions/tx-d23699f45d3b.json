@@ -1,0 +1,334 @@
+{
+  "id": "tx-d23699f45d3b",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "server typed-reads tx/specs http routes",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T06:33:20.315Z",
+  "closed": "2027-01-02T06:56:16.692Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:33:35.696Z",
+      "phase": "exploring",
+      "done": null,
+      "total": null,
+      "note": "tracing facts gate tx store specs tree",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:37:20.130Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "gap confirmed live 404; designing typed-reads module + shared device gate",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:39:56.549Z",
+      "phase": "testing",
+      "done": null,
+      "total": null,
+      "note": "typed-reads built, 97/97 server+scriptable+typed; registry sync + router manifest edited",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:46:20.042Z",
+      "phase": "deploying",
+      "done": null,
+      "total": null,
+      "note": "casu b9b010f + deploy-budget 37fe316 pushed; stores seeded; deploying preview then prod",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:54:45.468Z",
+      "phase": "deploying-prod",
+      "done": null,
+      "total": null,
+      "note": "preview live unauth401 driver token_verified; deploying prod service channel",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:56:11.336Z",
+      "phase": "verifying",
+      "done": null,
+      "total": null,
+      "note": "prod+preview paired throwaway read ok then revoke 401; unauth 401 both",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:33:20.317Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 118
+      },
+      "ms": 18.63,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:33:20.336Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:33:20.336Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye2iw51-2z2z08"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:56:16.693Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye2iw51-ko3dqz"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:56:16.693Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye2iw51-pqtal6"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:56:16.694Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 10
+      },
+      "ms": 15.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:56:16.709Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:56:16.709Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-d23699f45d3b",
+    "sharedScope": null,
+    "children": [
+      {
+        "id": "tx-e9fe4b9b3b16",
+        "parent": "tx-d23699f45d3b",
+        "kind": "task",
+        "title": "casu-api sync typed-reads + router paths",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "typed tx/specs reads live prod+preview: casu b9b010f, deploy-budget 37fe316, unauth 401, throwaway paired read 200 then revoke 401 both envs",
+    "at": "2027-01-02T06:56:16.692Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: typed tx/specs reads live prod+preview: casu b9b010f, deploy-budget 37fe316, unauth 401, throwaway paired read 200 then revoke 401 both envs",
+    "records": [
+      "tx:tx-d23699f45d3b"
+    ]
+  },
+  "summary": {
+    "id": "tx-d23699f45d3b",
+    "kind": "task",
+    "title": "server typed-reads tx/specs http routes",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-e9fe4b9b3b16",
+        "parent": "tx-d23699f45d3b",
+        "kind": "task",
+        "title": "casu-api sync typed-reads + router paths",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 0
+      }
+    ],
+    "rollup": {
+      "children": 1,
+      "byState": {
+        "closed": 1
+      },
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 2,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "id": "tx-b4916b66f904",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "queue explorer pythonista build",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-pythonista",
+  "sharedScope": null,
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 15,
+    "surfaced": 9,
+    "omitted": 6,
+    "entry_ids": [
+      "ui-discussion-stage",
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "collapsible-pagination",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T07:06:20.732Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:13:11.347Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "queue explorer: spec+mockups read, reading casu public surface",
+      "state": "running",
+      "next": "explorer view-model + ui + tests"
+    },
+    {
+      "at": "2027-01-02T07:13:11.417Z",
+      "phase": "implementing",
+      "done": 0,
+      "total": 5,
+      "note": "scriptable queue tap opens pythonista explorer; inspecting src/scriptable.js + tests",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:14:08.676Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "queue explorer: view-model design locked; install_casu/full-suite/commit held pending oz approval after security notice on that file",
+      "state": "running",
+      "next": "write casu/explorer.py + tests/test_explorer.py, run explorer tests only"
+    },
+    {
+      "at": "2027-01-02T07:14:09.871Z",
+      "phase": "testing",
+      "done": 1,
+      "total": 5,
+      "note": "dispatcher 1.5.0 queue act open explorer implemented; running scriptable tests",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:16:11.434Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "queue explorer built: casu/explorer.py + tests 22/22, 126/126 excl versioning; held: install_casu shim wiring + full suite + commit/push pending oz approval after security notice flagged install_casu.py",
+      "state": "blocked",
+      "next": "oz approval naming install_casu edit/full-suite/commit, then finish + device eyeball"
+    },
+    {
+      "at": "2027-01-02T07:16:45.656Z",
+      "phase": "deploying",
+      "done": 2,
+      "total": 5,
+      "note": "scriptable tests 75 pass; casu deploy casu-api prod/preview dry-run gate running full tests; preview base /casu-preview verified health+401",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:17:13.959Z",
+      "phase": "committing",
+      "done": null,
+      "total": null,
+      "note": "queue explorer shim wired into install_casu.py after loader launch, non-fatal named failure; full suite 142/142 green; committing+pushing casu-pythonista 0.5.0",
+      "state": "running",
+      "next": "commit+push, report hash"
+    },
+    {
+      "at": "2027-01-02T07:17:30.899Z",
+      "phase": "shipped",
+      "done": 142,
+      "total": 142,
+      "note": "queue explorer last mile done: install_casu.py writes queue_explorer.py shim at install root after loader launch via casu.explorer.write_queue_explorer_shim, failure named non-fatal; full suite 142/142; committed+pushed a15e115925b5763f20ca8daf2d03ffe4271f9021 casu-pythonista 0.5.0",
+      "state": "running",
+      "next": "device residue: widget-tap open, ui eyeball, airplane-mode stale label"
+    },
+    {
+      "at": "2027-01-02T07:18:57.043Z",
+      "phase": "deploying",
+      "done": 3,
+      "total": 5,
+      "note": "committed+pushed 46693a8 (2 files only); deploying casu-api preview via casu deploy approved, then prod driver service",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ui"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:06:20.734Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 25
+      },
+      "ms": 93.36,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:06:20.827Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:06:20.828Z"
+    }
+  ]
+}

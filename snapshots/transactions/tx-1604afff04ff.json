@@ -39,6 +39,15 @@
       "note": "selection chrome guard, hwheel+shift horizontal, daemon art chunk merge; tests added, no local dotnet, ci authoritative",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T06:30:02.839Z",
+      "phase": "shipped",
+      "done": null,
+      "total": null,
+      "note": "pr21 merged d1b4b1c snapshot 648 la.irc build109 shell415 publish verified; oz pull + eyeball drag/touchpad/ascii",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],

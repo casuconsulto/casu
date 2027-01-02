@@ -1,0 +1,158 @@
+{
+  "id": "tx-4f19cfa17771",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "t",
+  "parent": null,
+  "chat": null,
+  "path": null,
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T06:41:26.136Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T06:41:26.931Z",
+      "command": "true",
+      "provenance": "specs/nope-missing.md",
+      "cwd": "/home/hatch/workspace/casu",
+      "repo": "/home/hatch/workspace/casu",
+      "scope": {
+        "kind": "repo",
+        "root": "/home/hatch/workspace/casu"
+      },
+      "exit": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputSummary": "",
+      "outputTail": "",
+      "flags": [
+        {
+          "class": "warning",
+          "kind": "dangling-provenance",
+          "detail": "specs/nope-missing.md"
+        }
+      ]
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {
+    "/home/hatch/workspace/casu": {
+      "kind": "repo",
+      "head": "3adf6b2dfbdc49211c9a7627b632e139eade85eb",
+      "dirtyAtOpen": [
+        " M affect/capture-state.json",
+        " M affect/events.jsonl",
+        " M affect/publish-state.json",
+        " M affect/readout.json",
+        " M audit/audit.jsonl",
+        " M kb/server.md",
+        " M server/README.md",
+        " M snapshots/lifecycle-jobs.jsonl",
+        " M snapshots/progress.json",
+        " M snapshots/transactions/tx-04ca522439e1.json",
+        " M snapshots/transactions/tx-1604afff04ff.json",
+        " M snapshots/transactions/tx-8af4f7ae0e13.json",
+        " M snapshots/transactions/tx-cae3569af3fe.json",
+        " M src/scriptable.js",
+        " M src/server.js",
+        "?? snapshots/transactions/tx-15ac3a4af156.json",
+        "?? snapshots/transactions/tx-4f19cfa17771.json",
+        "?? snapshots/transactions/tx-79cd37d33301.json",
+        "?? snapshots/transactions/tx-b616bb0977b2.json",
+        "?? snapshots/transactions/tx-d23699f45d3b.json",
+        "?? snapshots/transactions/tx-df5caf1c3cac.json",
+        "?? snapshots/transactions/tx-ecc1eb311692.json",
+        "?? src/typed-reads.js",
+        "?? tests/typed-reads.test.js"
+      ]
+    }
+  },
+  "closeResults": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "dangling-provenance",
+      "detail": "specs/nope-missing.md"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:41:26.139Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 9.3,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:41:26.148Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:41:26.148Z"
+    }
+  ]
+}

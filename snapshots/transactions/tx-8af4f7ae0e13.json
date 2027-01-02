@@ -16,9 +16,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-02T06:06:39.925Z",
-  "closed": null,
+  "closed": "2027-01-02T06:29:06.113Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -48,12 +48,26 @@
       "note": "scene module+tests built, targeted analyzer 29/29, running bundle/manifest/full",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T06:27:13.850Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "scene pushed a83f184, full 530/530 pre-rebase targeted 11/11 post, deploying dev",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -124,6 +138,155 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-02T06:06:40.141Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1jxz6-sfesa8"
+      },
+      "ms": 8.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:06.122Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1jxzf-swwidb"
+      },
+      "ms": 0.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:06.123Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1jxzf-w4hina"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:06.123Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 115
+      },
+      "ms": 197.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:06.320Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:29:06.322Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-8af4f7ae0e13",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T06:29:06.113Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: analyzer scene classification done: inventory docs/analyzer-scene-inventory.md, src/analyzer-scene.js evidence labels conflict-unknown transitions atlas priors, targeted 29/29 full 530/530, corebump a83f184 pushed, dev commit-serving verified classifyScene, canonical untouched, spec pending->done specs 641db2d+404678d, eyeball real-game labels/conflict threshold",
+    "records": [
+      "tx:tx-8af4f7ae0e13"
+    ]
+  },
+  "summary": {
+    "id": "tx-8af4f7ae0e13",
+    "kind": "task",
+    "title": "corebump pending loop: analyzer scene classification",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

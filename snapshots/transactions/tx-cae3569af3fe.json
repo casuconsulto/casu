@@ -16,9 +16,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-02T06:07:48.635Z",
-  "closed": null,
+  "closed": "2027-01-02T06:35:55.122Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -48,12 +48,26 @@
       "note": "reactive machine built, targeted 9/9, full suite+bundle+manifest",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T06:33:41.375Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "528/528, pushed 0bf4e3a, deploying dev",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -124,6 +138,155 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-02T06:07:48.750Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1spkj-lu3l0e"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:35:55.124Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1spkk-rpeiza"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:35:55.124Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1spkk-dsem9a"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:35:55.124Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 121
+      },
+      "ms": 14.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:35:55.138Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:35:55.139Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-cae3569af3fe",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T06:35:55.122Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: reactive machine core done: inventory docs/reactive-machine-inventory.md, src/reactive-machine.js hooks/budgets/sandbox refusals/image versioning, targeted 9/9 full 528/528, corebump 0bf4e3a pushed, dev commit-serving verified ReactiveMachine live, deploy driver orient-receipt refusal named, canonical untouched, spec pending->done specs 353ec33, eyeball budget defaults real run",
+    "records": [
+      "tx:tx-cae3569af3fe"
+    ]
+  },
+  "summary": {
+    "id": "tx-cae3569af3fe",
+    "kind": "task",
+    "title": "corebump pending loop: reactive machine core",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

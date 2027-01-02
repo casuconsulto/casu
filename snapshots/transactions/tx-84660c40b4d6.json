@@ -1,0 +1,295 @@
+{
+  "id": "tx-84660c40b4d6",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "casu-pythonista evidence pass4 typed-reads",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/specs/casu-pythonista",
+  "sharedScope": null,
+  "taskTypes": [
+    "spec"
+  ],
+  "inferredTypes": [
+    "spec"
+  ],
+  "conventions": {
+    "task_types": [
+      "spec"
+    ],
+    "matched": 8,
+    "surfaced": 8,
+    "omitted": 0,
+    "entry_ids": [
+      "modular-project-specs",
+      "spec-means-build",
+      "objective-acceptance-criteria",
+      "ui-discussion-stage",
+      "specs-are-features",
+      "specs-repo-same-turn",
+      "provenance-for-rules",
+      "invented-caps-labeled"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T06:57:16.748Z",
+  "closed": "2027-01-02T06:59:27.142Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:58:03.321Z",
+      "phase": "judging",
+      "done": null,
+      "total": null,
+      "note": "pass4 typed-reads strict verdict pending seeded snapshot; updating indexes queue",
+      "state": "running",
+      "next": "edit specs commit push"
+    },
+    {
+      "at": "2027-01-02T06:59:24.614Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "specs f25005a pushed; typed-reads pending strict seeded snapshot; queue-explorer blocked typed+versioning device+mockup oz gate b53c2ba",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:spec"
+      },
+      "ms": 0.31,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:57:16.751Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 10
+      },
+      "ms": 94.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:57:16.846Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:57:16.846Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye2mz3b-inaduw"
+      },
+      "ms": 5.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:59:27.149Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye2mz3h-ytdlhn"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:59:27.149Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye2mz3h-jfpxzv"
+      },
+      "ms": 63.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:59:27.212Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 16
+      },
+      "ms": 202.97,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:59:27.415Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:59:27.416Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-84660c40b4d6",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "pass4 evidence recorded f25005a",
+    "at": "2027-01-02T06:59:27.142Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: pass4 evidence recorded f25005a",
+    "records": [
+      "tx:tx-84660c40b4d6"
+    ]
+  },
+  "summary": {
+    "id": "tx-84660c40b4d6",
+    "kind": "task",
+    "title": "casu-pythonista evidence pass4 typed-reads",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

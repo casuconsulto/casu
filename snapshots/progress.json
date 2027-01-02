@@ -1767,6 +1767,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:25:47.950Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:30:01.048Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:17.055Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:59:33.720Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1776,14 +1812,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T06:04:32.018Z",
+    "last_advance_at": "2027-01-02T06:59:33.720Z",
     "last_state_at": "2027-01-02T04:54:32.258Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T06:04:32.018Z",
+    "updated": "2027-01-02T06:59:33.720Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -1796,42 +1832,6 @@
     "source": "direct",
     "tx_id": null,
     "history": [
-      {
-        "at": "2026-12-31T08:09:05.354Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T08:09:07.357Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T08:10:46.831Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T08:11:08.468Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
       {
         "at": "2026-12-31T08:12:23.563Z",
         "phase": "pending",
@@ -3595,23 +3595,59 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:25:48.119Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:25:52.318Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:17.068Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:20.041Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
-    "history_dropped": 4,
+    "history_dropped": 8,
     "endpoint": "/home/hatch/.cache/casu/doctor-store.json",
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T05:55:36.020Z",
+    "last_advance_at": "2027-01-02T06:56:20.041Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T05:55:36.020Z",
+    "updated": "2027-01-02T06:56:20.041Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -5207,6 +5243,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:25:48.233Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:30:01.531Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:17.081Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:59:34.115Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -5216,14 +5288,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T06:04:32.220Z",
+    "last_advance_at": "2027-01-02T06:59:34.115Z",
     "last_state_at": "2027-01-02T04:54:32.301Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T06:04:32.220Z",
+    "updated": "2027-01-02T06:59:34.115Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -7822,6 +7894,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:25:48.334Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:25:53.650Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:17.091Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:17.718Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -7831,14 +7939,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T05:55:32.730Z",
+    "last_advance_at": "2027-01-02T06:56:17.718Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T05:55:32.730Z",
+    "updated": "2027-01-02T06:56:17.718Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -18892,7 +19000,7 @@
     "label": "corebump pending loop: analyzer strings",
     "class": "agent",
     "source": "push",
-    "tx_id": null,
+    "tx_id": "tx-04ca522439e1",
     "history": [
       {
         "at": "2027-01-02T06:07:30.217Z",
@@ -18920,6 +19028,24 @@
         "note": "analyzer strings targeted 20/20 with text+analyzer, manifest pass, full suite running",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:26:33.229Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "analyzer strings 526/526, pushed 65c54dc, deploying dev",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:29:58.236Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: analyzer strings done: inventory docs/analyzer-strings-inventory.md, candidate encoding induction src/analyzer-strings.js, targeted 20/20 full 526/526 manifest pass, corebump 65c54dc pushed, dev pill corebump-fzkud5 a83f184 verified analyzeStrings live canonical untouched, spec pending->done specs d9a32d6, eyeball candidate quality real corpus",
+        "kind": "advancing",
+        "terminal": "done: analyzer strings done: inventory docs/analyzer-strings-inventory.md, candidate encoding induction src/analyzer-strings.js, targeted 20/20 full 526/526 manifest pass, corebump 65c54dc pushed, dev pill corebump-fzkud5 a83f184 verified analyzeStrings live canonical untouched, spec pending->done specs d9a32d6, eyeball candidate quality real corpus"
       }
     ],
     "history_dropped": 0,
@@ -18929,16 +19055,16 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T06:13:38.617Z",
+    "last_advance_at": "2027-01-02T06:29:58.236Z",
     "last_state_at": null,
-    "phase": "acceptance",
-    "note": "analyzer strings targeted 20/20 with text+analyzer, manifest pass, full suite running",
+    "phase": "done",
+    "note": "done: analyzer strings done: inventory docs/analyzer-strings-inventory.md, candidate encoding induction src/analyzer-strings.js, targeted 20/20 full 526/526 manifest pass, corebump 65c54dc pushed, dev pill corebump-fzkud5 a83f184 verified analyzeStrings live canonical untouched, spec pending->done specs d9a32d6, eyeball candidate quality real corpus",
     "done": 0,
     "total": 0,
     "started": "2027-01-02T06:07:30.217Z",
-    "updated": "2027-01-02T06:13:38.617Z",
+    "updated": "2027-01-02T06:29:58.236Z",
     "heartbeat_at": null,
-    "terminal": null,
+    "terminal": "done: analyzer strings done: inventory docs/analyzer-strings-inventory.md, candidate encoding induction src/analyzer-strings.js, targeted 20/20 full 526/526 manifest pass, corebump 65c54dc pushed, dev pill corebump-fzkud5 a83f184 verified analyzeStrings live canonical untouched, spec pending->done specs d9a32d6, eyeball candidate quality real corpus",
     "test": false
   },
   "tx:tx-8af4f7ae0e13": {
@@ -18947,7 +19073,7 @@
     "label": "corebump pending loop: analyzer scene classification",
     "class": "agent",
     "source": "push",
-    "tx_id": null,
+    "tx_id": "tx-8af4f7ae0e13",
     "history": [
       {
         "at": "2027-01-02T06:07:31.245Z",
@@ -18975,6 +19101,24 @@
         "note": "scene module+tests built, targeted analyzer 29/29, running bundle/manifest/full",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:27:13.852Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "scene pushed a83f184, full 530/530 pre-rebase targeted 11/11 post, deploying dev",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:29:06.325Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: analyzer scene classification done: inventory docs/analyzer-scene-inventory.md, src/analyzer-scene.js evidence labels conflict-unknown transitions atlas priors, targeted 29/29 full 530/530, corebump a83f184 pushed, dev commit-serving verified classifyScene, canonical untouched, spec pending->done specs 641db2d+404678d, eyeball real-game labels/conflict threshold",
+        "kind": "advancing",
+        "terminal": "done: analyzer scene classification done: inventory docs/analyzer-scene-inventory.md, src/analyzer-scene.js evidence labels conflict-unknown transitions atlas priors, targeted 29/29 full 530/530, corebump a83f184 pushed, dev commit-serving verified classifyScene, canonical untouched, spec pending->done specs 641db2d+404678d, eyeball real-game labels/conflict threshold"
       }
     ],
     "history_dropped": 0,
@@ -18984,16 +19128,16 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T06:09:26.230Z",
+    "last_advance_at": "2027-01-02T06:29:06.325Z",
     "last_state_at": null,
-    "phase": "acceptance",
-    "note": "scene module+tests built, targeted analyzer 29/29, running bundle/manifest/full",
+    "phase": "done",
+    "note": "done: analyzer scene classification done: inventory docs/analyzer-scene-inventory.md, src/analyzer-scene.js evidence labels conflict-unknown transitions atlas priors, targeted 29/29 full 530/530, corebump a83f184 pushed, dev commit-serving verified classifyScene, canonical untouched, spec pending->done specs 641db2d+404678d, eyeball real-game labels/conflict threshold",
     "done": 0,
     "total": 0,
     "started": "2027-01-02T06:07:31.245Z",
-    "updated": "2027-01-02T06:09:26.230Z",
+    "updated": "2027-01-02T06:29:06.325Z",
     "heartbeat_at": null,
-    "terminal": null,
+    "terminal": "done: analyzer scene classification done: inventory docs/analyzer-scene-inventory.md, src/analyzer-scene.js evidence labels conflict-unknown transitions atlas priors, targeted 29/29 full 530/530, corebump a83f184 pushed, dev commit-serving verified classifyScene, canonical untouched, spec pending->done specs 641db2d+404678d, eyeball real-game labels/conflict threshold",
     "test": false
   },
   "tx:tx-1604afff04ff": {
@@ -19021,6 +19165,15 @@
         "note": "selection chrome guard, hwheel+shift horizontal, daemon art chunk merge; tests added, no local dotnet, ci authoritative",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:30:02.840Z",
+        "phase": "shipped",
+        "done": 0,
+        "total": 0,
+        "note": "pr21 merged d1b4b1c snapshot 648 la.irc build109 shell415 publish verified; oz pull + eyeball drag/touchpad/ascii",
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -19030,14 +19183,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T06:11:40.232Z",
+    "last_advance_at": "2027-01-02T06:30:02.840Z",
     "last_state_at": null,
-    "phase": "implemented",
-    "note": "selection chrome guard, hwheel+shift horizontal, daemon art chunk merge; tests added, no local dotnet, ci authoritative",
+    "phase": "shipped",
+    "note": "pr21 merged d1b4b1c snapshot 648 la.irc build109 shell415 publish verified; oz pull + eyeball drag/touchpad/ascii",
     "done": 0,
     "total": 0,
     "started": "2027-01-02T06:08:04.740Z",
-    "updated": "2027-01-02T06:11:40.232Z",
+    "updated": "2027-01-02T06:30:02.840Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -19048,7 +19201,7 @@
     "label": "corebump pending loop: reactive machine core",
     "class": "agent",
     "source": "push",
-    "tx_id": null,
+    "tx_id": "tx-cae3569af3fe",
     "history": [
       {
         "at": "2027-01-02T06:08:27.336Z",
@@ -19076,6 +19229,24 @@
         "note": "reactive machine built, targeted 9/9, full suite+bundle+manifest",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:33:41.375Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "528/528, pushed 0bf4e3a, deploying dev",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:35:55.139Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: reactive machine core done: inventory docs/reactive-machine-inventory.md, src/reactive-machine.js hooks/budgets/sandbox refusals/image versioning, targeted 9/9 full 528/528, corebump 0bf4e3a pushed, dev commit-serving verified ReactiveMachine live, deploy driver orient-receipt refusal named, canonical untouched, spec pending->done specs 353ec33, eyeball budget defaults real run",
+        "kind": "advancing",
+        "terminal": "done: reactive machine core done: inventory docs/reactive-machine-inventory.md, src/reactive-machine.js hooks/budgets/sandbox refusals/image versioning, targeted 9/9 full 528/528, corebump 0bf4e3a pushed, dev commit-serving verified ReactiveMachine live, deploy driver orient-receipt refusal named, canonical untouched, spec pending->done specs 353ec33, eyeball budget defaults real run"
       }
     ],
     "history_dropped": 0,
@@ -19085,16 +19256,16 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T06:09:56.545Z",
+    "last_advance_at": "2027-01-02T06:35:55.139Z",
     "last_state_at": null,
-    "phase": "acceptance",
-    "note": "reactive machine built, targeted 9/9, full suite+bundle+manifest",
+    "phase": "done",
+    "note": "done: reactive machine core done: inventory docs/reactive-machine-inventory.md, src/reactive-machine.js hooks/budgets/sandbox refusals/image versioning, targeted 9/9 full 528/528, corebump 0bf4e3a pushed, dev commit-serving verified ReactiveMachine live, deploy driver orient-receipt refusal named, canonical untouched, spec pending->done specs 353ec33, eyeball budget defaults real run",
     "done": 0,
     "total": 0,
     "started": "2027-01-02T06:08:27.336Z",
-    "updated": "2027-01-02T06:09:56.545Z",
+    "updated": "2027-01-02T06:35:55.139Z",
     "heartbeat_at": null,
-    "terminal": null,
+    "terminal": "done: reactive machine core done: inventory docs/reactive-machine-inventory.md, src/reactive-machine.js hooks/budgets/sandbox refusals/image versioning, targeted 9/9 full 528/528, corebump 0bf4e3a pushed, dev commit-serving verified ReactiveMachine live, deploy driver orient-receipt refusal named, canonical untouched, spec pending->done specs 353ec33, eyeball budget defaults real run",
     "test": false
   },
   "tx:tx-d7b473100813": {
@@ -19159,6 +19330,24 @@
         "note": "classifier done union median daily; git sweep writing",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:27:28.450Z",
+        "phase": "verify",
+        "done": 0,
+        "total": 0,
+        "note": "compute+report+explorer tests green, committing deploying",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:28:53.939Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "explorer live time.html 200 token d648326",
+        "kind": "advancing",
+        "terminal": "done"
       }
     ],
     "history_dropped": 0,
@@ -19168,16 +19357,16 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T06:13:37.343Z",
+    "last_advance_at": "2027-01-02T06:28:53.939Z",
     "last_state_at": null,
-    "phase": "build",
-    "note": "classifier done union median daily; git sweep writing",
+    "phase": "done",
+    "note": "explorer live time.html 200 token d648326",
     "done": 0,
     "total": 0,
     "started": "2027-01-02T06:12:07.558Z",
-    "updated": "2027-01-02T06:13:37.343Z",
+    "updated": "2027-01-02T06:28:53.939Z",
     "heartbeat_at": null,
-    "terminal": null,
+    "terminal": "done",
     "test": false
   },
   "tx:tx-90a22016d4fb": {
@@ -19215,6 +19404,1020 @@
     "updated": "2027-01-02T06:20:42.638Z",
     "heartbeat_at": null,
     "terminal": "done: pass2+3 evidence recorded, error+addressing done, typed-reads unblocked, specs 46cca86 pushed",
+    "test": false
+  },
+  "tx:tx-d23699f45d3b": {
+    "id": "tx:tx-d23699f45d3b",
+    "owner": "tx",
+    "label": "server typed-reads tx/specs http routes",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-d23699f45d3b",
+    "history": [
+      {
+        "at": "2027-01-02T06:33:35.697Z",
+        "phase": "exploring",
+        "done": 0,
+        "total": 0,
+        "note": "tracing facts gate tx store specs tree",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:37:20.133Z",
+        "phase": "building",
+        "done": 0,
+        "total": 0,
+        "note": "gap confirmed live 404; designing typed-reads module + shared device gate",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:39:56.553Z",
+        "phase": "testing",
+        "done": 0,
+        "total": 0,
+        "note": "typed-reads built, 97/97 server+scriptable+typed; registry sync + router manifest edited",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:46:20.047Z",
+        "phase": "deploying",
+        "done": 0,
+        "total": 0,
+        "note": "casu b9b010f + deploy-budget 37fe316 pushed; stores seeded; deploying preview then prod",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:54:45.468Z",
+        "phase": "deploying-prod",
+        "done": 0,
+        "total": 0,
+        "note": "preview live unauth401 driver token_verified; deploying prod service channel",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:11.336Z",
+        "phase": "verifying",
+        "done": 0,
+        "total": 0,
+        "note": "prod+preview paired throwaway read ok then revoke 401; unauth 401 both",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:16.710Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: typed tx/specs reads live prod+preview: casu b9b010f, deploy-budget 37fe316, unauth 401, throwaway paired read 200 then revoke 401 both envs",
+        "kind": "advancing",
+        "terminal": "done: typed tx/specs reads live prod+preview: casu b9b010f, deploy-budget 37fe316, unauth 401, throwaway paired read 200 then revoke 401 both envs"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:56:16.710Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: typed tx/specs reads live prod+preview: casu b9b010f, deploy-budget 37fe316, unauth 401, throwaway paired read 200 then revoke 401 both envs",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:33:35.697Z",
+    "updated": "2027-01-02T06:56:16.710Z",
+    "heartbeat_at": null,
+    "terminal": "done: typed tx/specs reads live prod+preview: casu b9b010f, deploy-budget 37fe316, unauth 401, throwaway paired read 200 then revoke 401 both envs",
+    "test": false
+  },
+  "queue-explorer-mockups": {
+    "id": "queue-explorer-mockups",
+    "owner": "tacitus",
+    "label": "queue-explorer ui mockups",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-79cd37d33301",
+    "history": [
+      {
+        "at": "2027-01-02T06:33:46.827Z",
+        "phase": "design",
+        "done": 0,
+        "total": 0,
+        "note": "spec read; frames in progress",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:34:57.589Z",
+        "phase": "gate",
+        "done": 0,
+        "total": 0,
+        "note": "7 frames delivered in mockups/; awaiting oz approval/steer; no commit",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:34:57.589Z",
+    "last_state_at": null,
+    "phase": "gate",
+    "note": "7 frames delivered in mockups/; awaiting oz approval/steer; no commit",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:33:46.827Z",
+    "updated": "2027-01-02T06:34:57.589Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "tx:tx-ecc1eb311692": {
+    "id": "tx:tx-ecc1eb311692",
+    "owner": "tx",
+    "label": "corebump pending loop: reactive callbacks",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-ecc1eb311692",
+    "history": [
+      {
+        "at": "2027-01-02T06:36:13.455Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "reading callbacks spec, inventory existing scenario/harness surface",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:36:27.724Z",
+        "phase": "implementation",
+        "done": 0,
+        "total": 0,
+        "note": "inventory done, building reactive-callbacks module",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:36:53.391Z",
+        "phase": "acceptance",
+        "done": 0,
+        "total": 0,
+        "note": "targeted callbacks+machine pass, bundle full suite",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:46:15.320Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "corebump f8b2697 pushed, deploying dev",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:47:07.052Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "callbacks done f8b2697 552/552 specs 074ba9e",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:47:19.154Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: callbacks done corebump f8b2697 552/552 specs 074ba9e field-guide unblocked",
+        "kind": "advancing",
+        "terminal": "done: callbacks done corebump f8b2697 552/552 specs 074ba9e field-guide unblocked"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:47:19.154Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: callbacks done corebump f8b2697 552/552 specs 074ba9e field-guide unblocked",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:36:13.455Z",
+    "updated": "2027-01-02T06:47:19.154Z",
+    "heartbeat_at": null,
+    "terminal": "done: callbacks done corebump f8b2697 552/552 specs 074ba9e field-guide unblocked",
+    "test": false
+  },
+  "tx:tx-b616bb0977b2": {
+    "id": "tx:tx-b616bb0977b2",
+    "owner": "tx",
+    "label": "corebump pending loop: reactive input procedures events",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-b616bb0977b2",
+    "history": [
+      {
+        "at": "2027-01-02T06:36:13.890Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "input procedures events lane started, reading spec",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:36:32.313Z",
+        "phase": "implementation",
+        "done": 0,
+        "total": 0,
+        "note": "inventory done: press/conditions/scenario passing, raw seq/timing/events/procedures missing; building src/input-procedures.js",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:37:19.448Z",
+        "phase": "acceptance",
+        "done": 0,
+        "total": 0,
+        "note": "targeted 10/10 bundle manifest pass, running full suite",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:46:53.535Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "corebump 0047883 pushed rebased over callbacks, full 557/557 pre-rebase targeted+bundle 16/16 post, deploying dev",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:47:52.444Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "spec done specs 191ea39, closing",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:47:58.050Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: corebump 0047883, targeted 10/10 full 557/557, dev pill corebump-uuykxl 0047883, spec done specs 191ea39, canonical untouched",
+        "kind": "advancing",
+        "terminal": "done: corebump 0047883, targeted 10/10 full 557/557, dev pill corebump-uuykxl 0047883, spec done specs 191ea39, canonical untouched"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:47:58.050Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: corebump 0047883, targeted 10/10 full 557/557, dev pill corebump-uuykxl 0047883, spec done specs 191ea39, canonical untouched",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:36:13.890Z",
+    "updated": "2027-01-02T06:47:58.050Z",
+    "heartbeat_at": null,
+    "terminal": "done: corebump 0047883, targeted 10/10 full 557/557, dev pill corebump-uuykxl 0047883, spec done specs 191ea39, canonical untouched",
+    "test": false
+  },
+  "tx:tx-f9248b3ecd69": {
+    "id": "tx:tx-f9248b3ecd69",
+    "owner": "tx",
+    "label": "corebump pending loop: reactive field guide",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T06:47:43.120Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "field guide lane start, reading spec",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:48:38.446Z",
+        "phase": "implementation",
+        "done": 0,
+        "total": 0,
+        "note": "field guide module + callback wiring written, running targeted tests",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:49:23.107Z",
+        "phase": "acceptance",
+        "done": 0,
+        "total": 0,
+        "note": "targeted 20/20, bundling and full suite",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:54:35.992Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "corebump 874132c pushed, deploying dev",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:55:21.947Z",
+        "phase": "acceptance",
+        "done": 0,
+        "total": 0,
+        "note": "field guide done corebump 874132c 568/568 specs e3e55d6",
+        "kind": "advancing",
+        "terminal": "done: field guide done corebump 874132c 568/568 specs e3e55d6"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:55:21.947Z",
+    "last_state_at": null,
+    "phase": "acceptance",
+    "note": "field guide done corebump 874132c 568/568 specs e3e55d6",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:47:43.120Z",
+    "updated": "2027-01-02T06:55:21.947Z",
+    "heartbeat_at": null,
+    "terminal": "done: field guide done corebump 874132c 568/568 specs e3e55d6",
+    "test": false
+  },
+  "tx:tx-76c448a0e8ba": {
+    "id": "tx:tx-76c448a0e8ba",
+    "owner": "tx",
+    "label": "corebump pending loop: reactive hypothesis promotion",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-76c448a0e8ba",
+    "history": [
+      {
+        "at": "2027-01-02T06:55:38.908Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "hypothesis promotion lane start, reading spec",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:06.184Z",
+        "phase": "acceptance",
+        "done": 0,
+        "total": 0,
+        "note": "hypothesis ledger built targeted 5/5 bundle ok",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:18.454Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "corebump 351694b pushed, deploying dev",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:57:35.855Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "hypothesis promotion done corebump 351694b specs d85f6a8 targeted 5/5 related 24/24",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:57:44.141Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: hypothesis promotion done: attempt ledger provisional reviewer record corebump 351694b specs d85f6a8 targeted 5/5 related 24/24",
+        "kind": "advancing",
+        "terminal": "done: hypothesis promotion done: attempt ledger provisional reviewer record corebump 351694b specs d85f6a8 targeted 5/5 related 24/24"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:57:44.141Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: hypothesis promotion done: attempt ledger provisional reviewer record corebump 351694b specs d85f6a8 targeted 5/5 related 24/24",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:55:38.908Z",
+    "updated": "2027-01-02T06:57:44.141Z",
+    "heartbeat_at": null,
+    "terminal": "done: hypothesis promotion done: attempt ledger provisional reviewer record corebump 351694b specs d85f6a8 targeted 5/5 related 24/24",
+    "test": false
+  },
+  "tx:tx-fde9761463f9": {
+    "id": "tx:tx-fde9761463f9",
+    "owner": "tx",
+    "label": "corebump pending loop: reactive thinking watching",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T06:55:39.268Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "thinking-watching lane start: spec read, inventory existing thinking/watch surfaces",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:55:59.023Z",
+        "phase": "implementation",
+        "done": 0,
+        "total": 0,
+        "note": "inventory done: degree allowances pass, compressed thinking/narration/watchable run/horizon missing; building delta",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:56:39.646Z",
+        "phase": "acceptance",
+        "done": 0,
+        "total": 0,
+        "note": "targeted thinking/machine/callbacks/field-guide 26/26; bundle+manifest written; full suite running",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:03:00.376Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "corebump 7973980 pushed rebased over promotion; deploying dev, canonical untouched",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:03:59.609Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "thinking-watching done: corebump 7973980, 574/574, dev pill corebump-mehiyi, spec done specs 5275674",
+        "kind": "advancing",
+        "terminal": "done: thinking-watching done: corebump 7973980, 574/574, dev pill corebump-mehiyi, spec done specs 5275674"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T07:03:59.609Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "thinking-watching done: corebump 7973980, 574/574, dev pill corebump-mehiyi, spec done specs 5275674",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:55:39.268Z",
+    "updated": "2027-01-02T07:03:59.609Z",
+    "heartbeat_at": null,
+    "terminal": "done: thinking-watching done: corebump 7973980, 574/574, dev pill corebump-mehiyi, spec done specs 5275674",
+    "test": false
+  },
+  "tx:tx-e9fe4b9b3b16": {
+    "id": "tx:tx-e9fe4b9b3b16",
+    "owner": "tx",
+    "label": "casu-api sync typed-reads + router paths",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-e9fe4b9b3b16",
+    "history": [
+      {
+        "at": "2027-01-02T06:56:16.042Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: registry sync_sets + router manifest typed-reads, 37fe316 pushed, prod+preview deployed",
+        "kind": "advancing",
+        "terminal": "done: registry sync_sets + router manifest typed-reads, 37fe316 pushed, prod+preview deployed"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:56:16.042Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: registry sync_sets + router manifest typed-reads, 37fe316 pushed, prod+preview deployed",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:56:16.042Z",
+    "updated": "2027-01-02T06:56:16.042Z",
+    "heartbeat_at": null,
+    "terminal": "done: registry sync_sets + router manifest typed-reads, 37fe316 pushed, prod+preview deployed",
+    "test": false
+  },
+  "tx:tx-84660c40b4d6": {
+    "id": "tx:tx-84660c40b4d6",
+    "owner": "tx",
+    "label": "casu-pythonista evidence pass4 typed-reads",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-84660c40b4d6",
+    "history": [
+      {
+        "at": "2027-01-02T06:58:03.322Z",
+        "phase": "judging",
+        "done": 0,
+        "total": 0,
+        "note": "pass4 typed-reads strict verdict pending seeded snapshot; updating indexes queue",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:59:24.623Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "specs f25005a pushed; typed-reads pending strict seeded snapshot; queue-explorer blocked typed+versioning device+mockup oz gate b53c2ba",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T06:59:27.416Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: pass4 evidence recorded f25005a",
+        "kind": "advancing",
+        "terminal": "done: pass4 evidence recorded f25005a"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T06:59:27.416Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: pass4 evidence recorded f25005a",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T06:58:03.322Z",
+    "updated": "2027-01-02T06:59:27.416Z",
+    "heartbeat_at": null,
+    "terminal": "done: pass4 evidence recorded f25005a",
+    "test": false
+  },
+  "shared-wall-slice-1": {
+    "id": "shared-wall-slice-1",
+    "owner": "tacitus",
+    "label": "shared wall slice 1 + self-selection fix",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-e7f8288f0828",
+    "history": [
+      {
+        "at": "2027-01-02T07:00:17.148Z",
+        "phase": "reading",
+        "done": 1,
+        "total": 4,
+        "note": "context read, tree clean",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:00:48.539Z",
+        "phase": "mechanism",
+        "done": 2,
+        "total": 4,
+        "note": "WAKEUP/brief/tests/notes/branches updated to self-selection; shared wall active",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:02:30.419Z",
+        "phase": "built",
+        "done": 3,
+        "total": 4,
+        "note": "spec+prototype committed 45a6a21,2c88084; 51 python + 11 wall tests pass; build ok",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:03:23.232Z",
+        "phase": "deployed",
+        "done": 4,
+        "total": 4,
+        "note": "ingest bundle 145c283d526d token verified; branch.json live shared wall active; pending wakeup prompt updated",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:03:27.934Z",
+        "phase": "done",
+        "done": 4,
+        "total": 4,
+        "note": "done: shared wall slice 1 + self-selection mechanism fix shipped, token verified",
+        "kind": "advancing",
+        "terminal": "done: shared wall slice 1 + self-selection mechanism fix shipped, token verified"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T07:03:27.934Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: shared wall slice 1 + self-selection mechanism fix shipped, token verified",
+    "done": 4,
+    "total": 4,
+    "started": "2027-01-02T07:00:17.148Z",
+    "updated": "2027-01-02T07:03:27.934Z",
+    "heartbeat_at": null,
+    "terminal": "done: shared wall slice 1 + self-selection mechanism fix shipped, token verified",
+    "test": false
+  },
+  "tx:tx-2cc688560157": {
+    "id": "tx:tx-2cc688560157",
+    "owner": "tx",
+    "label": "interactive reactive explorer per property",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T07:02:07.138Z",
+        "phase": "build",
+        "done": 1,
+        "total": 4,
+        "note": "data joined design: reactive bound state, walkthrough, sims",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:03:09.062Z",
+        "phase": "verify",
+        "done": 2,
+        "total": 4,
+        "note": "13/13 tests, local smoke 200",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:03:47.186Z",
+        "phase": "done",
+        "done": 4,
+        "total": 4,
+        "note": "live https://output.casuconsulto.click/explore.html token verified md5 match",
+        "kind": "advancing",
+        "terminal": "done: live https://output.casuconsulto.click/explore.html token verified md5 match"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T07:03:47.186Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "live https://output.casuconsulto.click/explore.html token verified md5 match",
+    "done": 4,
+    "total": 4,
+    "started": "2027-01-02T07:02:07.138Z",
+    "updated": "2027-01-02T07:03:47.186Z",
+    "heartbeat_at": null,
+    "terminal": "done: live https://output.casuconsulto.click/explore.html token verified md5 match",
+    "test": false
+  },
+  "tx:tx-103a98edb2b8": {
+    "id": "tx:tx-103a98edb2b8",
+    "owner": "tx",
+    "label": "corebump pending loop: reactive spectator feedback",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-103a98edb2b8",
+    "history": [
+      {
+        "at": "2027-01-02T07:04:29.780Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "spectator-feedback inventory start: spectator substrate + casuconsulto auth",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:05:56.595Z",
+        "phase": "implementation",
+        "done": 0,
+        "total": 0,
+        "note": "spectator hub built: live join/stream, branch+spawn, feedback presence, scope matrix; auth live client registration named blocker",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:10:19.946Z",
+        "phase": "acceptance",
+        "done": 0,
+        "total": 0,
+        "note": "586/586 full, bundle/manifest pass, corebump 8ab2522 pushed; deploying dev, auth live client blocker remains",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:10:51.856Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "dev commit-serving 8ab2522 verified marker live, canonical 200 untouched, deploy token 404 known defect; spec stays pending auth blocker specs 772ad6f",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:10:52.247Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: spectator-feedback partial: hub/branch/spawn/feedback/scope matrix built 586/586 corebump 8ab2522; stays pending, live casuconsulto oidc client registration oz web-tap blocker",
+        "kind": "advancing",
+        "terminal": "done: spectator-feedback partial: hub/branch/spawn/feedback/scope matrix built 586/586 corebump 8ab2522; stays pending, live casuconsulto oidc client registration oz web-tap blocker"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T07:10:52.247Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: spectator-feedback partial: hub/branch/spawn/feedback/scope matrix built 586/586 corebump 8ab2522; stays pending, live casuconsulto oidc client registration oz web-tap blocker",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T07:04:29.780Z",
+    "updated": "2027-01-02T07:10:52.247Z",
+    "heartbeat_at": null,
+    "terminal": "done: spectator-feedback partial: hub/branch/spawn/feedback/scope matrix built 586/586 corebump 8ab2522; stays pending, live casuconsulto oidc client registration oz web-tap blocker",
+    "test": false
+  },
+  "tx:tx-138255ae7107": {
+    "id": "tx:tx-138255ae7107",
+    "owner": "tx",
+    "label": "401 verify2",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T07:08:01.548Z",
+        "phase": "verify",
+        "done": 0,
+        "total": 0,
+        "note": "snapshot650 daemon98 sustained poll 0655-0707Z auth ok no 401 toast",
+        "kind": "advancing",
+        "terminal": "done: snapshot650 daemon98 sustained poll 0655-0707Z auth ok no 401 toast"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T07:08:01.548Z",
+    "last_state_at": null,
+    "phase": "verify",
+    "note": "snapshot650 daemon98 sustained poll 0655-0707Z auth ok no 401 toast",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T07:08:01.548Z",
+    "updated": "2027-01-02T07:08:01.548Z",
+    "heartbeat_at": null,
+    "terminal": "done: snapshot650 daemon98 sustained poll 0655-0707Z auth ok no 401 toast",
+    "test": false
+  },
+  "tx:tx-260b59763745": {
+    "id": "tx:tx-260b59763745",
+    "owner": "tx",
+    "label": "corebump spectator auth registration prep + callback wiring",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-260b59763745",
+    "history": [
+      {
+        "at": "2027-01-02T07:12:10.525Z",
+        "phase": "inventory",
+        "done": 0,
+        "total": 0,
+        "note": "auth client registration flow + spectator spec attempt",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:17:28.444Z",
+        "phase": "deploy",
+        "done": 0,
+        "total": 0,
+        "note": "auth wiring 1902923 pushed, tap values ready, spec stays pending live identity",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:17:36.659Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: auth client wiring 1902923, tap-ready registration values docs/auth-registration.md, spec pending live identity proof after oz tap",
+        "kind": "advancing",
+        "terminal": "done: auth client wiring 1902923, tap-ready registration values docs/auth-registration.md, spec pending live identity proof after oz tap"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T07:17:36.659Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: auth client wiring 1902923, tap-ready registration values docs/auth-registration.md, spec pending live identity proof after oz tap",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T07:12:10.525Z",
+    "updated": "2027-01-02T07:17:36.659Z",
+    "heartbeat_at": null,
+    "terminal": "done: auth client wiring 1902923, tap-ready registration values docs/auth-registration.md, spec pending live identity proof after oz tap",
+    "test": false
+  },
+  "tx:tx-b4916b66f904": {
+    "id": "tx:tx-b4916b66f904",
+    "owner": "tx",
+    "label": "queue explorer pythonista build",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T07:13:11.348Z",
+        "phase": "building",
+        "done": 0,
+        "total": 0,
+        "note": "queue explorer: spec+mockups read, reading casu public surface",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:13:11.419Z",
+        "phase": "implementing",
+        "done": 0,
+        "total": 5,
+        "note": "scriptable queue tap opens pythonista explorer; inspecting src/scriptable.js + tests",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:14:08.676Z",
+        "phase": "building",
+        "done": 0,
+        "total": 5,
+        "note": "queue explorer: view-model design locked; install_casu/full-suite/commit held pending oz approval after security notice on that file",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:14:09.871Z",
+        "phase": "testing",
+        "done": 1,
+        "total": 5,
+        "note": "dispatcher 1.5.0 queue act open explorer implemented; running scriptable tests",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:16:11.436Z",
+        "phase": "building",
+        "done": 1,
+        "total": 5,
+        "note": "queue explorer built: casu/explorer.py + tests 22/22, 126/126 excl versioning; held: install_casu shim wiring + full suite + commit/push pending oz approval after security notice flagged install_casu.py",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:16:45.658Z",
+        "phase": "deploying",
+        "done": 2,
+        "total": 5,
+        "note": "scriptable tests 75 pass; casu deploy casu-api prod/preview dry-run gate running full tests; preview base /casu-preview verified health+401",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:17:13.963Z",
+        "phase": "committing",
+        "done": 2,
+        "total": 5,
+        "note": "queue explorer shim wired into install_casu.py after loader launch, non-fatal named failure; full suite 142/142 green; committing+pushing casu-pythonista 0.5.0",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:17:30.901Z",
+        "phase": "shipped",
+        "done": 142,
+        "total": 142,
+        "note": "queue explorer last mile done: install_casu.py writes queue_explorer.py shim at install root after loader launch via casu.explorer.write_queue_explorer_shim, failure named non-fatal; full suite 142/142; committed+pushed a15e115925b5763f20ca8daf2d03ffe4271f9021 casu-pythonista 0.5.0",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T07:18:57.045Z",
+        "phase": "deploying",
+        "done": 3,
+        "total": 5,
+        "note": "committed+pushed 46693a8 (2 files only); deploying casu-api preview via casu deploy approved, then prod driver service",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T07:18:57.045Z",
+    "last_state_at": null,
+    "phase": "deploying",
+    "note": "committed+pushed 46693a8 (2 files only); deploying casu-api preview via casu deploy approved, then prod driver service",
+    "done": 3,
+    "total": 5,
+    "started": "2027-01-02T07:13:11.348Z",
+    "updated": "2027-01-02T07:18:57.045Z",
+    "heartbeat_at": null,
+    "terminal": null,
     "test": false
   }
 }
