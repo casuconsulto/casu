@@ -1623,6 +1623,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:20:52.370Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:22:49.839Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1632,14 +1650,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T00:51:35.788Z",
+    "last_advance_at": "2027-01-02T01:22:49.839Z",
     "last_state_at": "2027-01-01T23:14:33.235Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T00:51:35.788Z",
+    "updated": "2027-01-02T01:22:49.839Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3307,6 +3325,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:20:52.385Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:20:54.214Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3316,14 +3352,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T00:50:16.874Z",
+    "last_advance_at": "2027-01-02T01:20:54.214Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T00:50:16.874Z",
+    "updated": "2027-01-02T01:20:54.214Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -4775,6 +4811,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:20:52.395Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:22:50.260Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -4784,14 +4838,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T00:51:35.954Z",
+    "last_advance_at": "2027-01-02T01:22:50.260Z",
     "last_state_at": "2027-01-01T23:14:33.272Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T00:51:35.954Z",
+    "updated": "2027-01-02T01:22:50.260Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -7210,6 +7264,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:20:52.404Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:20:52.959Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -7219,14 +7291,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T00:50:14.755Z",
+    "last_advance_at": "2027-01-02T01:20:52.959Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T00:50:14.755Z",
+    "updated": "2027-01-02T01:20:52.959Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -15750,6 +15822,144 @@
     "updated": "2027-01-02T01:14:11.258Z",
     "heartbeat_at": null,
     "terminal": "done: promote14+ pinned merge, defer14 7d, reject33+ pinned copy; rendered; doctor clean; daily review zero line",
+    "test": false
+  },
+  "tx:tx-b1641b4e525b": {
+    "id": "tx:tx-b1641b4e525b",
+    "owner": "tx",
+    "label": "fix delegate spot/desired dev-preview on-demand informational",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T01:18:16.379Z",
+        "phase": "investigate",
+        "done": 0,
+        "total": 0,
+        "note": "delegate spot/desired semantics",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:19:37.868Z",
+        "phase": "build",
+        "done": 0,
+        "total": 0,
+        "note": "spot sample resident-prod only; informational flags unified",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:22:24.943Z",
+        "phase": "commit",
+        "done": 0,
+        "total": 0,
+        "note": "tests green casu 31 maintenance 11",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T01:23:28.066Z",
+        "phase": "verify",
+        "done": 0,
+        "total": 0,
+        "note": "commits pushed casu 2abb9d2 wake-trigger fcd117d; running maintenance",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T01:23:28.066Z",
+    "last_state_at": null,
+    "phase": "verify",
+    "note": "commits pushed casu 2abb9d2 wake-trigger fcd117d; running maintenance",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T01:18:16.379Z",
+    "updated": "2027-01-02T01:23:28.066Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "tx-496f7e3af1dd": {
+    "id": "tx-496f7e3af1dd",
+    "owner": "tacitus",
+    "label": "battery graph corrections",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-496f7e3af1dd",
+    "history": [
+      {
+        "at": "2027-01-02T01:18:19.501Z",
+        "phase": "deploy",
+        "done": 3,
+        "total": 4,
+        "note": "v1.0.2 committed casu 953e342 specs 570d361, deploying prod+preview",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T01:18:19.501Z",
+    "last_state_at": null,
+    "phase": "deploy",
+    "note": "v1.0.2 committed casu 953e342 specs 570d361, deploying prod+preview",
+    "done": 3,
+    "total": 4,
+    "started": "2027-01-02T01:18:19.501Z",
+    "updated": "2027-01-02T01:18:19.501Z",
+    "heartbeat_at": null,
+    "terminal": null,
+    "test": false
+  },
+  "tx:tx-3c0a27f6fccf": {
+    "id": "tx:tx-3c0a27f6fccf",
+    "owner": "tx",
+    "label": "wakeup #528 chart room real presentation",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-3c0a27f6fccf",
+    "history": [
+      {
+        "at": "2027-01-02T01:21:40.607Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: wakeup #528 chart room built and live, bundle 297f47d017b0 token verified",
+        "kind": "advancing",
+        "terminal": "done: wakeup #528 chart room built and live, bundle 297f47d017b0 token verified"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T01:21:40.607Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: wakeup #528 chart room built and live, bundle 297f47d017b0 token verified",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T01:21:40.607Z",
+    "updated": "2027-01-02T01:21:40.607Z",
+    "heartbeat_at": null,
+    "terminal": "done: wakeup #528 chart room built and live, bundle 297f47d017b0 token verified",
     "test": false
   }
 }

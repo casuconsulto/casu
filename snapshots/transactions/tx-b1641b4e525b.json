@@ -1,0 +1,138 @@
+{
+  "id": "tx-b1641b4e525b",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "fix delegate spot/desired dev-preview on-demand informational",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T01:18:11.391Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T01:18:16.378Z",
+      "phase": "investigate",
+      "done": null,
+      "total": null,
+      "note": "delegate spot/desired semantics",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:19:37.865Z",
+      "phase": "build",
+      "done": null,
+      "total": null,
+      "note": "spot sample resident-prod only; informational flags unified",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:22:24.942Z",
+      "phase": "commit",
+      "done": null,
+      "total": null,
+      "note": "tests green casu 31 maintenance 11",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:23:28.065Z",
+      "phase": "verify",
+      "done": null,
+      "total": null,
+      "note": "commits pushed casu 2abb9d2 wake-trigger fcd117d; running maintenance",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:18:11.393Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 13
+      },
+      "ms": 59.31,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:18:11.452Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.74,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:18:11.453Z"
+    }
+  ]
+}
