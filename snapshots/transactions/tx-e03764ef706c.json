@@ -38,7 +38,17 @@
   "closed": null,
   "turns": [],
   "actions": [],
-  "progress": [],
+  "progress": [
+    {
+      "at": "2027-01-02T02:28:08.936Z",
+      "phase": "blocked",
+      "done": null,
+      "total": null,
+      "note": "ssh proposal admitted, awaiting oz passkey approval, expires 20:39 cst",
+      "state": "running",
+      "next": null
+    }
+  ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},

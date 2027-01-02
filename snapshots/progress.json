@@ -1659,6 +1659,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:52:21.503Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:54:02.216Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1668,14 +1686,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:23:42.138Z",
+    "last_advance_at": "2027-01-02T02:54:02.216Z",
     "last_state_at": "2027-01-02T02:22:21.128Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T02:23:42.138Z",
+    "updated": "2027-01-02T02:54:02.216Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3397,6 +3415,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:52:21.544Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:52:23.975Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3406,14 +3442,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:22:22.825Z",
+    "last_advance_at": "2027-01-02T02:52:23.975Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T02:22:22.825Z",
+    "updated": "2027-01-02T02:52:23.975Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -4901,6 +4937,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:52:21.554Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:54:02.925Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -4910,14 +4964,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:23:42.415Z",
+    "last_advance_at": "2027-01-02T02:54:02.925Z",
     "last_state_at": "2027-01-02T02:22:21.147Z",
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T02:23:42.415Z",
+    "updated": "2027-01-02T02:54:02.925Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -7390,6 +7444,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:52:21.566Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:52:22.245Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -7399,14 +7471,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:22:22.299Z",
+    "last_advance_at": "2027-01-02T02:52:22.245Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T02:22:22.299Z",
+    "updated": "2027-01-02T02:52:22.245Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -16526,7 +16598,7 @@
     "label": "la.keys modal chords nested prefixes",
     "class": "agent",
     "source": "push",
-    "tx_id": null,
+    "tx_id": "tx-fc7c87cb97ac",
     "history": [
       {
         "at": "2027-01-02T02:04:01.300Z",
@@ -16545,6 +16617,15 @@
         "note": "modal tree core+engine+shell indicator+contract v26+tests+docs written; ci next",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:34:25.686Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: modal chords shipped snapshot 644 pr19+20 ci core966 wpf718; win+/ IME conflict named; eyeball owed",
+        "kind": "advancing",
+        "terminal": "done: modal chords shipped snapshot 644 pr19+20 ci core966 wpf718; win+/ IME conflict named; eyeball owed"
       }
     ],
     "history_dropped": 0,
@@ -16554,16 +16635,16 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:07:35.545Z",
+    "last_advance_at": "2027-01-02T02:34:25.686Z",
     "last_state_at": null,
-    "phase": "build",
-    "note": "modal tree core+engine+shell indicator+contract v26+tests+docs written; ci next",
+    "phase": "done",
+    "note": "done: modal chords shipped snapshot 644 pr19+20 ci core966 wpf718; win+/ IME conflict named; eyeball owed",
     "done": 0,
     "total": 0,
     "started": "2027-01-02T02:04:01.300Z",
-    "updated": "2027-01-02T02:07:35.545Z",
+    "updated": "2027-01-02T02:34:25.686Z",
     "heartbeat_at": null,
-    "terminal": null,
+    "terminal": "done: modal chords shipped snapshot 644 pr19+20 ci core966 wpf718; win+/ IME conflict named; eyeball owed",
     "test": false
   },
   "tx:tx-3acd9172c2d3": {
@@ -16655,7 +16736,7 @@
     "label": "reconcile ec2 cads/vault prod dir-missing",
     "class": "agent",
     "source": "push",
-    "tx_id": null,
+    "tx_id": "tx-68c19c8f7a73",
     "history": [
       {
         "at": "2027-01-02T02:19:32.325Z",
@@ -16683,6 +16764,15 @@
         "note": "registry 4622ee9 pushed; running maintenance",
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:26:49.560Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: cads/vault prod desired reconciled to /srv/casu actual; registry 4622ee9 pushed; maintenance exit 0 alert=false delegate-ec2=ok; residual driver write into casu-owned vault 0700 unproven, 2 pre-existing driver test failures named",
+        "kind": "advancing",
+        "terminal": "done: cads/vault prod desired reconciled to /srv/casu actual; registry 4622ee9 pushed; maintenance exit 0 alert=false delegate-ec2=ok; residual driver write into casu-owned vault 0700 unproven, 2 pre-existing driver test failures named"
       }
     ],
     "history_dropped": 0,
@@ -16692,16 +16782,274 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T02:24:29.386Z",
+    "last_advance_at": "2027-01-02T02:26:49.560Z",
     "last_state_at": null,
-    "phase": "verifying",
-    "note": "registry 4622ee9 pushed; running maintenance",
+    "phase": "done",
+    "note": "done: cads/vault prod desired reconciled to /srv/casu actual; registry 4622ee9 pushed; maintenance exit 0 alert=false delegate-ec2=ok; residual driver write into casu-owned vault 0700 unproven, 2 pre-existing driver test failures named",
     "done": 0,
     "total": 0,
     "started": "2027-01-02T02:19:32.325Z",
-    "updated": "2027-01-02T02:24:29.386Z",
+    "updated": "2027-01-02T02:26:49.560Z",
+    "heartbeat_at": null,
+    "terminal": "done: cads/vault prod desired reconciled to /srv/casu actual; registry 4622ee9 pushed; maintenance exit 0 alert=false delegate-ec2=ok; residual driver write into casu-owned vault 0700 unproven, 2 pre-existing driver test failures named",
+    "test": false
+  },
+  "tx:tx-e03764ef706c": {
+    "id": "tx:tx-e03764ef706c",
+    "owner": "tx",
+    "label": "warp dns ssh grant lenovo",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T02:28:08.937Z",
+        "phase": "blocked",
+        "done": 0,
+        "total": 0,
+        "note": "ssh proposal admitted, awaiting oz passkey approval, expires 20:39 cst",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T02:28:08.937Z",
+    "last_state_at": null,
+    "phase": "blocked",
+    "note": "ssh proposal admitted, awaiting oz passkey approval, expires 20:39 cst",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T02:28:08.937Z",
+    "updated": "2027-01-02T02:28:08.937Z",
     "heartbeat_at": null,
     "terminal": null,
+    "test": false
+  },
+  "corebump-sqlite-library": {
+    "id": "corebump-sqlite-library",
+    "owner": "tacitus",
+    "label": "sqlite library",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T02:36:29.217Z",
+        "phase": "done",
+        "done": 5,
+        "total": 5,
+        "note": "sqlite db live 5237 entries hash12 urls dev c016281",
+        "kind": "advancing",
+        "terminal": "--note"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T02:36:29.217Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "sqlite db live 5237 entries hash12 urls dev c016281",
+    "done": 5,
+    "total": 5,
+    "started": "2027-01-02T02:36:29.217Z",
+    "updated": "2027-01-02T02:36:29.217Z",
+    "heartbeat_at": null,
+    "terminal": "--note",
+    "test": false
+  },
+  "corebump-devtools": {
+    "id": "corebump-devtools",
+    "owner": "tacitus",
+    "label": "corebump devtools",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-bf0535c2cad1",
+    "history": [
+      {
+        "at": "2027-01-02T02:43:46.649Z",
+        "phase": "done",
+        "done": 4,
+        "total": 4,
+        "note": "all anchors deployed 1f674f9",
+        "kind": "advancing",
+        "terminal": "--tx-id"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T02:43:46.649Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "all anchors deployed 1f674f9",
+    "done": 4,
+    "total": 4,
+    "started": "2027-01-02T02:43:46.649Z",
+    "updated": "2027-01-02T02:43:46.649Z",
+    "heartbeat_at": null,
+    "terminal": "--tx-id",
+    "test": false
+  },
+  "env-pill-bottom-right": {
+    "id": "env-pill-bottom-right",
+    "owner": "tacitus",
+    "label": "env pill bottom-right yellow shiny",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-b5ef9fc2413e",
+    "history": [
+      {
+        "at": "2027-01-02T03:06:33.640Z",
+        "phase": "implementing",
+        "done": 0,
+        "total": 3,
+        "note": "bottom-right yellow shiny shape+label tap exit",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:06:58.435Z",
+        "phase": "committing",
+        "done": 1,
+        "total": 3,
+        "note": "tests 5/5 bottom-right yellow shiny",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:08:34.395Z",
+        "phase": "deploying",
+        "done": 2,
+        "total": 3,
+        "note": "commit 8c1aca7 pushed, updating ec2 env-router",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:09:01.166Z",
+        "phase": "done",
+        "done": 3,
+        "total": 3,
+        "note": "live dev pill bottom-right yellow shiny commit 8c1aca7",
+        "kind": "advancing",
+        "terminal": "--note"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T03:09:01.166Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "live dev pill bottom-right yellow shiny commit 8c1aca7",
+    "done": 3,
+    "total": 3,
+    "started": "2027-01-02T03:06:33.640Z",
+    "updated": "2027-01-02T03:09:01.166Z",
+    "heartbeat_at": null,
+    "terminal": "--note",
+    "test": false
+  },
+  "tx:tx-b5ef9fc2413e": {
+    "id": "tx:tx-b5ef9fc2413e",
+    "owner": "tx",
+    "label": "env pill bottom-right yellow shiny",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-b5ef9fc2413e",
+    "history": [
+      {
+        "at": "2027-01-02T03:09:05.040Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: env pill bottom-right yellow shiny live",
+        "kind": "advancing",
+        "terminal": "done: env pill bottom-right yellow shiny live"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T03:09:05.040Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "done: env pill bottom-right yellow shiny live",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T03:09:05.040Z",
+    "updated": "2027-01-02T03:09:05.040Z",
+    "heartbeat_at": null,
+    "terminal": "done: env pill bottom-right yellow shiny live",
+    "test": false
+  },
+  "corebump-devtools-resize": {
+    "id": "corebump-devtools-resize",
+    "owner": "tacitus",
+    "label": "corebump devtools resize",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-f35374cd60ea",
+    "history": [
+      {
+        "at": "2027-01-02T03:13:09.531Z",
+        "phase": "implementing",
+        "done": 1,
+        "total": 4,
+        "note": "root cause: slider input rerendered panels+hash and re-appended panel, focus loss",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T03:15:25.375Z",
+        "phase": "done",
+        "done": 4,
+        "total": 4,
+        "note": "deployed dev b3a7c3f pill verified",
+        "kind": "advancing",
+        "terminal": "--note"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T03:15:25.375Z",
+    "last_state_at": null,
+    "phase": "done",
+    "note": "deployed dev b3a7c3f pill verified",
+    "done": 4,
+    "total": 4,
+    "started": "2027-01-02T03:13:09.531Z",
+    "updated": "2027-01-02T03:15:25.375Z",
+    "heartbeat_at": null,
+    "terminal": "--note",
     "test": false
   }
 }

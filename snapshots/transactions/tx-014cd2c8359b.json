@@ -1,0 +1,123 @@
+{
+  "id": "tx-014cd2c8359b",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump devtools scaffolding panels",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/corebump-devtools2",
+  "sharedScope": null,
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 15,
+    "surfaced": 9,
+    "omitted": 6,
+    "entry_ids": [
+      "ui-discussion-stage",
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "collapsible-pagination",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T02:51:55.103Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ui"
+      },
+      "ms": 0.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T02:51:55.106Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 43
+      },
+      "ms": 71.71,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T02:51:55.177Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.58,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T02:51:55.178Z"
+    }
+  ]
+}
