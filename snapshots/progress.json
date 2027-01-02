@@ -1650,6 +1650,15 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:23:42.138Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1659,14 +1668,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T01:51:24.179Z",
-    "last_state_at": "2027-01-01T23:14:33.235Z",
-    "phase": "pending",
+    "last_advance_at": "2027-01-02T02:23:42.138Z",
+    "last_state_at": "2027-01-02T02:22:21.128Z",
+    "phase": "ok",
     "note": null,
-    "done": 0,
+    "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T01:51:24.179Z",
+    "updated": "2027-01-02T02:23:42.138Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3370,6 +3379,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:22:21.139Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:22:22.825Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3379,14 +3406,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T01:51:26.544Z",
+    "last_advance_at": "2027-01-02T02:22:22.825Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T01:51:26.544Z",
+    "updated": "2027-01-02T02:22:22.825Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -4865,6 +4892,15 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:23:42.415Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -4874,14 +4910,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T01:51:24.217Z",
-    "last_state_at": "2027-01-01T23:14:33.272Z",
-    "phase": "pending",
+    "last_advance_at": "2027-01-02T02:23:42.415Z",
+    "last_state_at": "2027-01-02T02:22:21.147Z",
+    "phase": "ok",
     "note": null,
-    "done": 0,
+    "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T01:51:24.217Z",
+    "updated": "2027-01-02T02:23:42.415Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -7336,6 +7372,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:22:21.156Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:22:22.299Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -7345,14 +7399,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T01:51:24.984Z",
+    "last_advance_at": "2027-01-02T02:22:22.299Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T01:51:24.984Z",
+    "updated": "2027-01-02T02:22:22.299Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -16593,6 +16647,61 @@
     "updated": "2027-01-02T02:06:04.538Z",
     "heartbeat_at": null,
     "terminal": "done: committed+pushed 666d7bb, only casu-deck-modal-chords.md",
+    "test": false
+  },
+  "tx:tx-68c19c8f7a73": {
+    "id": "tx:tx-68c19c8f7a73",
+    "owner": "tx",
+    "label": "reconcile ec2 cads/vault prod dir-missing",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T02:19:32.325Z",
+        "phase": "investigating",
+        "done": 0,
+        "total": 0,
+        "note": "desired vs actual ec2 cads/vault",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:22:49.234Z",
+        "phase": "fixing",
+        "done": 0,
+        "total": 0,
+        "note": "registry desired stale: actual /srv/casu/{cads,vault}/app casu user, health 200",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T02:24:29.386Z",
+        "phase": "verifying",
+        "done": 0,
+        "total": 0,
+        "note": "registry 4622ee9 pushed; running maintenance",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T02:24:29.386Z",
+    "last_state_at": null,
+    "phase": "verifying",
+    "note": "registry 4622ee9 pushed; running maintenance",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T02:19:32.325Z",
+    "updated": "2027-01-02T02:24:29.386Z",
+    "heartbeat_at": null,
+    "terminal": null,
     "test": false
   }
 }

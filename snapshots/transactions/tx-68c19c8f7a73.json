@@ -1,0 +1,146 @@
+{
+  "id": "tx-68c19c8f7a73",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "reconcile ec2 cads/vault prod dir-missing",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [
+    "auth"
+  ],
+  "inferredTypes": [
+    "auth"
+  ],
+  "conventions": {
+    "task_types": [
+      "auth"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "passkeys-per-host",
+      "autocomplete-never-off",
+      "consent-yes-binds-shown",
+      "visibility-is-correctness"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T02:19:26.266Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T02:19:32.323Z",
+      "phase": "investigating",
+      "done": null,
+      "total": null,
+      "note": "desired vs actual ec2 cads/vault",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T02:22:49.233Z",
+      "phase": "fixing",
+      "done": null,
+      "total": null,
+      "note": "registry desired stale: actual /srv/casu/{cads,vault}/app casu user, health 200",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T02:24:29.385Z",
+      "phase": "verifying",
+      "done": null,
+      "total": null,
+      "note": "registry 4622ee9 pushed; running maintenance",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:auth"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T02:19:26.267Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 37
+      },
+      "ms": 18.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T02:19:26.286Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.42,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T02:19:26.286Z"
+    }
+  ]
+}
