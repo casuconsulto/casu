@@ -35,6 +35,17 @@
  * cached facts with a stale note + age, no cache is facts
  * null and the widget renders its unavailable state. the
  * token never enters a widget script. second payload: status.
+ *
+ * third payload: today (slice 2 of 4, 2027-01-01). oz ruling:
+ * last-known-good bus plan + day calendar pre-rendered/decided
+ * beginning of day with occasional recheck, NOT live-fetch on
+ * widget render. facts handler reads the dashboard producer
+ * feed's lkg agenda+travel server-side (scope=public only;
+ * plain get serves lkg, stale triggers dash background
+ * revalidate, so the widget fetch is the occasional recheck),
+ * trims to 1-4kb, and serves auth-gated to oz's phone only.
+ * appointments are private: never logged, never in repo/tests
+ * (synthetic fixtures only), never on a public surface.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -331,6 +342,283 @@ function buildStatusWidget(family, facts, factsNote, statusNote) {
 `;
 }
 
+/** today widget source for one version. static script: facts
+ * arrive as globalThis.__casuFacts (lkg agenda + bus plan,
+ * trimmed server-side). next event + leave-by derive on-device
+ * against now; passed leave-bys drop to the next chain. as-of
+ * always shown; stale/yesterday/unavailable/no-events/no-bus
+ * are distinct shape+label states, never color alone. */
+export function todayWidgetSource(version) {
+  return `// casu widget: today v${version} (scriptable rendering,
+// component registry). lkg agenda + bus plan facts fetched per
+// run by the bootstrap (auth-gated), never baked in, never
+// live-fetched on render; do not edit on phone.
+const VERSION = ${JSON.stringify(version)};
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function chicagoDate(d) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA",
+      { timeZone: "America/Chicago", year: "numeric",
+        month: "2-digit", day: "2-digit" }).formatToParts(d);
+    const get = (t) => parts.find((p) => p.type === t).value;
+    return get("year") + "-" + get("month") + "-" + get("day");
+  } catch (e) {
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) +
+      "-" + pad2(d.getDate());
+  }
+}
+function chicagoClock(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB",
+      { timeZone: "America/Chicago", hour: "2-digit",
+        minute: "2-digit", hour12: false }).formatToParts(d);
+    const get = (t) => parts.find((p) => p.type === t).value;
+    return pad2(Number(get("hour")) % 24) + ":" + get("minute");
+  } catch (e) {
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+}
+// parse an agenda/travel time: ISO instant, or HH:MM / h:mm
+// am-pm on the plan date (device-local, chicago in practice).
+function parseWhen(value, dateStr) {
+  if (value == null) return null;
+  const s = String(value).trim();
+  if (!s) return null;
+  if (s.indexOf("T") > 0) {
+    const t = Date.parse(s);
+    return isNaN(t) ? null : t;
+  }
+  const m = s.match(/^(\\d{1,2}):(\\d{2})\\s*([aApP][mM])?/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  if (m[3]) {
+    const pm = m[3].toLowerCase() === "pm";
+    if (pm && h < 12) h += 12;
+    if (!pm && h === 12) h = 0;
+  }
+  const dp = String(dateStr || "").split("-").map(Number);
+  const base = dp.length === 3 && dp.every(isFinite)
+    ? new Date(dp[0], dp[1] - 1, dp[2]) : new Date();
+  base.setHours(h, Number(m[2]), 0, 0);
+  return base.getTime();
+}
+function fmtWhen(value, dateStr) {
+  if (value == null) return "?";
+  const s = String(value).trim();
+  if (s.indexOf("T") > 0) return chicagoClock(s) || s;
+  return s;
+}
+function buildTodayWidget(family, facts, factsNote, statusNote) {
+  const w = new ListWidget();
+  w.backgroundColor = new Color("#0d1014");
+  w.setPadding(12, 14, 12, 14);
+  const ink = new Color("#f2f2f2");
+  const dim = new Color("#b8bcc4");
+  const line = (parent, text, size, bold, color) => {
+    const t = parent.addText(text);
+    t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+    t.textColor = color || ink;
+    t.minimumScaleFactor = 0.6;
+    return t;
+  };
+  const footer = () => line(w, "casu · today v" + VERSION, 10, false, dim);
+  const note = statusNote || factsNote;
+  const now = Date.now();
+  const f = facts && facts.ok === true ? facts : null;
+  if (!f) {
+    const why = facts && facts.error ? facts.error : "no facts fetched yet";
+    if (family && family.indexOf("accessory") === 0) {
+      line(w, "▲ today unavailable", 13, true);
+    } else {
+      line(w, "▲ today unavailable", family === "small" ? 16 : 20, true);
+      w.addSpacer(6);
+      line(w, why, 12, false, dim);
+      if (note) { w.addSpacer(6); line(w, note, 11, false, dim); }
+      w.addSpacer();
+      footer();
+    }
+    w.refreshAfterDate = new Date(now + 15 * 60 * 1000);
+    return w;
+  }
+  const agenda = f.agenda || {};
+  const travel = f.travel || {};
+  const todayEvents = agenda.today || [];
+  const upcoming = agenda.upcoming || [];
+  const items = travel.items || [];
+  const fetched = [agenda.fetched_at, travel.fetched_at]
+    .filter(Boolean).sort();
+  const asOf = fetched.length ? chicagoClock(fetched[0]) : null;
+  const asOfLabel = "as of " + (asOf || "unknown");
+  const minFetchedMs = fetched.length ? Date.parse(fetched[0]) : NaN;
+  const stale = agenda.state === "stale" || travel.state === "stale" ||
+    (isFinite(minFetchedMs) && now - minFetchedMs > 15 * 60 * 1000);
+  const deviceDate = chicagoDate(new Date(now));
+  const wrongDay = f.date && f.date !== deviceDate;
+  const yesterday = chicagoDate(new Date(now - 86400000));
+  const dayLabel = !wrongDay ? null
+    : f.date === yesterday ? "▲ yesterday's plan"
+    : "▲ plan dated " + f.date;
+  const header = dayLabel ? dayLabel + " · " + asOfLabel
+    : stale ? "◆ stale · today · " + asOfLabel
+    : "■ today · " + asOfLabel;
+  const eventMs = (e) => parseWhen(e.time, f.date);
+  const timed = todayEvents
+    .map((e) => ({ e, at: eventMs(e) }))
+    .filter((x) => x.at != null)
+    .sort((a, b) => a.at - b.at);
+  const next = timed.find((x) => x.at > now) || null;
+  const norm = (s) => String(s || "").toLowerCase().trim();
+  const matchItem = (ev) => {
+    if (!ev) return null;
+    const at = eventMs(ev);
+    return items.find((i) => norm(i.name) === norm(ev.title)) ||
+      items.find((i) => at != null &&
+        parseWhen(i.start, f.date) === at) || null;
+  };
+  const chainsOf = (item) => item
+    ? [item.chosen].concat(item.next || []).filter(Boolean) : [];
+  // effective chain: first whose leave-by has not passed
+  const effective = (item) => chainsOf(item).find((c) => {
+    const leave = parseWhen(c.leave, f.date);
+    return leave != null && leave >= now - 60000;
+  }) || null;
+  const nextItem = next ? matchItem(next.e) : null;
+  const nextChain = nextItem ? effective(nextItem) : null;
+  const routeOf = (chain) => {
+    const legs = (chain && chain.legs) || [];
+    const routes = legs.map((l) => l.route).filter(Boolean);
+    return routes.length ? routes.join(" → ") : "bus";
+  };
+  const busLine = () => {
+    if (travel.state === "unavailable") return "▲ bus plan unavailable";
+    if (!next) return null;
+    if (!nextItem) return "■ no bus plan for this";
+    if (!nextChain) return chainsOf(nextItem).length
+      ? "◆ bus plan passed for this" : "◆ no bus chain for this";
+    return "▸ leave " + fmtWhen(nextChain.leave, f.date) +
+      " · " + routeOf(nextChain) +
+      " · arrive " + fmtWhen(nextChain.arrive_at, f.date) +
+      (nextChain.slack_min != null
+        ? " · slack " + nextChain.slack_min + "m" : "") +
+      (nextChain.realtime ? " · realtime" : "");
+  };
+  const nextLabel = () => {
+    if (agenda.state === "unavailable") return "▲ agenda unavailable";
+    if (!todayEvents.length) return "● no events today";
+    if (!next) return "■ no more events today";
+    return "▸ " + fmtWhen(next.e.time, f.date) + " " + (next.e.title || "");
+  };
+  if (family && family.indexOf("accessory") === 0) {
+    const bits = [dayLabel || (stale ? "◆ stale" : null),
+      nextLabel(),
+      nextChain ? "leave " + fmtWhen(nextChain.leave, f.date) : null,
+      asOfLabel].filter(Boolean);
+    line(w, bits.join(" · "), 13, true);
+  } else if (family === "small") {
+    line(w, header, 12, true, dim);
+    w.addSpacer();
+    line(w, nextLabel(), 17, true);
+    const bl = busLine();
+    if (bl) { w.addSpacer(6); line(w, bl, 13, false); }
+    if (todayEvents.length)
+      line(w, "■ " + todayEvents.length + " event" +
+        (todayEvents.length === 1 ? "" : "s") + " today", 11, false, dim);
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  } else {
+    const large = family === "large";
+    line(w, header, 14, true, dim);
+    w.addSpacer(6);
+    if (agenda.state === "unavailable") {
+      line(w, "▲ agenda unavailable", large ? 18 : 16, true);
+    } else if (!todayEvents.length) {
+      line(w, "● no events today", large ? 20 : 17, true);
+    } else {
+      const cap = large ? 10 : 4;
+      for (const e of todayEvents.slice(0, cap)) {
+        const at = eventMs(e);
+        const past = at != null && at <= now;
+        line(w, "▸ " + fmtWhen(e.time, f.date) + " " + (e.title || "") +
+          (large && e.detail ? " · " + e.detail : "") +
+          (past ? " · past" : ""), large ? 13 : 14,
+          !!next && e === next.e, past ? dim : ink);
+      }
+      if (todayEvents.length > cap)
+        line(w, "▸ +" + (todayEvents.length - cap) + " more",
+          12, false, dim);
+    }
+    const bl = busLine();
+    if (bl) { w.addSpacer(8); line(w, bl, large ? 14 : 13, true); }
+    if (large) {
+      if (nextChain && nextChain.legs && nextChain.legs.length) {
+        w.addSpacer(4);
+        for (const leg of nextChain.legs)
+          line(w, "▸ " + (leg.route || leg.mode || "leg") + " " +
+            fmtWhen(leg.depart, f.date) + " " + (leg.from || "") +
+            " → " + fmtWhen(leg.arrive, f.date) + " " + (leg.to || ""),
+            12, false, dim);
+      }
+      const later = nextItem ? chainsOf(nextItem)
+        .filter((c) => c !== nextChain &&
+          parseWhen(c.leave, f.date) >= now - 60000) : [];
+      if (later.length) {
+        w.addSpacer(4);
+        line(w, "▸ next departures: " + later
+          .map((c) => fmtWhen(c.leave, f.date)).join(", "), 12, false, dim);
+      }
+      if (nextItem && nextItem.return_chain) {
+        const r = nextItem.return_chain;
+        line(w, "▸ return leave " + fmtWhen(r.leave, f.date) +
+          " · arrive " + fmtWhen(r.arrive_at, f.date), 12, false, dim);
+      }
+      if (nextItem && nextItem.fallback) {
+        const fb = nextItem.fallback;
+        line(w, "◆ fallback: " + (typeof fb === "string" ? fb
+          : fb.leave ? "leave " + fmtWhen(fb.leave, f.date)
+          : "see plan"), 12, false, dim);
+      }
+      if (upcoming.length) {
+        w.addSpacer(8);
+        line(w, "▸ upcoming", 12, true, dim);
+        for (const e of upcoming.slice(0, 3))
+          line(w, "▸ " + (e.date || "") + " " + (e.title || ""), 12, false);
+      }
+    }
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  }
+  const candidates = [now + 30 * 60 * 1000];
+  if (next) candidates.push(next.at);
+  if (nextChain) {
+    const leave = parseWhen(nextChain.leave, f.date);
+    if (leave != null) candidates.push(leave);
+  }
+  w.refreshAfterDate = new Date(
+    Math.max(now + 60000, Math.min.apply(null, candidates)));
+  return w;
+}
+(async () => {
+  const family = (typeof config !== "undefined" && config.widgetFamily) || "medium";
+  const facts = typeof globalThis !== "undefined" ? globalThis.__casuFacts : null;
+  const factsNote = typeof globalThis !== "undefined" ? globalThis.__casuFactsNote : null;
+  const note = typeof globalThis !== "undefined" ? globalThis.__casuStatusNote : null;
+  const w = buildTodayWidget(family, facts || null,
+    factsNote || null, note || null);
+  if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
+  else if (typeof config !== "undefined" && config.runsInApp) {
+    if (family === "small") await w.presentSmall();
+    else if (family === "large") await w.presentLarge();
+    else await w.presentMedium();
+  }
+  Script.complete();
+})();
+`;
+}
+
 // ---------- status facts (registry-doctor + cached probe) ----------
 
 const REGISTRY_STALE_S = 2 * 3600;
@@ -576,6 +864,201 @@ export async function statusFacts(vars = {}, opts = {}) {
   };
 }
 
+// ---------- today facts (dashboard lkg agenda + travel) ----------
+
+const str = (v, cap = 120) => typeof v === "string" && v
+  ? v.slice(0, cap) : null;
+const num = (v) => Number.isFinite(v) ? v : null;
+const unwrapValue = (node) =>
+  node && typeof node === "object" && node.value &&
+  typeof node.value === "object" ? node.value : node;
+
+function trimLeg(leg) {
+  if (!leg || typeof leg !== "object") return null;
+  return { mode: str(leg.mode, 30), route: str(leg.route, 40),
+    depart: str(leg.depart, 40), arrive: str(leg.arrive, 40),
+    from: str(leg.from, 80), to: str(leg.to, 80) };
+}
+function trimChain(chain) {
+  if (!chain || typeof chain !== "object") return null;
+  return { leave: str(chain.leave, 40),
+    arrive_at: str(chain.arrive_at, 40),
+    slack_min: num(chain.slack_min),
+    realtime: chain.realtime === true,
+    legs: (Array.isArray(chain.legs) ? chain.legs : [])
+      .map(trimLeg).filter(Boolean).slice(0, 6) };
+}
+function trimFallback(fallback) {
+  if (typeof fallback === "string") return str(fallback, 160);
+  if (!fallback || typeof fallback !== "object") return null;
+  if (fallback.leave || fallback.legs) return trimChain(fallback);
+  const picked = {};
+  for (const [k, v] of Object.entries(fallback)) {
+    if (["components", "reasons", "score", "pattern_id", "note"]
+      .includes(k)) continue;
+    if (typeof v === "string") picked[k] = v.slice(0, 120);
+    else if (Number.isFinite(v)) picked[k] = v;
+  }
+  return Object.keys(picked).length ? picked : null;
+}
+const chainLeaveMs = (chain) => {
+  const s = String(chain?.leave || "");
+  const t = Date.parse(s);
+  if (Number.isFinite(t)) return t;
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : Number.MAX_SAFE_INTEGER;
+};
+function trimTravelItem(item) {
+  if (!item || typeof item !== "object") return null;
+  const chosen = trimChain(item.chosen);
+  const chains = (Array.isArray(item.chains) ? item.chains : [])
+    .map(trimChain).filter(Boolean)
+    .sort((a, b) => chainLeaveMs(a) - chainLeaveMs(b));
+  // next = the 2 chains after the chosen one by leave time;
+  // with no chosen chain, the first 2 (face labels no-chain)
+  const next = chains.filter((c) => !chosen ||
+    chainLeaveMs(c) > chainLeaveMs(chosen) ||
+    (c.leave === chosen.leave && c.arrive_at !== chosen.arrive_at))
+    .slice(0, 2);
+  return { name: str(item.name, 80), start: str(item.start, 40),
+    end: str(item.end, 40), place: str(item.place, 80),
+    chosen, next,
+    return_chain: trimChain(item.return_chain),
+    fallback: trimFallback(item.fallback) };
+}
+const trimAgendaEvent = (e, dateKey) => e && typeof e === "object"
+  ? { ...(dateKey ? { date: str(e.date, 20) }
+        : { time: str(e.time, 40) }),
+      title: str(e.title, 80), detail: str(e.detail, 120) }
+  : null;
+
+const todayUnavailable = (servedAt, error) => ({
+  ok: false, component: "today", date: null, served_at: servedAt,
+  error,
+  agenda: { state: "unavailable", fetched_at: null,
+    today: [], upcoming: [] },
+  travel: { state: "unavailable", fetched_at: null,
+    generated_at: null, realtime: false, items: [] },
+});
+
+// brief memo: widget refresh bursts share one producer read;
+// keyed by base + token hash, never the token itself.
+let todayFactsCache = null; // {key, at, facts}
+export function resetTodayFactsCache() { todayFactsCache = null; }
+
+const chicagoDateOf = (iso) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d)) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA",
+      { timeZone: "America/Chicago", year: "numeric",
+        month: "2-digit", day: "2-digit" }).formatToParts(d);
+    const get = (t) => parts.find((p) => p.type === t).value;
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  } catch { return d.toISOString().slice(0, 10); }
+};
+
+/** today facts from the dashboard producer feed lkg
+ * (scope=public only, never authed: authed adds affect).
+ * plain get serves lkg immediately; a stale section triggers
+ * dash background revalidate, so this fetch is the occasional
+ * recheck, never a live recompute. only data.agenda,
+ * data.travel, meta.freshness are read; trimmed facts go to
+ * the phone. dash unreachable / token missing / bad payload
+ * is the ok:false unavailable shape (bootstrap keeps cached
+ * facts + stale note), never zeros, never a 500 widget.
+ * facts contents are never logged. */
+export async function todayFacts(vars = {}, opts = {}) {
+  const nowMs = nowMsOf(opts);
+  const servedAt = new Date(nowMs).toISOString();
+  const token = vars.CASU_SCRIPTABLE_DASH_TOKEN ||
+    vars.DASHBOARD_PRODUCER_TOKEN;
+  if (!token)
+    return todayUnavailable(servedAt,
+      "today closed: dashboard producer token unconfigured");
+  const base = (vars.CASU_SCRIPTABLE_DASH_BASE ||
+    "https://dashboard.casuconsulto.click").replace(/\/+$/, "");
+  const ttl = opts.todayCacheTtlMs ?? 60 * 1000;
+  const key = `${base}\n${sha256(token).slice(0, 16)}`;
+  if (ttl > 0 && todayFactsCache?.key === key &&
+      nowMs - todayFactsCache.at < ttl)
+    return todayFactsCache.facts;
+  const fetchImpl = opts.fetchImpl || opts.todayFetch || fetch;
+  let payload;
+  try {
+    const res = await fetchWithTimeout(fetchImpl,
+      `${base}/api/dashboard/producer-feed?scope=public`,
+      { method: "GET",
+        headers: { authorization: `Bearer ${token}`,
+          "user-agent": "casu-today-widget/1.0" } },
+      opts.todayTimeoutMs ?? 5000);
+    if (res.status !== 200)
+      return todayUnavailable(servedAt,
+        `dashboard producer feed http ${res.status}`);
+    payload = await res.json();
+  } catch (e) {
+    return todayUnavailable(servedAt,
+      probeErrorSignal(e) === "timeout"
+        ? "dashboard producer feed timeout"
+        : "dashboard producer feed unreachable");
+  }
+  const data = payload?.data;
+  if (!data || typeof data !== "object")
+    return todayUnavailable(servedAt,
+      "dashboard producer feed payload unreadable");
+  const freshness = payload?.meta?.freshness || {};
+  const stateOf = (section) => {
+    const s = freshness[section]?.state;
+    return ["live", "stale", "unavailable"].includes(s)
+      ? s : "unavailable";
+  };
+  const fetchedOf = (section) =>
+    str(freshness[section]?.fetchedAt, 40);
+  const agendaNode = unwrapValue(data.agenda);
+  const agendaInner = agendaNode?.agenda &&
+    typeof agendaNode.agenda === "object"
+    ? agendaNode.agenda : agendaNode;
+  const travelNode = unwrapValue(data.travel);
+  const agendaState = agendaInner &&
+    (Array.isArray(agendaInner.today) ||
+     Array.isArray(agendaInner.upcoming))
+    ? stateOf("agenda") : "unavailable";
+  const travelState = travelNode && Array.isArray(travelNode.items)
+    ? stateOf("travel") : "unavailable";
+  if (agendaState === "unavailable" && travelState === "unavailable")
+    return todayUnavailable(servedAt,
+      "agenda and bus plan unavailable");
+  const facts = {
+    ok: true, component: "today",
+    date: str(travelNode?.date, 20) ||
+      (fetchedOf("agenda") ? chicagoDateOf(fetchedOf("agenda")) : null),
+    served_at: servedAt,
+    agenda: {
+      state: agendaState, fetched_at: fetchedOf("agenda"),
+      today: agendaState === "unavailable" ? []
+        : (agendaInner.today || [])
+          .map((e) => trimAgendaEvent(e, false)).filter(Boolean)
+          .slice(0, 12),
+      upcoming: agendaState === "unavailable" ? []
+        : (agendaInner.upcoming || [])
+          .map((e) => trimAgendaEvent(e, true)).filter(Boolean)
+          .slice(0, 3),
+    },
+    travel: {
+      state: travelState, fetched_at: fetchedOf("travel"),
+      generated_at: travelState === "unavailable" ? null
+        : str(travelNode.generated_at, 40),
+      realtime: travelState !== "unavailable" &&
+        travelNode.realtime === true,
+      items: travelState === "unavailable" ? []
+        : travelNode.items.map(trimTravelItem).filter(Boolean)
+          .slice(0, 8),
+    },
+  };
+  if (ttl > 0) todayFactsCache = { key, at: nowMs, facts };
+  return facts;
+}
+
 /** widget catalogue: component id -> versions. latest is the
  * default manifest pin; admin pin overrides (rollback).
  * dispatch per component: source is static for facts widgets
@@ -597,6 +1080,13 @@ export const SCRIPTABLE_WIDGETS = {
     versions: ["1.0.0"],
     source: (version) => statusWidgetSource(version),
     facts: (vars, opts) => statusFacts(vars, opts),
+  },
+  "today": {
+    component: "today",
+    latest: "1.0.0",
+    versions: ["1.0.0"],
+    source: (version) => todayWidgetSource(version),
+    facts: (vars, opts) => todayFacts(vars, opts),
   },
 };
 
@@ -904,7 +1394,7 @@ export function createScriptableHandler(vars = {}, opts = {}) {
 export const BOOTSTRAP_SOURCE = `// casu bootstrap — paste once into scriptable, name it "casu".
 // one script, every casu widget: each home/lock slot (or stack
 // slot) selects this script and sets its widget parameter to a
-// component id (sober-counts, status, ...). no parameter means
+// component id (sober-counts, status, today, ...). no parameter means
 // sober-counts, so the existing counts slot keeps working.
 // fetches the manifest (and facts, when the widget declares
 // them) from casuconsulto, caches the versioned widget script
@@ -983,8 +1473,8 @@ async function loadCachedFacts() {
       const modified = fm.modificationDate(factsPath);
       if (modified) ageS = (Date.now() - modified.getTime()) / 1000;
     } catch (e) {}
-    if (ageS == null && facts.as_of) {
-      const parsed = Date.parse(facts.as_of);
+    if (ageS == null && (facts.as_of || facts.served_at)) {
+      const parsed = Date.parse(facts.as_of || facts.served_at);
       if (parsed) ageS = (Date.now() - parsed) / 1000;
     }
     return { facts, ageS };

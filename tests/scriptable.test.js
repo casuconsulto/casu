@@ -5,8 +5,10 @@ import path from "node:path";
 import { createScriptableHandler, countsWidgetSource,
   statusWidgetSource, statusFacts, classifyProbeStatus,
   probeHosts, resetStatusProbeCache, SCRIPTABLE_WIDGETS,
+  todayWidgetSource, todayFacts, resetTodayFactsCache,
   BOOTSTRAP_SOURCE, mintToken, verifyToken } from "../src/scriptable.js";
 import { streakDay, countsFacts, countsText, countsHtml, statusText,
+  todayText,
   negotiateComponent, renderComponentAs, validateComponentRegistry,
   SCRIPTABLE_ADAPTER } from "../src/components.js";
 
@@ -736,4 +738,388 @@ describe("bootstrap: parameter + facts cache/offline", () => {
     expect(BOOTSTRAP_SOURCE).toContain("facts_url");
     expect(BOOTSTRAP_SOURCE).not.toContain("2026-09-14");
   });
+});
+
+// ---------- today widget: lkg agenda + bus plan ----------
+// synthetic fixtures only: no real appointments anywhere here.
+
+const TODAY_NOW = Date.parse("2027-01-02T16:00:00Z"); // 10:00 chicago
+function producerPayload(over = {}) {
+  const chain = (leave, arrive, slack) => ({
+    leave, arrive_at: arrive, slack_min: slack, realtime: true,
+    score: 99, pattern_id: "junk-pattern", note: "junk-note",
+    components: [{ junk: true }], reasons: ["junk-reason"],
+    legs: [{ mode: "bus", route: "7", depart: leave,
+      arrive, from: "Alpha Stop", to: "Beta Stop",
+      realtime: true, junk_leg: "x" }],
+  });
+  return {
+    ok: true,
+    data: {
+      agenda: { live: true, travelEvents: [{ junk: 1 }],
+        agenda: {
+          today: [
+            { time: "09:00", title: "Synthetic Past", detail: "done" },
+            { time: "17:00", title: "Synthetic Next", detail: "bring card" },
+            { time: "19:30", title: "Synthetic Later", detail: "" },
+          ],
+          upcoming: [1, 2, 3, 4].map((n) => ({
+            date: `2027-01-0${n + 2}`, title: `Synthetic Up ${n}`,
+            detail: "" })),
+        } },
+      travel: { date: "2027-01-02",
+        generated_at: "2027-01-02T15:55:00Z", source: "synthetic",
+        realtime: true,
+        items: [{ name: "Synthetic Next", start: "17:00",
+          end: "18:00", place: "Beta", destination_id: "junk-dest",
+          out: { junk: 1 }, back: { junk: 2 },
+          chains: [
+            chain("16:50", "17:10", 1),
+            chain("16:20", "16:45", 15),
+            chain("16:35", "16:58", 2),
+            chain("15:50", "16:15", 45),
+          ],
+          chosen: chain("16:20", "16:45", 15),
+          return_chain: chain("18:10", "18:35", 5),
+          fallback: "synthetic fallback text",
+        }] },
+      affect: { junk: "never read" },
+    },
+    meta: { freshness: {
+      agenda: { state: "live", fetchedAt: "2027-01-02T15:58:00Z" },
+      travel: { state: "stale", fetchedAt: "2027-01-02T15:55:00Z" },
+    } },
+    ...over,
+  };
+}
+const todayFetch = (payload, calls = []) => async (url, init = {}) => {
+  calls.push({ url: String(url), headers: init.headers || {} });
+  return { status: 200, json: async () => payload };
+};
+const todayVars = { DASHBOARD_PRODUCER_TOKEN: "test-dash-token" };
+
+describe("today facts (producer-feed lkg extraction + trim)", () => {
+  test("extracts agenda/travel/freshness, trims junk, caps", async () => {
+    resetTodayFactsCache();
+    const calls = [];
+    const f = await todayFacts(todayVars,
+      { now: TODAY_NOW, fetchImpl: todayFetch(producerPayload(), calls) });
+    expect(f.ok).toBe(true);
+    expect(f.component).toBe("today");
+    expect(f.date).toBe("2027-01-02");
+    expect(calls.length).toBe(1);
+    expect(calls[0].url).toBe(
+      "https://dashboard.casuconsulto.click/api/dashboard/producer-feed?scope=public");
+    expect(calls[0].headers.authorization).toBe("Bearer test-dash-token");
+    expect(f.agenda.state).toBe("live");
+    expect(f.agenda.fetched_at).toBe("2027-01-02T15:58:00Z");
+    expect(f.agenda.today.map((e) => e.title))
+      .toEqual(["Synthetic Past", "Synthetic Next", "Synthetic Later"]);
+    expect(f.agenda.upcoming.length).toBe(3); // cap 3
+    expect(f.travel.state).toBe("stale");
+    expect(f.travel.realtime).toBe(true);
+    const item = f.travel.items[0];
+    expect(item.chosen.leave).toBe("16:20");
+    expect(item.next.map((c) => c.leave)).toEqual(["16:35", "16:50"]);
+    expect(item.return_chain.leave).toBe("18:10");
+    expect(item.fallback).toBe("synthetic fallback text");
+    expect(item.chosen.legs).toEqual([{ mode: "bus", route: "7",
+      depart: "16:20", arrive: "16:45",
+      from: "Alpha Stop", to: "Beta Stop" }]);
+    const wire = JSON.stringify(f);
+    for (const junk of ["junk-pattern", "junk-note", "junk-reason",
+      "junk-dest", "junk_leg", "components", "pattern_id",
+      "destination_id", "affect", "test-dash-token"])
+      expect(wire).not.toContain(junk);
+    expect(wire.length).toBeLessThan(4096);
+    // brief memo: second call inside ttl does not refetch
+    const again = await todayFacts(todayVars,
+      { now: TODAY_NOW + 30000,
+        fetchImpl: todayFetch(producerPayload(), calls) });
+    expect(again).toBe(f);
+    expect(calls.length).toBe(1);
+    // text floor: stale labeled, as-of shown, bus line present
+    const text = todayText(f);
+    expect(text).toContain("◆ stale");
+    expect(text).toContain("as of 2027-01-02T15:55:00Z");
+    expect(text).toContain("leave 16:20");
+    expect(todayText(null)).toContain("▲ today unavailable");
+  });
+
+  test("unavailable shapes: token, http, unreachable, both-down", async () => {
+    resetTodayFactsCache();
+    const noToken = await todayFacts({}, { now: TODAY_NOW,
+      fetchImpl: todayFetch(producerPayload()) });
+    expect(noToken.ok).toBe(false);
+    expect(noToken.agenda.state).toBe("unavailable");
+    expect(noToken.travel.items).toEqual([]);
+    const http = await todayFacts(todayVars, { now: TODAY_NOW,
+      fetchImpl: async () => ({ status: 500, json: async () => ({}) }) });
+    expect(http.ok).toBe(false);
+    expect(http.error).toContain("http 500");
+    const down = await todayFacts(todayVars, { now: TODAY_NOW,
+      fetchImpl: async () => { throw new Error("connect ECONNREFUSED"); } });
+    expect(down.ok).toBe(false);
+    expect(down.error).toContain("unreachable");
+    const bothDown = producerPayload();
+    bothDown.meta.freshness.agenda.state = "unavailable";
+    bothDown.meta.freshness.travel.state = "unavailable";
+    const bd = await todayFacts(todayVars, { now: TODAY_NOW,
+      fetchImpl: todayFetch(bothDown) });
+    expect(bd.ok).toBe(false);
+  });
+
+  test("partial: travel unavailable is ok:true, distinct from empty", async () => {
+    resetTodayFactsCache();
+    const p = producerPayload();
+    p.meta.freshness.travel.state = "unavailable";
+    const f = await todayFacts(todayVars,
+      { now: TODAY_NOW, fetchImpl: todayFetch(p) });
+    expect(f.ok).toBe(true);
+    expect(f.travel.state).toBe("unavailable");
+    expect(f.travel.items).toEqual([]);
+    expect(f.agenda.today.length).toBe(3);
+    expect(todayText(f)).toContain("▲ bus plan unavailable");
+    // date falls back to agenda fetchedAt chicago date
+    const p2 = producerPayload();
+    delete p2.data.travel.date;
+    resetTodayFactsCache();
+    const f2 = await todayFacts(todayVars,
+      { now: TODAY_NOW, fetchImpl: todayFetch(p2) });
+    expect(f2.date).toBe("2027-01-02");
+    // CASU_SCRIPTABLE_DASH_TOKEN wins over DASHBOARD_PRODUCER_TOKEN
+    resetTodayFactsCache();
+    const calls = [];
+    await todayFacts({ CASU_SCRIPTABLE_DASH_TOKEN: "a-token",
+      DASHBOARD_PRODUCER_TOKEN: "b-token",
+      CASU_SCRIPTABLE_DASH_BASE: "https://dash.example.test/" },
+      { now: TODAY_NOW, fetchImpl: todayFetch(producerPayload(), calls) });
+    expect(calls[0].url).toStartWith("https://dash.example.test/");
+    expect(calls[0].headers.authorization).toBe("Bearer a-token");
+  });
+});
+
+describe("today widget face", () => {
+  const iso = (ms) => new Date(ms).toISOString();
+  const chicagoDate = (ms) => {
+    const parts = new Intl.DateTimeFormat("en-CA",
+      { timeZone: "America/Chicago", year: "numeric",
+        month: "2-digit", day: "2-digit" }).formatToParts(new Date(ms));
+    const get = (t) => parts.find((p) => p.type === t).value;
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  };
+  function faceFacts(over = {}) {
+    const now = Date.now();
+    const chain = (leaveMs) => ({ leave: iso(leaveMs),
+      arrive_at: iso(leaveMs + 25 * 60000), slack_min: 12,
+      realtime: false,
+      legs: [{ mode: "bus", route: "7", depart: iso(leaveMs),
+        arrive: iso(leaveMs + 25 * 60000),
+        from: "Alpha Stop", to: "Beta Stop" }] });
+    return { ok: true, component: "today", date: chicagoDate(now),
+      served_at: iso(now),
+      agenda: { state: "live", fetched_at: iso(now - 2 * 60000),
+        today: [
+          { time: iso(now - 3600000), title: "Synthetic Past", detail: "" },
+          { time: iso(now + 2 * 3600000), title: "Synthetic Next",
+            detail: "bring card" },
+          { time: iso(now + 4 * 3600000), title: "Synthetic Later",
+            detail: "" },
+        ],
+        upcoming: [{ date: "2099-01-03", title: "Synthetic Up",
+          detail: "" }] },
+      travel: { state: "live", fetched_at: iso(now - 2 * 60000),
+        generated_at: iso(now - 5 * 60000), realtime: false,
+        items: [{ name: "Synthetic Next",
+          start: iso(now + 2 * 3600000), end: null, place: "Beta",
+          chosen: chain(now + 90 * 60000),
+          next: [chain(now + 105 * 60000)],
+          return_chain: chain(now + 3 * 3600000),
+          fallback: "synthetic fallback text" }] },
+      ...over };
+  }
+
+  test("every family: next event + leave-by, as-of, footer", async () => {
+    const src = todayWidgetSource("1.0.0");
+    expect(() => new Function(src)).not.toThrow();
+    expect(src).not.toContain("Synthetic Next"); // facts never baked
+    const facts = faceFacts();
+    const acc = await runWidgetSource(src, "accessoryRectangular",
+      { __casuFacts: facts });
+    expect(acc.texts.join(" ")).toContain("Synthetic Next");
+    expect(acc.texts.join(" ")).toContain("leave");
+    expect(acc.texts.join(" ")).toContain("as of");
+    const small = await runWidgetSource(src, "small",
+      { __casuFacts: facts });
+    expect(small.texts.join(" | ")).toContain("Synthetic Next");
+    expect(small.texts.join(" | ")).toContain("3 events today");
+    expect(small.texts.join(" | ")).toContain("casu · today v1.0.0");
+    const med = await runWidgetSource(src, "medium",
+      { __casuFacts: facts });
+    const medText = med.texts.join(" | ");
+    expect(medText).toContain("■ today · as of");
+    expect(medText).toContain("Synthetic Past");
+    expect(medText).toContain("past");
+    expect(medText).toContain("leave");
+    expect(medText).toContain("7");
+    expect(medText).toContain("slack 12m");
+    // refresh: min(next leave +90m, next event +2h, +30m) = +30m
+    const mins = (med.widget.refreshAfterDate - Date.now()) / 60000;
+    expect(mins).toBeGreaterThan(29);
+    expect(mins).toBeLessThanOrEqual(30);
+    const large = await runWidgetSource(src, "large",
+      { __casuFacts: facts });
+    const largeText = large.texts.join(" | ");
+    expect(largeText).toContain("Alpha Stop");
+    expect(largeText).toContain("next departures");
+    expect(largeText).toContain("return leave");
+    expect(largeText).toContain("fallback: synthetic fallback text");
+    expect(largeText).toContain("upcoming");
+    expect(largeText).toContain("Synthetic Up");
+  });
+
+  test("stale / yesterday / unavailable / empty / no-bus distinct", async () => {
+    const src = todayWidgetSource("1.0.0");
+    const now = Date.now();
+    const stale = faceFacts();
+    stale.agenda.fetched_at = iso(now - 20 * 60000);
+    stale.travel.fetched_at = iso(now - 20 * 60000);
+    const st = await runWidgetSource(src, "medium",
+      { __casuFacts: stale });
+    expect(st.texts.join(" | ")).toContain("◆ stale · today · as of");
+    const staleState = faceFacts();
+    staleState.travel.state = "stale";
+    const ss = await runWidgetSource(src, "medium",
+      { __casuFacts: staleState });
+    expect(ss.texts.join(" | ")).toContain("◆ stale");
+    const yesterday = faceFacts();
+    yesterday.date = chicagoDate(now - 86400000);
+    const y = await runWidgetSource(src, "medium",
+      { __casuFacts: yesterday });
+    expect(y.texts.join(" | ")).toContain("▲ yesterday's plan · as of");
+    const un = await runWidgetSource(src, "medium", { __casuFacts: null });
+    expect(un.texts.join(" ")).toContain("▲ today unavailable");
+    const empty = faceFacts();
+    empty.agenda.today = [];
+    empty.travel.items = [];
+    const em = await runWidgetSource(src, "medium",
+      { __casuFacts: empty });
+    expect(em.texts.join(" | ")).toContain("● no events today");
+    const agendaDown = faceFacts();
+    agendaDown.agenda = { state: "unavailable", fetched_at: null,
+      today: [], upcoming: [] };
+    const ad = await runWidgetSource(src, "medium",
+      { __casuFacts: agendaDown });
+    expect(ad.texts.join(" | ")).toContain("▲ agenda unavailable");
+    expect(ad.texts.join(" | ")).not.toContain("no events today");
+    const noBus = faceFacts();
+    noBus.travel.items = [];
+    const nb = await runWidgetSource(src, "medium",
+      { __casuFacts: noBus });
+    expect(nb.texts.join(" | ")).toContain("■ no bus plan for this");
+    const travelDown = faceFacts();
+    travelDown.travel = { state: "unavailable", fetched_at: null,
+      generated_at: null, realtime: false, items: [] };
+    const td = await runWidgetSource(src, "medium",
+      { __casuFacts: travelDown });
+    expect(td.texts.join(" | ")).toContain("▲ bus plan unavailable");
+    expect(td.texts.join(" | ")).not.toContain("no bus plan for this");
+    const noChain = faceFacts();
+    noChain.travel.items[0].chosen = null;
+    noChain.travel.items[0].next = [];
+    const nc = await runWidgetSource(src, "medium",
+      { __casuFacts: noChain });
+    expect(nc.texts.join(" | ")).toContain("◆ no bus chain for this");
+  });
+
+  test("passed leave-by drops to next chain; refresh at leave-by", async () => {
+    const src = todayWidgetSource("1.0.0");
+    const now = Date.now();
+    const facts = faceFacts();
+    facts.travel.items[0].chosen.leave = iso(now - 10 * 60000);
+    facts.travel.items[0].next[0].leave = iso(now + 10 * 60000);
+    const med = await runWidgetSource(src, "medium",
+      { __casuFacts: facts });
+    const mins = (med.widget.refreshAfterDate - Date.now()) / 60000;
+    expect(mins).toBeGreaterThan(9);
+    expect(mins).toBeLessThanOrEqual(10);
+    // HH:MM plan times parse against the plan date (device-local;
+    // pin plan date to device date so the subcase is tz-stable)
+    const hhmm = faceFacts();
+    const d = new Date();
+    hhmm.date = `${d.getFullYear()}-${String(d.getMonth() + 1)
+      .padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    hhmm.agenda.today = [{ time: "23:59", title: "Synthetic Late",
+      detail: "" }];
+    hhmm.travel.items = [];
+    const hm = await runWidgetSource(src, "medium",
+      { __casuFacts: hhmm });
+    expect(hm.texts.join(" | ")).toContain("23:59 Synthetic Late");
+  });
+
+  test("today negotiates scriptable, private text floor", () => {
+    expect(validateComponentRegistry()).toBe(true);
+    expect(negotiateComponent("today",
+      { capabilities: ["scriptable", "text"] }).rendering)
+      .toBe("scriptable");
+    expect(negotiateComponent("today", { capabilities: ["deck"] })
+      .rendering).toBe("text");
+    expect(SCRIPTABLE_WIDGETS.today.latest).toBe("1.0.0");
+    expect(SCRIPTABLE_WIDGETS.today.versions).toEqual(["1.0.0"]);
+  });
+});
+
+describe("handler: today manifest/facts auth-gated", () => {
+  const call = (h, method, rel, { token, body } = {}) => {
+    const url = new URL("https://api.example.test" + rel);
+    return h(new Request(url, { method,
+      headers: { "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined }),
+      url.pathname.replace(/^\/casu/, ""), url);
+  };
+  test("401 unauth, facts_url manifest, trimmed facts, no token leak",
+    async () => {
+      resetTodayFactsCache();
+      const h = createScriptableHandler({
+        CASU_BASE: "/casu", CASU_ENV: "prod",
+        CASU_SCRIPTABLE_STORE: path.join(
+          fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-")),
+          "store.json"),
+        CASU_SCRIPTABLE_SIGNING_SECRET: "test-signing",
+        CASU_SCRIPTABLE_ADMIN_TOKEN: "test-admin",
+        DASHBOARD_PRODUCER_TOKEN: "test-dash-token",
+      }, { fetchImpl: todayFetch(producerPayload()),
+        now: () => TODAY_NOW });
+      expect((await call(h, "GET",
+        "/casu/scriptable/facts/today.json")).status).toBe(401);
+      const secret = "c".repeat(64);
+      const en = await (await call(h, "POST", "/casu/scriptable/enroll",
+        { body: { label: "iphone", secret } })).json();
+      await call(h, "POST", "/casu/scriptable/approve",
+        { token: "test-admin", body: { code: en.pairing_code } });
+      const st = await (await call(h, "GET",
+        "/casu/scriptable/enroll/status", { token: secret })).json();
+      const man = await (await call(h, "GET",
+        "/casu/scriptable/manifest.json?component=today",
+        { token: st.token })).json();
+      expect(man.version).toBe("1.0.0");
+      expect(man.facts_url).toBe(
+        "https://api.casuconsulto.click/casu/scriptable/facts/today.json");
+      const script = await call(h, "GET",
+        "/casu/scriptable/script/today/1.0.0.js", { token: st.token });
+      expect(script.status).toBe(200);
+      const scriptText = await script.text();
+      expect(scriptText).toContain("buildTodayWidget");
+      expect(scriptText).not.toContain("Synthetic Next");
+      expect(scriptText).not.toContain("test-dash-token");
+      expect(scriptText).not.toContain(st.token);
+      const factsRes = await call(h, "GET",
+        "/casu/scriptable/facts/today.json", { token: st.token });
+      expect(factsRes.status).toBe(200);
+      const facts = await factsRes.json();
+      expect(facts.component).toBe("today");
+      expect(facts.agenda.today.length).toBe(3);
+      expect(JSON.stringify(facts)).not.toContain("test-dash-token");
+    });
 });

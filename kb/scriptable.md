@@ -34,3 +34,17 @@ manifest delivery:
 - cli `casu scriptable status|devices|approve|revoke|pin`;
   admin token file ~/.config/casu/CASU_SCRIPTABLE_ADMIN_TOKEN,
   base override `CASU_SCRIPTABLE_URL`.
+- multi-widget (2027-01-01): one bootstrap, `args.widgetParameter`
+  selects component id (default sober-counts). facts widgets get
+  auth-gated `GET /scriptable/facts/<id>.json` (same device gate),
+  manifest `facts_url`, bootstrap caches facts beside the script,
+  passes `__casuFacts`/`__casuFactsNote`; only ok:true overwrites
+  cache, failure serves cached + stale age note.
+- status v1.0.0: registry-doctor picked fields + cached host probe
+  (10m ttl stale-while-revalidate, cold = probe pending).
+- today v1.0.0: appointments + lkg bus plan from dashboard
+  producer feed `scope=public` (bearer `DASHBOARD_PRODUCER_TOKEN`
+  or `CASU_SCRIPTABLE_DASH_TOKEN`, base
+  `CASU_SCRIPTABLE_DASH_BASE`); trimmed server-side, private,
+  auth-served oz phone only, never logged. oz ruling: lkg +
+  occasional recheck, never live-fetch on render.

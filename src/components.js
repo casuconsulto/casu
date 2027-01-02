@@ -465,6 +465,75 @@ COMPONENTS["status"] = {
   anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
 };
 
+/** today text floor from the facts shape served at
+ * /scriptable/facts/today.json (src/scriptable.js). private:
+ * appointments + bus plan, auth-served to oz's phone only;
+ * this floor is for private surfaces, never public. empty vs
+ * unavailable vs no-bus-plan are distinct; as-of always shown.
+ * props is the facts object (or {facts}). */
+export function todayText(props = {}) {
+  const f = props?.facts ?? props;
+  if (!f || f.ok !== true)
+    return `▲ today unavailable${f?.error ? ` · ${f.error}` : " · no facts"}`;
+  const lines = [];
+  const fetched = [f.agenda?.fetched_at, f.travel?.fetched_at]
+    .filter(Boolean).sort();
+  const stale = f.agenda?.state === "stale" || f.travel?.state === "stale";
+  lines.push(`${stale ? "◆ stale" : "■ today"} · ${f.date || "date unknown"}` +
+    ` · as of ${fetched[0] || "unknown"}`);
+  if (f.agenda?.state === "unavailable")
+    lines.push("▲ agenda unavailable");
+  else if (!f.agenda?.today?.length)
+    lines.push("● no events today");
+  else for (const e of f.agenda.today)
+    lines.push(`▸ ${e.time || ""} ${e.title || ""}`.trim() +
+      (e.detail ? ` · ${e.detail}` : ""));
+  for (const e of f.agenda?.upcoming || [])
+    lines.push(`▸ ${e.date || ""} ${e.title || ""}`.trim());
+  if (f.travel?.state === "unavailable")
+    lines.push("▲ bus plan unavailable");
+  else if (!f.travel?.items?.length)
+    lines.push("■ no bus plan for this");
+  else for (const item of f.travel.items) {
+    const c = item.chosen;
+    lines.push(c
+      ? `▸ bus ${item.name || ""} · leave ${c.leave} · arrive ${c.arrive_at}` +
+        (c.slack_min != null ? ` · slack ${c.slack_min}m` : "")
+      : `◆ no bus chain for ${item.name || "this"}`);
+    for (const n of item.next || [])
+      lines.push(`▸ next bus · leave ${n.leave} · arrive ${n.arrive_at}`);
+    if (item.return_chain)
+      lines.push(`▸ return · leave ${item.return_chain.leave}` +
+        ` · arrive ${item.return_chain.arrive_at}`);
+    if (item.fallback)
+      lines.push(`◆ fallback · ${typeof item.fallback === "string"
+        ? item.fallback : item.fallback.leave || "see plan"}`);
+  }
+  return lines.join("\n");
+}
+export function todayHtml(props = {}) {
+  const lines = todayText(props).split("\n");
+  return `<div class="today" data-today>` +
+    lines.map((l, i) => i === 0
+      ? `<div><strong>${esc(l)}</strong></div>`
+      : `<div>${esc(l)}</div>`).join("") + `</div>`;
+}
+
+// today: third scriptable payload (slice 2 of 4 widgets,
+// 2027-01-01). appointments + last-known-good bus plan from
+// the dashboard producer feed, trimmed server-side, served
+// auth-gated to oz's phone only; never public, never logged.
+COMPONENTS["today"] = {
+  render: todayHtml,
+  purpose: "today at a glance: appointments plus last-known-good bus plan with leave-by, as-of and stale always labeled",
+  when: "oz's phone widget and private glance surfaces answering what is next today and when to leave",
+  how: "props is the today facts object (date, agenda today/upcoming, travel items with chosen/next/return chains, freshness states); scriptable rendering is the ios widget face, text is the floor",
+  shadow: "stale or yesterday's plan dressed as today's; unavailable folded into no events; live-fetch on render; appointments on any public surface; color-alone freshness",
+  nojs: "server-rendered today lines in markup, readable without js (private surfaces only)",
+  data: "today facts object from /scriptable/facts/today.json (see how); private, auth-served only",
+  anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+};
+
 /** role + preference + text + actions per component. text is
  * mandatory; preference names declared renderings only. */
 const GENERAL = {
@@ -534,6 +603,12 @@ const GENERAL = {
     text: statusText,
     actions: [],
   },
+  "today": {
+    role: { job: "appointments + bus leave-by at a glance with as-of/stale labeled", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (appointments are private, auth-served to oz's phone only) or calendar editing", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    preference: ["scriptable", "widget", "ssr", "text"],
+    text: todayText,
+    actions: [],
+  },
 };
 
 const BUILDERS = {
@@ -557,6 +632,7 @@ const BUILDERS = {
   "error-report": { enhance: enhanceNone },
   "sober-counts": { enhance: enhanceNone },
   "status": { enhance: enhanceNone },
+  "today": { enhance: enhanceNone },
 };
 
 /** actions for a rendering, permission-checked: runnable only
