@@ -534,6 +534,68 @@ COMPONENTS["today"] = {
   anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
 };
 
+/** queue text floor from the facts shape served at
+ * /scriptable/facts/queue.json (src/scriptable.js). truncated
+ * label+phase only — note/owner/id/endpoint/history never
+ * ship. empty vs unavailable vs partial (stale-only, old
+ * zombies count-only, capped items) are distinct; done/total
+ * beside every pct, pct null is no meter, never fake 0%.
+ * props is the facts object (or {facts}). */
+export function queueText(props = {}) {
+  const f = props?.facts ?? props;
+  if (!f || f.ok !== true)
+    return `▲ queue unavailable${f?.error ? ` · ${f.error}` : " · no facts"}`;
+  const c = f.counts || {};
+  const fresh = c.fresh || 0, stale = c.stale || 0;
+  const old = c.old || 0, done2h = c.done_2h || 0;
+  const live = fresh + stale + old;
+  const refMs = Number.isFinite(f.generated_at)
+    ? f.generated_at : Date.now();
+  const age = (upd) => upd == null ? "age unknown"
+    : ageLabel(Math.max(0, (refMs - upd) / 1000));
+  const lines = [`▶ ${fresh} fresh · ◆ ${stale + old} stale` +
+    (old ? ` (${old} stale >24h, count only)` : "") +
+    (done2h ? ` · ■ ${done2h} finished last 2h` : "")];
+  if (!live) lines.push("● queue empty · nothing live");
+  else if (!fresh) lines.push("◆ nothing fresh · stale live only");
+  for (const item of f.items || [])
+    lines.push(`${item.stale ? "◆ stale" : "▶ fresh"} ${item.label}` +
+      (item.phase ? ` · ${item.phase}` : "") +
+      ` · ${item.kind || "agent"}` +
+      (item.pct == null ? " · ■ no meter"
+        : ` · ${item.done}/${item.total} · ${item.pct}%`) +
+      ` · ${age(item.upd)}`);
+  const hidden = live - (f.items || []).length;
+  if (hidden > 0)
+    lines.push(`▸ +${hidden} more live not shown` +
+      (old ? ` (incl. ${old} stale >24h, count only)` : ""));
+  for (const r of f.recent || [])
+    lines.push(`■ ${r.label} · ${r.kind || "other"} · ${age(r.upd)}`);
+  return lines.join("\n");
+}
+export function queueHtml(props = {}) {
+  const lines = queueText(props).split("\n");
+  return `<div class="queue" data-queue>` +
+    lines.map((l, i) => i === 0
+      ? `<div><strong>${esc(l)}</strong></div>`
+      : `<div>${esc(l)}</div>`).join("") + `</div>`;
+}
+
+// queue: fourth scriptable payload (slice 3 of 4 widgets,
+// 2027-01-01). tx/agent progress from the progress store,
+// truncated label+phase only, auth-served to oz's phone only;
+// note/owner/id/endpoint/history never ship, never logged.
+COMPONENTS["queue"] = {
+  render: queueHtml,
+  purpose: "tx/agent progress queue at a glance: fresh vs stale live work with meters and ages, stale >24h zombies count-only, recently finished kinds",
+  when: "oz's phone widget and private glance surfaces answering what is running, what went stale, what just finished",
+  how: "props is the queue facts object (counts fresh/stale/old/done_2h, items label/phase/done/total/pct/kind/stale/upd, recent label/kind/upd); scriptable rendering is the ios widget face, text is the floor",
+  shadow: "notes/owners/ids/endpoints/history shipped to the phone; stale dressed as fresh; zombies listed as live work; fake 0% when total is 0; 100% live read as finished; zeros when the store is unreadable; color-alone freshness",
+  nojs: "server-rendered queue lines in markup, readable without js (private surfaces only)",
+  data: "queue facts object from /scriptable/facts/queue.json (see how); truncated label+phase only, private, auth-served only",
+  anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+};
+
 /** role + preference + text + actions per component. text is
  * mandatory; preference names declared renderings only. */
 const GENERAL = {
@@ -609,6 +671,12 @@ const GENERAL = {
     text: todayText,
     actions: [],
   },
+  "queue": {
+    role: { job: "fresh vs stale tx/agent progress at a glance with meters, ages, zombie count, recent finishes", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (progress labels are private-ish, auth-served to oz's phone only) or one report with history (progress-viewer)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    preference: ["scriptable", "widget", "ssr", "text"],
+    text: queueText,
+    actions: [],
+  },
 };
 
 const BUILDERS = {
@@ -633,6 +701,7 @@ const BUILDERS = {
   "sober-counts": { enhance: enhanceNone },
   "status": { enhance: enhanceNone },
   "today": { enhance: enhanceNone },
+  "queue": { enhance: enhanceNone },
 };
 
 /** actions for a rendering, permission-checked: runnable only

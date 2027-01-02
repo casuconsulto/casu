@@ -6,9 +6,10 @@ import { createScriptableHandler, countsWidgetSource,
   statusWidgetSource, statusFacts, classifyProbeStatus,
   probeHosts, resetStatusProbeCache, SCRIPTABLE_WIDGETS,
   todayWidgetSource, todayFacts, resetTodayFactsCache,
+  queueWidgetSource, queueFacts, queueTerminalKind,
   BOOTSTRAP_SOURCE, mintToken, verifyToken } from "../src/scriptable.js";
 import { streakDay, countsFacts, countsText, countsHtml, statusText,
-  todayText,
+  todayText, queueText,
   negotiateComponent, renderComponentAs, validateComponentRegistry,
   SCRIPTABLE_ADAPTER } from "../src/components.js";
 
@@ -1121,5 +1122,344 @@ describe("handler: today manifest/facts auth-gated", () => {
       expect(facts.component).toBe("today");
       expect(facts.agenda.today.length).toBe(3);
       expect(JSON.stringify(facts)).not.toContain("test-dash-token");
+    });
+});
+
+// ---------- queue widget: tx/agent progress ----------
+// synthetic fixtures only: no real labels/notes anywhere here.
+
+const QUEUE_NOW = Date.parse("2027-01-02T18:00:00Z");
+const qIso = (agoMs) => new Date(QUEUE_NOW - agoMs).toISOString();
+const qRow = (over = {}) => ({
+  id: "synthetic-id-junk", owner: "synthetic-owner-junk",
+  label: "synthetic job", class: "agent", phase: "building",
+  note: "synthetic-note-junk", done: 1, total: 4,
+  updated: qIso(60 * 1000), terminal: null, stale: false,
+  endpoint: "https://synthetic-endpoint-junk.example",
+  tx_id: "synthetic-tx-junk", history: [{ note: "history-junk" }],
+  ...over,
+});
+function queueRows() {
+  const rows = [];
+  // 6 fresh, updated desc shuffled; long label/phase, no-meter,
+  // 100%-live, and a machine row among them
+  rows.push(qRow({ label: "fresh older", updated: qIso(10 * 60e3) }));
+  rows.push(qRow({ label: "L".repeat(80), phase: "P".repeat(60),
+    updated: qIso(1 * 60e3), done: 3, total: 4 }));
+  rows.push(qRow({ label: "fresh no meter", done: 0, total: 0,
+    phase: null, updated: qIso(2 * 60e3) }));
+  rows.push(qRow({ label: "fresh full meter", done: 4, total: 4,
+    updated: qIso(3 * 60e3) }));
+  rows.push(qRow({ label: "fresh machine", class: "machine",
+    updated: qIso(30e3) }));
+  rows.push(qRow({ label: "fresh mid", updated: qIso(5 * 60e3) }));
+  // 4 stale-recent (stale, age <= 24h)
+  for (let i = 0; i < 4; i++)
+    rows.push(qRow({ label: `stale recent ${i}`, stale: true,
+      updated: qIso((i + 1) * 3600e3) }));
+  // 3 stale-old zombies (age > 24h): count only, never listed
+  for (let i = 0; i < 3; i++)
+    rows.push(qRow({ label: `zombie ${i}`, stale: true,
+      updated: qIso((25 + i * 24) * 3600e3) }));
+  // 5 finished within 2h, every kind; raw terminal text is junk
+  rows.push(qRow({ label: "finished done", terminal: "done: junk-raw",
+    updated: qIso(10 * 60e3) }));
+  rows.push(qRow({ label: "finished aborted",
+    terminal: "aborted: junk-raw", updated: qIso(20 * 60e3) }));
+  rows.push(qRow({ label: "finished failed",
+    terminal: "failed: junk-raw", updated: qIso(30 * 60e3) }));
+  rows.push(qRow({ label: "finished other",
+    terminal: "closed somehow junk-raw", updated: qIso(40 * 60e3) }));
+  rows.push(qRow({ label: "finished fifth", terminal: "done",
+    updated: qIso(50 * 60e3) }));
+  // outside the window: older, and future-dated
+  rows.push(qRow({ label: "finished long ago", terminal: "done",
+    updated: qIso(3 * 3600e3) }));
+  rows.push(qRow({ label: "finished future", terminal: "done",
+    updated: qIso(-3600e3) }));
+  return rows;
+}
+
+describe("queue facts (progress buckets, truncated label+phase)", () => {
+  test("bucketing, caps, pct-null, kind enum, no private fields", () => {
+    const f = queueFacts({}, { rows: queueRows(), now: QUEUE_NOW });
+    expect(f.ok).toBe(true);
+    expect(f.component).toBe("queue");
+    expect(f.generated_at).toBe(QUEUE_NOW);
+    expect(f.counts).toEqual(
+      { fresh: 6, stale: 4, old: 3, done_2h: 5 });
+    // items cap 8: all 6 fresh first (updated desc), then
+    // stale-recent; zombies count-only, never listed
+    expect(f.items.length).toBe(8);
+    expect(f.items.slice(0, 6).every((i) => !i.stale)).toBe(true);
+    expect(f.items.slice(6).every((i) => i.stale)).toBe(true);
+    expect(f.items[0].label).toBe("fresh machine");
+    expect(f.items[0].kind).toBe("machine");
+    expect(JSON.stringify(f)).not.toContain("zombie");
+    // truncation: label <= 48, phase <= 32
+    const long = f.items.find((i) => i.label.startsWith("LLL"));
+    expect(long.label.length).toBe(48);
+    expect(long.phase.length).toBe(32);
+    expect(long.pct).toBe(75);
+    // total=0: pct null, never a fake 0
+    const noMeter = f.items.find((i) => i.label === "fresh no meter");
+    expect(noMeter.pct).toBeNull();
+    expect(noMeter.phase).toBeNull();
+    expect(noMeter.done).toBe(0);
+    expect(noMeter.total).toBe(0);
+    // 100% live stays a live item, not a finish
+    const full = f.items.find((i) => i.label === "fresh full meter");
+    expect(full.pct).toBe(100);
+    expect(full.stale).toBe(false);
+    expect(f.recent.map((r) => r.label))
+      .not.toContain("fresh full meter");
+    // upd is epoch-ms
+    expect(f.items[0].upd).toBe(QUEUE_NOW - 30e3);
+    // recent cap 3, kind enum only, newest first
+    expect(f.recent.length).toBe(3);
+    expect(f.recent.map((r) => r.kind))
+      .toEqual(["done", "aborted", "failed"]);
+    expect(queueTerminalKind("error: x")).toBe("failed");
+    expect(queueTerminalKind("complete")).toBe("done");
+    expect(queueTerminalKind("whatever")).toBe("other");
+    // privacy: note/owner/id/endpoint/tx/history/raw terminal
+    // never ship
+    const shipped = JSON.stringify(f);
+    for (const junk of ["synthetic-note-junk", "synthetic-owner-junk",
+      "synthetic-id-junk", "synthetic-endpoint-junk",
+      "synthetic-tx-junk", "history-junk", "junk-raw"])
+      expect(shipped).not.toContain(junk);
+    for (const item of f.items)
+      expect(Object.keys(item).sort()).toEqual(
+        ["done", "kind", "label", "pct", "phase", "stale",
+          "total", "upd"]);
+  });
+  test("empty live store is ok zeros, distinct from unavailable", () => {
+    const f = queueFacts({}, { rows: [], now: QUEUE_NOW });
+    expect(f.ok).toBe(true);
+    expect(f.counts).toEqual(
+      { fresh: 0, stale: 0, old: 0, done_2h: 0 });
+    expect(f.items).toEqual([]);
+    expect(f.recent).toEqual([]);
+    expect(queueText(f)).toContain("● queue empty");
+  });
+  test("unreadable store is ok:false unavailable, never zeros", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-queue-"));
+    const file = path.join(dir, "progress.json");
+    fs.writeFileSync(file, "{not json");
+    const f = queueFacts({ CASU_PROGRESS_STORE: file },
+      { now: QUEUE_NOW });
+    expect(f.ok).toBe(false);
+    expect(f.error).toContain("unreadable");
+    expect(f.counts).toEqual(
+      { fresh: null, stale: null, old: null, done_2h: null });
+    expect(f.items).toEqual([]);
+    expect(queueText(f)).toContain("▲ queue unavailable");
+  });
+  test("store read in-process: class stale thresholds apply", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-queue-"));
+    const file = path.join(dir, "progress.json");
+    const rec = (id, over) => ({ id, owner: "synthetic",
+      label: id, class: "agent", phase: "building", note: "junk",
+      done: 1, total: 2, updated: qIso(60e3), terminal: null,
+      ...over });
+    fs.writeFileSync(file, JSON.stringify({
+      a: rec("synthetic fresh agent", {}),
+      // agent stale past 30m, still within 24h
+      b: rec("synthetic stale agent", { updated: qIso(31 * 60e3) }),
+      // machine stale past 2m
+      c: rec("synthetic stale machine",
+        { class: "machine", updated: qIso(3 * 60e3) }),
+      d: rec("synthetic zombie", { updated: qIso(48 * 3600e3) }),
+      e: rec("synthetic finished",
+        { terminal: "done", updated: qIso(5 * 60e3) }),
+    }));
+    const f = queueFacts({ CASU_PROGRESS_STORE: file },
+      { now: QUEUE_NOW });
+    expect(f.ok).toBe(true);
+    expect(f.counts).toEqual(
+      { fresh: 1, stale: 2, old: 1, done_2h: 1 });
+    expect(f.items.map((i) => i.label)).toEqual(
+      ["synthetic fresh agent", "synthetic stale machine",
+        "synthetic stale agent"]);
+    expect(JSON.stringify(f)).not.toContain("junk");
+  });
+});
+
+describe("queue widget face", () => {
+  const factsNow = () => queueFacts({},
+    { rows: queueRows().map((r) => ({
+        ...r,
+        updated: new Date(Date.now() -
+          (QUEUE_NOW - Date.parse(r.updated))).toISOString(),
+      })),
+      now: Date.now() });
+  test("every family: counts, items, meter, footer, ~10m refresh",
+    async () => {
+      const src = queueWidgetSource("1.0.0");
+      expect(() => new Function(src)).not.toThrow();
+      expect(src).not.toContain("fresh machine"); // facts not baked
+      const facts = factsNow();
+      const acc = await runWidgetSource(src, "accessoryRectangular",
+        { __casuFacts: facts });
+      // accessory stale counts recent + old zombies
+      expect(acc.texts.join(" ")).toContain("▶ 6 fresh · ◆ 7 stale");
+      const small = await runWidgetSource(src, "small",
+        { __casuFacts: facts });
+      const smallText = small.texts.join(" | ");
+      expect(smallText).toContain("▶ 6 fresh · ◆ 7 stale");
+      expect(smallText).toContain("◆ 3 stale >24h");
+      expect(smallText).toContain("▶ fresh fresh machine");
+      expect(smallText).toContain("1/4 · 25%");
+      expect(smallText).toContain("casu · queue v1.0.0");
+      const med = await runWidgetSource(src, "medium",
+        { __casuFacts: facts });
+      const medText = med.texts.join(" | ");
+      expect(medText).toContain("■ no meter");
+      expect(medText).toContain("4/4 · 100%");
+      expect(medText).toContain("more live not shown");
+      expect(medText).toContain("casu · queue v1.0.0");
+      const mins = (med.widget.refreshAfterDate - Date.now()) / 60000;
+      expect(mins).toBeGreaterThan(9);
+      expect(mins).toBeLessThanOrEqual(10);
+      const large = await runWidgetSource(src, "large",
+        { __casuFacts: facts,
+          __casuFactsNote: "◆ stale facts · cached 5m ago" });
+      const largeText = large.texts.join(" | ");
+      expect(largeText).toContain("◆ stale stale recent 0");
+      expect(largeText).toContain("incl. 3 stale >24h, count only");
+      expect(largeText).toContain("■ recently finished · last 2h (5)");
+      expect(largeText).toContain("■ finished done · done ·");
+      expect(largeText).toContain("■ finished aborted · aborted ·");
+      expect(largeText).toContain("stale facts");
+      expect(largeText).toContain("casu · queue v1.0.0");
+      expect(largeText).not.toContain("zombie");
+    });
+  test("empty / unavailable / stale-only partial are distinct",
+    async () => {
+      const src = queueWidgetSource("1.0.0");
+      const empty = queueFacts({}, { rows: [], now: Date.now() });
+      const e = await runWidgetSource(src, "medium",
+        { __casuFacts: empty });
+      expect(e.texts.join(" ")).toContain("● queue empty");
+      const un = await runWidgetSource(src, "medium",
+        { __casuFacts: null });
+      expect(un.texts.join(" ")).toContain("▲ queue unavailable");
+      const unFacts = queueFacts(
+        { CASU_PROGRESS_STORE: "/nonexistent-dir-queue/x.json" },
+        { now: Date.now() });
+      // missing store is unavailable, never an empty queue
+      expect(unFacts.ok).toBe(false);
+      expect(unFacts.counts.fresh).toBeNull();
+      const staleOnly = queueFacts({}, { now: Date.now(), rows: [
+        qRow({ label: "only stale", stale: true,
+          updated: new Date(Date.now() - 3600e3).toISOString() }),
+      ] });
+      const s = await runWidgetSource(src, "small",
+        { __casuFacts: staleOnly });
+      expect(s.texts.join(" | "))
+        .toContain("◆ nothing fresh · 1 stale live");
+      expect(s.texts.join(" | ")).not.toContain("queue empty");
+    });
+  test("100% live never reads as finished; pct null is no meter",
+    async () => {
+      const src = queueWidgetSource("1.0.0");
+      const facts = queueFacts({}, { now: Date.now(), rows: [
+        qRow({ label: "full but live", done: 2, total: 2,
+          updated: new Date(Date.now() - 60e3).toISOString() }),
+        qRow({ label: "no meter live", done: 0, total: 0,
+          updated: new Date(Date.now() - 120e3).toISOString() }),
+      ] });
+      const med = await runWidgetSource(src, "medium",
+        { __casuFacts: facts });
+      const text = med.texts.join(" | ");
+      expect(text).toContain("▶ fresh full but live");
+      expect(text).toContain("2/2 · 100%");
+      expect(text).not.toContain("finished");
+      expect(text).toContain("■ no meter");
+      expect(text).not.toContain("· 0%");
+    });
+  test("queue negotiates scriptable, text floor holds", () => {
+    expect(validateComponentRegistry()).toBe(true);
+    expect(negotiateComponent("queue",
+      { capabilities: ["scriptable", "text"] }).rendering)
+      .toBe("scriptable");
+    expect(negotiateComponent("queue", { capabilities: ["deck"] })
+      .rendering).toBe("text");
+    expect(SCRIPTABLE_WIDGETS.queue.latest).toBe("1.0.0");
+    expect(SCRIPTABLE_WIDGETS.queue.versions).toEqual(["1.0.0"]);
+    const text = queueText(queueFacts({},
+      { rows: queueRows(), now: QUEUE_NOW }));
+    expect(text).toContain("▶ 6 fresh · ◆ 7 stale");
+    expect(text).toContain("3 stale >24h, count only");
+    expect(text).toContain("■ finished done · done");
+    expect(text).not.toContain("synthetic-note-junk");
+  });
+});
+
+describe("handler: queue manifest/facts auth-gated", () => {
+  const call = (h, method, rel, { token, body } = {}) => {
+    const url = new URL("https://api.example.test" + rel);
+    return h(new Request(url, { method,
+      headers: { "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined }),
+      url.pathname.replace(/^\/casu/, ""), url);
+  };
+  test("401 unauth, facts_url manifest, trimmed facts, no leak",
+    async () => {
+      const dir = fs.mkdtempSync(
+        path.join(os.tmpdir(), "scriptable-queue-"));
+      const storeFile = path.join(dir, "progress.json");
+      fs.writeFileSync(storeFile, JSON.stringify({
+        a: { id: "a", owner: "synthetic-owner-junk",
+          label: "synthetic queued job", class: "agent",
+          phase: "building", note: "synthetic-note-junk",
+          done: 1, total: 4,
+          updated: new Date(QUEUE_NOW - 60e3).toISOString(),
+          terminal: null },
+      }));
+      const h = createScriptableHandler({
+        CASU_BASE: "/casu", CASU_ENV: "prod",
+        CASU_SCRIPTABLE_STORE: path.join(dir, "store.json"),
+        CASU_SCRIPTABLE_SIGNING_SECRET: "test-signing-secret",
+        CASU_SCRIPTABLE_ADMIN_TOKEN: "test-admin",
+        CASU_PROGRESS_STORE: storeFile,
+      }, { now: () => QUEUE_NOW });
+      expect((await call(h, "GET",
+        "/casu/scriptable/facts/queue.json")).status).toBe(401);
+      const secret = "d".repeat(64);
+      const en = await (await call(h, "POST",
+        "/casu/scriptable/enroll",
+        { body: { label: "iphone", secret } })).json();
+      await call(h, "POST", "/casu/scriptable/approve",
+        { token: "test-admin", body: { code: en.pairing_code } });
+      const st = await (await call(h, "GET",
+        "/casu/scriptable/enroll/status", { token: secret })).json();
+      const man = await (await call(h, "GET",
+        "/casu/scriptable/manifest.json?component=queue",
+        { token: st.token })).json();
+      expect(man.version).toBe("1.0.0");
+      expect(man.facts_url).toBe(
+        "https://api.casuconsulto.click/casu/scriptable/facts/queue.json");
+      expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
+      const script = await call(h, "GET",
+        "/casu/scriptable/script/queue/1.0.0.js", { token: st.token });
+      expect(script.status).toBe(200);
+      const scriptText = await script.text();
+      expect(scriptText).toContain("buildQueueWidget");
+      expect(scriptText).not.toContain("synthetic queued job");
+      expect(scriptText).not.toContain(st.token);
+      const factsRes = await call(h, "GET",
+        "/casu/scriptable/facts/queue.json", { token: st.token });
+      expect(factsRes.status).toBe(200);
+      const facts = await factsRes.json();
+      expect(facts.component).toBe("queue");
+      expect(facts.counts.fresh).toBe(1);
+      expect(facts.items[0].label).toBe("synthetic queued job");
+      expect(JSON.stringify(facts))
+        .not.toContain("synthetic-note-junk");
+      expect(JSON.stringify(facts))
+        .not.toContain("synthetic-owner-junk");
     });
 });

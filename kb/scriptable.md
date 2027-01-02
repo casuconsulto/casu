@@ -48,3 +48,11 @@ manifest delivery:
   `CASU_SCRIPTABLE_DASH_BASE`); trimmed server-side, private,
   auth-served oz phone only, never logged. oz ruling: lkg +
   occasional recheck, never live-fetch on render.
+- queue v1.0.0: tx/agent progress read in-process from the
+  progress store (`CASU_PROGRESS_STORE` or default), facts
+  ship truncated label (48) + phase (32) only — never note/
+  owner/id/endpoint/history, terminal text reduced to kind
+  enum. buckets fresh / stale-recent / stale-old >24h
+  (count only) / finished <=2h (cap 3); items cap 8
+  fresh-first; pct null when total=0; store missing/corrupt
+  is ok:false unavailable, never zeros. refresh ~10m.

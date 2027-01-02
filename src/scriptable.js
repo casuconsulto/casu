@@ -46,6 +46,16 @@
  * trims to 1-4kb, and serves auth-gated to oz's phone only.
  * appointments are private: never logged, never in repo/tests
  * (synthetic fixtures only), never on a public surface.
+ *
+ * fourth payload: queue (slice 3 of 4, 2027-01-01). tx/agent
+ * progress at a glance, read in-process from the progress
+ * store (src/progress.js list + splitLiveHistory). labels and
+ * phases may carry private-ish text, so facts ship truncated
+ * label + phase only — never note, owner, id, endpoint, or
+ * history — auth-served to oz's phone only, never logged.
+ * fresh / stale-recent / stale-old (>24h, count only, the
+ * zombie bucket) / recently finished are distinct; a store
+ * that cannot be read is ok:false unavailable, never zeros.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -53,6 +63,8 @@ import path from "node:path";
 import { createHash, createHmac, randomInt, randomUUID,
   timingSafeEqual } from "node:crypto";
 import { streakDay } from "./components.js";
+import { list as progressList, splitLiveHistory,
+  defaultStore as progressDefaultStore } from "./progress.js";
 
 export const SCRIPTABLE_USAGE =
   "casu scriptable status|devices|approve <pairing-code>|revoke <device-id>|pin <component> <version> (scriptable widget adapter; approve is oz pairing-code relay, admin token file ~/.config/casu/CASU_SCRIPTABLE_ADMIN_TOKEN)";
@@ -619,6 +631,172 @@ function buildTodayWidget(family, facts, factsNote, statusNote) {
 `;
 }
 
+/** queue widget source for one version. static script: facts
+ * arrive as globalThis.__casuFacts (truncated label+phase
+ * only). glyph + label carry meaning, never color alone:
+ * ▶ fresh, ◆ stale, ■ finished-kind. done/total sits beside
+ * every pct, and 100% on a live item never reads as finished
+ * (no terminal receipt, no done claim). age derives on-device
+ * from upd epoch-ms. empty (0 fresh, live store) vs
+ * unavailable vs partial (stale-only / old zombies / capped
+ * items) are distinct states. */
+export function queueWidgetSource(version) {
+  return `// casu widget: queue v${version} (scriptable rendering,
+// component registry). tx/agent progress facts fetched per
+// run by the bootstrap (auth-gated), never baked in; labels
+// truncated server-side, notes never ship; do not edit on phone.
+const VERSION = ${JSON.stringify(version)};
+function ageLabel(ms) {
+  if (ms == null || !isFinite(ms)) return "age unknown";
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 90) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  if (s < 86400) return (Math.round(s / 360) / 10) + "h ago";
+  return (Math.round(s / 8640) / 10) + "d ago";
+}
+function meter(done, total, pct) {
+  if (pct == null) return "■ no meter";
+  const filled = Math.round(pct / 10);
+  let bar = "";
+  for (let i = 0; i < 10; i++) bar += i < filled ? "█" : "░";
+  return bar + " " + done + "/" + total + " · " + pct + "%";
+}
+function itemLine(item) {
+  const glyph = item.stale ? "◆ stale" : "▶ fresh";
+  const bits = [glyph + " " + (item.label || "(unlabeled)")];
+  if (item.phase) bits.push(item.phase);
+  bits.push(item.kind || "agent");
+  bits.push(ageLabel(item.upd));
+  return bits.join(" · ");
+}
+function buildQueueWidget(family, facts, factsNote, statusNote) {
+  const w = new ListWidget();
+  w.backgroundColor = new Color("#0d1014");
+  w.setPadding(12, 14, 12, 14);
+  const ink = new Color("#f2f2f2");
+  const dim = new Color("#b8bcc4");
+  const line = (parent, text, size, bold, color) => {
+    const t = parent.addText(text);
+    t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+    t.textColor = color || ink;
+    t.minimumScaleFactor = 0.6;
+    return t;
+  };
+  const footer = () => line(w, "casu · queue v" + VERSION, 10, false, dim);
+  const note = statusNote || factsNote;
+  const f = facts && facts.ok === true ? facts : null;
+  if (!f) {
+    const why = facts && facts.error ? facts.error : "no facts fetched yet";
+    if (family && family.indexOf("accessory") === 0) {
+      line(w, "▲ queue unavailable", 13, true);
+    } else {
+      line(w, "▲ queue unavailable", family === "small" ? 16 : 20, true);
+      w.addSpacer(6);
+      line(w, why, 12, false, dim);
+      if (note) { w.addSpacer(6); line(w, note, 11, false, dim); }
+      w.addSpacer();
+      footer();
+    }
+    w.refreshAfterDate = new Date(Date.now() + 10 * 60 * 1000);
+    return w;
+  }
+  const c = f.counts || {};
+  const fresh = c.fresh || 0;
+  const staleRecent = c.stale || 0;
+  const old = c.old || 0;
+  const staleAll = staleRecent + old;
+  const done2h = c.done_2h || 0;
+  const items = f.items || [];
+  const recent = f.recent || [];
+  const liveTotal = fresh + staleAll;
+  const countsLine = "▶ " + fresh + " fresh · ◆ " + staleAll + " stale";
+  if (family && family.indexOf("accessory") === 0) {
+    line(w, countsLine +
+      (done2h ? " · ■ " + done2h + " done 2h" : ""), 13, true);
+  } else if (family === "small") {
+    line(w, "■ queue", 14, true, dim);
+    w.addSpacer();
+    line(w, countsLine, 17, true);
+    if (old) line(w, "◆ " + old + " stale >24h", 11, false, dim);
+    w.addSpacer(6);
+    if (!liveTotal) {
+      line(w, "● queue empty · nothing live", 13, false);
+    } else if (!fresh) {
+      line(w, "◆ nothing fresh · " + staleAll + " stale live", 13, false);
+      if (items.length) line(w, itemLine(items[0]), 11, false, dim);
+    } else if (items.length) {
+      line(w, itemLine(items[0]), 12, false);
+      line(w, meter(items[0].done, items[0].total, items[0].pct),
+        12, false, dim);
+    }
+    if (done2h) line(w, "■ " + done2h + " finished · last 2h",
+      11, false, dim);
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  } else {
+    const large = family === "large";
+    line(w, "■ queue · " + countsLine, 14, true, dim);
+    w.addSpacer(6);
+    if (!liveTotal) {
+      line(w, "● queue empty · nothing live", large ? 18 : 16, true);
+    } else {
+      if (!fresh)
+        line(w, "◆ nothing fresh · stale live only", 13, true);
+      const cap = large ? 8 : 4;
+      for (const item of items.slice(0, cap)) {
+        line(w, itemLine(item), large ? 12 : 13, !item.stale,
+          item.stale ? dim : ink);
+        line(w, "  " + meter(item.done, item.total, item.pct),
+          11, false, dim);
+      }
+      const shownLive = Math.min(items.length, cap);
+      const hiddenLive = liveTotal - shownLive;
+      if (hiddenLive > 0)
+        line(w, "▸ +" + hiddenLive + " more live not shown" +
+          (old ? " (incl. " + old + " stale >24h, count only)" : ""),
+          12, false, dim);
+      else if (old)
+        line(w, "◆ " + old + " stale >24h · count only", 12, false, dim);
+    }
+    if (large) {
+      w.addSpacer(8);
+      line(w, "■ recently finished · last 2h (" + done2h + ")",
+        12, true, dim);
+      if (recent.length) {
+        for (const r of recent.slice(0, 3))
+          line(w, "■ " + (r.label || "(unlabeled)") + " · " +
+            (r.kind || "other") + " · " + ageLabel(r.upd), 12, false);
+      } else line(w, "■ none finished in last 2h", 12, false, dim);
+    } else if (done2h) {
+      w.addSpacer(6);
+      line(w, "■ " + done2h + " finished · last 2h", 12, false, dim);
+    }
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  }
+  w.refreshAfterDate = new Date(Date.now() + 10 * 60 * 1000);
+  return w;
+}
+(async () => {
+  const family = (typeof config !== "undefined" && config.widgetFamily) || "medium";
+  const facts = typeof globalThis !== "undefined" ? globalThis.__casuFacts : null;
+  const factsNote = typeof globalThis !== "undefined" ? globalThis.__casuFactsNote : null;
+  const note = typeof globalThis !== "undefined" ? globalThis.__casuStatusNote : null;
+  const w = buildQueueWidget(family, facts || null,
+    factsNote || null, note || null);
+  if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
+  else if (typeof config !== "undefined" && config.runsInApp) {
+    if (family === "small") await w.presentSmall();
+    else if (family === "large") await w.presentLarge();
+    else await w.presentMedium();
+  }
+  Script.complete();
+})();
+`;
+}
+
 // ---------- status facts (registry-doctor + cached probe) ----------
 
 const REGISTRY_STALE_S = 2 * 3600;
@@ -1059,6 +1237,116 @@ export async function todayFacts(vars = {}, opts = {}) {
   return facts;
 }
 
+// ---------- queue facts (progress store, in-process) ----------
+
+const QUEUE_STALE_OLD_MS = 24 * 3600 * 1000;
+const QUEUE_DONE_WINDOW_MS = 2 * 3600 * 1000;
+const queueUnavailable = (generatedAt, error) => ({
+  ok: false, component: "queue", generated_at: generatedAt,
+  error,
+  counts: { fresh: null, stale: null, old: null, done_2h: null },
+  items: [], recent: [],
+});
+/** terminal text never ships: only its kind, from the prefix.
+ * done/complete/finished/success -> done, abort -> aborted,
+ * fail/error -> failed, anything else -> other. */
+export function queueTerminalKind(terminal) {
+  const s = String(terminal || "").trim().toLowerCase();
+  if (/^(done|complete|finished|success)/.test(s)) return "done";
+  if (/^abort/.test(s)) return "aborted";
+  if (/^(fail|error)/.test(s)) return "failed";
+  return "other";
+}
+const queueItem = (r, updMs, stale) => {
+  const done = Number.isFinite(r.done) && r.done > 0 ? r.done : 0;
+  const total = Number.isFinite(r.total) && r.total > 0 ? r.total : 0;
+  return {
+    label: (typeof r.label === "string" && r.label.trim()
+      ? r.label.trim() : "(unlabeled)").slice(0, 48),
+    phase: typeof r.phase === "string" && r.phase.trim()
+      ? r.phase.trim().slice(0, 32) : null,
+    done, total,
+    // total=0 has no meter: pct null, never a fake 0%
+    pct: total > 0
+      ? Math.max(0, Math.min(100, Math.round((done / total) * 100)))
+      : null,
+    kind: r.class === "machine" ? "machine" : "agent",
+    stale,
+    upd: Number.isFinite(updMs) ? updMs : null,
+  };
+};
+
+/** queue facts from the progress store, in-process. buckets:
+ * fresh (live, not stale by class threshold), stale-recent
+ * (stale, age <=24h), stale-old (age >24h, count only — the
+ * zombie bucket never lists), recently finished (terminal
+ * <=2h, cap 3, kind enum only). counts partition the live
+ * set: fresh + stale + old = live; done_2h counts every
+ * terminal in the window before the recent cap. items cap 8,
+ * fresh first then stale-recent, updated desc in bucket.
+ * truncated label+phase only: note/owner/id/endpoint/history
+ * never leave the server. store unreadable is the ok:false
+ * unavailable shape, never zeros. rows/store injectable. */
+export function queueFacts(vars = {}, opts = {}) {
+  const nowMs = nowMsOf(opts);
+  let rows;
+  try {
+    if (Array.isArray(opts.rows)) rows = opts.rows;
+    else {
+      const store = opts.store ?? vars.CASU_PROGRESS_STORE ??
+        progressDefaultStore();
+      // progress.list reads a missing file as an empty store;
+      // for the widget that would dress a wrong path as an
+      // empty queue, so missing is unavailable here
+      if (!fs.existsSync(store))
+        return queueUnavailable(nowMs, "progress store missing");
+      rows = progressList(
+        { store, now: nowMs, includeHistory: false });
+    }
+  } catch {
+    return queueUnavailable(nowMs, "progress store unreadable");
+  }
+  const { live, history } = splitLiveHistory(rows);
+  const fresh = [], staleRecent = [];
+  let old = 0;
+  for (const r of live) {
+    const updMs = Date.parse(r.updated);
+    const ageMs = Number.isFinite(updMs) ? nowMs - updMs : null;
+    // unknown age cannot claim fresh: stale-recent, labeled
+    const stale = r.stale === true || ageMs == null;
+    if (!stale) fresh.push({ r, updMs });
+    else if (ageMs != null && ageMs > QUEUE_STALE_OLD_MS) old++;
+    else staleRecent.push({ r, updMs });
+  }
+  const byUpdDesc = (a, b) =>
+    (Number.isFinite(b.updMs) ? b.updMs : -Infinity) -
+    (Number.isFinite(a.updMs) ? a.updMs : -Infinity);
+  fresh.sort(byUpdDesc);
+  staleRecent.sort(byUpdDesc);
+  const items = [
+    ...fresh.map(({ r, updMs }) => queueItem(r, updMs, false)),
+    ...staleRecent.map(({ r, updMs }) => queueItem(r, updMs, true)),
+  ].slice(0, 8);
+  const finished = history
+    .map((r) => ({ r, updMs: Date.parse(r.updated) }))
+    .filter(({ updMs }) => Number.isFinite(updMs) &&
+      nowMs - updMs >= 0 &&
+      nowMs - updMs <= QUEUE_DONE_WINDOW_MS)
+    .sort(byUpdDesc);
+  return {
+    ok: true, component: "queue", generated_at: nowMs,
+    counts: { fresh: fresh.length, stale: staleRecent.length,
+      old, done_2h: finished.length },
+    items,
+    recent: finished.slice(0, 3).map(({ r, updMs }) => ({
+      label: (typeof r.label === "string" && r.label.trim()
+        ? r.label.trim() : "(unlabeled)").slice(0, 48),
+      kind: queueTerminalKind(r.terminal),
+      upd: updMs,
+    })),
+  };
+}
+
 /** widget catalogue: component id -> versions. latest is the
  * default manifest pin; admin pin overrides (rollback).
  * dispatch per component: source is static for facts widgets
@@ -1087,6 +1375,13 @@ export const SCRIPTABLE_WIDGETS = {
     versions: ["1.0.0"],
     source: (version) => todayWidgetSource(version),
     facts: (vars, opts) => todayFacts(vars, opts),
+  },
+  "queue": {
+    component: "queue",
+    latest: "1.0.0",
+    versions: ["1.0.0"],
+    source: (version) => queueWidgetSource(version),
+    facts: (vars, opts) => queueFacts(vars, opts),
   },
 };
 
@@ -1394,7 +1689,7 @@ export function createScriptableHandler(vars = {}, opts = {}) {
 export const BOOTSTRAP_SOURCE = `// casu bootstrap — paste once into scriptable, name it "casu".
 // one script, every casu widget: each home/lock slot (or stack
 // slot) selects this script and sets its widget parameter to a
-// component id (sober-counts, status, today, ...). no parameter means
+// component id (sober-counts, status, today, queue, ...). no parameter means
 // sober-counts, so the existing counts slot keeps working.
 // fetches the manifest (and facts, when the widget declares
 // them) from casuconsulto, caches the versioned widget script
