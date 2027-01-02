@@ -388,3 +388,6 @@ provenance: moved verbatim from ~/AGENTS.md 2026-12-22 aggressive trim (oz appro
 - (oz, 2026-12-24)
 - incident: trackist matrix found 14 silent-loss defects — muted tracks exporting audible while the dialog claimed mute was folded in.
 - full form added 2026-12-28 (convention-surfacing slice 2).
+
+### modular project specs
+- oz, 2027-01-01 22:32–22:33 cst, corebump side chat: divide specs into smaller specifications, each major section its own specification with acceptance criteria, expectations, and dependency graphs; each project gets its own specs-repo directory; autonomy as a ralph wiggum loop of discrete subtasks approaching one larger spec. lifecycle discipline `project/proposed`, `project/pending`, `project/done`: proposed while building up the overarching project, pending awaiting work, done implemented. one overarching spec summarizes all of it and acts as index across the three states.
