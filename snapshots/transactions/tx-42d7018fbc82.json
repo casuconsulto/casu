@@ -1,0 +1,129 @@
+{
+  "id": "tx-42d7018fbc82",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "ec2 hardchats-relay prod unit-inactive fix",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T04:19:36.347Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T04:19:47.519Z",
+      "phase": "investigate",
+      "done": null,
+      "total": null,
+      "note": "ec2 hardchats-relay prod unit-inactive",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T04:22:09.595Z",
+      "phase": "fix",
+      "done": null,
+      "total": null,
+      "note": "oom crash loop heap16 cap25, raising heap40 high48",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T04:25:56.816Z",
+      "phase": "verify",
+      "done": null,
+      "total": null,
+      "note": "cap48 live 0 restarts, running maintenance",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:19:36.349Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 46
+      },
+      "ms": 77.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:19:36.426Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T04:19:36.427Z"
+    }
+  ]
+}

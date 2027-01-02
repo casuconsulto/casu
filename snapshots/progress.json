@@ -1713,6 +1713,15 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:23:42.328Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -1722,14 +1731,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T03:55:01.548Z",
+    "last_advance_at": "2027-01-02T04:23:42.328Z",
     "last_state_at": "2027-01-02T02:22:21.128Z",
-    "phase": "ok",
+    "phase": "pending",
     "note": null,
-    "done": 1,
+    "done": 0,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T03:55:01.548Z",
+    "updated": "2027-01-02T04:23:42.328Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -3505,6 +3514,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:23:42.398Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:23:45.518Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -3514,14 +3541,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T03:53:25.416Z",
+    "last_advance_at": "2027-01-02T04:23:45.518Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T03:53:25.416Z",
+    "updated": "2027-01-02T04:23:45.518Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -5063,6 +5090,15 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:23:42.410Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -5072,14 +5108,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T03:55:01.771Z",
+    "last_advance_at": "2027-01-02T04:23:42.410Z",
     "last_state_at": "2027-01-02T02:22:21.147Z",
-    "phase": "ok",
+    "phase": "pending",
     "note": null,
-    "done": 1,
+    "done": 0,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T03:55:01.771Z",
+    "updated": "2027-01-02T04:23:42.410Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -7606,6 +7642,24 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:23:42.419Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:23:43.040Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -7615,14 +7669,14 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T03:53:23.884Z",
+    "last_advance_at": "2027-01-02T04:23:43.040Z",
     "last_state_at": null,
     "phase": "ok",
     "note": null,
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T03:53:23.884Z",
+    "updated": "2027-01-02T04:23:43.040Z",
     "heartbeat_at": null,
     "terminal": null,
     "test": false
@@ -17240,6 +17294,61 @@
     "updated": "2027-01-02T03:26:11.454Z",
     "heartbeat_at": null,
     "terminal": "done: cf9e698 pushed, dev pill corebump-6m7edt cf9e698 verified, canonical placeholder untouched",
+    "test": false
+  },
+  "tx:tx-42d7018fbc82": {
+    "id": "tx:tx-42d7018fbc82",
+    "owner": "tx",
+    "label": "ec2 hardchats-relay prod unit-inactive fix",
+    "class": "agent",
+    "source": "push",
+    "tx_id": null,
+    "history": [
+      {
+        "at": "2027-01-02T04:19:47.520Z",
+        "phase": "investigate",
+        "done": 0,
+        "total": 0,
+        "note": "ec2 hardchats-relay prod unit-inactive",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:22:09.596Z",
+        "phase": "fix",
+        "done": 0,
+        "total": 0,
+        "note": "oom crash loop heap16 cap25, raising heap40 high48",
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T04:25:56.817Z",
+        "phase": "verify",
+        "done": 0,
+        "total": 0,
+        "note": "cap48 live 0 restarts, running maintenance",
+        "kind": "advancing",
+        "terminal": null
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T04:25:56.817Z",
+    "last_state_at": null,
+    "phase": "verify",
+    "note": "cap48 live 0 restarts, running maintenance",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T04:19:47.520Z",
+    "updated": "2027-01-02T04:25:56.817Z",
+    "heartbeat_at": null,
+    "terminal": null,
     "test": false
   }
 }
