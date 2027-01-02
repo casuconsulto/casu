@@ -245,9 +245,10 @@ export function countsDispatcherSource(version) {
   // tap menu (oz 2027-01-01 19:01 cst; 19:32 redesign):
   // view = webview of the real page (facts repr was
   // terrible, oz), act only when a real action exists
-  // (battery check-in), open web kept because webview
-  // session is separate from safari and dashboard auth
-  // may wall it first run. bootstrap stays dumb.
+  // (battery check-in, queue pythonista explorer), open
+  // web kept because webview session is separate from
+  // safari and dashboard auth may wall it first run.
+  // bootstrap stays dumb.
   const __MENU = {
     "sober-counts": { title: "counts",
       web: "https://dashboard.casuconsulto.click/", act: null },
@@ -256,7 +257,8 @@ export function countsDispatcherSource(version) {
     "today": { title: "today",
       web: "https://dashboard.casuconsulto.click/", act: null },
     "queue": { title: "queue",
-      web: "https://infra.casuconsulto.click/", act: null },
+      web: "https://infra.casuconsulto.click/",
+      act: "open explorer" },
     "battery": { title: "battery",
       web: "https://dashboard.casuconsulto.click/",
       act: "log check-in" },
@@ -310,6 +312,11 @@ export function countsDispatcherSource(version) {
     __choice = __actions[__picked];
     if (__choice === "open") {
       Safari.open(__entry.web);
+      Script.complete();
+      return;
+    }
+    if (__choice === "act" && __entry.act === "open explorer") {
+      Safari.open("pythonista3://queue_explorer?action=run");
       Script.complete();
       return;
     }
@@ -610,7 +617,7 @@ ${counts}
  * <=1.0.1 legacy shapes take facts (start dates) injected
  * from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
-  if (["1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0"].includes(version))
+  if (["1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0"].includes(version))
     return countsDispatcherSource(version);
   if (version === "1.1.0")
     return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
@@ -2545,11 +2552,11 @@ export async function batteryFacts(vars = {}, opts = {}) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.4.0",
-    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0"],
+    latest: "1.5.0",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0"],
     source: (facts, version) => countsWidgetSource(facts, version),
     sourceFor: (vars, version) =>
-      ["1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0"].includes(version)
+      ["1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0"].includes(version)
       ? countsWidgetSource(null, version)
       : (() => { const f = factsOf(vars);
           return f ? countsWidgetSource(f, version) : null; })(),
