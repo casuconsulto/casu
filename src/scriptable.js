@@ -138,7 +138,7 @@ function buildCountsWidget(family, statusNote) {
   const counts = countsNow();
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(12, 14, 12, 14);
+  w.setPadding(16, 18, 16, 18);
   const ink = new Color("#f2f2f2");
   const dim = new Color("#b8bcc4");
   const line = (parent, text, size, bold, color) => {
@@ -240,7 +240,7 @@ export function countsDispatcherSource(version) {
 // sober-counts) renders counts; any other parameter loads
 // that component. deployed via manifest, do not edit.
 (async () => {
-  const __param = String(
+  let __param = String(
     (typeof args !== "undefined" && args.widgetParameter) || "").trim();
   // tap menu (oz 2027-01-01 19:01 cst): widget tap action
   // "run script" lands here in-app; view / act / open web
@@ -268,9 +268,25 @@ export function countsDispatcherSource(version) {
       web: "https://dashboard.casuconsulto.click/",
       act: "log check-in" },
   };
-  const __id = __param || "sober-counts";
+  let __id = __param || "sober-counts";
   let __choice = null;
   if (typeof config !== "undefined" && config.runsInApp) {
+    // tap-run in-app carries no widget parameter (oz device
+    // report 19:22: tapping queue just opened scriptable):
+    // never dead-end — picker first when parameter absent.
+    if (!__param) {
+      const __pick = new Alert();
+      __pick.title = "casu";
+      __pick.message = "which widget?";
+      const __ids = Object.keys(__MENU);
+      for (const __cid of __ids)
+        __pick.addAction(__MENU[__cid].title);
+      __pick.addCancelAction("cancel");
+      const __pickedId = await __pick.presentAlert();
+      if (__pickedId === -1) { Script.complete(); return; }
+      __id = __ids[__pickedId];
+      __param = __id === "sober-counts" ? "" : __id;
+    }
     const __entry = __MENU[__id];
     if (!__entry) {
       const __a = new Alert();
@@ -290,7 +306,7 @@ export function countsDispatcherSource(version) {
       : "act · unavailable");
     __a.addAction("open web");
     __a.addCancelAction("cancel");
-    const __picked = await __a.presentSheet();
+    const __picked = await __a.presentAlert();
     if (__picked === -1) { Script.complete(); return; }
     __choice = ["view", "act", "open"][__picked];
     if (__choice === "open") {
@@ -386,7 +402,7 @@ ${counts}
   const __message = (title, lines) => {
     const w = new ListWidget();
     w.backgroundColor = new Color("#0d1014");
-    w.setPadding(12, 14, 12, 14);
+    w.setPadding(16, 18, 16, 18);
     const t = w.addText(title);
     t.font = Font.boldSystemFont(15);
     t.textColor = new Color("#f2f2f2");
@@ -649,7 +665,7 @@ ${counts}
  * <=1.0.1 legacy shapes take facts (start dates) injected
  * from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
-  if (["1.2.0", "1.2.1", "1.3.0"].includes(version))
+  if (["1.2.0", "1.2.1", "1.3.0", "1.3.1"].includes(version))
     return countsDispatcherSource(version);
   if (version === "1.1.0")
     return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
@@ -680,7 +696,7 @@ function buildCountsWidget(family, statusNote) {
   const c = countsNow();
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(12, 14, 12, 14);
+  w.setPadding(16, 18, 16, 18);
   const ink = new Color("#f2f2f2");
   const dim = new Color("#b8bcc4");
   const line = (parent, text, size, bold, color) => {
@@ -771,7 +787,7 @@ function ageLabel(ageS) {
 function buildStatusWidget(family, facts, factsNote, statusNote) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(12, 14, 12, 14);
+  w.setPadding(16, 18, 16, 18);
   const ink = new Color("#f2f2f2");
   const dim = new Color("#b8bcc4");
   const line = (parent, text, size, bold, color) => {
@@ -866,7 +882,7 @@ function buildStatusWidget(family, facts, factsNote, statusNote) {
     }
     if (!pending && unknown.length) {
       w.addSpacer(4);
-      line(w, "◆ unknown (not down): " +
+      line(w, "◆ unknown: " +
         unknown.slice(0, large ? 8 : 3)
           .map((u) => u.name + " " + u.signal).join(", ") +
         (unknown.length > (large ? 8 : 3)
@@ -998,7 +1014,7 @@ function fmtWhen(value, dateStr) {
 function buildTodayWidget(family, facts, factsNote, statusNote) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(12, 14, 12, 14);
+  w.setPadding(16, 18, 16, 18);
   const ink = new Color("#f2f2f2");
   const dim = new Color("#b8bcc4");
   const line = (parent, text, size, bold, color) => {
@@ -1245,7 +1261,7 @@ function itemLine(item) {
 function buildQueueWidget(family, facts, factsNote, statusNote) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(12, 14, 12, 14);
+  w.setPadding(16, 18, 16, 18);
   const ink = new Color("#f2f2f2");
   const dim = new Color("#b8bcc4");
   const line = (parent, text, size, bold, color) => {
@@ -1397,7 +1413,7 @@ function ageLabel(iso) {
 function buildBatteryWidget(family, facts, factsNote, statusNote) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(12, 14, 12, 14);
+  w.setPadding(16, 18, 16, 18);
   const ink = new Color("#f2f2f2");
   const dim = new Color("#b8bcc4");
   const line = (parent, text, size, bold, color) => {
@@ -1484,12 +1500,11 @@ function buildBatteryWidget(family, facts, factsNote, statusNote) {
       if (partial) {
         w.addSpacer(4);
         line(w, "◆ partial · " + present + "/" + axes.length +
-          " axes · axes differ in time", 12, false, dim);
+          " axes", 12, false, dim);
       }
     }
     w.addSpacer(8);
-    line(w, "▸ legend: negatives pair with positives " +
-      "(💉↔😌 😬↔🫠 😔↔✨ ⏭️↔▶️), 🚬 unpaired, — = no value yet",
+    line(w, "💉↔😌 😬↔🫠 😔↔✨ ⏭️↔▶️ 🚬",
       11, false, dim);
     w.addSpacer();
     if (note) line(w, note, 10, false, dim);
@@ -1517,7 +1532,7 @@ function buildBatteryWidget(family, facts, factsNote, statusNote) {
       if (partial) {
         w.addSpacer(4);
         line(w, "◆ partial · " + present + "/" + axes.length +
-          " axes · axes differ in time", 12, false, dim);
+          " axes", 12, false, dim);
       }
     }
     w.addSpacer();
@@ -1649,10 +1664,12 @@ function drawRolling(f, width, height) {
   ctx.size = new Size(width, height);
   ctx.opaque = false;
   ctx.respectScreenScale = true;
-  // left gutter axis labels, right gutter end emoji so
-  // labels never overlap the plot.
-  const labelH = 14, top = 7, gutter = 30, endGutter = 18;
-  const plotH = height - labelH - top;
+  // left gutter axis labels; legend under plot associates
+  // emoji + measurement with color + dash pattern (oz
+  // 19:20: end-emoji labels stack illegibly).
+  const labelH = 14, top = 7, gutter = 30, endGutter = 4;
+  const legendH = 30;
+  const plotH = height - labelH - top - legendH;
   const zeroY = top + plotH / 2;
   const scale = (plotH / 2 - 1) / 10;
   const plotRight = width - endGutter;
@@ -1672,10 +1689,32 @@ function drawRolling(f, width, height) {
   }
   ctx.setFont(Font.systemFont(9));
   ctx.setTextColor(new Color("#b8bcc4"));
+  const axisLabelY = top + plotH + 1;
   ctx.drawTextInRect("30d ago",
-    new Rect(gutter, height - labelH + 1, 44, labelH));
+    new Rect(gutter, axisLabelY, 44, labelH));
   ctx.drawTextInRect("now",
-    new Rect(plotRight - 30, height - labelH + 1, 30, labelH));
+    new Rect(plotRight - 30, axisLabelY, 30, labelH));
+  // legend: 3 cols x 3 rows, dash swatch + emoji + label
+  const legendTop = axisLabelY + labelH;
+  const cellW = (width - gutter - 4) / 3;
+  (f.axes || []).forEach((a, i) => {
+    const style = AXIS_STYLE[a.id] || ["#f2f2f2", []];
+    const lx = gutter + cellW * (i % 3);
+    const ly = legendTop + Math.floor(i / 3) * 10;
+    ctx.setStrokeColor(new Color(style[0]));
+    ctx.setLineWidth(2);
+    if (ctx.setLineDash) ctx.setLineDash(style[1]);
+    const sw = new Path();
+    sw.move(new Point(lx, ly + 4));
+    sw.addLine(new Point(lx + 14, ly + 4));
+    ctx.addPath(sw);
+    ctx.strokePath();
+    if (ctx.setLineDash) ctx.setLineDash([]);
+    ctx.setFont(Font.systemFont(8));
+    ctx.setTextColor(new Color("#f2f2f2"));
+    ctx.drawTextInRect(a.emoji + " " + a.label.split(" ")[0],
+      new Rect(lx + 17, ly, cellW - 18, 10));
+  });
   const history = f.history;
   if (!history || !history.series) {
     ctx.setTextColor(new Color("#f2f2f2"));
@@ -1717,22 +1756,13 @@ function drawRolling(f, width, height) {
     }
     flush();
     if (ctx.setLineDash) ctx.setLineDash([]);
-    const last = points[points.length - 1];
-    const lsigned = a.polarity === "negative" ? -last[1] : last[1];
-    ctx.setFont(Font.systemFont(10));
-    ctx.setTextColor(new Color("#f2f2f2"));
-    // end emoji in reserved right gutter, clamped to plot
-    ctx.drawTextInRect(a.emoji,
-      new Rect(plotRight + 2,
-        Math.max(top, Math.min(height - labelH - 12,
-          zeroY - lsigned * scale - 6)), endGutter - 2, 12));
   }
   return ctx.getImage();
 }
 function buildBatteryGraphWidget(family, facts, factsNote, statusNote) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(10, 12, 10, 12);
+  w.setPadding(16, 18, 16, 18);
   const ink = new Color("#f2f2f2");
   const dim = new Color("#b8bcc4");
   const line = (text, size, bold, color) => {
@@ -1765,8 +1795,7 @@ function buildBatteryGraphWidget(family, facts, factsNote, statusNote) {
     : "battery now";
   line((stale ? "◆ stale · " : "■ ") + title + " · " +
     (present ? "as of " + ageLabel(f.latest_timestamp)
-      : "no check-in yet") +
-    (KIND === "rolling" ? " · negatives below axis" : ""),
+      : "no check-in yet"),
     12, true, dim);
   const legend = axes.map((a) => a.emoji + " " + a.label).join("  ");
   const addGraph = (width, height) => {
@@ -1786,13 +1815,15 @@ function buildBatteryGraphWidget(family, facts, factsNote, statusNote) {
   const extraLines = ((present && present < axes.length) ? 1 : 0) +
     (note ? 1 : 0);
   if (family === "small") {
-    addGraph(140, 104 - extraLines * 12);
+    addGraph(132, 92 - extraLines * 12);
   } else if (family === "large") {
-    addGraph(332, 284 - extraLines * 12);
-    w.addSpacer(4);
-    line(legend, 10, false, dim);
+    addGraph(320, 272 - extraLines * 12);
+    if (KIND !== "rolling") {
+      w.addSpacer(4);
+      line(legend, 10, false, dim);
+    }
   } else {
-    addGraph(332, 116 - extraLines * 12);
+    addGraph(320, 104 - extraLines * 12);
   }
   if (present && present < axes.length)
     line("◆ partial · " + present + "/" + axes.length + " axes",
@@ -2569,11 +2600,11 @@ export async function batteryFacts(vars = {}, opts = {}) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.3.0",
-    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0"],
+    latest: "1.3.1",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1"],
     source: (facts, version) => countsWidgetSource(facts, version),
     sourceFor: (vars, version) =>
-      ["1.1.0", "1.2.0", "1.2.1", "1.3.0"].includes(version)
+      ["1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1"].includes(version)
       ? countsWidgetSource(null, version)
       : (() => { const f = factsOf(vars);
           return f ? countsWidgetSource(f, version) : null; })(),
@@ -2581,29 +2612,29 @@ export const SCRIPTABLE_WIDGETS = {
   },
   "status": {
     component: "status",
-    latest: "1.0.0",
-    versions: ["1.0.0"],
+    latest: "1.0.1",
+    versions: ["1.0.0", "1.0.1"],
     source: (version) => statusWidgetSource(version),
     facts: (vars, opts) => statusFacts(vars, opts),
   },
   "today": {
     component: "today",
-    latest: "1.0.0",
-    versions: ["1.0.0"],
+    latest: "1.0.1",
+    versions: ["1.0.0", "1.0.1"],
     source: (version) => todayWidgetSource(version),
     facts: (vars, opts) => todayFacts(vars, opts),
   },
   "queue": {
     component: "queue",
-    latest: "1.0.0",
-    versions: ["1.0.0"],
+    latest: "1.0.1",
+    versions: ["1.0.0", "1.0.1"],
     source: (version) => queueWidgetSource(version),
     facts: (vars, opts) => queueFacts(vars, opts),
   },
   "battery": {
     component: "battery",
-    latest: "1.0.0",
-    versions: ["1.0.0"],
+    latest: "1.0.1",
+    versions: ["1.0.0", "1.0.1"],
     source: (version) => batteryWidgetSource(version),
     facts: (vars, opts) => batteryFacts(vars, opts),
   },
@@ -3010,7 +3041,7 @@ async function req(url, opts) {
 function messageWidget(title, lines) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#0d1014");
-  w.setPadding(12, 14, 12, 14);
+  w.setPadding(16, 18, 16, 18);
   const t = w.addText(title);
   t.font = Font.boldSystemFont(15);
   t.textColor = new Color("#f2f2f2");

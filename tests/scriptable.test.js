@@ -331,13 +331,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.3.0");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.3.0.js");
+    expect(man.version).toBe("1.3.1");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.3.1.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.3.0.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.3.1.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.3.0.js",
+      "/casu/scriptable/script/sober-counts/1.3.1.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -352,7 +352,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.3.0" } });
+        body: { component: "sober-counts", version: "1.3.1" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",
@@ -555,7 +555,7 @@ describe("status widget face", () => {
       { __casuFacts: facts });
     const medText = med.texts.join(" | ");
     expect(medText).toContain("▲ gamma · http 503");
-    expect(medText).toContain("unknown (not down): delta");
+    expect(medText).toContain("unknown: delta");
     expect(medText).toContain("latest deploy beta");
     expect(medText).toContain("casu · status v1.0.0");
     const mins = (med.widget.refreshAfterDate - Date.now()) / 60000;
@@ -598,8 +598,8 @@ describe("status widget face", () => {
     expect(n.rendering).toBe("scriptable");
     expect(negotiateComponent("status", { capabilities: ["deck"] })
       .rendering).toBe("text");
-    expect(SCRIPTABLE_WIDGETS.status.latest).toBe("1.0.0");
-    expect(SCRIPTABLE_WIDGETS.status.versions).toEqual(["1.0.0"]);
+    expect(SCRIPTABLE_WIDGETS.status.latest).toBe("1.0.1");
+    expect(SCRIPTABLE_WIDGETS.status.versions).toEqual(["1.0.0", "1.0.1"]);
   });
 });
 
@@ -644,7 +644,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
     const man = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=status",
       { token })).json();
-    expect(man.version).toBe("1.0.0");
+    expect(man.version).toBe("1.0.1");
     expect(man.facts_url).toBe(
       "https://api.casuconsulto.click/casu/scriptable/facts/status.json");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -698,7 +698,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
     const countsMan = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token })).json();
-    expect(countsMan.version).toBe("1.3.0");
+    expect(countsMan.version).toBe("1.3.1");
     expect(countsMan.sha256).toMatch(/^[0-9a-f]{64}$/);
     // legacy <=1.0.1 rollback shapes still fail closed
     // without their private-config env
@@ -715,7 +715,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
 async function runBootstrap({ parameter, routes, files = new Map(),
   modified = new Map(), writeMode = null, runsInApp = false,
   alertPicks = [], textFields = [],
-  source = countsWidgetSource(null, "1.3.0") }) {
+  source = countsWidgetSource(null, "1.3.1") }) {
   const g = globalThis;
   const texts = [], requests = [], alerts = [], safari = [],
     tableRows = [], requestBodies = [];
@@ -842,7 +842,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
     const joined = r.texts.join(" | ");
     expect(joined).toContain("days sober");
     expect(joined).toContain("days nicotine-free");
-    expect(joined).toContain("casu · sober-counts v1.3.0");
+    expect(joined).toContain("casu · sober-counts v1.3.1");
   });
   test("sober-counts parameter renders counts, no fetch", async () => {
     const r = await runBootstrap({ parameter: " sober-counts ",
@@ -855,7 +855,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       countsWidgetSource(null, "1.1.0"), "medium");
     const after = await runBootstrap({ parameter: "",
       routes: () => new Error("no fetch expected") });
-    expect(after.texts.map((t) => t.replace("v1.3.0", "v1.1.0")))
+    expect(after.texts.map((t) => t.replace("v1.3.1", "v1.1.0")))
       .toEqual(before.texts);
   });
   test("unknown component is a named error widget, no crash", async () => {
@@ -1291,8 +1291,8 @@ describe("today widget face", () => {
       .toBe("scriptable");
     expect(negotiateComponent("today", { capabilities: ["deck"] })
       .rendering).toBe("text");
-    expect(SCRIPTABLE_WIDGETS.today.latest).toBe("1.0.0");
-    expect(SCRIPTABLE_WIDGETS.today.versions).toEqual(["1.0.0"]);
+    expect(SCRIPTABLE_WIDGETS.today.latest).toBe("1.0.1");
+    expect(SCRIPTABLE_WIDGETS.today.versions).toEqual(["1.0.0", "1.0.1"]);
   });
 });
 
@@ -1330,7 +1330,7 @@ describe("handler: today manifest/facts auth-gated", () => {
       const man = await (await call(h, "GET",
         "/casu/scriptable/manifest.json?component=today",
         { token: st.token })).json();
-      expect(man.version).toBe("1.0.0");
+      expect(man.version).toBe("1.0.1");
       expect(man.facts_url).toBe(
         "https://api.casuconsulto.click/casu/scriptable/facts/today.json");
       const script = await call(h, "GET",
@@ -1612,8 +1612,8 @@ describe("queue widget face", () => {
       .toBe("scriptable");
     expect(negotiateComponent("queue", { capabilities: ["deck"] })
       .rendering).toBe("text");
-    expect(SCRIPTABLE_WIDGETS.queue.latest).toBe("1.0.0");
-    expect(SCRIPTABLE_WIDGETS.queue.versions).toEqual(["1.0.0"]);
+    expect(SCRIPTABLE_WIDGETS.queue.latest).toBe("1.0.1");
+    expect(SCRIPTABLE_WIDGETS.queue.versions).toEqual(["1.0.0", "1.0.1"]);
     const text = queueText(queueFacts({},
       { rows: queueRows(), now: QUEUE_NOW }));
     expect(text).toContain("▶ 6 fresh · ◆ 7 stale");
@@ -1665,7 +1665,7 @@ describe("handler: queue manifest/facts auth-gated", () => {
       const man = await (await call(h, "GET",
         "/casu/scriptable/manifest.json?component=queue",
         { token: st.token })).json();
-      expect(man.version).toBe("1.0.0");
+      expect(man.version).toBe("1.0.1");
       expect(man.facts_url).toBe(
         "https://api.casuconsulto.click/casu/scriptable/facts/queue.json");
       expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -1874,8 +1874,9 @@ describe("battery widget face", () => {
       "inspiration", "contentment"])
       expect(largeText).toContain(label);
     expect(largeText).toContain("✨ inspiration — · no value yet");
-    expect(largeText).toContain("legend");
-    expect(largeText).toContain("🚬 unpaired");
+    expect(largeText).toContain("💉↔😌");
+    expect(largeText).not.toContain("legend:");
+    expect(largeText).not.toContain("unpaired");
     expect(largeText).toContain("stale facts");
     expect(largeText).toContain("casu · battery v1.0.0");
   });
@@ -1912,8 +1913,8 @@ describe("battery widget face", () => {
       .toBe("scriptable");
     expect(negotiateComponent("battery", { capabilities: ["deck"] })
       .rendering).toBe("text");
-    expect(SCRIPTABLE_WIDGETS.battery.latest).toBe("1.0.0");
-    expect(SCRIPTABLE_WIDGETS.battery.versions).toEqual(["1.0.0"]);
+    expect(SCRIPTABLE_WIDGETS.battery.latest).toBe("1.0.1");
+    expect(SCRIPTABLE_WIDGETS.battery.versions).toEqual(["1.0.0", "1.0.1"]);
     resetBatteryFactsCache();
     const f = await batteryFacts({}, {
       now: BATTERY_NOW, fetchImpl: batteryFetch(batteryPayload()) });
@@ -1960,7 +1961,7 @@ describe("handler: battery manifest/facts auth-gated", () => {
       const man = await (await call(h, "GET",
         "/casu/scriptable/manifest.json?component=battery",
         { token: st.token })).json();
-      expect(man.version).toBe("1.0.0");
+      expect(man.version).toBe("1.0.1");
       expect(man.facts_url).toBe(
         "https://api.casuconsulto.click/casu/scriptable/facts/battery.json");
       expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -2042,9 +2043,8 @@ describe("battery graph widgets (rolling + now, oz 2027-01-01)", () => {
       const r = await runWidgetSource(src, "medium",
         { __casuFacts: graphFacts() });
       const joined = r.texts.join(" | ");
-      if (kind === "rolling")
-        expect(joined).toContain("negatives below axis");
-      else expect(joined).not.toContain("negatives below axis");
+      // no explanatory captions (oz 19:20 tell-not-show)
+      expect(joined).not.toContain("negatives below axis");
       expect(joined).not.toContain("current · negatives");
       expect(joined).not.toContain("rolling · negatives");
       expect(joined).toContain("casu · " + id + " v1.0.2");
@@ -2063,11 +2063,12 @@ describe("battery graph widgets (rolling + now, oz 2027-01-01)", () => {
         expect(r.drawn.texts).toContain("—");
         expect(r.drawn.rects.length).toBe(8);
         // magnitude (oz 19:15): bars rise from bottom axis,
-        // nothing below it. medium graph 104pt (partial
-        // line), plot 75pt, baseY=88, value 7 bar ~52pt.
-        const baseY = 13 + (104 - 16 - 13);
+        // nothing below it. medium graph 92pt (partial line
+        // + safe inset oz 19:21), plot 63pt, baseY=76,
+        // value 7 bar ~43pt.
+        const baseY = 13 + (92 - 16 - 13);
         const tallest = Math.max(...r.drawn.rects.map((x) => x.height));
-        expect(tallest).toBeGreaterThan(45);
+        expect(tallest).toBeGreaterThan(40);
         for (const rect of r.drawn.rects)
           expect(rect.y + rect.height).toBeLessThanOrEqual(baseY + 0.01);
         // negative-dimension bars also rise above the axis
@@ -2088,7 +2089,9 @@ describe("battery graph widgets (rolling + now, oz 2027-01-01)", () => {
       batteryGraphWidgetSource("rolling", "1.0.2"), "large",
       { __casuFacts: facts });
     expect(large.drawn.images).toBe(1);
-    expect(large.texts.join(" ")).toContain("🚬 nicotine craving");
+    // rolling legend is in-image: swatch + emoji + label
+    expect(large.drawn.texts.join(" ")).toContain("🚬 nicotine");
+    expect(large.drawn.texts.join(" ")).toContain("💉 craving");
     const un = await runWidgetSource(
       batteryGraphWidgetSource("rolling", "1.0.2"), "medium",
       { __casuFacts: { ok: false, error: "cads latest unreachable" } });
@@ -2129,7 +2132,7 @@ describe("tap menu (oz 2027-01-01 19:01 cst)", () => {
     return { status: 404, body: { ok: false } };
   };
   test("menu per parameter: view/act/open labels", async () => {
-    for (const param of ["", "status", "today", "queue", "battery",
+    for (const param of ["status", "today", "queue", "battery",
         "battery-now", "battery-rolling"]) {
       const r = await runBootstrap({ parameter: param,
         routes: menuRoutes, runsInApp: true, alertPicks: [-1] });
@@ -2139,6 +2142,14 @@ describe("tap menu (oz 2027-01-01 19:01 cst)", () => {
       expect(r.alerts[0].actions[1]).toBe(battery
         ? "act · log check-in" : "act · unavailable");
     }
+  });
+  test("tap-run no parameter: picker, never dead-end (oz 19:22)", async () => {
+    const r = await runBootstrap({ parameter: "",
+      routes: menuRoutes, runsInApp: true, alertPicks: [3, -1] });
+    expect(r.alerts[0].title).toBe("casu");
+    expect(r.alerts[0].actions).toContain("queue");
+    expect(r.alerts[1].title).toContain("queue");
+    expect(r.alerts[1].actions[0]).toBe("view");
   });
   test("unknown parameter menu is named error", async () => {
     const r = await runBootstrap({ parameter: "nope",
