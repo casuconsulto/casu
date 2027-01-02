@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2027-01-02T09:26:06Z source ubuntu@44.217.154.1:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2027-01-02T20:27:58Z source ubuntu@44.217.154.1:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 {
 	on_demand_tls {
 		ask http://127.0.0.1:8017/ask
@@ -9,13 +9,13 @@
 tasks.preview.casuconsulto.click {
 	# preview-host token+agent handles ec2 (wave1 2026-12-31)
 	handle /.deploy-token {
-		reverse_proxy 127.0.0.1:8013
+		reverse_proxy 127.0.0.1:8145
 	}
 	handle /agent {
-		reverse_proxy 127.0.0.1:8013
+		reverse_proxy 127.0.0.1:8145
 	}
 	handle /agent/* {
-		reverse_proxy 127.0.0.1:8013
+		reverse_proxy 127.0.0.1:8145
 	}
 	# reflectionbot-binary 2026-12-22: oz policy — training crawler welcome on text, blocked on binary media (egress)
 	@reflectionbot_binary {
@@ -112,7 +112,7 @@ paste.casuconsulto.click {
 
 # dashboard grammar preview (dec 28 2026; synthetic demo for second-person relay, preview opt-in)
 dashboard-grammar.preview.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8155 {
+	reverse_proxy 127.0.0.1:8145 {
 		flush_interval -1
 	}
 }
@@ -124,9 +124,9 @@ auth.casuconsulto.click {
 	}
 }
 
-# output canonical (december 2026 output explorer, 2026-12-30): bun static :8157
+# output canonical: estate module host-router :8145 (wave1 one-process 2027-01-02, was :8157)
 output.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8157 {
+	reverse_proxy 127.0.0.1:8145 {
 		flush_interval -1
 	}
 }
@@ -263,8 +263,8 @@ api.casuconsulto.click {
 	}
 
 	handle /ssr-host* {
-		uri strip_prefix /ssr-host
-		reverse_proxy 127.0.0.1:8032
+		# waves2 batch3: ssr-host worker module in host-router, prefix kept for host_paths scoping
+		reverse_proxy 127.0.0.1:8145
 	}
 
 	# casu-clown deploy token v2 (dec 20 2026; v1 root inside gigglebitch-api tree was 403, dir not caddy-traversable) - public proof-of-deploy nonce only, file written by driver into gigglebitch-api tree.
@@ -580,7 +580,10 @@ mcp.casuconsulto.click {
 	# patchbay-mcp (2026-12-28, joe approved): read-only shelf
 	@patchbay path /patchbay /patchbay/*
 	handle @patchbay {
-		reverse_proxy 127.0.0.1:8035
+		# waves2 batch2 one-process 2027-01-02: estate module host-router :8145 (was :8035)
+		reverse_proxy 127.0.0.1:8145 {
+			flush_interval -1
+		}
 	}
 	handle {
 		# relay-mcp (dec 28 2026): untrimmed mailbox, /relay*
@@ -1789,7 +1792,7 @@ markus.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 wiki.preview.casuconsulto.click {
@@ -1798,7 +1801,8 @@ wiki.preview.casuconsulto.click {
 
 # wiki canonical counterpart ready (wave2); dns flip is wave3
 wiki.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8167 {
+	# estate module host-router :8145 (wave1 one-process 2027-01-02, was :8167)
+	reverse_proxy 127.0.0.1:8145 {
 		header_down -X-Robots-Tag
 	}
 }
@@ -1831,13 +1835,13 @@ juice.preview.casuconsulto.click {
 
 # diglet preview (dec 24, 2026)
 diglet.preview.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8166
+	reverse_proxy 127.0.0.1:8145
 }
 
 
 # diglet canonical (dec 24, 2026, oz named the host; serves the preview build, switch defaults preview, no separate prod build)
 diglet.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8166
+	reverse_proxy 127.0.0.1:8145
 }
 
 
@@ -2013,7 +2017,10 @@ elicit.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8131
+	# waves2 batch2 one-process 2027-01-02: estate module host-router :8145 (was :8131)
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
 }
 
 
@@ -2032,7 +2039,10 @@ elicit.preview.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	reverse_proxy 127.0.0.1:8131
+	# waves2 batch2 one-process 2027-01-02: estate module host-router :8145 (was :8131)
+	reverse_proxy 127.0.0.1:8145 {
+		flush_interval -1
+	}
 }
 
 # elicit dev (dec 22, 2026) - structured elicitation, dev instance.
@@ -2163,13 +2173,22 @@ markus.casuconsulto.click {
 		}
 	}
 	handle /api/respond {
-		reverse_proxy 127.0.0.1:8130
+		# waves2 batch2 one-process 2027-01-02: estate module host-router :8145 (was :8130)
+		reverse_proxy 127.0.0.1:8145 {
+			flush_interval -1
+		}
 	}
 	handle /api/healthz {
-		reverse_proxy 127.0.0.1:8130
+		# waves2 batch2 one-process 2027-01-02: estate module host-router :8145 (was :8130)
+		reverse_proxy 127.0.0.1:8145 {
+			flush_interval -1
+		}
 	}
 	handle /api/.deploy-token {
-		reverse_proxy 127.0.0.1:8130
+		# waves2 batch2 one-process 2027-01-02: estate module host-router :8145 (was :8130)
+		reverse_proxy 127.0.0.1:8145 {
+			flush_interval -1
+		}
 	}
 	handle {
 		rewrite * /ssr/markus{uri}
@@ -2310,8 +2329,8 @@ docs.casuconsulto.click {
 			roll_keep 3
 		}
 	}
-	rewrite * /docs{uri}
-	reverse_proxy 127.0.0.1:8015 {
+	# estate module host-router :8145 (wave1 one-process 2027-01-02, was rewrite+8015)
+	reverse_proxy 127.0.0.1:8145 {
 		header_down -X-Robots-Tag
 	}
 }
@@ -2898,7 +2917,7 @@ vault.dev.casuconsulto.click {
 
 
 offer.preview.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 corebump.preview.casuconsulto.click {
@@ -2931,7 +2950,7 @@ corebump.casuconsulto.click {
 }
 
 ntfy.preview.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 ntfy.dev.casuconsulto.click {
@@ -2945,7 +2964,7 @@ ntfy.casuconsulto.click {
 }
 
 dialect.preview.casuconsulto.click {
-	reverse_proxy 127.0.0.1:8013
+	reverse_proxy 127.0.0.1:8145
 }
 
 dialect.dev.casuconsulto.click {

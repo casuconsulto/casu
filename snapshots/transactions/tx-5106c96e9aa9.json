@@ -1,0 +1,712 @@
+{
+  "id": "tx-5106c96e9aa9",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "3296d389-e1e8-42ea-a63e-286407ccf9ed"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump gemini selector label steps0 not incrementing",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T20:23:39.129Z",
+  "closed": "2027-01-02T20:25:35.705Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T20:23:39Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/corebump --title corebump gemini selector label steps0 not incrementing",
+      "cwd": "/home/hatch",
+      "durationMs": 683,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2300,
+      "outputHash": "00d38c46e9cf0d230c6cb0076acf319828ee4e0af22d2edac7fb1cb7f8a7a09e",
+      "outputSummary": "}",
+      "outputTail": "\"corebump gemini selector label steps0 not incrementing\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/corebump\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T20:23:39.129Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.12,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:23:39.131Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 74.93,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:23:39.206Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.52,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:23:39.206Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2300,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:23:43Z",
+      "class": "casu",
+      "command": "casu conventions code --minimal",
+      "cwd": "/home/hatch",
+      "durationMs": 271,
+      "exit": 0,
+      "extract": {
+        "verb": "conventions code"
+      },
+      "gloss": "casu conventions code",
+      "outputBytes": 7950,
+      "outputHash": "907a01594dd5d369c901f0fe3fcd250bb0493189a133bf4a60c5c5662007a5ec",
+      "outputSummary": "  (+57 omitted by cap — narrow the task-type or read the kb pointer)",
+      "outputTail": "al-cases-pick-sides: special cases pick sides: prefer a uniform type with privilege expressed as role or config over a special-cased type that forks every code path. readme claims get a test covering all the code the claim describes, so documentation cannot drift into fiction. a special case that must exist is named and bounded, not smeared across call sites. (kb:conventions-process.md)\n- [rule] keep-partial-progress: batched jobs persist succeeded slices and resume by hash or id; failure costs the slice, never the whole run. progress is written as slices complete, not at the end, so a crash near the finish does not redo everything. rerunning a batch should be cheap and safe, skipping what already landed by identity rather than by position. (kb:conventions-process.md)\n- [rule] cache-what-you-need: cache what you need, not everything you might: a cache justified by a measured hot path, with an invalidation story, beats speculative caching of everything reachable. every cached thing is a staleness risk and a memory cost. if the need is hypothetical, the cache is debt; measure first, then cache the specific thing the measurement indicts. (kb:conventions-process.md)\n- [rule] browser-host-evaluation: browser-shipped artifacts are tested in a browser-like host without a process global; node parity is not browser proof. code that passes in node can still die on a missing global, a different module shape, or a dom assumption. the test host must resemble the shipping host closely enough that the failures it cannot catch are named, not assumed away. (kb:conventions-process.md)\n- [rule] dom-reuse-at-scale: at large scale, reuse dom: cached element references, in-place updates, delegated events, and no per-frame scans or layout reads. rebuilding thousands of nodes per frame or querying the dom inside a render loop is the cliff. cache what the frame needs, update what changed, and keep layout reads out of the hot path entirely. (kb:conventions-process.md)\n  (+57 omitted by cap — narrow the task-type or read the kb pointer)\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 7950,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:23:44Z",
+      "class": "casu",
+      "command": "casu tx progress tx-5106c96e9aa9 --phase diagnose --note gemini selector label steps0",
+      "cwd": "/home/hatch",
+      "durationMs": 422,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 360,
+      "outputHash": "c120fc3981691eba6859d50f42059839a259ebe5c39e44fdf1d652a713aa2286",
+      "outputInline": "{\n  \"tx\": \"tx-5106c96e9aa9\",\n  \"at\": \"2027-01-02T20:23:43.947Z\",\n  \"phase\": \"diagnose\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"gemini selector label steps0\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-5106c96e9aa9\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:23:44Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 19,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:23:45Z",
+      "class": "git-read",
+      "command": "git status --short",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 85,
+      "exit": 0,
+      "extract": {
+        "subcommand": "status"
+      },
+      "gloss": "git status",
+      "outputBytes": 365,
+      "outputHash": "a3b72ff4570d215b9e25cfb524bdc3db489670e4618db2f4b528b001f0eedfbf",
+      "outputInline": " M dist/corebump.html\n M docs/snes-behavioral-spec.md\n M fixtures/fixture.sfc\n M fixtures/snes-fixture-rom.js\n M src/gameboy-core.js\n M src/shell.js\n M src/snes-core.js\n M tests/gameboy-color-core.test.mjs\n M tests/gameboy-color-visual.test.mjs\n M tests/gameboy-mbc3.test.mjs\n M tests/snes-core.test.mjs\n M tests/snes-visual.test.mjs\n M tools/make-snes-fixture.mjs\n",
+      "outputSummary": " M dist/corebump.html",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:23:46Z",
+      "class": "git-read",
+      "command": "git log --oneline -5",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 32,
+      "exit": 0,
+      "extract": {
+        "subcommand": "log"
+      },
+      "gloss": "git log",
+      "outputBytes": 496,
+      "outputHash": "6feae88e59f3c9c95fdc7bff02005c4529601582e0f305a03d16021be11d3362",
+      "outputInline": "729b169 gb apu interval-averaged sampling: ultrasonic content no longer aliases to constant whine\n3799ae1 gbc window y-condition + hdma quirks: wy latch, hblank/lcd-off first block, no transfer while halted, synthetic visual scenes\nbc84be1 keyboard focus semantics: game keys only while stage focused, badge outside stage\n6ada950 mbc3+rtc: both gb descriptors, deterministic dot-derived clock, persistent ram+clock handshake\nb283f8a snes region: stat78 bit4 ntsc, synthetic boot + visual harness\n",
+      "outputSummary": "729b169 gb apu interval-averaged sampling: ultrasonic content no longer aliases to constant whine",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:23:47Z",
+      "class": "git-write",
+      "command": "git fetch origin main -q",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 927,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin",
+          "main"
+        ],
+        "subcommand": "fetch"
+      },
+      "gloss": "git fetch",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:23:47Z",
+      "class": "git-read",
+      "command": "git log --oneline origin/main -5",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 32,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin/main"
+        ],
+        "subcommand": "log"
+      },
+      "gloss": "git log",
+      "outputBytes": 446,
+      "outputHash": "c02b4bae2c1bbb335fc5124a5501d8375ab3b53223c82ae62b04caa8bdaefa81",
+      "outputInline": "68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated\n6df251a reactive: anti-repeat novelty, last-actions memory, scene-change verification\nfc832d7 spectate: session model selector allowlist, lanes append-only\n6899573 spectate: human/llm/machine append-only lanes, operator action bias, retentionNote\n23b51da reactive output contract: llm authors hooks/outputs, violation cascade, safety sentinel only\n",
+      "outputSummary": "68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:23:51Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 43,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:23:52Z",
+      "class": "unknown",
+      "command": "git worktree add /tmp/corebump-gemini-steps origin/main",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 532,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 113,
+      "outputHash": "e0f688e5778fe43f921cecbc893c38d89d6c62a079c07e2e4f0e2eb65a9639e1",
+      "outputInline": "HEAD is now at 68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated\n",
+      "outputSummary": "HEAD is now at 68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:23:53Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-gemini-steps",
+      "cwd": "/tmp/corebump-gemini-steps",
+      "dirtyDelta": [
+        "src/gameboy-core.js",
+        "src/shell.js",
+        "tests/gameboy-color-visual.test.mjs",
+        "tests/gameboy-mbc3.test.mjs",
+        "tests/snes-core.test.mjs",
+        "docs/snes-behavioral-spec.md",
+        "fixtures/fixture.sfc",
+        "fixtures/snes-fixture-rom.js",
+        "tests/snes-visual.test.mjs",
+        "tools/make-snes-fixture.mjs",
+        "dist/corebump.html",
+        "src/snes-core.js",
+        "tests/gameboy-color-core.test.mjs"
+      ],
+      "durationMs": 201,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-gemini-steps",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:24:16Z",
+      "class": "casu",
+      "command": "casu tx progress tx-5106c96e9aa9 --phase fix --note selector choice preserved, raw live unless selection, immediate hand-over step",
+      "cwd": "/home/hatch",
+      "durationMs": 194,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 405,
+      "outputHash": "cc3c58a3c82143262c295b85e2d90c6535c70d4a8f32e31e662839583f04c6ee",
+      "outputInline": "{\n  \"tx\": \"tx-5106c96e9aa9\",\n  \"at\": \"2027-01-02T20:24:16.492Z\",\n  \"phase\": \"fix\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"selector choice preserved, raw live unless selection, immediate hand-over step\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-5106c96e9aa9\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:24:44Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-gemini-steps",
+      "cwd": "/tmp/corebump-gemini-steps",
+      "durationMs": 46,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-gemini-steps",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:24:45Z",
+      "class": "git-write",
+      "command": "git add src/reactive-session.js src/shell.js tests/reactive-session.test.mjs dist/corebump.html",
+      "cwd": "/tmp/corebump-gemini-steps",
+      "durationMs": 281,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "src/reactive-session.js",
+          "src/shell.js",
+          "tests/reactive-session.test.mjs",
+          "dist/corebump.html"
+        ],
+        "subcommand": "add"
+      },
+      "gloss": "git add",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:24:46Z",
+      "class": "git-write",
+      "command": "git -c user.name=tacitus -c user.email=tacitus@casuconsulto.click commit -m spectate: gemini selector label survives refresh, steps live in raw",
+      "cwd": "/tmp/corebump-gemini-steps",
+      "dirtyDelta": [
+        "dist/corebump.html",
+        "src/reactive-session.js",
+        "src/shell.js",
+        "tests/reactive-session.test.mjs"
+      ],
+      "durationMs": 324,
+      "exit": 0,
+      "extract": {
+        "commitHash": "5e202fe",
+        "pathspec": [
+          "user.email=tacitus@casuconsulto.click",
+          "commit",
+          "spectate: gemini selector label survives refresh, steps live in raw"
+        ],
+        "subcommand": "commit"
+      },
+      "gloss": "git commit",
+      "outputBytes": 145,
+      "outputHash": "76699e617bd8341a7bd1c7b8d08c289a8ac33d295f1efb6b1be4733f097c89ea",
+      "outputInline": "[detached HEAD 5e202fe] spectate: gemini selector label survives refresh, steps live in raw\n 4 files changed, 189 insertions(+), 20 deletions(-)\n",
+      "outputSummary": "[detached HEAD 5e202fe] spectate: gemini selector label survives refresh, steps live in raw",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:24:48Z",
+      "class": "git-write",
+      "command": "git rebase origin/main",
+      "cwd": "/tmp/corebump-gemini-steps",
+      "durationMs": 888,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin/main"
+        ],
+        "subcommand": "rebase"
+      },
+      "gloss": "git rebase",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:24:55Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-gemini-steps",
+      "cwd": "/tmp/corebump-gemini-steps",
+      "durationMs": 13,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-gemini-steps",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:25:05Z",
+      "class": "casu",
+      "command": "casu tx progress tx-5106c96e9aa9 --phase deploy --note pushed 5e2c3c8 deploy dev",
+      "cwd": "/home/hatch",
+      "durationMs": 208,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 355,
+      "outputHash": "9c89bce22d3511b8dd12fba4f1a3440b3a4c3bd0bbce45ee241003887172b07f",
+      "outputInline": "{\n  \"tx\": \"tx-5106c96e9aa9\",\n  \"at\": \"2027-01-02T20:25:05.575Z\",\n  \"phase\": \"deploy\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"pushed 5e2c3c8 deploy dev\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-5106c96e9aa9\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:25:18Z",
+      "class": "casu",
+      "command": "casu deploy corebump dev --source /tmp/corebump-gemini-steps",
+      "cwd": "/home/hatch",
+      "durationMs": 12599,
+      "exit": 1,
+      "extract": {
+        "verb": "deploy corebump"
+      },
+      "gloss": "casu deploy corebump",
+      "outputBytes": 5314,
+      "outputHash": "3a1aa9da1e5f1743deb6aa55c6d7906dea14f64e57b6d117dd0b33ecbd044efb",
+      "outputSummary": "}",
+      "outputTail": "b-4300-bfb1-b83b08c81ff6\",\n    \"decision\": \"approved\",\n    \"charge\": \"unbudgeted\",\n    \"warnings\": [\n      \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-pz5ayyx4rgk7de4txczktsdr5i'); deployment is not successful\"\n    ],\n    \"error\": \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-pz5ayyx4rgk7de4txczktsdr5i'); deployment is not successful\"\n  },\n  \"verification\": {\n    \"public\": {\n      \"token_observed\": null,\n      \"token_matches_driver\": false,\n      \"health_status\": 404,\n      \"health_ok\": false,\n      \"health\": null,\n      \"error\": null\n    },\n    \"local\": {\n      \"attempted\": false,\n      \"reason\": \"no service spec ssh_host/port in manifest\"\n    },\n    \"owed\": [\n      \"token not observed public or box-local at corebump.dev.casuconsulto.click\",\n      \"rendered embed verification failed: rendered missing og:title; rendered missing og:description; rendered missing og:image; rendered missing og:image:alt; rendered missing twitter:card; rendered missing twitter:image; rendered missing theme-color; rendered missing description; rendered missing favicon\"\n    ],\n    \"embed_rendered\": {\n      \"ok\": false,\n      \"url\": \"https://corebump.dev.casuconsulto.click/\",\n      \"status\": 200,\n      \"title\": \"corebump · casuconsulto\",\n      \"og_image\": null,\n      \"assets\": {},\n      \"problems\": [\n        \"rendered missing og:title\",\n        \"rendered missing og:description\",\n        \"rendered missing og:image\",\n        \"rendered missing og:image:alt\",\n        \"rendered missing twitter:card\",\n        \"rendered missing twitter:image\",\n        \"rendered missing theme-color\",\n        \"rendered missing description\",\n        \"rendered missing favicon\"\n      ]\n    }\n  },\n  \"rollback\": \"casu deploy rollback corebump/corebump@dev dev (redeploy previous known-good through driver, autonomous dev)\",\n  \"verdict\": \"dev deployed, token proven box-local, public dns owed\"\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 5314,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:25:33Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 81,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:25:34Z",
+      "class": "unknown",
+      "command": "git worktree remove /tmp/corebump-gemini-steps",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 151,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:25:34Z",
+      "class": "casu",
+      "command": "casu tx progress tx-5106c96e9aa9 --phase done --note 5e2c3c8 dev live markers canonical 200 tests26",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 183,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 374,
+      "outputHash": "afc6b99cfc7c2b5c1485d4777c25d33ac652afac1cb2eb1c8148ce63c9055560",
+      "outputInline": "{\n  \"tx\": \"tx-5106c96e9aa9\",\n  \"at\": \"2027-01-02T20:25:34.842Z\",\n  \"phase\": \"done\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"5e2c3c8 dev live markers canonical 200 tests26\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-5106c96e9aa9\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T20:23:43.947Z",
+      "phase": "diagnose",
+      "done": null,
+      "total": null,
+      "note": "gemini selector label steps0",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:24:16.492Z",
+      "phase": "fix",
+      "done": null,
+      "total": null,
+      "note": "selector choice preserved, raw live unless selection, immediate hand-over step",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:25:05.575Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "pushed 5e2c3c8 deploy dev",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:25:34.842Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "5e2c3c8 dev live markers canonical 200 tests26",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [
+    "src/gameboy-core.js",
+    "src/shell.js",
+    "tests/gameboy-color-visual.test.mjs",
+    "tests/gameboy-mbc3.test.mjs",
+    "tests/snes-core.test.mjs",
+    "docs/snes-behavioral-spec.md",
+    "fixtures/fixture.sfc",
+    "fixtures/snes-fixture-rom.js",
+    "tests/snes-visual.test.mjs",
+    "tools/make-snes-fixture.mjs",
+    "dist/corebump.html",
+    "src/snes-core.js",
+    "tests/gameboy-color-core.test.mjs",
+    "src/reactive-session.js",
+    "tests/reactive-session.test.mjs"
+  ],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:23:39.131Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 74.93,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:23:39.206Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:23:39.206Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevfoii-fstutc"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:35.707Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevfoij-7e9ywm"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:35.707Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevfoij-i3ol4x"
+      },
+      "ms": 0.06,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:35.707Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1674.78,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:37.382Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.87,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:37.383Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-5106c96e9aa9",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "gemini selector label preserved, steps live raw, immediate hand-over step, dev 5e2c3c8",
+    "at": "2027-01-02T20:25:35.705Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: gemini selector label preserved, steps live raw, immediate hand-over step, dev 5e2c3c8",
+    "records": [
+      "tx:tx-5106c96e9aa9"
+    ]
+  },
+  "summary": {
+    "id": "tx-5106c96e9aa9",
+    "kind": "task",
+    "title": "corebump gemini selector label steps0 not incrementing",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 22,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 22,
+      "flags": 0
+    }
+  }
+}

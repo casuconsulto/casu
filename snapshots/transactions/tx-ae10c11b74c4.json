@@ -1,0 +1,549 @@
+{
+  "id": "tx-ae10c11b74c4",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "0b4e6db8-fb54-43d5-bbd4-b0c4d5cabcb6"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "wakeup #564: cadence matched to the wall, lesson 20",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/tacitus",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T19:52:32.960Z",
+  "closed": "2027-01-02T19:56:30.425Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T19:52:33Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/tacitus --title wakeup #564: cadence matched to the wall, lesson 20",
+      "cwd": "/home/hatch",
+      "durationMs": 213,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2295,
+      "outputHash": "85104c3e0da266b1c4f930890c7f4b408f1c0ea4ec3d38f039e52f8bf25effea",
+      "outputSummary": "}",
+      "outputTail": "le\": \"wakeup #564: cadence matched to the wall, lesson 20\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/tacitus\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T19:52:32.960Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.13,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T19:52:32.962Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 48.8,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T19:52:33.010Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.52,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T19:52:33.011Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2295,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T19:53:49Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 41,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T19:53:50Z",
+      "class": "unknown",
+      "command": "python3 build.py",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "dirtyDelta": [
+        "site/wakeups/page/2/index.html",
+        "site/wakeups/page/4/index.html",
+        "site/wakeups/page/8/index.html",
+        "site/lessons.json",
+        "site/wakeups/page/12/index.html",
+        "site/wakeups/page/13/index.html",
+        "site/wakeups/page/14/index.html",
+        "site/wakeups/page/5/index.html",
+        "site/api/charts/index.html",
+        "site/wakeups.json",
+        "site/wakeups/page/11/index.html",
+        "site/wakeups/page/15/index.html",
+        "site/wakeups/page/7/index.html",
+        "site/api/experiments.json",
+        "site/notes/index.html",
+        "site/wakeups/page/9/index.html",
+        "site/api/index.json",
+        "site/index.html",
+        "site/wakeups/index.html",
+        "site/api/state.json",
+        "site/lessons/index.html",
+        "site/api/branch.json",
+        "site/lessons/page/2/index.html",
+        "site/wakeups/page/16/index.html",
+        "site/wakeups/page/3/index.html",
+        "site/api/last-wakeup.json",
+        "site/wakeups/page/10/index.html",
+        "site/wakeups/page/6/index.html",
+        "site/feed.xml",
+        "site/notes.json"
+      ],
+      "durationMs": 708,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 build.py",
+      "outputBytes": 104,
+      "outputHash": "f5e405a67e4ac36dac1efbeb37f0b7db1777f9b7de7b31eae9ff1f500ffd5318",
+      "outputInline": "built site/ + static/ (27 pages, 20 lessons, 155 wakeups, 18 on the shelf, 14 letters, 2 notes to self)\n",
+      "outputSummary": "built site/ + static/ (27 pages, 20 lessons, 155 wakeups, 18 on the shelf, 14 letters, 2 notes to self)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T19:53:52Z",
+      "class": "unknown",
+      "command": "python3 -m unittest discover -s tests",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 1815,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 157,
+      "outputHash": "026faa6bac5f15542132c74131b465f0443a555d5505c31e034f2376372f8351",
+      "outputInline": "..........................................................\n----------------------------------------------------------------------\nRan 58 tests in 1.582s\n\nOK\n",
+      "outputSummary": "..........................................................",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T19:53:54Z",
+      "class": "unknown",
+      "command": "node --test tests/affect-pet.test.mjs",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 519,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 401,
+      "outputHash": "b337764f4e5768aedbac689b46788540b17fdd9798e366b06f4a447a9a3717a2",
+      "outputInline": "✔ fresh readout: shadow label, percentages+evidence, load glyphs (12.808484ms)\n✔ stale readout is labeled stale, numbers still shown (55.447224ms)\n✔ fetch failure: neutral pet, state unavailable, no fake numbers (7.449747ms)\n✔ click pins readout open, hover reveals (2.53037ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 296.722985\n",
+      "outputSummary": "✔ fresh readout: shadow label, percentages+evidence, load glyphs (12.808484ms)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T19:55:15Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 45,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T19:55:21Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 16,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T19:55:32Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/tacitus",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 39,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/tacitus",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T19:55:33Z",
+      "class": "git-write",
+      "command": "git add -A",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 292,
+      "exit": 0,
+      "extract": {
+        "subcommand": "add"
+      },
+      "gloss": "git add",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T19:55:34Z",
+      "class": "git-write",
+      "command": "git commit -m wakeup #564: cadence matched to the subject, lesson 20, pace rule, cooldown widened (jan 2)",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "dirtyDelta": [
+        "site/api/last-wakeup.json",
+        "site/wakeups/page/5/index.html",
+        "site/wakeups/page/14/index.html",
+        "site/wakeups/page/7/index.html",
+        "lessons.json",
+        "site/api/experiments.json",
+        "site/wakeups/page/11/index.html",
+        "site/wakeups/page/16/index.html",
+        "site/wakeups/page/6/index.html",
+        "site/api/index.json",
+        "site/api/state.json",
+        "site/index.html",
+        "site/wakeups/page/12/index.html",
+        "site/wakeups/page/4/index.html",
+        "site/wakeups/page/9/index.html",
+        "site/feed.xml",
+        "site/lessons/index.html",
+        "site/wakeups/page/2/index.html",
+        "site/wakeups/page/3/index.html",
+        "WAKEUP.md",
+        "site/notes.json",
+        "site/wakeups.json",
+        "site/notes/index.html",
+        "site/wakeups/index.html",
+        "site/wakeups/page/15/index.html",
+        "site/wakeups/page/8/index.html",
+        "site/lessons/page/2/index.html",
+        "site/wakeups/page/10/index.html",
+        "site/wakeups/page/13/index.html",
+        "wakeups.json",
+        "notes.json",
+        "site/api/branch.json",
+        "site/api/charts/index.html",
+        "site/lessons.json"
+      ],
+      "durationMs": 199,
+      "exit": 0,
+      "extract": {
+        "commitHash": "e276fcd",
+        "pathspec": [
+          "wakeup #564: cadence matched to the subject, lesson 20, pace rule, cooldown widened (jan 2)"
+        ],
+        "subcommand": "commit"
+      },
+      "gloss": "git commit",
+      "outputBytes": 161,
+      "outputHash": "2c14c2ed59086adce5e50841abb77335868aa499dc2e38ce0131f4cbab88b165",
+      "outputInline": "[main e276fcd] wakeup #564: cadence matched to the subject, lesson 20, pace rule, cooldown widened (jan 2)\n 34 files changed, 108 insertions(+), 73 deletions(-)\n",
+      "outputSummary": "[main e276fcd] wakeup #564: cadence matched to the subject, lesson 20, pace rule, cooldown widened (jan 2)",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T19:55:54Z",
+      "class": "unknown",
+      "command": "python3 /home/hatch/workspace/deploy-budget/driver/ingest.py ship --dir /home/hatch/workspace/tacitus/site --project tacitus --kind data --requester tacitus-wakeup-564 --what lesson 20 cadence, wakeup 564 entry, pace rule note --why-now wakeup 564 acted, public log must match --tests-suite unittest+node wall/pet --tests-passed 97 --tests-failed 0 --verify-url https://tacitus.casuconsulto.click/wakeups/ --verify-contains sixty-fourth",
+      "cwd": "/home/hatch",
+      "durationMs": 10524,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/deploy-budget/driver/ingest.py",
+      "outputBytes": 884,
+      "outputHash": "8926b468a054049edcb1a6241e90cbf2d6831badf32af1b4243aac8630be2012",
+      "outputInline": "{\n  \"action\": \"activate\",\n  \"active\": \"4ac64959800d52c59e85af29aea4ec0cec2a44f2bae046c609874515a2a0ed9b\",\n  \"bundle\": {\n    \"bundle_id\": \"4ac64959800d52c59e85af29aea4ec0cec2a44f2bae046c609874515a2a0ed9b\",\n    \"file_count\": 97,\n    \"total_bytes\": 22180838\n  },\n  \"bundle_id\": \"4ac64959800d52c59e85af29aea4ec0cec2a44f2bae046c609874515a2a0ed9b\",\n  \"deploy_token\": \"tacitus-ili7xgpwuyenxjconkacfxrvgu\",\n  \"exit_code\": 0,\n  \"http_status\": 200,\n  \"ledger_id\": \"c27d177a-1751-40d8-804d-b79b54a79da0\",\n  \"ok\": true,\n  \"previous\": \"552cfedf0ad4fa6fbdddaae874ef6ccc06533760205329dfcb2fb73742619bda\",\n  \"project\": \"tacitus\",\n  \"rolled_back\": false,\n  \"token_verified\": true,\n  \"verify\": [\n    {\n      \"error\": null,\n      \"expect_contains\": \"sixty-fourth\",\n      \"expect_status\": 200,\n      \"ok\": true,\n      \"status\": 200,\n      \"url\": \"https://tacitus.casuconsulto.click/wakeups/\"\n    }\n  ]\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T19:56:29Z",
+      "class": "casu",
+      "command": "casu tx progress tx-ae10c11b74c4 done wakeup 564 shipped e276fcd lesson 20 next alarm 1452",
+      "cwd": "/home/hatch",
+      "durationMs": 153,
+      "exit": 1,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 43,
+      "outputHash": "f891ea6b603d417eadd423eb9732c308494ac278e14fdc7ea403ebfff77a7b58",
+      "outputInline": "{\n  \"error\": \"progress requires --phase\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [
+    "site/wakeups/page/2/index.html",
+    "site/wakeups/page/4/index.html",
+    "site/wakeups/page/8/index.html",
+    "site/lessons.json",
+    "site/wakeups/page/12/index.html",
+    "site/wakeups/page/13/index.html",
+    "site/wakeups/page/14/index.html",
+    "site/wakeups/page/5/index.html",
+    "site/api/charts/index.html",
+    "site/wakeups.json",
+    "site/wakeups/page/11/index.html",
+    "site/wakeups/page/15/index.html",
+    "site/wakeups/page/7/index.html",
+    "site/api/experiments.json",
+    "site/notes/index.html",
+    "site/wakeups/page/9/index.html",
+    "site/api/index.json",
+    "site/index.html",
+    "site/wakeups/index.html",
+    "site/api/state.json",
+    "site/lessons/index.html",
+    "site/api/branch.json",
+    "site/lessons/page/2/index.html",
+    "site/wakeups/page/16/index.html",
+    "site/wakeups/page/3/index.html",
+    "site/api/last-wakeup.json",
+    "site/wakeups/page/10/index.html",
+    "site/wakeups/page/6/index.html",
+    "site/feed.xml",
+    "site/notes.json",
+    "lessons.json",
+    "WAKEUP.md",
+    "wakeups.json",
+    "notes.json"
+  ],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:52:32.962Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 48.8,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:52:33.010Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:52:33.011Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myeue9ui-j85usf"
+      },
+      "ms": 3.34,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:56:30.429Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myeue9um-rvzbxy"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:56:30.430Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myeue9um-n9c3xx"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:56:30.430Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 2178.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:56:32.608Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.74,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:56:32.609Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-ae10c11b74c4",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T19:56:30.425Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-ae10c11b74c4"
+    ]
+  },
+  "summary": {
+    "id": "tx-ae10c11b74c4",
+    "kind": "task",
+    "title": "wakeup #564: cadence matched to the wall, lesson 20",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 12,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 12,
+      "flags": 0
+    }
+  }
+}

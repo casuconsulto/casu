@@ -1,0 +1,339 @@
+{
+  "id": "tx-b8f84cdae133",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "fd9eb40f-1a48-4704-8ca3-190368d88006"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "one-process router inventory listeners processes memory",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T19:31:34.646Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T19:31:34Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace --title one-process router inventory listeners processes memory",
+      "cwd": "/home/hatch",
+      "durationMs": 271,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2291,
+      "outputHash": "28d8243c64568f51dab1ec8c6972d3e85e0b6090299c2c59c5994c66bf567d7c",
+      "outputSummary": "}",
+      "outputTail": "\"title\": \"one-process router inventory listeners processes memory\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T19:31:34.646Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.15,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T19:31:34.648Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 12.6,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T19:31:34.660Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.51,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T19:31:34.661Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2291,
+      "tier": "casu"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T19:32:35.203Z",
+      "phase": "inventory-done",
+      "done": null,
+      "total": null,
+      "note": "84 listeners 82 services node17 bun28 rss1.68gb shared-counted host-router+lazy-node exist toys restart-loop registry 8017",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:44:52.072Z",
+      "phase": "spec-and-wave1",
+      "done": null,
+      "total": null,
+      "note": "oz ratified hybrid waves smallest gate+audit; inventory done; writing spec then wave1",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:45:54.623Z",
+      "phase": "listener-gate-start",
+      "done": null,
+      "total": null,
+      "note": "listener gate+audit build starting in deploy-budget",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:46:17.601Z",
+      "phase": "spec-writing",
+      "done": null,
+      "total": null,
+      "note": "checking existing one-box/deploy-budget specs; clean worktree from origin/main; writing discrete one-process-router specs",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:47:39.976Z",
+      "phase": "spec-written",
+      "done": null,
+      "total": null,
+      "note": "5 spec files written in clean worktree from origin/main 1bada05; secret scan + named-files commit/push next",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:48:02.998Z",
+      "phase": "spec-landed",
+      "done": null,
+      "total": null,
+      "note": "one-process router specs committed+pushed 929550e to casuconsulto/specs main; worktree cleaned; wave1 build next",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:48:17.804Z",
+      "phase": "wave1-live",
+      "done": null,
+      "total": null,
+      "note": "output/docs/wiki estate modules live host-router, caddy flipped, units disabled, listeners 84->81 services 82->79, public 200",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:48:28.237Z",
+      "phase": "listener-gate-tests",
+      "done": null,
+      "total": null,
+      "note": "gate+allowlist+timer+docs written; running js tests, python seam, audit fixture",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:51:21.459Z",
+      "phase": "listener-gate-done",
+      "done": null,
+      "total": null,
+      "note": "listener gate+audit pushed b0cf028; timer units in repo not installed; parent installs on ec2",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T19:54:11.931Z",
+      "phase": "wave1-done",
+      "done": null,
+      "total": null,
+      "note": "spec pending->done 2861bdc; wave1 live listeners84->81; gate b0cf028 timer enabled; waves2+ and gate weekly proof pending",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:02:49.033Z",
+      "phase": "wave2-analysis",
+      "done": null,
+      "total": null,
+      "note": "read-only inventory 14 units exec/workdir/env-names/port/caddy/shape; no changes",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:02:54.209Z",
+      "phase": "waves2-analysis",
+      "done": null,
+      "total": null,
+      "note": "read-only unit inventory: hardchats-relay infra markus-mirror-api patchbay-mcp phone-pentest-preview player-prod player-api-preview preview-host preview-player relay-mcp",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:05:37.134Z",
+      "phase": "waves2-analysis-done",
+      "done": null,
+      "total": null,
+      "note": "10 units inventoried read-only; in-process patchbay/markus/preview-host, worker relay/preview-player/player-prod/player-api-preview, dedicated hardchats/infra/phone-pentest; no changes made",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:06:09.011Z",
+      "phase": "wave2-analysis-done",
+      "done": null,
+      "total": null,
+      "note": "14 units inventoried read-only; registry rollback unit holds 8017 vs toys-host loop 14943 restarts + on-demand-tls ask; ranking in delegate report; no changes made",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:06:49.671Z",
+      "phase": "wave2-batch2-start",
+      "done": null,
+      "total": null,
+      "note": "batch2 implement: registry retire, elicit, patchbay-mcp, markus-mirror; baseline listeners81 services79 mem523 swap630",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:09:53.922Z",
+      "phase": "wave2-batch2-baseline",
+      "done": null,
+      "total": null,
+      "note": "inventory verified ec2: listeners81 services78running(toys activating loop 15056 restarts, registry python holds 8017) avail542 swap632 rss_sum2289304kb; elicit8131 patchbay8035 markus8130 host-router8145",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:10:46.827Z",
+      "phase": "wave2-batch2-modules",
+      "done": null,
+      "total": null,
+      "note": "writing elicit/patchbay-mcp/markus-mirror native modules + host_paths scoped dispatch in clean deploy-budget worktree origin/main e67adde",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:12:28.425Z",
+      "phase": "wave2-batch2-cutover",
+      "done": null,
+      "total": null,
+      "note": "modules commit f94496a pushed deploy-budget main; tests wave2+wave1+estate+modules+host-router 40/40, estate doctor clean, enumeration 31 modules. starting ec2 sync/caddy/unit cutover with backups",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:14:14.918Z",
+      "phase": "wave2-batch2-parity",
+      "done": null,
+      "total": null,
+      "note": "cutover live: registry disabled toys active 8017 ask200/404 toys+hello 200; caddy 6 upstreams to 8145 validate+reload; elicit/patchbay/markus units disabled; listeners81->78 services78running->75 avail549 swap578 rss_sum2251668kb; parity hashes match baseline, markus sse live 200 served nvidia-ultra delta ok DONE",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:16:20.576Z",
+      "phase": "wave2-batch2-done",
+      "done": null,
+      "total": null,
+      "note": "batch2 done: deploy-budget f94496a+7312676, specs e7f666a; listeners81->78 services79brief/78measured->75 swap~630->579 rss_sum~2.29-2.30gb->2.25-2.26gb; registry/toys, elicit, patchbay, markus parity+rollback proven; gate 185->181 decls audit 33 unregistered legacy; blockers: patchbay no registry entry, 8017 audit port undeclared, markus env_bridge deviation",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:16:54.785Z",
+      "phase": "wave2-batch3-start",
+      "done": null,
+      "total": null,
+      "note": "batch3 start baseline listeners78 services75 swap578 rss2252; targets preview-host:8013 dashboard-grammar-preview:8155 diglet:8166 ssr-host:8032",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:21:13.193Z",
+      "phase": "wave2-batch3-build",
+      "done": null,
+      "total": null,
+      "note": "pre parity captured 33 probes; design: preview-host bridge reuse makeServer, dashboard createApp env-injected preview env via new host_env, diglet native routing import runDig worker_threads, ssr-host worker isolation createHost; ntfy/dialect/tasks preview currently 404 labels absent - preserve parity, flag",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:23:38.340Z",
+      "phase": "wave2-batch3-cutover",
+      "done": null,
+      "total": null,
+      "note": "modules de55c41 pushed, router synced backup router.bak-20270102-waves2-batch3 restarted, direct :8145 hashes match pre; caddy backup Caddyfile.bak-20270102-waves2-batch3, upstreams 8013x7/8155/8166x2/ssr8032 ->8145 validate ok, reloading",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:27:01.544Z",
+      "phase": "wave2-batch3-done",
+      "done": null,
+      "total": null,
+      "note": "batch3 done: deploy-budget de55c41+a3ca50f, specs 79e5483; listeners78->73-74 services75->71-73 swap578->584 rss2190ps->2097-2147; preview-host/dashboard-grammar-preview/diglet/ssr-host parity identical + diglet rollback proven; gate 181->172 decls audit 86/30 unregistered; debt: ntfy/dialect/tasks labels absent 404 preserved, diglet 413 after buffering, dg sessions drop on evict",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:31:34.648Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 12.6,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:31:34.660Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T19:31:34.661Z"
+    }
+  ]
+}

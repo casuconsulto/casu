@@ -1,0 +1,424 @@
+{
+  "id": "tx-d4ccd4eee8fa",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "e6275a62-8d42-4f17-a1ee-f811c5155fb5"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump model selector dropdown contrast",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T20:21:28.381Z",
+  "closed": "2027-01-02T20:24:43.597Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T20:21:28Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/corebump --title corebump model selector dropdown contrast",
+      "cwd": "/home/hatch",
+      "durationMs": 161,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2287,
+      "outputHash": "9825b46d37c2a88a083aa3b3aed3cbd0355ebdb75fcf902189ea7536dbfa8336",
+      "outputSummary": "}",
+      "outputTail": ",\n  \"title\": \"corebump model selector dropdown contrast\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/corebump\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T20:21:28.381Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.17,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:21:28.382Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 11.86,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:21:28.394Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.45,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:21:28.395Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2287,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:21:35Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 40,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:21:36Z",
+      "class": "unknown",
+      "command": "git remote -v",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 94,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git remote",
+      "outputBytes": 119,
+      "outputHash": "6a026d1f0c59c3ce8422739674cb7c73ccb7b5b8d47cd7049b25701700ec493d",
+      "outputInline": "origin\thttps://github.com/casuconsulto/corebump.git (fetch)\norigin\thttps://github.com/casuconsulto/corebump.git (push)\n",
+      "outputSummary": "origin\thttps://github.com/casuconsulto/corebump.git (fetch)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:40Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 41,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:21:41Z",
+      "class": "git-write",
+      "command": "git fetch origin main",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 705,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin",
+          "main"
+        ],
+        "subcommand": "fetch"
+      },
+      "gloss": "git fetch",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:21:43Z",
+      "class": "unknown",
+      "command": "git worktree add --detach /tmp/corebump-selector-contrast origin/main",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 508,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 113,
+      "outputHash": "e0f688e5778fe43f921cecbc893c38d89d6c62a079c07e2e4f0e2eb65a9639e1",
+      "outputInline": "HEAD is now at 68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated\n",
+      "outputSummary": "HEAD is now at 68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:44Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-selector-contrast",
+      "cwd": "/tmp/corebump-selector-contrast",
+      "dirtyDelta": [
+        "tests/snes-visual.test.mjs",
+        "docs/snes-behavioral-spec.md",
+        "src/shell.js",
+        "tests/gameboy-color-core.test.mjs",
+        "tests/gameboy-color-visual.test.mjs",
+        "tests/gameboy-mbc3.test.mjs",
+        "tests/snes-core.test.mjs",
+        "tools/make-snes-fixture.mjs",
+        "dist/corebump.html",
+        "fixtures/fixture.sfc",
+        "fixtures/snes-fixture-rom.js",
+        "src/gameboy-core.js",
+        "src/snes-core.js"
+      ],
+      "durationMs": 265,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-selector-contrast",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T20:22:53.233Z",
+      "phase": "fixing",
+      "done": null,
+      "total": null,
+      "note": "oz go ahead checkout; dark select contrast",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:24:13.949Z",
+      "phase": "deploying",
+      "done": null,
+      "total": null,
+      "note": "corebump 1aae05a dark select options; deploy dev",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:24:43.041Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "corebump 1aae05a dark select options deployed dev verified markers; canonical untouched",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [
+    "tests/snes-visual.test.mjs",
+    "docs/snes-behavioral-spec.md",
+    "src/shell.js",
+    "tests/gameboy-color-core.test.mjs",
+    "tests/gameboy-color-visual.test.mjs",
+    "tests/gameboy-mbc3.test.mjs",
+    "tests/snes-core.test.mjs",
+    "tools/make-snes-fixture.mjs",
+    "dist/corebump.html",
+    "fixtures/fixture.sfc",
+    "fixtures/snes-fixture-rom.js",
+    "src/gameboy-core.js",
+    "src/snes-core.js"
+  ],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:28.382Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 11.86,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:28.394Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:28.395Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevekb2-rjhkn1"
+      },
+      "ms": 3.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:24:43.601Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevekb5-070td1"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:24:43.601Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevekb5-qmijzl"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:24:43.601Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 2996.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:24:46.598Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.74,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:24:46.599Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-d4ccd4eee8fa",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "model selector contrast fixed corebump 1aae05a dev live canonical untouched",
+    "at": "2027-01-02T20:24:43.597Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: model selector contrast fixed corebump 1aae05a dev live canonical untouched",
+    "records": [
+      "tx-d4ccd4eee8fa",
+      "tx:tx-d4ccd4eee8fa"
+    ]
+  },
+  "summary": {
+    "id": "tx-d4ccd4eee8fa",
+    "kind": "task",
+    "title": "corebump model selector dropdown contrast",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 7,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 7,
+      "flags": 0
+    }
+  }
+}

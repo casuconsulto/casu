@@ -1,0 +1,450 @@
+{
+  "id": "tx-32103307aeb1",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "5a19676d-f94d-449a-aebe-2d6993179971"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "spectate layout log upper raw selector lower",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T20:25:41.070Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T20:25:41Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/corebump --title spectate layout log upper raw selector lower",
+      "cwd": "/home/hatch",
+      "durationMs": 148,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2290,
+      "outputHash": "7c6716409e1dc60dbe3877123e7e168c51cbc6f4cc5fab27289c242fb41bdf2a",
+      "outputSummary": "}",
+      "outputTail": " \"title\": \"spectate layout log upper raw selector lower\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/corebump\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T20:25:41.070Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.13,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:25:41.072Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 10.89,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:25:41.083Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.48,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:25:41.083Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2290,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:25:43Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 65,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:25:49Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 42,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:25:51Z",
+      "class": "git-write",
+      "command": "git fetch origin --quiet",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 953,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin"
+        ],
+        "subcommand": "fetch"
+      },
+      "gloss": "git fetch",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:25:53Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 47,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:25:54Z",
+      "class": "unknown",
+      "command": "git worktree add /tmp/corebump-spectate-layout origin/main",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 267,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 134,
+      "outputHash": "6bec19264dc20a419d24fd6df7f349414a6d796c4cb0565edb0cbff18d6161d9",
+      "outputInline": "Preparing worktree (detached HEAD 5e2c3c8)\nHEAD is now at 5e2c3c8 spectate: gemini selector label survives refresh, steps live in raw\n",
+      "outputSummary": "Preparing worktree (detached HEAD 5e2c3c8)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:25:54Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-spectate-layout",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "dirtyDelta": [
+        "src/gameboy-core.js",
+        "src/snes-core.js",
+        "tests/gameboy-color-core.test.mjs",
+        "tests/gameboy-color-visual.test.mjs",
+        "tests/snes-core.test.mjs",
+        "tools/make-snes-fixture.mjs",
+        "docs/snes-behavioral-spec.md",
+        "fixtures/fixture.sfc",
+        "fixtures/snes-fixture-rom.js",
+        "src/shell.js",
+        "tests/gameboy-mbc3.test.mjs",
+        "tests/snes-visual.test.mjs",
+        "dist/corebump.html"
+      ],
+      "durationMs": 101,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-spectate-layout",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:26:16Z",
+      "class": "casu",
+      "command": "casu tx progress tx-32103307aeb1 --phase layout --note upper log lanes only, model beneath input, header+raw lower pane",
+      "cwd": "/home/hatch",
+      "durationMs": 197,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 394,
+      "outputHash": "f8ff38507dc05bfafcff910f347b6811511718a8b3aa8f5001b07edbea6207c5",
+      "outputInline": "{\n  \"tx\": \"tx-32103307aeb1\",\n  \"at\": \"2027-01-02T20:26:16.012Z\",\n  \"phase\": \"layout\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"upper log lanes only, model beneath input, header+raw lower pane\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-32103307aeb1\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:26:58Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-spectate-layout",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 118,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-spectate-layout",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:26:59Z",
+      "class": "unknown",
+      "command": "node tools/bundle.mjs",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "dirtyDelta": [
+        "dist/corebump.html"
+      ],
+      "durationMs": 412,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node tools/bundle.mjs",
+      "outputBytes": 67,
+      "outputHash": "451b914b5c04c9010c28016c8a035db667b73e3777fa3eabc7e5680d0e287e2c",
+      "outputInline": "bundle written: dist/corebump.html (4024197 bytes, self-contained)\n",
+      "outputSummary": "bundle written: dist/corebump.html (4024197 bytes, self-contained)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:27:01Z",
+      "class": "unknown",
+      "command": "node --test tests/spectate-layout.test.mjs tests/spectator-view.test.mjs tests/spectator-feedback.test.mjs",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 1168,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 1771,
+      "outputHash": "5391b711afc162104e199f2a848a0335fdc0f05fcbdac0b62f6555b4a8b51743",
+      "outputInline": "✔ spectate pane order: identity, chips, log, input, lower (0.979531ms)\n✔ lower pane order: model, controls, status, header, raw debug (0.251408ms)\n✔ log container holds lanes only, no header/raw/model inside (0.782976ms)\n✔ append-only log preserved: seen-set append, follow only at bottom (0.209936ms)\n✔ identity: claimed name refused, wrong issuer and expiry refused, admin scope grants all (2.523379ms)\n✔ join mid-run: state sync, bounded log tail, horizon, frame stream reconstructs (7.079931ms)\n✔ permission matrix: watch-only cannot feedback, branch, or spawn; refusals named (3.670562ms)\n✔ branch runs independently, evidence returns, state merge refused, no rom bytes (1.982457ms)\n✔ branch-off-llm returns verdict evidence; unconfigured operator named refusal (0.67895ms)\n✔ human feedback: elicited answer carries authenticated provenance and weight (56.800767ms)\n✔ no human in loop: no elicitation, never blocks; watch-only human does not count (0.394833ms)\n✔ admin human: all controls enabled, shape+text labels (1.759372ms)\n✔ watch-only: feedback/branch/spawn disabled named scope (0.297066ms)\n✔ unauthenticated: all disabled sign-in, login path (0.340792ms)\n✔ agent with feedback scope but no human: feedback disabled (0.187362ms)\n✔ sync state rows + bounded log tail (5.027981ms)\n✔ identical consecutive log entries coalesce with repeat count (0.369856ms)\n✔ state rows plain language, raw json drill-down only (0.406851ms)\n✔ thinking content visible in state rows (0.248774ms)\n✔ counts pinned chips drill-down, not header rows (5.161851ms)\n✔ log lanes human llm machine, no json primary (0.542194ms)\nℹ tests 21\nℹ suites 0\nℹ pass 21\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 787.154258\n",
+      "outputSummary": "✔ spectate pane order: identity, chips, log, input, lower (0.979531ms)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:27:05Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-spectate-layout",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 70,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-spectate-layout",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:27:06Z",
+      "class": "unknown",
+      "command": "node tools/bundle.mjs --check",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 626,
+      "exit": 0,
+      "extract": {},
+      "gloss": "node tools/bundle.mjs",
+      "outputBytes": 60,
+      "outputHash": "b2329dcf5264ad942d0780c78bd89243580a579074717cebe32f40d62f5fe32c",
+      "outputInline": "bundle check passed: dist/corebump.html matches the sources\n",
+      "outputSummary": "bundle check passed: dist/corebump.html matches the sources",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:27:13Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-spectate-layout",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 2617,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-spectate-layout",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:27:21Z",
+      "class": "git-write",
+      "command": "git fetch origin --quiet",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 1212,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin"
+        ],
+        "subcommand": "fetch"
+      },
+      "gloss": "git fetch",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:27:24Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-spectate-layout",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 39,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-spectate-layout",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:27:25Z",
+      "class": "git-write",
+      "command": "git add src/shell.js tools/bundle.mjs tests/spectate-layout.test.mjs dist/corebump.html",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 398,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "src/shell.js",
+          "tools/bundle.mjs",
+          "tests/spectate-layout.test.mjs",
+          "dist/corebump.html"
+        ],
+        "subcommand": "add"
+      },
+      "gloss": "git add",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:27:28Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-spectate-layout",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "durationMs": 198,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-spectate-layout",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:27:30Z",
+      "class": "git-write",
+      "command": "git commit -m spectate: log-only upper pane, raw+header lower, model beneath input",
+      "cwd": "/tmp/corebump-spectate-layout",
+      "dirtyDelta": [
+        "dist/corebump.html",
+        "src/shell.js",
+        "tests/spectate-layout.test.mjs",
+        "tools/bundle.mjs"
+      ],
+      "durationMs": 537,
+      "exit": 0,
+      "extract": {
+        "commitHash": "b778095",
+        "pathspec": [
+          "spectate: log-only upper pane, raw+header lower, model beneath input"
+        ],
+        "subcommand": "commit"
+      },
+      "gloss": "git commit",
+      "outputBytes": 196,
+      "outputHash": "528e42a00d249f746f1745a2fc8be3466af5324d8f549d2b82bcbfe609eae990",
+      "outputInline": "[detached HEAD b778095] spectate: log-only upper pane, raw+header lower, model beneath input\n 4 files changed, 82 insertions(+), 16 deletions(-)\n create mode 100644 tests/spectate-layout.test.mjs\n",
+      "outputSummary": "[detached HEAD b778095] spectate: log-only upper pane, raw+header lower, model beneath input",
+      "source": "cash",
+      "tier": "known"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T20:26:16.012Z",
+      "phase": "layout",
+      "done": null,
+      "total": null,
+      "note": "upper log lanes only, model beneath input, header+raw lower pane",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [
+    "src/gameboy-core.js",
+    "src/snes-core.js",
+    "tests/gameboy-color-core.test.mjs",
+    "tests/gameboy-color-visual.test.mjs",
+    "tests/snes-core.test.mjs",
+    "tools/make-snes-fixture.mjs",
+    "docs/snes-behavioral-spec.md",
+    "fixtures/fixture.sfc",
+    "fixtures/snes-fixture-rom.js",
+    "src/shell.js",
+    "tests/gameboy-mbc3.test.mjs",
+    "tests/snes-visual.test.mjs",
+    "dist/corebump.html",
+    "tests/spectate-layout.test.mjs",
+    "tools/bundle.mjs"
+  ],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:41.072Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 10.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:41.083Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:25:41.083Z"
+    }
+  ]
+}

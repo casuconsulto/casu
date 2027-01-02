@@ -1,0 +1,1669 @@
+{
+  "id": "tx-110d92e2c955",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "d5d50d3a-dbcb-4725-a4d3-6d5decbe58a8"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump dev pill stuck 23b51da redeploy latest",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 16,
+    "surfaced": 10,
+    "omitted": 6,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T20:18:38.603Z",
+  "closed": "2027-01-02T20:21:50.307Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T20:18:38Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/corebump --title corebump dev pill stuck 23b51da redeploy latest",
+      "cwd": "/home/hatch",
+      "durationMs": 171,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2745,
+      "outputHash": "1bd02cb29e2f8219e741daefb2de3635010343633feaca42afff61d1bff6dc53",
+      "outputSummary": "}",
+      "outputTail": "ved-live\",\n      \"vercel-out\",\n      \"og-every-subdomain\",\n      \"embed-identity-gate\",\n      \"deploys-are-tacitus-job\",\n      \"new-projects-dev-tier\",\n      \"preview-switch-opted-in\",\n      \"verify-purpose-surface\"\n    ]\n  },\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T20:18:38.603Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:deploy\"\n      },\n      \"ms\": 0.13,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:18:38.605Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 12.38,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:18:38.617Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.54,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T20:18:38.618Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2745,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:18:43Z",
+      "class": "casu",
+      "command": "casu tx progress tx-110d92e2c955 --phase diagnose --note pill 23b51da vs selector 6df251a",
+      "cwd": "/home/hatch",
+      "durationMs": 196,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 364,
+      "outputHash": "07202fa25e2862c045af5b13d9a3432d15fbed220eb8e80784a13c1301fe8681",
+      "outputInline": "{\n  \"tx\": \"tx-110d92e2c955\",\n  \"at\": \"2027-01-02T20:18:42.971Z\",\n  \"phase\": \"diagnose\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"pill 23b51da vs selector 6df251a\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-110d92e2c955\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:18:43Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 13,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/corebump",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:18:44Z",
+      "class": "git-write",
+      "command": "git fetch origin",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 1004,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin"
+        ],
+        "subcommand": "fetch"
+      },
+      "gloss": "git fetch",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:18:45Z",
+      "class": "git-read",
+      "command": "git log --oneline -5 origin/main",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 32,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin/main"
+        ],
+        "subcommand": "log"
+      },
+      "gloss": "git log",
+      "outputBytes": 446,
+      "outputHash": "c02b4bae2c1bbb335fc5124a5501d8375ab3b53223c82ae62b04caa8bdaefa81",
+      "outputInline": "68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated\n6df251a reactive: anti-repeat novelty, last-actions memory, scene-change verification\nfc832d7 spectate: session model selector allowlist, lanes append-only\n6899573 spectate: human/llm/machine append-only lanes, operator action bias, retentionNote\n23b51da reactive output contract: llm authors hooks/outputs, violation cascade, safety sentinel only\n",
+      "outputSummary": "68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:18:45Z",
+      "class": "git-read",
+      "command": "git status --short",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 34,
+      "exit": 0,
+      "extract": {
+        "subcommand": "status"
+      },
+      "gloss": "git status",
+      "outputBytes": 365,
+      "outputHash": "a3b72ff4570d215b9e25cfb524bdc3db489670e4618db2f4b528b001f0eedfbf",
+      "outputInline": " M dist/corebump.html\n M docs/snes-behavioral-spec.md\n M fixtures/fixture.sfc\n M fixtures/snes-fixture-rom.js\n M src/gameboy-core.js\n M src/shell.js\n M src/snes-core.js\n M tests/gameboy-color-core.test.mjs\n M tests/gameboy-color-visual.test.mjs\n M tests/gameboy-mbc3.test.mjs\n M tests/snes-core.test.mjs\n M tests/snes-visual.test.mjs\n M tools/make-snes-fixture.mjs\n",
+      "outputSummary": " M dist/corebump.html",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:02Z",
+      "class": "read",
+      "command": "head",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 1,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 276,
+      "outputHash": "e2bbd04540e8ff48118caa114fe6a0826ff5c0343db084f281bd721587cd6c2d",
+      "outputInline": " M dist/corebump.html\n M docs/snes-behavioral-spec.md\n M fixtures/fixture.sfc\n M fixtures/snes-fixture-rom.js\n M src/gameboy-core.js\n M src/shell.js\n M src/snes-core.js\n M tests/gameboy-color-core.test.mjs\n M tests/gameboy-color-visual.test.mjs\n M tests/gameboy-mbc3.test.mjs\n",
+      "outputSummary": " M dist/corebump.html",
+      "source": "cash",
+      "tier": "read",
+      "count": 4
+    },
+    {
+      "at": "2027-01-02T20:18:46Z",
+      "class": "read",
+      "command": "echo == https://corebump.dev.casuconsulto.click/?env=dev",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo == https://corebump.dev.casuconsulto.click/?env=dev",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:18:49Z",
+      "class": "network",
+      "command": "curl -s -D - --max-time 20 https://corebump.dev.casuconsulto.click/?env=dev -o /tmp/cb.html",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 2368,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.dev.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 351,
+      "outputHash": "05b4a8fb3e148327aad890ab91d9844844856fde680b4047db6c005e807a7d14",
+      "outputInline": "HTTP/1.1 200 Connection Established\r\n\r\nHTTP/1.1 200 OK\r\nAlt-Svc: h3=\":443\"; ma=2592000\r\nCache-Control: no-cache\r\nContent-Type: text/html; charset=utf-8\r\nDate: Sat, 02 Jan 2027 20:18:47 GMT\r\nSet-Cookie: casu-env-corebump=dev; Path=/; Max-Age=2592000; SameSite=Lax\r\nVia: 1.1 Caddy\r\nX-Env-Source: query\r\nX-Served-From: dev\r\nTransfer-Encoding: chunked\r\n\r\n",
+      "outputSummary": "HTTP/1.1 200 Connection Established\r",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:01Z",
+      "class": "read",
+      "command": "grep -iE HTTP/|x-commit|etag|cache|set-cookie",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "grep",
+      "outputBytes": 153,
+      "outputHash": "deba85a015d001a9b51252149559907837854f31e98eeb7141102b75e181570b",
+      "outputInline": "HTTP/1.1 200 Connection Established\r\nHTTP/1.1 200 OK\r\nCache-Control: no-cache\r\nSet-Cookie: casu-env-corebump=dev; Path=/; Max-Age=2592000; SameSite=Lax\r\n",
+      "outputSummary": "HTTP/1.1 200 Connection Established\r",
+      "source": "cash",
+      "tier": "read",
+      "count": 3
+    },
+    {
+      "at": "2027-01-02T20:19:01Z",
+      "class": "read",
+      "command": "grep -oE corebump-[a-z0-9]+ [0-9a-f]{7}|23b51da|6df251a|model selector|human:|llm:|machine: /tmp/cb.html",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 2,
+      "exit": 1,
+      "extract": {},
+      "gloss": "grep",
+      "outputBytes": 63,
+      "outputHash": "d01ee22de254f2decd46987ad02ac3b156dbb654b805f50daf10df0214078765",
+      "outputInline": "machine:\nmachine:\nmachine:\nmachine:\nmachine:\nmachine:\nmachine:\n",
+      "outputSummary": "machine:",
+      "source": "cash",
+      "tier": "read",
+      "count": 3
+    },
+    {
+      "at": "2027-01-02T20:18:50Z",
+      "class": "unknown",
+      "command": "sort",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 70,
+      "exit": 0,
+      "extract": {},
+      "gloss": "sort",
+      "outputBytes": 63,
+      "outputHash": "d01ee22de254f2decd46987ad02ac3b156dbb654b805f50daf10df0214078765",
+      "outputInline": "machine:\nmachine:\nmachine:\nmachine:\nmachine:\nmachine:\nmachine:\n",
+      "outputSummary": "machine:",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:18:51Z",
+      "class": "unknown",
+      "command": "uniq -c",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 66,
+      "exit": 0,
+      "extract": {},
+      "gloss": "uniq",
+      "outputBytes": 17,
+      "outputHash": "d1bbca372bff8514f2abe3a655e80584b41e834fe3f62462b89f7a9603d882bb",
+      "outputInline": "      7 machine:\n",
+      "outputSummary": "      7 machine:",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:18:52Z",
+      "class": "read",
+      "command": "echo == https://corebump.dev.casuconsulto.click/?env=dev&commit=6df251a",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo == https://corebump.dev.casuconsulto.click/?env=dev&commit=6df251a",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:18:54Z",
+      "class": "network",
+      "command": "curl -s -D - --max-time 20 https://corebump.dev.casuconsulto.click/?env=dev&commit=6df251a -o /tmp/cb.html",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 2371,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.dev.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 510,
+      "outputHash": "b9761c8ee5ed2ba9e4bd7d7e0e7811535f58c8e139664293e9a7165b18d9dd7d",
+      "outputInline": "HTTP/1.1 200 Connection Established\r\n\r\nHTTP/1.1 200 OK\r\nAlt-Svc: h3=\":443\"; ma=2592000\r\nCache-Control: no-cache\r\nContent-Type: text/html; charset=utf-8\r\nDate: Sat, 02 Jan 2027 20:18:53 GMT\r\nSet-Cookie: casu-env-corebump=dev; Path=/; Max-Age=2592000; SameSite=Lax\r\nSet-Cookie: casu-commit-corebump=6df251a; Path=/; Max-Age=2592000; SameSite=Lax\r\nVia: 1.1 Caddy\r\nX-Commit: <secret:len=40>\r\nX-Commit-Ref: 6df251a\r\nX-Env-Source: query\r\nX-Served-From: commit\r\nTransfer-Encoding: chunked\r\n\r\n",
+      "outputSummary": "HTTP/1.1 200 Connection Established\r",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:18:57Z",
+      "class": "unknown",
+      "command": "sort",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 161,
+      "exit": 0,
+      "extract": {},
+      "gloss": "sort",
+      "outputBytes": 63,
+      "outputHash": "d01ee22de254f2decd46987ad02ac3b156dbb654b805f50daf10df0214078765",
+      "outputInline": "machine:\nmachine:\nmachine:\nmachine:\nmachine:\nmachine:\nmachine:\n",
+      "outputSummary": "machine:",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:18:58Z",
+      "class": "unknown",
+      "command": "uniq -c",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 186,
+      "exit": 0,
+      "extract": {},
+      "gloss": "uniq",
+      "outputBytes": 17,
+      "outputHash": "d1bbca372bff8514f2abe3a655e80584b41e834fe3f62462b89f7a9603d882bb",
+      "outputInline": "      7 machine:\n",
+      "outputSummary": "      7 machine:",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:18:59Z",
+      "class": "read",
+      "command": "echo == https://corebump.casuconsulto.click/",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 0,
+      "extract": {},
+      "gloss": "echo == https://corebump.casuconsulto.click/",
+      "source": "cash",
+      "tier": "read",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:19:00Z",
+      "class": "network",
+      "command": "curl -s -D - --max-time 20 https://corebump.casuconsulto.click/ -o /tmp/cb.html",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 545,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 309,
+      "outputHash": "9d72f17f69ced76da45e4f6a8d63a94141978f8c5117fa94f4cfdd8c54ad3342",
+      "outputInline": "HTTP/1.1 200 Connection Established\r\n\r\nHTTP/1.1 200 OK\r\nAlt-Svc: h3=\":443\"; ma=2592000\r\nCache-Control: no-cache\r\nContent-Type: text/html; charset=utf-8\r\nDate: Sat, 02 Jan 2027 20:19:01 GMT\r\nVia: 1.1 Caddy\r\nX-Env-Source: default\r\nX-Placeholder: not-promoted\r\nX-Served-From: prod\r\nTransfer-Encoding: chunked\r\n\r\n",
+      "outputSummary": "HTTP/1.1 200 Connection Established\r",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:01Z",
+      "class": "unknown",
+      "command": "sort",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 73,
+      "exit": 0,
+      "extract": {},
+      "gloss": "sort",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:02Z",
+      "class": "unknown",
+      "command": "uniq -c",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 164,
+      "exit": 0,
+      "extract": {},
+      "gloss": "uniq",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:03Z",
+      "class": "casu",
+      "command": "casu registry show corebump",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 124,
+      "exit": 1,
+      "extract": {
+        "verb": "registry show"
+      },
+      "gloss": "casu registry show",
+      "outputBytes": 69,
+      "outputHash": "42b3fe4482898b19d37877d6137dd4e7b8fa8f781c3edd701bc16d85caa5d91f",
+      "outputInline": "{\n  \"error\": \"unknown registry command show (get|list|put|delete)\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:19:03Z",
+      "class": "read",
+      "command": "head -80",
+      "cwd": "/home/hatch/workspace/corebump",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 52,
+      "outputHash": "9c6fa72b47d0dc161389cc3a59f07e7f95300fcb383dc0eb02f18ce07d48fdc6",
+      "outputInline": "unknown registry command show (get|list|put|delete)\n",
+      "outputSummary": "unknown registry command show (get|list|put|delete)",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:19:11Z",
+      "class": "network",
+      "command": "curl -s --max-time 30 https://corebump.dev.casuconsulto.click/?env=dev",
+      "cwd": "/home/hatch",
+      "durationMs": 2408,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.dev.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 4021185,
+      "outputHash": "e158d2cce18745faa7e3dac1c60f07edea7d1ee30ad07465a5265e9f806b96cc",
+      "outputSummary": "</html>",
+      "outputTail": " loadGameDefault,\n  FIXTURE_ROM_BYTES,\n  GAMEBOY_FIXTURE_ROM_BYTES,\n  GAMEBOY_COLOR_FIXTURE_ROM_BYTES,\n  NES_FIXTURE_ROM_BYTES,\n  SNES_FIXTURE_ROM_BYTES,\n  GBA_FIXTURE_ROM_BYTES,\n  NES_MAPPER_FIXTURE_BYTES,\n  FIXTURE_ATLAS_PACK,\n  POKEMON_ATLAS_PACKS,\n  pokemonAtlasPackFor,\n  pokemonAtlasPlan,\n  renderPokemonAtlasPlan,\n  probePokemonAtlas,\n  saveSessionToStorage,\n  loadSessionFromStorage,\n  savePersistentBytes,\n  loadPersistentBytes,\n  CorebumpLibrary,\n  resolveAssemblyManifest,\n  defaultAssemblyManifest,\n  forkAssemblyManifest,\n  assemblyManifestFromAttrs,\n  checkApiPins,\n  CorebumpComponent,\n  createIframeHost,\n  serveComponentIframe,\n  createPortPair,\n  defineCorebumpElement,\n  createMemoryStorageAdapter,\n  createLocalStorageAdapter,\n  defaultStorageAdapter,\n  createStorageBridgeClient,\n  serveStorageBridge,\n  storageKeyForMedia,\n  PluginRegistry,\n  createPluginFacade,\n  grantsFromAssembly,\n  hostCapabilitiesFromComponent,\n  DecisionLog,\n  GOVERNANCE_RULES,\n  decideAppeal,\n  precedentStrength,\n};\nif (typeof document !== 'undefined') {\n  const corebumpRoot = document.getElementById('corebump-root');\n  if (corebumpRoot) createShell(corebumpRoot);\n}\n\n</script>\n<a id=\"casu-env-pill\" href=\"?env=clear\" title=\"tap to clear selection, back to default\" aria-label=\"◆ dev · corebump-5kknpr 68e3591 · tap for prod; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">◆ dev · corebump-5kknpr 68e3591 · tap for prod</a></body>\n</html>\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4021185,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:11Z",
+      "class": "unknown",
+      "command": "strings",
+      "cwd": "/home/hatch",
+      "durationMs": 90,
+      "exit": 0,
+      "extract": {},
+      "gloss": "strings",
+      "outputBytes": 4010563,
+      "outputHash": "edc6f28ff21a748c439f482894a52b181aac2b3cf0b89ed6d7bf3214486dc0c0",
+      "outputSummary": "</html>",
+      "outputTail": "GameDefault,\n  loadGameDefault,\n  FIXTURE_ROM_BYTES,\n  GAMEBOY_FIXTURE_ROM_BYTES,\n  GAMEBOY_COLOR_FIXTURE_ROM_BYTES,\n  NES_FIXTURE_ROM_BYTES,\n  SNES_FIXTURE_ROM_BYTES,\n  GBA_FIXTURE_ROM_BYTES,\n  NES_MAPPER_FIXTURE_BYTES,\n  FIXTURE_ATLAS_PACK,\n  POKEMON_ATLAS_PACKS,\n  pokemonAtlasPackFor,\n  pokemonAtlasPlan,\n  renderPokemonAtlasPlan,\n  probePokemonAtlas,\n  saveSessionToStorage,\n  loadSessionFromStorage,\n  savePersistentBytes,\n  loadPersistentBytes,\n  CorebumpLibrary,\n  resolveAssemblyManifest,\n  defaultAssemblyManifest,\n  forkAssemblyManifest,\n  assemblyManifestFromAttrs,\n  checkApiPins,\n  CorebumpComponent,\n  createIframeHost,\n  serveComponentIframe,\n  createPortPair,\n  defineCorebumpElement,\n  createMemoryStorageAdapter,\n  createLocalStorageAdapter,\n  defaultStorageAdapter,\n  createStorageBridgeClient,\n  serveStorageBridge,\n  storageKeyForMedia,\n  PluginRegistry,\n  createPluginFacade,\n  grantsFromAssembly,\n  hostCapabilitiesFromComponent,\n  DecisionLog,\n  GOVERNANCE_RULES,\n  decideAppeal,\n  precedentStrength,\nif (typeof document !== 'undefined') {\n  const corebumpRoot = document.getElementById('corebump-root');\n  if (corebumpRoot) createShell(corebumpRoot);\n</script>\n<a id=\"casu-env-pill\" href=\"?env=clear\" title=\"tap to clear selection, back to default\" aria-label=\"\n dev \n corebump-5kknpr 68e3591 \n tap for prod; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">\n dev \n corebump-5kknpr 68e3591 \n tap for prod</a></body>\n</html>\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4010563,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:14Z",
+      "class": "network",
+      "command": "curl -s --max-time 30 https://corebump.dev.casuconsulto.click/?env=dev&commit=68e3591",
+      "cwd": "/home/hatch",
+      "durationMs": 2419,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.dev.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 4021186,
+      "outputHash": "8ec39779ca22e091f6d43ba1aa1a180ac80161c11202807a56fdce04052a3681",
+      "outputSummary": "</html>",
+      "outputTail": "loadGameDefault,\n  FIXTURE_ROM_BYTES,\n  GAMEBOY_FIXTURE_ROM_BYTES,\n  GAMEBOY_COLOR_FIXTURE_ROM_BYTES,\n  NES_FIXTURE_ROM_BYTES,\n  SNES_FIXTURE_ROM_BYTES,\n  GBA_FIXTURE_ROM_BYTES,\n  NES_MAPPER_FIXTURE_BYTES,\n  FIXTURE_ATLAS_PACK,\n  POKEMON_ATLAS_PACKS,\n  pokemonAtlasPackFor,\n  pokemonAtlasPlan,\n  renderPokemonAtlasPlan,\n  probePokemonAtlas,\n  saveSessionToStorage,\n  loadSessionFromStorage,\n  savePersistentBytes,\n  loadPersistentBytes,\n  CorebumpLibrary,\n  resolveAssemblyManifest,\n  defaultAssemblyManifest,\n  forkAssemblyManifest,\n  assemblyManifestFromAttrs,\n  checkApiPins,\n  CorebumpComponent,\n  createIframeHost,\n  serveComponentIframe,\n  createPortPair,\n  defineCorebumpElement,\n  createMemoryStorageAdapter,\n  createLocalStorageAdapter,\n  defaultStorageAdapter,\n  createStorageBridgeClient,\n  serveStorageBridge,\n  storageKeyForMedia,\n  PluginRegistry,\n  createPluginFacade,\n  grantsFromAssembly,\n  hostCapabilitiesFromComponent,\n  DecisionLog,\n  GOVERNANCE_RULES,\n  decideAppeal,\n  precedentStrength,\n};\nif (typeof document !== 'undefined') {\n  const corebumpRoot = document.getElementById('corebump-root');\n  if (corebumpRoot) createShell(corebumpRoot);\n}\n\n</script>\n<a id=\"casu-env-pill\" href=\"?commit=clear&env=clear\" title=\"tap to clear selection, back to default\" aria-label=\"◆ dev · commit 68e3591 · tap for default; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">◆ dev · commit 68e3591 · tap for default</a></body>\n</html>\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4021186,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:15Z",
+      "class": "unknown",
+      "command": "strings",
+      "cwd": "/home/hatch",
+      "durationMs": 98,
+      "exit": 0,
+      "extract": {},
+      "gloss": "strings",
+      "outputBytes": 4010564,
+      "outputHash": "d3e84002d8e53cf7aec5e05334af5ff5b81cf1f57c4bf9ebc3230fcfe4944534",
+      "outputSummary": "</html>",
+      "outputTail": "ameDefault,\n  loadGameDefault,\n  FIXTURE_ROM_BYTES,\n  GAMEBOY_FIXTURE_ROM_BYTES,\n  GAMEBOY_COLOR_FIXTURE_ROM_BYTES,\n  NES_FIXTURE_ROM_BYTES,\n  SNES_FIXTURE_ROM_BYTES,\n  GBA_FIXTURE_ROM_BYTES,\n  NES_MAPPER_FIXTURE_BYTES,\n  FIXTURE_ATLAS_PACK,\n  POKEMON_ATLAS_PACKS,\n  pokemonAtlasPackFor,\n  pokemonAtlasPlan,\n  renderPokemonAtlasPlan,\n  probePokemonAtlas,\n  saveSessionToStorage,\n  loadSessionFromStorage,\n  savePersistentBytes,\n  loadPersistentBytes,\n  CorebumpLibrary,\n  resolveAssemblyManifest,\n  defaultAssemblyManifest,\n  forkAssemblyManifest,\n  assemblyManifestFromAttrs,\n  checkApiPins,\n  CorebumpComponent,\n  createIframeHost,\n  serveComponentIframe,\n  createPortPair,\n  defineCorebumpElement,\n  createMemoryStorageAdapter,\n  createLocalStorageAdapter,\n  defaultStorageAdapter,\n  createStorageBridgeClient,\n  serveStorageBridge,\n  storageKeyForMedia,\n  PluginRegistry,\n  createPluginFacade,\n  grantsFromAssembly,\n  hostCapabilitiesFromComponent,\n  DecisionLog,\n  GOVERNANCE_RULES,\n  decideAppeal,\n  precedentStrength,\nif (typeof document !== 'undefined') {\n  const corebumpRoot = document.getElementById('corebump-root');\n  if (corebumpRoot) createShell(corebumpRoot);\n</script>\n<a id=\"casu-env-pill\" href=\"?commit=clear&env=clear\" title=\"tap to clear selection, back to default\" aria-label=\"\n dev \n commit 68e3591 \n tap for default; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">\n dev \n commit 68e3591 \n tap for default</a></body>\n</html>\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4010564,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:15Z",
+      "class": "network",
+      "command": "curl -s --max-time 30 https://corebump.dev.casuconsulto.click/?env=clear",
+      "cwd": "/home/hatch",
+      "durationMs": 406,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.dev.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 615,
+      "outputHash": "bf38815c614c567c83a5146e3f2bd3f580dec5716c1ae9ad299ead555dcb8cf7",
+      "outputInline": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>corebump · casuconsulto</title><meta name=\"robots\" content=\"noindex\"></head><body style=\"font:16px system-ui,sans-serif;margin:3rem auto;max-width:34rem;padding:0 1rem;line-height:1.5\"><h1 style=\"font-size:1.4rem\">corebump</h1><p>prod channel: nothing promoted yet. this property exists and its dev/preview channels are live; production content lands when it is promoted.</p><p><a href=\"?env=dev\">drop into dev</a> · <a href=\"?env=preview\">drop into preview</a></p></body></html>\n",
+      "outputSummary": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>corebump · casuconsulto</title><meta name=\"robots\" content=\"noinde",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:16Z",
+      "class": "unknown",
+      "command": "strings",
+      "cwd": "/home/hatch",
+      "durationMs": 19,
+      "exit": 0,
+      "extract": {},
+      "gloss": "strings",
+      "outputBytes": 613,
+      "outputHash": "c57b74648a41b25a0c5f573de2832aad9ea6a8d1f20f4a8911671b4859fd8a03",
+      "outputInline": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>corebump \n casuconsulto</title><meta name=\"robots\" content=\"noindex\"></head><body style=\"font:16px system-ui,sans-serif;margin:3rem auto;max-width:34rem;padding:0 1rem;line-height:1.5\"><h1 style=\"font-size:1.4rem\">corebump</h1><p>prod channel: nothing promoted yet. this property exists and its dev/preview channels are live; production content lands when it is promoted.</p><p><a href=\"?env=dev\">drop into dev</a> \n <a href=\"?env=preview\">drop into preview</a></p></body></html>\n",
+      "outputSummary": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>corebump ",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:23Z",
+      "class": "network",
+      "command": "curl -s --max-time 30 https://corebump.dev.casuconsulto.click/?env=dev -o /tmp/cb-dev.html",
+      "cwd": "/home/hatch",
+      "durationMs": 2409,
+      "exit": 0,
+      "extract": {
+        "host": "corebump.dev.casuconsulto.click",
+        "methodClass": "GET"
+      },
+      "gloss": "curl",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:23Z",
+      "class": "unknown",
+      "command": "strings /tmp/cb-dev.html",
+      "cwd": "/home/hatch",
+      "durationMs": 123,
+      "exit": 0,
+      "extract": {},
+      "gloss": "strings /tmp/cb-dev.html",
+      "outputBytes": 4010563,
+      "outputHash": "edc6f28ff21a748c439f482894a52b181aac2b3cf0b89ed6d7bf3214486dc0c0",
+      "outputSummary": "</html>",
+      "outputTail": "GameDefault,\n  loadGameDefault,\n  FIXTURE_ROM_BYTES,\n  GAMEBOY_FIXTURE_ROM_BYTES,\n  GAMEBOY_COLOR_FIXTURE_ROM_BYTES,\n  NES_FIXTURE_ROM_BYTES,\n  SNES_FIXTURE_ROM_BYTES,\n  GBA_FIXTURE_ROM_BYTES,\n  NES_MAPPER_FIXTURE_BYTES,\n  FIXTURE_ATLAS_PACK,\n  POKEMON_ATLAS_PACKS,\n  pokemonAtlasPackFor,\n  pokemonAtlasPlan,\n  renderPokemonAtlasPlan,\n  probePokemonAtlas,\n  saveSessionToStorage,\n  loadSessionFromStorage,\n  savePersistentBytes,\n  loadPersistentBytes,\n  CorebumpLibrary,\n  resolveAssemblyManifest,\n  defaultAssemblyManifest,\n  forkAssemblyManifest,\n  assemblyManifestFromAttrs,\n  checkApiPins,\n  CorebumpComponent,\n  createIframeHost,\n  serveComponentIframe,\n  createPortPair,\n  defineCorebumpElement,\n  createMemoryStorageAdapter,\n  createLocalStorageAdapter,\n  defaultStorageAdapter,\n  createStorageBridgeClient,\n  serveStorageBridge,\n  storageKeyForMedia,\n  PluginRegistry,\n  createPluginFacade,\n  grantsFromAssembly,\n  hostCapabilitiesFromComponent,\n  DecisionLog,\n  GOVERNANCE_RULES,\n  decideAppeal,\n  precedentStrength,\nif (typeof document !== 'undefined') {\n  const corebumpRoot = document.getElementById('corebump-root');\n  if (corebumpRoot) createShell(corebumpRoot);\n</script>\n<a id=\"casu-env-pill\" href=\"?env=clear\" title=\"tap to clear selection, back to default\" aria-label=\"\n dev \n corebump-5kknpr 68e3591 \n tap for prod; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">\n dev \n corebump-5kknpr 68e3591 \n tap for prod</a></body>\n</html>\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4010563,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:29Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 557,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 1153,
+      "outputHash": "7c40fd0b19451075c547c7fc2ad6ebb32839cebdfca822742fce8f70cc4a1ee7",
+      "outputInline": "eal,\n  precedentStrength,\n};\nif (typeof document !== 'undefined') {\n  const corebumpRoot = document.getElementById('corebump-root');\n  if (corebumpRoot) createShell(corebumpRoot);\n}\n\n</script>\n<a id=\"casu-env-pill\" href=\"?env=clear\" title=\"tap to clear selection, back to default\" aria-label=\"◆ dev · corebump-5kknpr 68e3591 · tap for prod; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">◆ dev · corebump-5kknpr 68e3591 · tap for prod</a></body>\n</html>\n\nmodel selector 0\noperator model 2\ngemini 0\nspectate-model 1\nmodelSelect 0\nselect.*model 4\n",
+      "outputSummary": "eal,",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:29Z",
+      "class": "file-mutation",
+      "command": "sed -n 16870,16930p /home/hatch/workspace/deploy-budget/registry.json",
+      "cwd": "/home/hatch",
+      "durationMs": 29,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "16870,16930p",
+          "/home/hatch/workspace/deploy-budget/registry.json"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 2157,
+      "outputHash": "c970f308dec23e828933b53645601e88bac3d7d3aeaf78a5875593fdc3ad2c9d",
+      "outputSummary": "        {",
+      "outputTail": "ponents\": [\n        {\n          \"name\": \"corebump\",\n          \"kind\": \"frontend\",\n          \"source_dir\": \"/home/hatch/workspace/corebump\",\n          \"environments\": {\n            \"prod\": {\n              \"host\": \"corebump.casuconsulto.click\",\n              \"declared_only\": true,\n              \"tenancy\": \"resident\",\n              \"placement\": {\n                \"pool\": \"shared-services\",\n                \"host\": \"ec2\",\n                \"dir\": \"/srv/prod/corebump\"\n              },\n              \"verify_urls\": [\n                \"https://corebump.casuconsulto.click/\"\n              ],\n              \"placeholder\": true\n            },\n            \"preview\": {\n              \"host\": \"corebump.preview.casuconsulto.click\",\n              \"label\": \"corebump\",\n              \"mode\": \"generic\",\n              \"tenancy\": \"on-demand\",\n              \"placement\": {\n                \"pool\": \"shared-services\",\n                \"host\": \"ec2\",\n                \"dir\": \"/srv/preview/corebump\"\n              }\n            },\n            \"dev\": {\n              \"host\": \"corebump.dev.casuconsulto.click\",\n              \"label\": \"corebump\",\n              \"mode\": \"generic\",\n              \"tenancy\": \"on-demand\",\n              \"placement\": {\n                \"pool\": \"shared-services\",\n                \"host\": \"ec2\",\n                \"dir\": \"/srv/dev/corebump\"\n              },\n              \"verify_urls\": [\n                \"https://corebump.dev.casuconsulto.click/\"\n              ]\n            }\n          },\n          \"deploy_set\": [\n            \"dist/corebump.html>index.html\"\n          ]\n        }\n      ],\n      \"notes\": \"corebump: clean-room emulator platform, one property channels dev/preview/prod inherent (oz 2027-01-01). prod record at onboarding + placeholder tenant live 2027-01-01, not promotion; prod channel empty until oz calls channel=prod. dev deploy anytime. bundle dist/corebump.html staged as index.html.\"\n    },\n    \"dialect\": {\n      \"label\": \"dialect\",\n      \"source_dir\": \"/home/hatch/workspace/dialect-detector\",\n      \"components\": [\n        {\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2157,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:19:30Z",
+      "class": "unknown",
+      "command": "cd /home/hatch/workspace/deploy-budget",
+      "cwd": "/home/hatch/workspace/deploy-budget",
+      "durationMs": 14,
+      "extract": {},
+      "gloss": "cd /home/hatch/workspace/deploy-budget",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:19:43Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 7395,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 1743,
+      "outputHash": "854eb98838981535259ae372a2e1ec5aa300a3e3bb35ef055e3b8ad9cd80e424",
+      "outputInline": "https://corebump.dev.casuconsulto.click/?env=dev 200 ◆ dev · corebump-5kknpr 68e3591 · tap for prod; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">◆ dev · corebump-5kknpr 68e3591 · tap for prod ['casu-env-corebump']\nhttps://corebump.dev.casuconsulto.click/?commit=23b51da 200 no pill ['casu-commit-corebump']\nhttps://corebump.dev.casuconsulto.click/?env=dev 200 ◆ dev · corebump-5kknpr 68e3591 · tap for prod; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;box-sizing:border-box;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,#ffc400 72%,#f59e00 100%);color:#fff;border:1px solid #7a4d00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(122,77,0,.35),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55);padding:6px 14px;font:700 13px system-ui,sans-serif;text-decoration:none\">◆ dev · corebump-5kknpr 68e3591 · tap for prod ['casu-env-corebump']\n",
+      "outputSummary": "https://corebump.dev.casuconsulto.click/?env=dev 200 ◆ dev · corebump-5kknpr 68e3591 · tap for prod; tap to clear selection\" style=\"position:fixed;right:max(10px,env(safe-area-inset-right));bottom",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:55Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 9439,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 453,
+      "outputHash": "b94cd6f10fd6881a235094ecf2773102f11c592dcf643ee13868504ed88fabab",
+      "outputInline": "https://corebump.dev.casuconsulto.click/ 200 commit 23b51da · tap for default 23b51da []\nhttps://corebump.dev.casuconsulto.click/?env=dev 200 commit 23b51da · tap for default 23b51da [('casu-env-corebump', 'dev')]\nhttps://corebump.dev.casuconsulto.click/?env=clear 200 no dev pill 23b51da [('casu-env-corebump', '')]\nhttps://corebump.dev.casuconsulto.click/?commit=clear 200 corebump-5kknpr 68e3591 · tap for prod None [('casu-commit-corebump', '')]\n",
+      "outputSummary": "https://corebump.dev.casuconsulto.click/ 200 commit 23b51da · tap for default 23b51da []",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:19:59Z",
+      "class": "casu",
+      "command": "casu tx progress tx-110d92e2c955 --phase root-cause --note commit cookie overrides env=dev; fresh dev 68e3591",
+      "cwd": "/home/hatch",
+      "durationMs": 286,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 384,
+      "outputHash": "ff23aa0bcd23e79c0ae3d90502c232d0afe5dd534b9259a9879f6adce9811d42",
+      "outputInline": "{\n  \"tx\": \"tx-110d92e2c955\",\n  \"at\": \"2027-01-02T20:19:59.336Z\",\n  \"phase\": \"root-cause\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"commit cookie overrides env=dev; fresh dev 68e3591\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-110d92e2c955\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:20:03Z",
+      "class": "read",
+      "command": "grep -R casu-commit -n /home/hatch/workspace/deploy-budget --exclude-dir=node_modules --exclude=registry.json",
+      "cwd": "/home/hatch",
+      "durationMs": 3288,
+      "exit": 0,
+      "extract": {},
+      "gloss": "grep",
+      "outputBytes": 1071,
+      "outputHash": "299b29f137a500218bbd219de7d874ddc2fef6d4f30b54b59a2234d02cea2363",
+      "outputInline": "/home/hatch/workspace/deploy-budget/service/env-router.js:17:// archive. a cookie (casu-commit-<label>) keeps the visitor\n/home/hatch/workspace/deploy-budget/service/env-router.js:78:  const m = new RegExp(`casu-commit-${label}=([^;]+)`)\n/home/hatch/workspace/deploy-budget/service/env-router.js:481:      cookies.push(`casu-commit-${prop}=` +\n/home/hatch/workspace/deploy-budget/service/env-router.js:486:        `casu-commit-${prop}=; Path=/; Max-Age=0; SameSite=Lax`);\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:157:    assert.match(r.headers.get(\"set-cookie\"), /casu-commit-w=/);\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:162:      { headers: { cookie: `casu-commit-w=${sha1}` } });\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:171:      { headers: { cookie: `casu-commit-w=${sha1}` } });\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:174:      /casu-commit-w=; Path=\\/; Max-Age=0/);\n/home/hatch/workspace/deploy-budget/docs/env-selection.md:88:(`casu-commit-<label>`) keeps the visitor on the ref,\n",
+      "outputSummary": "/home/hatch/workspace/deploy-budget/service/env-router.js:17:// archive. a cookie (casu-commit-<label>) keeps the visitor",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:20:03Z",
+      "class": "read",
+      "command": "head -80",
+      "cwd": "/home/hatch",
+      "durationMs": 3,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 1071,
+      "outputHash": "299b29f137a500218bbd219de7d874ddc2fef6d4f30b54b59a2234d02cea2363",
+      "outputInline": "/home/hatch/workspace/deploy-budget/service/env-router.js:17:// archive. a cookie (casu-commit-<label>) keeps the visitor\n/home/hatch/workspace/deploy-budget/service/env-router.js:78:  const m = new RegExp(`casu-commit-${label}=([^;]+)`)\n/home/hatch/workspace/deploy-budget/service/env-router.js:481:      cookies.push(`casu-commit-${prop}=` +\n/home/hatch/workspace/deploy-budget/service/env-router.js:486:        `casu-commit-${prop}=; Path=/; Max-Age=0; SameSite=Lax`);\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:157:    assert.match(r.headers.get(\"set-cookie\"), /casu-commit-w=/);\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:162:      { headers: { cookie: `casu-commit-w=${sha1}` } });\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:171:      { headers: { cookie: `casu-commit-w=${sha1}` } });\n/home/hatch/workspace/deploy-budget/tests/env-router.test.js:174:      /casu-commit-w=; Path=\\/; Max-Age=0/);\n/home/hatch/workspace/deploy-budget/docs/env-selection.md:88:(`casu-commit-<label>`) keeps the visitor on the ref,\n",
+      "outputSummary": "/home/hatch/workspace/deploy-budget/service/env-router.js:17:// archive. a cookie (casu-commit-<label>) keeps the visitor",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:20:12Z",
+      "class": "git-write",
+      "command": "git -C /home/hatch/workspace/deploy-budget fetch origin",
+      "cwd": "/home/hatch",
+      "durationMs": 1298,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "fetch",
+          "origin"
+        ],
+        "subcommand": "fetch"
+      },
+      "gloss": "git fetch",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:20:12Z",
+      "class": "unknown",
+      "command": "git -C /home/hatch/workspace/deploy-budget worktree add /tmp/deploy-budget-pillfix origin/main",
+      "cwd": "/home/hatch",
+      "durationMs": 156,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 124,
+      "outputHash": "8121ec8d9eaeffa8633ba9c731c5bc415d7ace0a146f561f3fc07e74ed1bed05",
+      "outputInline": "HEAD is now at 7312676 one-process waves2 batch2: registry prod units retired elicit/markus/registry, declarations 185->181\n",
+      "outputSummary": "HEAD is now at 7312676 one-process waves2 batch2: registry prod units retired elicit/markus/registry, declarations 185->181",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:20:13Z",
+      "class": "unknown",
+      "command": "cd /tmp/deploy-budget-pillfix",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 61,
+      "extract": {},
+      "gloss": "cd /tmp/deploy-budget-pillfix",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:20:13Z",
+      "class": "file-mutation",
+      "command": "sed -n 1,110p service/env-router.js",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 103,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "1,110p",
+          "service/env-router.js"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 5102,
+      "outputHash": "bd546d0664819d73241156877217f859fc4ef3c73941936e788c74778f0e7d72",
+      "outputSummary": "    `padding:6px 14px;` +",
+      "outputTail": "t} suffix, never as an option.\nconst SHA_RE = /^[0-9a-f]{7,40}$/i;\nconst BRANCH_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/;\nfunction validRef(ref) {\n  if (typeof ref !== \"string\" || !ref) return false;\n  if (SHA_RE.test(ref)) return true;\n  return BRANCH_RE.test(ref) && !ref.includes(\"..\") &&\n    !ref.includes(\"//\") && !ref.includes(\"@{\") &&\n    !ref.endsWith(\"/\") && !ref.endsWith(\".lock\") &&\n    !ref.split(\"/\").some((p) => p.startsWith(\".\"));\n}\n\nfunction resolveCommit(url, cookieHeader, label) {\n  const q = url.searchParams.get(\"commit\");\n  if (q === \"clear\") return { ref: null, source: \"clear\" };\n  if (q) return { ref: q, source: \"query\" };\n  const m = new RegExp(`casu-commit-${label}=([^;]+)`)\n    .exec(cookieHeader || \"\");\n  if (m) {\n    try {\n      return { ref: decodeURIComponent(m[1]), source: \"cookie\" };\n    } catch { return { ref: null, source: \"cookie-invalid\" }; }\n  }\n  return { ref: null, source: \"none\" };\n}\n\nfunction pill(env, build, commit) {\n  const label = commit\n    ? `◆ ${env} · commit ${commit} · tap for default`\n    : `◆ ${env}${build ? ` · ${build}` : \"\"} · tap for prod`;\n  const href = commit ? \"?commit=clear&env=clear\" : \"?env=clear\";\n  return `<a id=\"casu-env-pill\" href=\"${href}\" ` +\n    `title=\"tap to clear selection, back to default\" ` +\n    `aria-label=\"${label}; tap to clear selection\" ` +\n    `style=\"position:fixed;` +\n    `right:max(10px,env(safe-area-inset-right));` +\n    `bottom:max(10px,env(safe-area-inset-bottom));` +\n    `z-index:2147483647;box-sizing:border-box;` +\n    `max-width:calc(100vw - 20px);overflow:hidden;` +\n    `text-overflow:ellipsis;white-space:nowrap;` +\n    `background:linear-gradient(180deg,#fff6a5 0%,#ffe600 38%,` +\n    `#ffc400 72%,#f59e00 100%);color:#fff;` +\n    `border:1px solid #7a4d00;border-radius:999px;` +\n    `box-shadow:inset 0 1px 0 rgba(255,255,255,.95),` +\n    `inset 0 -2px 4px rgba(122,77,0,.35),` +\n    `0 2px 10px rgba(0,0,0,.35);` +\n    `text-shadow:0 1px 2px rgba(0,0,0,.75),` +\n    `0 0 3px rgba(0,0,0,.55);` +\n    `padding:6px 14px;` +\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 5102,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:20:25Z",
+      "class": "unknown",
+      "command": "cd /tmp/deploy-budget-pillfix",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 39,
+      "extract": {},
+      "gloss": "cd /tmp/deploy-budget-pillfix",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:20:26Z",
+      "class": "unknown",
+      "command": "node --test tests/env-router.test.js",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 1364,
+      "exit": 1,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 1916,
+      "outputHash": "93894e2f89a40c86ccd62b6edb5ab8ee7ccec778128f6a790f96d496952922bb",
+      "outputInline": "✔ resolve: default prod, query, cookie, clear (2.63065ms)\n✔ serves channel content, pill + cookie + clear (90.573854ms)\n✔ placeholder tenant + multi-property host routing (78.814465ms)\n✖ commit serving: two commits, branch, cookie, clear, refusals (791.075578ms)\n✔ commit serving: non-allowlisted property refused (10.505466ms)\nℹ tests 5\nℹ suites 0\nℹ pass 4\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1139.588784\n\n✖ failing tests:\n\ntest at tests/env-router.test.js:117:1\n✖ commit serving: two commits, branch, cookie, clear, refusals (791.075578ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /build one/. Input:\n  \n  'env-router: Command failed: git clone --mirror --quiet /tmp/env-DLeyzB/repo /tmp/env-DLeyzB/cache/repos/w.git.tmp-480629\\n' +\n    'casu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n' +\n    ': casu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n' +\n    '\\n'\n  \n      at TestContext.<anonymous> (/tmp/deploy-budget-pillfix/tests/env-router.test.js:156:12)\n      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'env-router: Command failed: git clone --mirror --quiet /tmp/env-DLeyzB/repo /tmp/env-DLeyzB/cache/repos/w.git.tmp-480629\\ncasu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n: casu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n\\n',\n    expected: /build one/,\n    operator: 'match',\n    diff: 'simple'\n  }\n",
+      "outputSummary": "✔ resolve: default prod, query, cookie, clear (2.63065ms)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:20:30Z",
+      "class": "write",
+      "command": "casu orient",
+      "cwd": "/home/hatch",
+      "durationMs": 297,
+      "exit": 0,
+      "extract": {
+        "verb": "orient"
+      },
+      "gloss": "casu orient",
+      "outputBytes": 8804,
+      "outputHash": "4df18297089fe50169540355a0e2ff646fea3b5c109c25e016d78270e8cdfd34",
+      "outputSummary": "- verify before asserting: registry/source/live endpoint, memory is a pointer",
+      "outputTail": "reign-looking dictation noise is also forwarded to the gibberish collection chat, each entry its own message with original, transliteration, reconstruction, timestamp, and source. clear typos and mostly-english noise are not collected. (kb:conventions-process.md)\n- [rule] eyeballs-never-block: eyeballs never block progress: owed device and look-feel checks are named and tracked, and work continues past them. only an absolutely blocking check, one whose result would invalidate everything downstream, stops the line. an owed eyeball is recorded where the work lives so it is not lost, but it does not hold unrelated progress hostage. (kb:conventions-process.md)\n- [rule] force-switch-pushback-vs-execute: idea/proposal/uncertain gets pushback; decision/instruction/spec/defect gets execution with no verdict; post-decision pushback only on new evidence or material risk, once. evaluate the whole batch before objecting to a part. (kb:convention-surfacing.md)\n- [rule] confirm-where-misread-risk-is-real: confirm step protects against implementing what was not asked. substantial no-spec fork or irreversible/external action confirms; formalized spec contains the check and builds without second confirm; elsewhere restate in passing while starting. (kb:convention-surfacing.md)\n- [rule] bare-go: go means do the next bounded step; if none defined, default is a comprehensive update of the thread. shadow: treating go as approval of an unnamed choice, or standing by. exit: execute bounded step or thread update. (kb:convention-surfacing.md)\n  (+11 omitted by cap — narrow the task-type or read the kb pointer)\nkb: kb/conventions-process.md, kb/convention-surfacing.md\nnext:\n- tx open: 116 (tx-014cd2c8359b corebump devtools scaffolding panels; tx-01a63c0f3354 401 verify3; tx-04e231b907c4 corebump devtools no-rom session sync defect; …)\n- friction: 11 open dogfood entries (casu friction review)\n- conventions for this task: casu conventions direction --minimal\n- verify before asserting: registry/source/live endpoint, memory is a pointer\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 8804,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:20:31Z",
+      "class": "unknown",
+      "command": "cd /tmp/deploy-budget-pillfix",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 56,
+      "extract": {},
+      "gloss": "cd /tmp/deploy-budget-pillfix",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:20:32Z",
+      "class": "unknown",
+      "command": "node --test tests/env-router.test.js",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 806,
+      "exit": 1,
+      "extract": {},
+      "gloss": "node",
+      "outputBytes": 1915,
+      "outputHash": "7ea2569c2b9315de4686f1713015b6878e5f9d7eaa83a97cfbc2bcd558294867",
+      "outputInline": "✔ resolve: default prod, query, cookie, clear (2.134705ms)\n✔ serves channel content, pill + cookie + clear (53.298468ms)\n✔ placeholder tenant + multi-property host routing (46.315902ms)\n✖ commit serving: two commits, branch, cookie, clear, refusals (436.803672ms)\n✔ commit serving: non-allowlisted property refused (4.346747ms)\nℹ tests 5\nℹ suites 0\nℹ pass 4\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 653.982456\n\n✖ failing tests:\n\ntest at tests/env-router.test.js:117:1\n✖ commit serving: two commits, branch, cookie, clear, refusals (436.803672ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /build one/. Input:\n  \n  'env-router: Command failed: git clone --mirror --quiet /tmp/env-d80c1S/repo /tmp/env-d80c1S/cache/repos/w.git.tmp-481618\\n' +\n    'casu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n' +\n    ': casu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n' +\n    '\\n'\n  \n      at TestContext.<anonymous> (/tmp/deploy-budget-pillfix/tests/env-router.test.js:156:12)\n      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'env-router: Command failed: git clone --mirror --quiet /tmp/env-d80c1S/repo /tmp/env-d80c1S/cache/repos/w.git.tmp-481618\\ncasu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n: casu-shell: refused: orient receipt required before state-changing command (this session has not run casu orient)\\n\\n',\n    expected: /build one/,\n    operator: 'match',\n    diff: 'simple'\n  }\n",
+      "outputSummary": "✔ resolve: default prod, query, cookie, clear (2.134705ms)",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:20:33Z",
+      "class": "file-mutation",
+      "command": "sed -n 220,280p docs/driver.md",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 314,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "220,280p",
+          "docs/driver.md"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 2946,
+      "outputHash": "695d41941fb74d7c9ecd9d94a5b9a284c5c80353239a21e5cbfd66db2175b343",
+      "outputSummary": "`--shadow`): the driver creates the request, reports the gate",
+      "outputTail": "et check is skipped\n(switch modes are prod/preview only). ledger channel/env\n`dev`, approved unbudgeted. casu deploy gates sit in front:\ndev unlimited with nag flags, preview oz-approved promotion,\nprod strict block (casu kb deploy/environments). dns:\n`*.preview` wildcard exists, `*.dev` owed at porkbun — until\nit lands, dev token/health proof is box-local and the driver\nreports public token unverified (exit 7), never faked.\n\n**service** (unbudgeted, environment production): executes\nthe `service` spec on its box — sync sets rsynced (box data\nsuch as the ledger db is never in a sync set, so redeploys\ncannot overwrite it), `.env` assembled on the box from\npending secret files (scp'd beside the target, read,\noverwritten, removed; `.env` mode 600; values never printed;\n`generate_if_absent` mints a local secret file mode 600 when\nmissing), unit installed/enabled/restarted (rendered from\nthe unit spec or copied from the synced `unit_file`), caddy\nhandles inserted idempotently, token written to\n`remote_dir/.deploy-token`, health urls/checks run. the\nremote half is one generic driver payload fed over ssh stdin\nwith a json config carrying no secrets — driver code, not a\nper-project script.\n\ndeploying deploy-budget itself:\n\n    driver/deploy.py deploy-budget --channel service \\\n      --what \"...\" --why-prod \"...\" --verified \"...\"\n\nbootstrap honesty: the first such deploy hits the old live\napi, which rejects `channel=service`. the driver labels it\n`bootstrap` in the result and warnings, logs the request in\nthe pending log, deploys from the manifest, then retries\nledger request creation exactly once against the new api and\nrecords the outcome, removing the pending entry. if the\nretry still fails, the request stays pending for later sync\nand the result says so. any other api rejection still exits\n6. nothing about the bootstrap is silent or relabeled as a\nnormal approved request.\n\n## modes: shadow first\n\nshadow is the default (`DEPLOY_BUDGET_MODE=shadow`, or\n`--shadow`): the driver creates the request, reports the gate\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2946,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:20:42Z",
+      "class": "casu",
+      "command": "casu tx progress tx-110d92e2c955 --phase fix --note env query clears commit pin test 5/5",
+      "cwd": "/home/hatch",
+      "durationMs": 225,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 363,
+      "outputHash": "bc35491432fb089c02f5ea1af2a3bf4caccefa76b33f690de93b017d72a4c1d8",
+      "outputInline": "{\n  \"tx\": \"tx-110d92e2c955\",\n  \"at\": \"2027-01-02T20:20:42.336Z\",\n  \"phase\": \"fix\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"env query clears commit pin test 5/5\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-110d92e2c955\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:20:43Z",
+      "class": "unknown",
+      "command": "cd /tmp/deploy-budget-pillfix",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 14,
+      "extract": {},
+      "gloss": "cd /tmp/deploy-budget-pillfix",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:20:43Z",
+      "class": "git-read",
+      "command": "git diff --stat",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 60,
+      "exit": 0,
+      "extract": {
+        "subcommand": "diff"
+      },
+      "gloss": "git diff",
+      "outputBytes": 134,
+      "outputHash": "6bc9c892c1e17978e62176368d222899766ed22dc0882242e97b1cafc9c4db7e",
+      "outputInline": " service/env-router.js    |  9 ++++++++-\n tests/env-router.test.js | 11 +++++++++++\n 2 files changed, 19 insertions(+), 1 deletion(-)\n",
+      "outputSummary": " service/env-router.js    |  9 ++++++++-",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:20:44Z",
+      "class": "git-write",
+      "command": "git add service/env-router.js tests/env-router.test.js",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 97,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "service/env-router.js",
+          "tests/env-router.test.js"
+        ],
+        "subcommand": "add"
+      },
+      "gloss": "git add",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:20:44Z",
+      "class": "git-write",
+      "command": "git commit -m env-router: explicit env selection clears stale commit pin",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "dirtyDelta": [
+        "service/env-router.js",
+        "tests/env-router.test.js"
+      ],
+      "durationMs": 142,
+      "exit": 0,
+      "extract": {
+        "commitHash": "aeca1f0",
+        "pathspec": [
+          "env-router: explicit env selection clears stale commit pin"
+        ],
+        "subcommand": "commit"
+      },
+      "gloss": "git commit",
+      "outputBytes": 133,
+      "outputHash": "af5d521d81966c8eacf98b81c4b5312dc5ab0c36357ab2c7ec946d83b45abe37",
+      "outputInline": "[detached HEAD aeca1f0] env-router: explicit env selection clears stale commit pin\n 2 files changed, 19 insertions(+), 1 deletion(-)\n",
+      "outputSummary": "[detached HEAD aeca1f0] env-router: explicit env selection clears stale commit pin",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:20:47Z",
+      "class": "git-publish",
+      "command": "git push origin HEAD:main",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 2594,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "origin",
+          "HEAD:main"
+        ],
+        "subcommand": "push"
+      },
+      "gloss": "git push",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:20:48Z",
+      "class": "read",
+      "command": "grep -R env-router -n registry.json service/*.service docs/env-selection.md",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 4,
+      "exit": 2,
+      "extract": {},
+      "gloss": "grep",
+      "outputBytes": 556,
+      "outputHash": "3cb3d5515b1e7bdb96fc586916ee82518a204b373a3578417012953c92f33783",
+      "outputInline": "docs/env-selection.md:18:proof: corebump (2027-01-01). `service/env-router.js`\ndocs/env-selection.md:19:(node, no deps; tests `tests/env-router.test.js`) runs as\ndocs/env-selection.md:20:`env-router-corebump` on ec2 :8021 fronting\ndocs/env-selection.md:46:  (allowlist-shaped); env-router serves channel roots\ndocs/env-selection.md:50:1. property gets env-router tenant (or ssr router taught\ndocs/env-selection.md:72:blocks to the generic env-router tenant (`*` label, host\ndocs/env-selection.md:96:`/srv/env-router/commit-serving.json` (operator-written:\n",
+      "outputSummary": "docs/env-selection.md:18:proof: corebump (2027-01-01). `service/env-router.js`",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:20:48Z",
+      "class": "read",
+      "command": "head -40",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 3,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 556,
+      "outputHash": "3cb3d5515b1e7bdb96fc586916ee82518a204b373a3578417012953c92f33783",
+      "outputInline": "docs/env-selection.md:18:proof: corebump (2027-01-01). `service/env-router.js`\ndocs/env-selection.md:19:(node, no deps; tests `tests/env-router.test.js`) runs as\ndocs/env-selection.md:20:`env-router-corebump` on ec2 :8021 fronting\ndocs/env-selection.md:46:  (allowlist-shaped); env-router serves channel roots\ndocs/env-selection.md:50:1. property gets env-router tenant (or ssr router taught\ndocs/env-selection.md:72:blocks to the generic env-router tenant (`*` label, host\ndocs/env-selection.md:96:`/srv/env-router/commit-serving.json` (operator-written:\n",
+      "outputSummary": "docs/env-selection.md:18:proof: corebump (2027-01-01). `service/env-router.js`",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:20:52Z",
+      "class": "file-mutation",
+      "command": "sed -n 1,80p /tmp/deploy-budget-pillfix/docs/driver.md",
+      "cwd": "/home/hatch",
+      "durationMs": 45,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "1,80p",
+          "/tmp/deploy-budget-pillfix/docs/driver.md"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 3916,
+      "outputHash": "2a64959b077e98f1028f2730a6db51ff04a644683ed3153a3ed488e3144a2763",
+      "outputSummary": "preview/dev envs, service when prod carries a service spec.",
+      "outputTail": "t is named as argv in the manifest, never a shell\n  string and never a deployment script.\n- the budget service's own `deploy.sh` is retired to\n  `archive/deploy.sh.retired-2026-12-11` (not executable, do\n  not run). it deploys through the driver service channel\n  from its registry manifest like everything else.\n- scripts still sitting in other project repos\n  (`deploy-hub.sh`, `deploy-daily.sh`, `tools/deploy-preview.sh`)\n  are no longer callees. their facts were extracted into\n  manifests dec 11 2026; archiving the files themselves is\n  those repos' chats' work, flagged by the parent.\n\n## manifest schema (registry v2)\n\naddressing is `project/component@environment` everywhere\n(driver argument, delegate desired/divergence ids, casu verbs);\na folded former entry name (`blog-shell`) resolves to its\ncomponent (`blog/shell`). vocabulary: project pieces are\ncomponents; the pool is shared services. environments\n(dev/preview/prod) are logical separation on the same host;\nplacement is per environment and independent of environment.\npreview/dev are on-demand tenants, prod is resident.\nmixed-environment wiring is explicit declared per instance\n(`wiring[]`), no implicit fallback.\n\nproject fields: `label`, `notes`, `source_dir`, `switch_slug`,\n`deploy_standing_approval`, `retired`, `components[]`.\ncomponent fields: `name`, `kind`, `former_entry`/\n`former_entries`, `label`, `source_dir`, `deploy_set`,\n`build` (argv lists), `root_directory`, `forbidden_items`,\n`auth`, `lazy`, `instances`, `planned_instances`, `notes`,\n`nominal_hosts`, `environments{}`, `wiring[]`.\nenvironment fields: `host`, `origin_host`, `placement`\n(`pool` shared-services|dedicated, `host`, `host_unit`,\n`unit`, `socket`, `dir`, `earned`), `tenancy`\n(resident|on-demand), `label`, `mode`\n(generic|service|manual|shim|service-instance), `deploy_set`,\n`service` spec, `verify_urls`, `verify_checks`,\n`expected_inactive`, `dns_intentional_no_record`,\n`declared_only`. channels are derived from environments:\npreview/dev envs, service when prod carries a service spec.\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 3916,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:21:00Z",
+      "class": "network",
+      "command": "scp /tmp/deploy-budget-pillfix/service/env-router.js ec2:/srv/env-router/env-router.js",
+      "cwd": "/home/hatch",
+      "durationMs": 1373,
+      "exit": 1,
+      "extract": {
+        "methodClass": "transfer"
+      },
+      "gloss": "scp /tmp/deploy-budget-pillfix/service/env-router.js",
+      "outputBytes": 177,
+      "outputHash": "44265ce36036372a4136f31ca36682afb20db25a02067655feee44e410929bc0",
+      "outputInline": "scp: dest open \"/srv/env-router/env-router.js\": Permission denied\r\nscp: failed to upload file /tmp/deploy-budget-pillfix/service/env-router.js to /srv/env-router/env-router.js\r\n",
+      "outputSummary": "scp: dest open \"/srv/env-router/env-router.js\": Permission denied\r",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:21:01Z",
+      "class": "unknown",
+      "command": "md5sum /tmp/deploy-budget-pillfix/service/env-router.js",
+      "cwd": "/home/hatch",
+      "durationMs": 22,
+      "exit": 0,
+      "extract": {},
+      "gloss": "md5sum /tmp/deploy-budget-pillfix/service/env-router.js",
+      "outputBytes": 83,
+      "outputHash": "23058b117e690a6e1bcd46a5bec7c716f0f441d836b822553771c48e3cf5fb59",
+      "outputInline": "<secret:len=32>  /tmp/deploy-budget-pillfix/service/env-router.js\n",
+      "outputSummary": "<secret:len=32>  /tmp/deploy-budget-pillfix/service/env-router.js",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:16Z",
+      "class": "casu",
+      "command": "casu tx progress tx-110d92e2c955 --phase redeploy --note router aeca1f0 live ec2; corebump dev latest",
+      "cwd": "/home/hatch",
+      "durationMs": 274,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 376,
+      "outputHash": "74bf6cae79d0b905074fe6a8e73803d498272769543147ebe5dfc2d6b7c69f9d",
+      "outputInline": "{\n  \"tx\": \"tx-110d92e2c955\",\n  \"at\": \"2027-01-02T20:21:16.338Z\",\n  \"phase\": \"redeploy\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"router aeca1f0 live ec2; corebump dev latest\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-110d92e2c955\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:21:17Z",
+      "class": "destructive",
+      "command": "rm -rf /tmp/corebump-dev-redeploy",
+      "cwd": "/home/hatch",
+      "durationMs": 20,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "/tmp/corebump-dev-redeploy"
+        ]
+      },
+      "gloss": "rm",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:21:18Z",
+      "class": "git-write",
+      "command": "git -C /home/hatch/workspace/corebump fetch origin",
+      "cwd": "/home/hatch",
+      "durationMs": 736,
+      "exit": 0,
+      "extract": {
+        "pathspec": [
+          "fetch",
+          "origin"
+        ],
+        "subcommand": "fetch"
+      },
+      "gloss": "git fetch",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:21:18Z",
+      "class": "unknown",
+      "command": "git -C /home/hatch/workspace/corebump worktree add /tmp/corebump-dev-redeploy origin/main",
+      "cwd": "/home/hatch",
+      "durationMs": 203,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 113,
+      "outputHash": "e0f688e5778fe43f921cecbc893c38d89d6c62a079c07e2e4f0e2eb65a9639e1",
+      "outputInline": "HEAD is now at 68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated\n",
+      "outputSummary": "HEAD is now at 68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:18Z",
+      "class": "unknown",
+      "command": "cd /tmp/corebump-dev-redeploy",
+      "cwd": "/tmp/corebump-dev-redeploy",
+      "durationMs": 15,
+      "extract": {},
+      "gloss": "cd /tmp/corebump-dev-redeploy",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:21:19Z",
+      "class": "git-read",
+      "command": "git log --oneline -1",
+      "cwd": "/tmp/corebump-dev-redeploy",
+      "durationMs": 31,
+      "exit": 0,
+      "extract": {
+        "subcommand": "log"
+      },
+      "gloss": "git log",
+      "outputBytes": 98,
+      "outputHash": "18e0a97d6830f61add8e82fe25db04ca2ba7bcb79cf608dae84d04344a7b50d0",
+      "outputInline": "68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated\n",
+      "outputSummary": "68e3591 reactive: llm dev-console tool surface, memory diffs automatic+tool, budget 8, poke gated",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T20:21:19Z",
+      "class": "read",
+      "command": "ls dist/corebump.html",
+      "cwd": "/tmp/corebump-dev-redeploy",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "ls dist/corebump.html",
+      "outputBytes": 19,
+      "outputHash": "62a7a2e0be0f25583baa0c38c3f12ba83d04cb47dfda9dd80b72bcec3eab4a22",
+      "outputInline": "dist/corebump.html\n",
+      "outputSummary": "dist/corebump.html",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:21:20Z",
+      "class": "read",
+      "command": "grep -c spectate-model dist/corebump.html",
+      "cwd": "/tmp/corebump-dev-redeploy",
+      "durationMs": 6,
+      "exit": 0,
+      "extract": {},
+      "gloss": "grep",
+      "outputBytes": 2,
+      "outputHash": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "outputInline": "1\n",
+      "outputSummary": "1",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:21:20Z",
+      "class": "read",
+      "command": "grep -c logLanes dist/corebump.html",
+      "cwd": "/tmp/corebump-dev-redeploy",
+      "durationMs": 5,
+      "exit": 0,
+      "extract": {},
+      "gloss": "grep",
+      "outputBytes": 2,
+      "outputHash": "10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58",
+      "outputInline": "7\n",
+      "outputSummary": "7",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:21:20Z",
+      "class": "unknown",
+      "command": "cd /tmp/deploy-budget-pillfix",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 109,
+      "extract": {},
+      "gloss": "cd /tmp/deploy-budget-pillfix",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T20:21:31Z",
+      "class": "unknown",
+      "command": "python3 driver/deploy.py corebump --channel dev --source /tmp/corebump-dev-redeploy --what redeploy dev latest main selector lanes tool surface; pill stuck stale commit cookie --why-prod dev channel only, canonical untouched --verified fresh dev pill 68e3591, commit cookie root cause, env-router fix aeca1f0 test 5/5 live",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 10366,
+      "exit": 7,
+      "extract": {},
+      "gloss": "python3 driver/deploy.py",
+      "outputBytes": 3121,
+      "outputHash": "1db12daf99fb3b0aabe2320e5965508da0c55f8178f14102821bec7ba28c5ddd",
+      "outputSummary": "}",
+      "outputTail": "tps://corebump.dev.casuconsulto.click/\",\n  \"environment\": \"dev\",\n  \"error\": \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-ec3evnhmhjlsrxbw3xuzy6h26a'); deployment is not successful\",\n  \"exit_code\": 7,\n  \"label\": \"corebump\",\n  \"mode\": \"shadow\",\n  \"next_slot_free\": null,\n  \"ok\": false,\n  \"outcome\": {\n    \"deployment_id\": null,\n    \"deployment_url\": \"https://corebump.dev.casuconsulto.click/\",\n    \"note\": \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-ec3evnhmhjlsrxbw3xuzy6h26a'); deployment is not successful\",\n    \"outcome\": \"ready\",\n    \"status\": \"unverified\",\n    \"token_observed\": null,\n    \"token_verified\": false,\n    \"token_verify_url\": \"https://corebump.dev.casuconsulto.click/.deploy-token\",\n    \"verification_note\": \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-ec3evnhmhjlsrxbw3xuzy6h26a'); deployment is not successful\",\n    \"verified_live\": true\n  },\n  \"outcome_recorded\": true,\n  \"pending_synced\": 0,\n  \"preview_label\": \"corebump\",\n  \"project\": \"corebump\",\n  \"proposed_donor\": null,\n  \"request_id\": \"0d287f08-81e6-4b9a-b5d1-13c963eaa7be\",\n  \"requester\": \"tacitus\",\n  \"source_override\": \"/tmp/corebump-dev-redeploy\",\n  \"switch_check\": {\n    \"match\": true,\n    \"suggestion\": null,\n    \"switch_mode\": \"prod\",\n    \"switch_slug\": \"corebump\",\n    \"target_env\": \"dev\"\n  },\n  \"token_observed\": null,\n  \"token_verified\": false,\n  \"token_verify_url\": \"https://corebump.dev.casuconsulto.click/.deploy-token\",\n  \"verified_live\": true,\n  \"verify\": [\n    {\n      \"ok\": true,\n      \"status\": 200,\n      \"url\": \"https://corebump.dev.casuconsulto.click/\"\n    }\n  ],\n  \"warnings\": [\n    \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-ec3evnhmhjlsrxbw3xuzy6h26a'); deployment is not successful\"\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 3121,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:31Z",
+      "class": "read",
+      "command": "tail -40",
+      "cwd": "/tmp/deploy-budget-pillfix",
+      "durationMs": 5,
+      "exit": 0,
+      "extract": {},
+      "gloss": "tail",
+      "outputBytes": 1633,
+      "outputHash": "d51ab73bfd921ff90e3643a2a31da9ac64eb339f1da4e542021dfa3e86c5b263",
+      "outputInline": "    \"deployment_url\": \"https://corebump.dev.casuconsulto.click/\",\n    \"note\": \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-ec3evnhmhjlsrxbw3xuzy6h26a'); deployment is not successful\",\n    \"outcome\": \"ready\",\n    \"status\": \"unverified\",\n    \"token_observed\": null,\n    \"token_verified\": false,\n    \"token_verify_url\": \"https://corebump.dev.casuconsulto.click/.deploy-token\",\n    \"verification_note\": \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-ec3evnhmhjlsrxbw3xuzy6h26a'); deployment is not successful\",\n    \"verified_live\": true\n  },\n  \"outcome_recorded\": true,\n  \"pending_synced\": 0,\n  \"preview_label\": \"corebump\",\n  \"project\": \"corebump\",\n  \"proposed_donor\": null,\n  \"request_id\": \"0d287f08-81e6-4b9a-b5d1-13c963eaa7be\",\n  \"requester\": \"tacitus\",\n  \"source_override\": \"/tmp/corebump-dev-redeploy\",\n  \"switch_check\": {\n    \"match\": true,\n    \"suggestion\": null,\n    \"switch_mode\": \"prod\",\n    \"switch_slug\": \"corebump\",\n    \"target_env\": \"dev\"\n  },\n  \"token_observed\": null,\n  \"token_verified\": false,\n  \"token_verify_url\": \"https://corebump.dev.casuconsulto.click/.deploy-token\",\n  \"verified_live\": true,\n  \"verify\": [\n    {\n      \"ok\": true,\n      \"status\": 200,\n      \"url\": \"https://corebump.dev.casuconsulto.click/\"\n    }\n  ],\n  \"warnings\": [\n    \"deploy token not observed live at https://corebump.dev.casuconsulto.click/.deploy-token (status 404, observed None, minted 'corebump-ec3evnhmhjlsrxbw3xuzy6h26a'); deployment is not successful\"\n  ]\n}\n",
+      "outputSummary": "    \"deployment_url\": \"https://corebump.dev.casuconsulto.click/\",",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:21:42Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 5381,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 352,
+      "outputHash": "2b3eec3e1f56b5227600abbc704ee836eedafe456dcf6c0863eb0ec9afa8203d",
+      "outputInline": "fresh dev 200 dev · corebump-ec3evn 68e3591 · tap for prod selector True lanes True tool True ['casu-env-corebump=dev']\nstale commit cookie + env=dev 200 dev · corebump-ec3evn 68e3591 · tap for prod selector True lanes True tool True ['casu-env-corebump=dev', 'casu-commit-corebump=']\ncanonical 200 no pill selector False lanes False tool False []\n",
+      "outputSummary": "fresh dev 200 dev · corebump-ec3evn 68e3591 · tap for prod selector True lanes True tool True ['casu-env-corebump=dev']",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:43Z",
+      "class": "casu",
+      "command": "casu tx progress tx-110d92e2c955 --phase verify --note stale cookie env dev latest check",
+      "cwd": "/home/hatch",
+      "durationMs": 378,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 363,
+      "outputHash": "0730beec23398cd9a9efeb91af7de35a0675a045dffebe72ea1154e79262394a",
+      "outputInline": "{\n  \"tx\": \"tx-110d92e2c955\",\n  \"at\": \"2027-01-02T20:21:43.256Z\",\n  \"phase\": \"verify\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"stale cookie env dev latest check\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-110d92e2c955\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T20:21:44Z",
+      "class": "unknown",
+      "command": "git -C /home/hatch/workspace/corebump worktree remove /tmp/corebump-dev-redeploy",
+      "cwd": "/home/hatch",
+      "durationMs": 150,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:45Z",
+      "class": "unknown",
+      "command": "git -C /home/hatch/workspace/deploy-budget worktree remove /tmp/deploy-budget-pillfix",
+      "cwd": "/home/hatch",
+      "durationMs": 143,
+      "exit": 0,
+      "extract": {},
+      "gloss": "git worktree",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T20:21:45Z",
+      "class": "read",
+      "command": "df -h /tmp",
+      "cwd": "/home/hatch",
+      "durationMs": 3,
+      "exit": 0,
+      "extract": {},
+      "gloss": "df",
+      "outputBytes": 92,
+      "outputHash": "681875c30f24fb4724c0abfd675370f991f9bacbdd55a25924dbebfc51b3aa28",
+      "outputInline": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs           512M   58M  455M  12% /tmp\n",
+      "outputSummary": "Filesystem      Size  Used Avail Use% Mounted on",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T20:21:45Z",
+      "class": "read",
+      "command": "tail -1",
+      "cwd": "/home/hatch",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "tail",
+      "outputBytes": 43,
+      "outputHash": "416009c1303e4d770a4665323ed39b30338bf1fef80599ec88cc6f85733a3672",
+      "outputInline": "tmpfs           512M   58M  455M  12% /tmp\n",
+      "outputSummary": "tmpfs           512M   58M  455M  12% /tmp",
+      "source": "cash",
+      "tier": "read"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T20:18:42.971Z",
+      "phase": "diagnose",
+      "done": null,
+      "total": null,
+      "note": "pill 23b51da vs selector 6df251a",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:19:59.336Z",
+      "phase": "root-cause",
+      "done": null,
+      "total": null,
+      "note": "commit cookie overrides env=dev; fresh dev 68e3591",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:20:42.336Z",
+      "phase": "fix",
+      "done": null,
+      "total": null,
+      "note": "env query clears commit pin test 5/5",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:21:16.338Z",
+      "phase": "redeploy",
+      "done": null,
+      "total": null,
+      "note": "router aeca1f0 live ec2; corebump dev latest",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T20:21:43.256Z",
+      "phase": "verify",
+      "done": null,
+      "total": null,
+      "note": "stale cookie env dev latest check",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [
+    "16870,16930p",
+    "/home/hatch/workspace/deploy-budget/registry.json",
+    "1,110p",
+    "service/env-router.js",
+    "220,280p",
+    "docs/driver.md",
+    "tests/env-router.test.js",
+    "1,80p",
+    "/tmp/deploy-budget-pillfix/docs/driver.md",
+    "/tmp/corebump-dev-redeploy"
+  ],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:18:38.605Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 12.38,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:18:38.617Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.54,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:18:38.618Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevaulg-6e2nrk"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:50.309Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevaulh-p6da2o"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:50.309Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myevaulh-61zssg"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:50.309Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1811.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:52.120Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T20:21:52.121Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-110d92e2c955",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T20:21:50.307Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-110d92e2c955"
+    ]
+  },
+  "summary": {
+    "id": "tx-110d92e2c955",
+    "kind": "task",
+    "title": "corebump dev pill stuck 23b51da redeploy latest",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 78,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 78,
+      "flags": 0
+    }
+  }
+}
