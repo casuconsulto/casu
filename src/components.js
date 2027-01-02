@@ -333,61 +333,165 @@ COMPONENTS["error-report"] = {
   anti_patterns: ["affordance-invisibility", "delivered-below-promised"],
 };
 
-/** streak day number from a start date alone, computed at
- * render (oz ruling 2026-12-18: never baked, never
- * server-recomputed). inclusive: start date is day 1, matching
- * the dashboard streak card (2026-12-18 rendered 96/46).
- * local calendar date of `now`; invalid/future start -> null. */
-export function streakDay(start, now = new Date()) {
-  const p = String(start || "").split("-").map(Number);
+/** countable facts type (oz 2027-01-01): the underlying
+ * notion of a thing that is countable. hosts produce it,
+ * derived components (day-count) produce it, count renders
+ * it. any surface that renders countable renders every count
+ * anyone invents — no custom component per count. fields:
+ * value (number|null, null = unknown, never a fake 0), label,
+ * unit, glyph (shape carries meaning, never color alone),
+ * direction (up = accumulating, down = counting down). */
+export const FACTS_TYPES = {
+  countable: {
+    fields: ["value", "label", "unit", "glyph", "direction"],
+    directions: ["up", "down"],
+    gloss: "a countable thing: value + label + unit + glyph + direction",
+  },
+};
+export function countableFacts(props = {}) {
+  const direction = props.direction || "up";
+  if (!FACTS_TYPES.countable.directions.includes(direction))
+    throw new Error(`countable: unknown direction ${direction} ` +
+      `(directions: ${FACTS_TYPES.countable.directions.join(", ")})`);
+  return {
+    type: "countable",
+    value: Number.isFinite(props.value) ? props.value : null,
+    label: String(props.label || ""),
+    unit: String(props.unit || ""),
+    glyph: String(props.glyph || "■"),
+    direction,
+  };
+}
+const countableFace = (f) =>
+  `${f.glyph} ${f.value ?? "?"}${f.unit ? ` ${f.unit}` : ""}` +
+  `${f.label ? ` ${f.label}` : ""}`;
+export function countText(props = {}) {
+  return countableFace(countableFacts(props));
+}
+export function countHtml(props = {}) {
+  const f = countableFacts(props);
+  return `<div class="count" data-count data-direction="${esc(f.direction)}">` +
+    `<strong>${esc(f.glyph)} ${f.value ?? "?"}</strong>` +
+    `${f.unit || f.label ? ` ${esc([f.unit, f.label].filter(Boolean).join(" "))}` : ""}</div>`;
+}
+COMPONENTS["count"] = {
+  render: countHtml,
+  factsType: "countable",
+  purpose: "render one countable facts object (value, label, unit, glyph, direction) at a glance; the generic count face every countable producer shares (oz 2027-01-01)",
+  when: "any single number worth glancing at, on any surface; pair/aggregate counts by composing count or day-count children",
+  how: "props is a countable {value, label, unit, glyph, direction}; value null renders ? (unknown, never 0)",
+  shadow: "a custom component per count; baked values that go stale; unknown dressed as 0; color-alone meaning",
+  nojs: "server-rendered count in markup, readable without js",
+  data: "countable facts object (see FACTS_TYPES.countable)",
+  anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+};
+
+/** day number from a date alone, computed at render (oz
+ * ruling 2026-12-18: never baked, never server-recomputed).
+ * since: inclusive, start date is day 1, matching the
+ * dashboard streak card (2026-12-18 rendered 96/46). until:
+ * calendar days from today to the date, the date itself is 0.
+ * local calendar date of `now` (device timezone, midnight
+ * boundary); invalid date, future since, or past until ->
+ * null. unknown mode fails loud. */
+export function dayCountValue(date, mode = "since", now = new Date()) {
+  if (mode !== "since" && mode !== "until")
+    throw new Error(`day-count: unknown mode ${mode} (modes: since, until)`);
+  const p = String(date || "").split("-").map(Number);
   if (p.length !== 3 || p.some((n) => !Number.isFinite(n))) return null;
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const n = Math.round((today - Date.UTC(p[0], p[1] - 1, p[2])) / 86400000) + 1;
-  return n > 0 ? n : null;
+  const diff = Math.round((today - Date.UTC(p[0], p[1] - 1, p[2])) / 86400000);
+  if (mode === "since") return diff >= 0 ? diff + 1 : null;
+  return diff < 0 ? -diff : diff === 0 ? 0 : null;
 }
+/** legacy name: streak day = day-count since. */
+export const streakDay = (start, now = new Date()) =>
+  dayCountValue(start, "since", now);
 
-/** sober-counts facts: two streaks. props carry start dates
- * (private config on private surfaces, never baked counts);
- * counts derive here at render. oz 2027-01-01: the nov 11
- * definition note is dropped from every face ("drop the note
- * everywhere, all faces") — streak definition unchanged, only
- * the display note goes; a nicotineNote prop is ignored. */
+/** day-count produces a countable from date + mode. */
+export function dayCountFacts(props = {}) {
+  const now = props.now ? new Date(props.now) : new Date();
+  const mode = props.mode || "since";
+  return {
+    ...countableFacts({
+      value: dayCountValue(props.date, mode, now),
+      label: props.label, unit: props.unit || "days",
+      glyph: props.glyph,
+      direction: mode === "until" ? "down" : "up",
+    }),
+    date: props.date || null, mode,
+  };
+}
+export function dayCountText(props = {}) {
+  return countableFace(dayCountFacts(props));
+}
+export function dayCountHtml(props = {}) {
+  return countHtml(dayCountFacts(props));
+}
+COMPONENTS["day-count"] = {
+  render: dayCountHtml,
+  factsType: "countable",
+  purpose: "produce a countable from a date + mode (since/until), computed at render in device timezone at the midnight boundary; streaks and countdowns without a custom component each (oz 2027-01-01)",
+  when: "days-since a start date or days-until a target date, any surface; compose several for a counts aggregate",
+  how: "props {date, mode since|until, label, unit?, glyph, now?}; since is inclusive (start date day 1), until reaches 0 on the date; invalid/out-of-range date renders ?",
+  shadow: "baked day counts; server-recomputed counts needing a pipeline; timezone drift from utc dates; color-alone streaks",
+  nojs: "server-rendered count in markup, readable without js",
+  data: "date + mode params (see how); value derived at render, never stored",
+  anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+};
+
+/** sober-counts is a named composition, not a custom
+ * component (oz 2027-01-01): an aggregate of two day-counts
+ * with params. oz explicitly: the sober date is not private
+ * or secret, params live in the composition definition, no
+ * private-config seam for counts (the scriptable stack auth
+ * gate stays for other widgets). no definition note on any
+ * face (oz 2027-01-01); a nicotineNote prop is ignored. */
+export const SOBER_COUNTS_COMPOSITION = {
+  id: "sober-counts",
+  kind: "aggregate",
+  children: [
+    { component: "day-count", props: { date: "2026-09-14",
+      mode: "since", label: "sober", unit: "days", glyph: "●" } },
+    { component: "day-count", props: { date: "2026-11-03",
+      mode: "since", label: "nicotine-free", unit: "days", glyph: "◆" } },
+  ],
+};
+/** composition facts: children evaluated through day-count.
+ * props may rebind child dates (soberSince/nicotineSince/now)
+ * for hosts/tests; defaults are the composition params. */
 export function countsFacts(props = {}) {
   const now = props.now ? new Date(props.now) : new Date();
+  const dates = [props.soberSince, props.nicotineSince];
+  const counts = SOBER_COUNTS_COMPOSITION.children.map((child, i) =>
+    dayCountFacts({ ...child.props,
+      date: dates[i] || child.props.date, now }));
   return {
-    sober: streakDay(props.soberSince, now),
-    soberSince: props.soberSince || null,
-    nicotine: streakDay(props.nicotineSince, now),
-    nicotineSince: props.nicotineSince || null,
+    counts,
+    sober: counts[0].value, soberSince: counts[0].date,
+    nicotine: counts[1].value, nicotineSince: counts[1].date,
   };
 }
 export function countsText(props = {}) {
-  const f = countsFacts(props);
-  return [
-    `● ${f.sober ?? "?"} days sober`,
-    `◆ ${f.nicotine ?? "?"} days nicotine-free`,
-  ].join("\n");
+  return countsFacts(props).counts.map(countableFace).join("\n");
 }
 export function countsHtml(props = {}) {
   const f = countsFacts(props);
   return `<div class="sober-counts" data-sober-counts>` +
-    `<div><strong>● ${f.sober ?? "?"}</strong> days sober</div>` +
-    `<div><strong>◆ ${f.nicotine ?? "?"}</strong> days nicotine-free</div>` +
+    f.counts.map((c) => countHtml(c)).join("") +
     `</div>`;
 }
 
-// sober-counts: first scriptable payload (oz go 2027-01-01).
-// start dates are private server config injected into the
-// auth-served widget script; the registry component itself
-// carries no dates and no counts.
 COMPONENTS["sober-counts"] = {
   render: countsHtml,
-  purpose: "sober + nicotine-free day counts at a glance, computed at render from start dates; no definition note on any face (oz 2027-01-01, overruling the earlier note-visible ruling)",
-  when: "oz's phone widget and any private surface showing both streaks together",
-  how: "props {soberSince, nicotineSince, now?}; scriptable rendering is the ios widget face, text is the floor",
-  shadow: "baked counts that go stale; server-recomputed counts needing a pipeline; re-adding a definition/strict note oz dropped 2027-01-01; color-alone streaks",
+  kind: "aggregate",
+  composition: SOBER_COUNTS_COMPOSITION,
+  purpose: "named composition of two day-counts (sober + nicotine-free) at a glance, computed at render from composition params; no definition note on any face (oz 2027-01-01)",
+  when: "oz's phone widget and any surface showing both streaks together",
+  how: "composition params carry the start dates (not private, oz 2027-01-01); props {soberSince?, nicotineSince?, now?} rebind child dates; scriptable rendering is the ios widget face, text is the floor",
+  shadow: "a custom sober-counts component instead of composing day-counts; baked counts; re-adding a definition/strict note oz dropped 2027-01-01; color-alone streaks",
   nojs: "server-rendered counts in markup, readable without js",
-  data: "start dates (see how); counts derived, never stored",
+  data: "composition of day-count children (SOBER_COUNTS_COMPOSITION); counts derived, never stored",
   anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
 };
 
@@ -653,8 +757,20 @@ const GENERAL = {
       { id: "silence", label: "silence", permission: "error:silence", renderings: ["widget", "ssr", "client", "deck"] },
     ],
   },
+  "count": {
+    role: { job: "render one countable (value/label/unit/glyph/direction) at a glance", useWhen: "any single glanceable number, any surface", avoidWhen: "a number needing explanation or history (progress-viewer) or date-derived counts (day-count produces, count renders)", surfaces: ["scriptable", "widget", "ssr", "deck", "text"] },
+    preference: ["scriptable", "widget", "ssr", "deck", "text"],
+    text: countText,
+    actions: [],
+  },
+  "day-count": {
+    role: { job: "days since/until a date as a countable, computed at render", useWhen: "streaks, countdowns, anniversaries on any surface", avoidWhen: "static totals (count) or check-in capture (cads)", surfaces: ["scriptable", "widget", "ssr", "deck", "text"] },
+    preference: ["scriptable", "widget", "ssr", "deck", "text"],
+    text: dayCountText,
+    actions: [],
+  },
   "sober-counts": {
-    role: { job: "both streak counts at a glance, no definition note (oz 2027-01-01)", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (recovery data is private) or check-in capture (cads)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    role: { job: "both streak counts at a glance, composition of two day-counts, no definition note (oz 2027-01-01)", useWhen: "oz phone home/lock screen and glance surfaces; start dates are not private (oz 2027-01-01)", avoidWhen: "check-in capture (cads)", surfaces: ["scriptable", "widget", "ssr", "text"] },
     preference: ["scriptable", "widget", "ssr", "text"],
     text: countsText,
     actions: [],
@@ -698,6 +814,8 @@ const BUILDERS = {
     client: ({ text }) => ({ "data-search-item": "", "data-search": String(text).toLowerCase() }),
   },
   "error-report": { enhance: enhanceNone },
+  "count": { enhance: enhanceNone },
+  "day-count": { enhance: enhanceNone },
   "sober-counts": { enhance: enhanceNone },
   "status": { enhance: enhanceNone },
   "today": { enhance: enhanceNone },
@@ -798,6 +916,15 @@ export function validateComponentRegistry(registry = COMPONENTS) {
         throw new Error(`component ${id}: action shape incomplete (${a.id || "?"})`);
       for (const r of a.renderings)
         if (!RENDERINGS.includes(r)) throw new Error(`component ${id}: action ${a.id} names unknown rendering ${r}`);
+    }
+    if (c.factsType && !FACTS_TYPES[c.factsType])
+      throw new Error(`component ${id}: unknown facts type ${c.factsType}`);
+    if (c.kind === "aggregate") {
+      if (!c.composition?.children?.length)
+        throw new Error(`component ${id}: aggregate needs composition children`);
+      for (const child of c.composition.children)
+        if (!registry[child.component])
+          throw new Error(`component ${id}: composition child ${child.component} not registered`);
     }
   }
   return true;

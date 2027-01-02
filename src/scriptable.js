@@ -15,11 +15,14 @@
  * keychain. manifest + script require it; device must still
  * be approved. unauth 401, unconfigured 503 fail-closed.
  *
- * first payload sober-counts: start dates are private server
- * config (env), injected into the auth-served script only;
- * counts computed on-device at render from dates alone
- * (oz ruling 2026-12-18). dates/counts never in repo, logs,
- * or public endpoints. javascript/bun.
+ * first payload sober-counts: counts computed on-device at
+ * render from dates alone (oz ruling 2026-12-18). oz
+ * 2027-01-01: sober-counts is not a custom component — it is
+ * a named composition of two day-counts over the countable
+ * facts type, params (start dates) in the composition
+ * definition; the sober date is not private, no private-
+ * config seam for counts. versions <=1.0.1 keep the legacy
+ * private-config shape for rollback only. javascript/bun.
  *
  * multi-widget (slice 1 of 4, 2027-01-01): one bootstrap,
  * args.widgetParameter selects the component id (default
@@ -62,7 +65,8 @@ import os from "node:os";
 import path from "node:path";
 import { createHash, createHmac, randomInt, randomUUID,
   timingSafeEqual } from "node:crypto";
-import { streakDay } from "./components.js";
+import { streakDay, dayCountValue,
+  SOBER_COUNTS_COMPOSITION } from "./components.js";
 import { list as progressList, splitLiveHistory,
   defaultStore as progressDefaultStore } from "./progress.js";
 
@@ -75,11 +79,108 @@ const ENROLL_RATE_PER_HOUR = 20;
 
 // ---------- widget script source (runs in scriptable) ----------
 
-/** counts widget source for one version. facts (start dates)
- * injected by the server at serve time from private config.
- * adapter owns styling/layout per family; labels + glyphs
- * carry meaning, never color alone (protanomaly). */
+/** generic day-count composition widget source (1.1.0+,
+ * oz 2027-01-01): renders a composition of day-count
+ * children (countable facts) — params ride in the script,
+ * values computed on-device at render. adapter owns
+ * styling/layout per family; labels + glyphs carry meaning,
+ * never color alone (protanomaly). visual face unchanged
+ * from 1.0.1 for the sober-counts composition. */
+export function dayCountCompositionWidgetSource(composition, version) {
+  const children = composition.children.map((c) => c.props);
+  return `// casu widget: ${composition.id} v${version} (scriptable rendering,
+// component registry). composition of day-counts over the
+// countable facts type; values computed on-device from date
+// params at render; deployed via manifest, do not edit on phone.
+const COMPOSITION = ${JSON.stringify({ id: composition.id, children })};
+const VERSION = ${JSON.stringify(version)};
+${dayCountValue.toString()}
+function countsNow() {
+  const now = new Date();
+  return COMPOSITION.children.map((p) => ({
+    glyph: p.glyph, label: p.label, unit: p.unit || "days",
+    date: p.date, mode: p.mode || "since",
+    value: dayCountValue(p.date, p.mode || "since", now),
+  }));
+}
+function buildCountsWidget(family, statusNote) {
+  const counts = countsNow();
+  const w = new ListWidget();
+  w.backgroundColor = new Color("#0d1014");
+  w.setPadding(12, 14, 12, 14);
+  const ink = new Color("#f2f2f2");
+  const dim = new Color("#b8bcc4");
+  const line = (parent, text, size, bold, color) => {
+    const t = parent.addText(text);
+    t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+    t.textColor = color || ink;
+    t.minimumScaleFactor = 0.6;
+    return t;
+  };
+  const block = (parent, c, size, labelSize) => {
+    const s = parent.addStack();
+    s.layoutVertically();
+    line(s, c.glyph + " " + (c.value == null ? "?" : c.value), size, true);
+    line(s, c.unit + " " + c.label, labelSize || 12, false, dim);
+    return s;
+  };
+  if (family && family.indexOf("accessory") === 0) {
+    line(w, counts.map((c) =>
+      c.glyph + " " + c.value + " " + c.label).join(" · "), 13, true);
+  } else if (family === "small") {
+    w.addSpacer();
+    counts.forEach((c, i) => {
+      if (i) w.addSpacer(10);
+      block(w, c, 34, 12);
+    });
+    w.addSpacer();
+    if (statusNote) line(w, statusNote, 10, false, dim);
+  } else {
+    const big = family === "large" ? 64 : 52;
+    w.addSpacer();
+    const row = w.addStack();
+    row.layoutHorizontally();
+    counts.forEach((c, i) => {
+      if (i) row.addSpacer();
+      block(row, c, big, 14);
+    });
+    if (family === "large") {
+      w.addSpacer(14);
+      for (const c of counts)
+        line(w, c.glyph + " " + c.label + " since " + c.date, 13, false, dim);
+    }
+    w.addSpacer();
+    line(w, statusNote || ("casu · " + COMPOSITION.id + " v" + VERSION),
+      10, false, dim);
+  }
+  const next = new Date();
+  next.setHours(24, 5, 0, 0);
+  const hour = new Date(Date.now() + 60 * 60 * 1000);
+  w.refreshAfterDate = next < hour ? next : hour;
+  return w;
+}
+(async () => {
+  const family = (typeof config !== "undefined" && config.widgetFamily) || "medium";
+  const note = typeof globalThis !== "undefined" ? globalThis.__casuStatusNote : null;
+  const w = buildCountsWidget(family, note || null);
+  if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
+  else if (typeof config !== "undefined" && config.runsInApp) {
+    if (family === "small") await w.presentSmall();
+    else if (family === "large") await w.presentLarge();
+    else await w.presentMedium();
+  }
+  Script.complete();
+})();
+`;
+}
+
+/** counts widget source for one version. 1.1.0+ is the
+ * generic day-count composition (params in composition, no
+ * private config); <=1.0.1 legacy shapes take facts (start
+ * dates) injected from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
+  if (version === "1.1.0")
+    return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
   // note line only in 1.0.0 (rollback shape); oz 2027-01-01:
   // "that note doesn't have to be there at all" — 1.0.1+ drops
   // it at every size and the note facts never reach the phone.
@@ -1350,16 +1451,23 @@ export function queueFacts(vars = {}, opts = {}) {
 /** widget catalogue: component id -> versions. latest is the
  * default manifest pin; admin pin overrides (rollback).
  * dispatch per component: source is static for facts widgets
- * (source(version)); sober-counts is the legacy shape whose
- * source(facts, version) carries private start dates, and its
- * config gate applies to sober-counts only. facts(vars, opts)
+ * (source(version)); sober-counts 1.1.0+ is static too
+ * (composition params in script, oz 2027-01-01), only its
+ * <=1.0.1 rollback shapes need private-config facts, and
+ * that config gate applies to those versions only.
+ * sourceFor(vars, version) returns source or null when a
+ * legacy version's config is missing. facts(vars, opts)
  * declares the auth-gated facts endpoint for that component. */
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.0.1",
-    versions: ["0.9.0", "1.0.0", "1.0.1"],
+    latest: "1.1.0",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0"],
     source: (facts, version) => countsWidgetSource(facts, version),
+    sourceFor: (vars, version) => version === "1.1.0"
+      ? countsWidgetSource(null, version)
+      : (() => { const f = factsOf(vars);
+          return f ? countsWidgetSource(f, version) : null; })(),
     facts: null,
   },
   "status": {
@@ -1503,12 +1611,12 @@ export function createScriptableHandler(vars = {}, opts = {}) {
       const w = SCRIPTABLE_WIDGETS[component];
       if (!w) return null;
       const version = store.pins[component] || w.latest;
-      // sober-counts config gate is sober-counts only: its
-      // manifest sha is null unconfigured, other components
+      // legacy sober-counts config gate is legacy versions
+      // only: manifest sha is null when a pinned <=1.0.1 has
+      // no config; 1.1.0+ composition and other components
       // (static source + facts endpoint) never block on it.
-      const source = w.facts ? w.source(version)
-        : (() => { const f = factsOf(vars);
-            return f ? w.source(f, version) : ""; })();
+      const source = w.sourceFor ? (w.sourceFor(vars, version) || "")
+        : w.source(version);
       const publicBase = publicBaseOf();
       return { ok: true, component, version,
         rendering: "scriptable",
@@ -1651,15 +1759,12 @@ export function createScriptableHandler(vars = {}, opts = {}) {
         const w = SCRIPTABLE_WIDGETS[component];
         if (!w || !w.versions.includes(version))
           return json(404, { ok: false, error: "unknown component/version" });
-        let source;
-        if (w.facts) {
-          source = w.source(version); // static; facts ride the facts endpoint
-        } else {
-          const facts = factsOf(vars);
-          if (!facts) return json(503, { ok: false,
-            error: "scriptable counts closed: start-date config unconfigured" });
-          source = w.source(facts, version);
-        }
+        // static source, or legacy version needing config:
+        // sourceFor null is the fail-closed 503, named.
+        const source = w.sourceFor ? w.sourceFor(vars, version)
+          : w.source(version);
+        if (!source) return json(503, { ok: false,
+          error: "scriptable counts closed: start-date config unconfigured" });
         return new Response(source, { status: 200,
           headers: { "content-type": "text/javascript; charset=utf-8",
             "cache-control": "no-store" } });

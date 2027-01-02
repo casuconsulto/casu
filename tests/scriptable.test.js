@@ -9,7 +9,9 @@ import { createScriptableHandler, countsWidgetSource,
   queueWidgetSource, queueFacts, queueTerminalKind,
   BOOTSTRAP_SOURCE, mintToken, verifyToken } from "../src/scriptable.js";
 import { streakDay, countsFacts, countsText, countsHtml, statusText,
-  todayText, queueText,
+  todayText, queueText, FACTS_TYPES, countableFacts, countText,
+  countHtml, dayCountValue, dayCountFacts, dayCountText,
+  SOBER_COUNTS_COMPOSITION,
   negotiateComponent, renderComponentAs, validateComponentRegistry,
   SCRIPTABLE_ADAPTER } from "../src/components.js";
 
@@ -47,6 +49,73 @@ describe("counts logic (oz ruling: from start dates at render)", () => {
     expect(html).toContain("46</strong> days nicotine-free");
     expect(html).not.toContain("strict");
     expect(html).not.toContain("note");
+  });
+});
+
+describe("countable facts type + count/day-count (oz 2027-01-01)", () => {
+  test("countable schema: fields, direction enum fails loud, null unknown", () => {
+    expect(FACTS_TYPES.countable.fields)
+      .toEqual(["value", "label", "unit", "glyph", "direction"]);
+    expect(countableFacts({ value: 3, label: "widgets", unit: "live",
+      glyph: "■", direction: "up" }))
+      .toEqual({ type: "countable", value: 3, label: "widgets",
+        unit: "live", glyph: "■", direction: "up" });
+    expect(countableFacts({ label: "x" }).value).toBeNull();
+    expect(() => countableFacts({ direction: "sideways" }))
+      .toThrow("unknown direction");
+    expect(countText({ value: null, label: "sober", unit: "days",
+      glyph: "●" })).toBe("● ? days sober");
+    expect(countHtml({ value: 110, label: "sober", unit: "days",
+      glyph: "●" })).toContain("<strong>● 110</strong> days sober");
+  });
+  test("day-count since/until boundary fixtures", () => {
+    // known: 2026-12-18 = 96/46, 2027-01-01 = 110/60
+    expect(dayCountValue("2026-09-14", "since", new Date(2026, 11, 18))).toBe(96);
+    expect(dayCountValue("2026-11-03", "since", new Date(2026, 11, 18))).toBe(46);
+    expect(dayCountValue("2026-09-14", "since", new Date(2027, 0, 1))).toBe(110);
+    expect(dayCountValue("2026-11-03", "since", new Date(2027, 0, 1))).toBe(60);
+    // since inclusive: start date day 1, day before null
+    expect(dayCountValue("2027-01-01", "since", new Date(2027, 0, 1))).toBe(1);
+    expect(dayCountValue("2027-01-02", "since", new Date(2027, 0, 1))).toBeNull();
+    // until: date itself 0, tomorrow 1, past null
+    expect(dayCountValue("2027-01-01", "until", new Date(2027, 0, 1))).toBe(0);
+    expect(dayCountValue("2027-01-04", "until", new Date(2027, 0, 1))).toBe(3);
+    expect(dayCountValue("2026-12-31", "until", new Date(2027, 0, 1))).toBeNull();
+    expect(dayCountValue("nope", "since", new Date(2027, 0, 1))).toBeNull();
+    expect(() => dayCountValue("2027-01-01", "around")).toThrow("unknown mode");
+    const f = dayCountFacts({ date: "2027-01-04", mode: "until",
+      label: "launch", glyph: "▸", now: new Date(2027, 0, 1) });
+    expect(f).toMatchObject({ type: "countable", value: 3,
+      direction: "down", unit: "days" });
+    expect(dayCountText({ date: "2026-09-14", mode: "since",
+      label: "sober", glyph: "●", now: new Date(2027, 0, 1) }))
+      .toBe("● 110 days sober");
+  });
+  test("sober-counts is a composition of two day-counts, text floor", () => {
+    expect(SOBER_COUNTS_COMPOSITION.kind).toBe("aggregate");
+    expect(SOBER_COUNTS_COMPOSITION.children.map((c) => c.component))
+      .toEqual(["day-count", "day-count"]);
+    expect(SOBER_COUNTS_COMPOSITION.children.map((c) => c.props.date))
+      .toEqual(["2026-09-14", "2026-11-03"]);
+    // composition params alone render both counts (no private config)
+    expect(countsText({ now: new Date(2027, 0, 1) }))
+      .toBe("● 110 days sober\n◆ 60 days nicotine-free");
+    const f = countsFacts({ now: new Date(2026, 11, 18) });
+    expect(f.counts.map((c) => c.value)).toEqual([96, 46]);
+    expect(f.counts.every((c) => c.type === "countable")).toBe(true);
+    // count/day-count negotiate every face incl scriptable + text floor
+    for (const id of ["count", "day-count"]) {
+      const props = id === "count"
+        ? { value: 3, label: "widgets", unit: "live", glyph: "■" }
+        : { date: "2026-09-14", label: "sober", glyph: "●",
+            now: new Date(2027, 0, 1) };
+      for (const cap of ["ssr", "widget", "deck", "scriptable", "text"]) {
+        const r = renderComponentAs(id, props, { capabilities: [cap] });
+        expect(r.rendering).toBe(cap);
+      }
+      const floor = negotiateComponent(id, { capabilities: ["enhance"] });
+      expect(floor.rendering).toBe("text");
+    }
   });
 });
 
@@ -127,6 +196,29 @@ describe("widget script source", () => {
       expect(joined).not.toContain("note 2026");
       if (family === "medium" || family === "large")
         expect(joined).toContain("casu · sober-counts v1.0.1");
+    }
+  });
+  test("1.1.0: generic composition, params in script, face unchanged", async () => {
+    const src = countsWidgetSource(null, "1.1.0");
+    expect(src).toContain("composition of day-counts");
+    expect(src).toContain("2026-09-14"); // params in composition (not private)
+    expect(src).not.toContain("strict");
+    expect(() => new Function(src)).not.toThrow();
+    for (const family of ["small", "medium", "large", "accessoryRectangular"]) {
+      const { widget, texts } = await runWidgetSource(src, family);
+      expect(widget).toBeTruthy();
+      const joined = texts.join(" | ");
+      expect(joined).toContain("sober");
+      expect(joined).toContain("nicotine-free");
+      expect(joined).not.toContain("strict");
+      if (family === "medium" || family === "large") {
+        expect(joined).toContain("days sober");
+        expect(joined).toContain("casu · sober-counts v1.1.0");
+      }
+      if (family === "large") {
+        expect(joined).toContain("● sober since 2026-09-14");
+        expect(joined).toContain("◆ nicotine-free since 2026-11-03");
+      }
     }
   });
   test("rollback 1.0.0 keeps note, 0.9.0 has none (prior shapes)", async () => {
@@ -217,13 +309,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.0.1");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.0.1.js");
+    expect(man.version).toBe("1.1.0");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.1.0.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.0.1.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.1.0.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.0.1.js",
+      "/casu/scriptable/script/sober-counts/1.1.0.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -238,7 +330,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.0.1" } });
+        body: { component: "sober-counts", version: "1.1.0" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",
@@ -576,14 +668,21 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
       .toBe(200);
     expect((await call(h, "GET",
       "/casu/scriptable/facts/status.json", { token })).status).toBe(200);
-    // sober-counts alone is closed without its config
+    // sober-counts 1.1.0 composition needs no private config
+    // (oz 2027-01-01: dates not private, params in composition)
     expect((await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.0.1.js", { token })).status)
-      .toBe(503);
+      "/casu/scriptable/script/sober-counts/1.1.0.js", { token })).status)
+      .toBe(200);
     const countsMan = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token })).json();
-    expect(countsMan.sha256).toBeNull();
+    expect(countsMan.version).toBe("1.1.0");
+    expect(countsMan.sha256).toMatch(/^[0-9a-f]{64}$/);
+    // legacy <=1.0.1 rollback shapes still fail closed
+    // without their private-config env
+    expect((await call(h, "GET",
+      "/casu/scriptable/script/sober-counts/1.0.1.js", { token })).status)
+      .toBe(503);
   });
 });
 
