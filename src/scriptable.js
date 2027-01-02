@@ -1552,18 +1552,22 @@ function buildBatteryWidget(family, facts, factsNote, statusNote) {
  * rolling does not belong in battery-now; v1.0.0 medium
  * split height across both and compressed the y-scale).
  * large single graph + legend; small single graph.
- * dashboard conventions: rolling 30d window, points at
- * actual check-in times, line breaks on gaps >36h and
- * unscored dimensions, no zero-fill; negatives flipped
- * below the zero axis (-y), positives above (+y), in both
- * graphs. emoji + label + dash pattern per axis, never
+ * dashboard conventions (rolling only): 30d window, points
+ * at actual check-in times, line breaks on gaps >36h and
+ * unscored dimensions, no zero-fill; positives on +y,
+ * negatives flipped on -y. battery-now is NOT flipped
+ * (oz 19:15 correction): x = emoji per dimension along
+ * the bottom axis, y = absolute value/magnitude, bars
+ * rise from the bottom axis, nothing below it.
+ * emoji + label + dash pattern per axis, never
  * color alone (protanomaly). null current = no bar + —.
  * facts auth-served phone-only, never baked in or logged. */
 export function batteryGraphWidgetSource(kind, version) {
   const id = kind === "rolling" ? "battery-rolling" : "battery-now";
   return `// casu widget: ${id} v${version} (scriptable rendering,
-// component registry). single graph only, full height,
-// negatives below axis, positives above.
+// component registry). single graph only, full height.
+// rolling: positives +y, negatives -y (dashboard shape).
+// now: magnitude bars from bottom axis, nothing below.
 // facts fetched per run auth-gated, oz phone only, never
 // baked in, never logged; do not edit on phone.
 const VERSION = ${JSON.stringify(version)};
@@ -1591,15 +1595,17 @@ function drawNow(f, width, height) {
   ctx.opaque = false;
   ctx.respectScreenScale = true;
   const axes = f.axes || [];
-  // left gutter holds axis labels; emoji row sits directly
-  // under the plot. bar height = value/10 of half-plot.
+  // magnitude graph (oz 19:15): x = emoji per dimension
+  // along the bottom axis, y = absolute value. bars rise
+  // from the bottom axis only; nothing below it, no flip
+  // for negatives. left gutter holds y labels.
   const labelH = 16, top = 13, gutter = 30;
   const plotH = height - labelH - top;
-  const zeroY = top + plotH / 2;
-  const scale = (plotH / 2 - 1) / 10;
+  const baseY = top + plotH;
+  const scale = (plotH - 1) / 10;
   const plotW = width - gutter - 4;
-  for (const gv of [10, 5, 0, -5, -10]) {
-    const gy = zeroY - gv * scale;
+  for (const gv of [10, 5, 0]) {
+    const gy = baseY - gv * scale;
     ctx.setStrokeColor(new Color(gv === 0 ? "#8e8e93" : "#2c313a"));
     ctx.setLineWidth(1);
     const gl = new Path();
@@ -1609,7 +1615,7 @@ function drawNow(f, width, height) {
     ctx.strokePath();
     ctx.setFont(Font.systemFont(9));
     ctx.setTextColor(new Color("#b8bcc4"));
-    ctx.drawTextInRect(gv > 0 ? "+" + gv : String(gv),
+    ctx.drawTextInRect(String(gv),
       new Rect(2, gy - 5, gutter - 6, 10));
   }
   const slot = plotW / Math.max(1, axes.length);
@@ -1623,20 +1629,18 @@ function drawNow(f, width, height) {
     if (a.value == null) {
       ctx.setTextColor(new Color("#b8bcc4"));
       ctx.setFont(Font.systemFont(11));
-      ctx.drawTextInRect("—", new Rect(cx - 8, zeroY - 14, 16, 12));
+      ctx.drawTextInRect("—", new Rect(cx - 8, baseY - 14, 16, 12));
       return;
     }
-    const signed = a.polarity === "negative" ? -a.value : a.value;
-    const barH = Math.abs(signed) * scale;
+    const barH = Math.abs(a.value) * scale;
     const barW = Math.min(24, slot * 0.6);
     ctx.setFillColor(new Color(style[0]));
-    ctx.fillRect(new Rect(cx - barW / 2,
-      signed >= 0 ? zeroY - barH : zeroY, barW,
+    ctx.fillRect(new Rect(cx - barW / 2, baseY - barH, barW,
       Math.max(2, barH)));
     ctx.setTextColor(new Color("#f2f2f2"));
     ctx.setFont(Font.boldSystemFont(10));
-    ctx.drawTextInRect(String(a.value), new Rect(cx - 8,
-      signed >= 0 ? zeroY - barH - 12 : zeroY + barH + 1, 16, 11));
+    ctx.drawTextInRect(String(a.value),
+      new Rect(cx - 8, baseY - barH - 12, 16, 11));
   });
   return ctx.getImage();
 }
@@ -1761,7 +1765,8 @@ function buildBatteryGraphWidget(family, facts, factsNote, statusNote) {
     : "battery now";
   line((stale ? "◆ stale · " : "■ ") + title + " · " +
     (present ? "as of " + ageLabel(f.latest_timestamp)
-      : "no check-in yet") + " · negatives below axis",
+      : "no check-in yet") +
+    (KIND === "rolling" ? " · negatives below axis" : ""),
     12, true, dim);
   const legend = axes.map((a) => a.emoji + " " + a.label).join("  ");
   const addGraph = (width, height) => {
@@ -2604,15 +2609,15 @@ export const SCRIPTABLE_WIDGETS = {
   },
   "battery-rolling": {
     component: "battery-rolling",
-    latest: "1.0.1",
-    versions: ["1.0.0", "1.0.1"],
+    latest: "1.0.2",
+    versions: ["1.0.0", "1.0.1", "1.0.2"],
     source: (version) => batteryGraphWidgetSource("rolling", version),
     facts: (vars, opts) => batteryFacts(vars, opts),
   },
   "battery-now": {
     component: "battery-now",
-    latest: "1.0.1",
-    versions: ["1.0.0", "1.0.1"],
+    latest: "1.0.2",
+    versions: ["1.0.0", "1.0.1", "1.0.2"],
     source: (version) => batteryGraphWidgetSource("now", version),
     facts: (vars, opts) => batteryFacts(vars, opts),
   },
