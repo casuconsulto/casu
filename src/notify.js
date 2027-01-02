@@ -50,6 +50,7 @@ export async function publish(topic, message, opts = {}) {
       click: opts.click || spec.click,
     },
     body: message,
+    signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) throw new Error(
     `notify publish ${topic} failed: ${res.status}`);
@@ -67,7 +68,8 @@ export function publishQuiet(topic, message, opts = {}) {
 
 export async function notifyRun({ arg, args = [] } = {}) {
   if (arg === "status" || !arg) {
-    const res = await fetch(`${NTFY_BASE}/v1/health`)
+    const res = await fetch(`${NTFY_BASE}/v1/health`,
+      { signal: AbortSignal.timeout(10000) })
       .catch((e) => ({ ok: false, status: e.message }));
     return { server: NTFY_BASE, healthy: res.ok === true,
       topics: Object.keys(TOPICS),
