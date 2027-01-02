@@ -1867,6 +1867,13 @@ if (arg==="session-end") { const session=g("--session"); if (session) return t.s
           state: out.state || null, flags: out.flags?.length ?? null });
         if (!json) { console.log(formatHarness(out)); return out.ok === false ? 1 : 0; }
       return out; } },
+  { name: "dialect", usage: "casu dialect classify <ipa...>|phrases|coverage (spec dialect-detector)",
+    run: async ({ args, json }) => { let out;
+        const { dialectCli, formatDialect } = await import("./dialect.js");
+        out = await dialectCli(args.slice(1));
+        appendAudit({ verb: "dialect", cmd: out.cmd, ok: !!out.ok, state: out.state || null });
+        if (!json) { console.log(formatDialect(out)); return out.ok === false ? 1 : 0; }
+      return out; } },
   { name: "limits", usage: "casu limits list [--owner X] (browse only, spec infra-limits-interface)",
     run: async ({ args, json }) => {
         const ownerIdx = args.indexOf("--owner");
