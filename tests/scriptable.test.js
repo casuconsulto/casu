@@ -331,13 +331,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.2.1");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.2.1.js");
+    expect(man.version).toBe("1.3.0");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.3.0.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.2.1.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.3.0.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.2.1.js",
+      "/casu/scriptable/script/sober-counts/1.3.0.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -352,7 +352,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.2.1" } });
+        body: { component: "sober-counts", version: "1.3.0" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",
@@ -698,7 +698,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
     const countsMan = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token })).json();
-    expect(countsMan.version).toBe("1.2.1");
+    expect(countsMan.version).toBe("1.3.0");
     expect(countsMan.sha256).toMatch(/^[0-9a-f]{64}$/);
     // legacy <=1.0.1 rollback shapes still fail closed
     // without their private-config env
@@ -713,10 +713,12 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
 // folder. default source is the served entry script
 // (sober-counts 1.2.0 dispatcher) the dumb bootstrap evals.
 async function runBootstrap({ parameter, routes, files = new Map(),
-  modified = new Map(), writeMode = null,
-  source = countsWidgetSource(null, "1.2.1") }) {
+  modified = new Map(), writeMode = null, runsInApp = false,
+  alertPicks = [], textFields = [],
+  source = countsWidgetSource(null, "1.3.0") }) {
   const g = globalThis;
-  const texts = [], requests = [];
+  const texts = [], requests = [], alerts = [], safari = [],
+    tableRows = [], requestBodies = [];
   class Stack {
     addText(t) { texts.push(t);
       return { set font(v) {}, set textColor(v) {},
@@ -748,6 +750,7 @@ async function runBootstrap({ parameter, routes, files = new Map(),
     constructor(url) { this.url = url; }
     async loadString() {
       requests.push(this.url);
+      if (this.body) requestBodies.push(this.body);
       const r = routes(this.url);
       if (r instanceof Error) throw r;
       this.response = { statusCode: r.status };
@@ -765,12 +768,29 @@ async function runBootstrap({ parameter, routes, files = new Map(),
   set("ListWidget", ListWidget);
   set("Color", class { constructor(c) { this.c = c; } });
   set("Font", { boldSystemFont: (s) => s, systemFont: (s) => s });
-  set("config", { widgetFamily: "medium", runsInWidget: true,
-    runsInApp: false });
+  set("config", { widgetFamily: "medium", runsInWidget: !runsInApp,
+    runsInApp });
   set("Script", { setWidget: () => {}, complete: () => {} });
   set("args", { widgetParameter: parameter });
   set("UUID", { string: () => "uuid" });
-  set("Alert", class { addAction() {} async presentAlert() {} });
+  set("Alert", class {
+    constructor() { this.actions = []; this.fields = [];
+      alerts.push(this); }
+    addAction(a) { this.actions.push(a); }
+    addCancelAction(a) { this.cancel = a; }
+    addTextField(ph) { this.fields.push(ph); }
+    textFieldValue(i) { return textFields[i] || ""; }
+    async presentAlert() { return alertPicks.shift() ?? 0; }
+    async presentSheet() { return alertPicks.shift() ?? -1; }
+  });
+  set("Safari", { open: (u) => safari.push(u) });
+  set("UITable", class {
+    addRow(r) { tableRows.push(r.cells); }
+    async present() {}
+  });
+  set("UITableRow", class {
+    addText(a, b) { this.cells = [a, b]; }
+  });
   delete g.__seen; delete g.__casuFacts;
   delete g.__casuFactsNote; delete g.__casuStatusNote;
   try {
@@ -781,7 +801,8 @@ async function runBootstrap({ parameter, routes, files = new Map(),
       if (v === undefined) delete g[k]; else g[k] = v;
     }
   }
-  return { texts, requests, files, localFiles, seen: g.__seen };
+  return { texts, requests, files, localFiles, seen: g.__seen,
+    alerts, safari, tableRows, requestBodies };
 }
 const seenScript = "globalThis.__seen = { facts: globalThis.__casuFacts," +
   " factsNote: globalThis.__casuFactsNote," +
@@ -821,7 +842,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
     const joined = r.texts.join(" | ");
     expect(joined).toContain("days sober");
     expect(joined).toContain("days nicotine-free");
-    expect(joined).toContain("casu · sober-counts v1.2.1");
+    expect(joined).toContain("casu · sober-counts v1.3.0");
   });
   test("sober-counts parameter renders counts, no fetch", async () => {
     const r = await runBootstrap({ parameter: " sober-counts ",
@@ -834,7 +855,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       countsWidgetSource(null, "1.1.0"), "medium");
     const after = await runBootstrap({ parameter: "",
       routes: () => new Error("no fetch expected") });
-    expect(after.texts.map((t) => t.replace("v1.2.1", "v1.1.0")))
+    expect(after.texts.map((t) => t.replace("v1.3.0", "v1.1.0")))
       .toEqual(before.texts);
   });
   test("unknown component is a named error widget, no crash", async () => {
@@ -2077,5 +2098,114 @@ describe("battery graph widgets (rolling + now, oz 2027-01-01)", () => {
       expect(typeof SCRIPTABLE_WIDGETS[id].facts).toBe("function");
       expect(SCRIPTABLE_WIDGETS[id].source("1.0.1")).toContain(id);
     }
+  });
+});
+
+describe("tap menu (oz 2027-01-01 19:01 cst)", () => {
+  const menuRoutes = (url) => {
+    if (url.includes("/actions/battery-checkin"))
+      return { status: 200, body: { ok: true, recorded_axes: 2 } };
+    if (url.includes("/manifest.json")) {
+      const component = new URL(url).searchParams.get("component");
+      return { status: 200, body: { ok: true, component,
+        version: "1.0.1", script_url: "https://x/s.js",
+        facts_url: "https://x/facts.json" } };
+    }
+    if (url.includes("/facts/"))
+      return { status: 200, body: { ok: true, component: "battery",
+        axes: [{ id: "craving", emoji: "💉", label: "craving",
+          value: 3, timestamp: "2027-01-01T00:00:00Z" }],
+        history: { window_days: 30, series: { craving: [[1, 3]] } } } };
+    if (url.includes("/script/")) return { status: 200, body: seenScript };
+    return { status: 404, body: { ok: false } };
+  };
+  test("menu per parameter: view/act/open labels", async () => {
+    for (const param of ["", "status", "today", "queue", "battery",
+        "battery-now", "battery-rolling"]) {
+      const r = await runBootstrap({ parameter: param,
+        routes: menuRoutes, runsInApp: true, alertPicks: [-1] });
+      expect(r.alerts[0].actions[0]).toBe("view");
+      expect(r.alerts[0].actions[2]).toBe("open web");
+      const battery = param.startsWith("battery");
+      expect(r.alerts[0].actions[1]).toBe(battery
+        ? "act · log check-in" : "act · unavailable");
+    }
+  });
+  test("unknown parameter menu is named error", async () => {
+    const r = await runBootstrap({ parameter: "nope",
+      routes: menuRoutes, runsInApp: true, alertPicks: [0] });
+    expect(r.alerts[0].title).toContain("unknown component");
+    expect(r.requests.length).toBe(0);
+  });
+  test("open web opens component page, act unavailable named", async () => {
+    const open = await runBootstrap({ parameter: "status",
+      routes: menuRoutes, runsInApp: true, alertPicks: [2] });
+    expect(open.safari).toEqual(["https://infra.casuconsulto.click/"]);
+    const act = await runBootstrap({ parameter: "queue",
+      routes: menuRoutes, runsInApp: true, alertPicks: [1, 0] });
+    expect(act.alerts[1].title).toContain("act unavailable");
+    expect(act.requests.length).toBe(0);
+  });
+  test("view renders facts detail table", async () => {
+    const r = await runBootstrap({ parameter: "battery-now",
+      routes: menuRoutes, runsInApp: true, alertPicks: [0] });
+    expect(r.tableRows.some((row) => row[0].includes("craving")))
+      .toBe(true);
+    expect(r.tableRows.some((row) => row[0] === "rolling history"))
+      .toBe(true);
+  });
+  test("battery act posts scores to auth action endpoint", async () => {
+    const r = await runBootstrap({ parameter: "battery",
+      routes: menuRoutes, runsInApp: true, alertPicks: [1, 0, 0],
+      textFields: ["3", "", "4"] });
+    expect(r.requests.some((u) =>
+      u.includes("/actions/battery-checkin"))).toBe(true);
+    expect(JSON.parse(r.requestBodies[0]).scores)
+      .toEqual({ craving: 3, anxiety: 4 });
+    expect(r.alerts.at(-1).title).toContain("check-in logged");
+  });
+  test("check-in endpoint: device gate, validation, forward", async () => {
+    const vars = { CASU_BASE: "/casu", CASU_ENV: "prod",
+      CASU_SCRIPTABLE_STORE: path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), "scriptable-")), "store.json"),
+      CASU_SCRIPTABLE_SIGNING_SECRET: "test-signing",
+      CASU_SCRIPTABLE_ADMIN_TOKEN: "test-admin",
+      CASU_SCRIPTABLE_CADS_WRITE_TOKEN: "wt" };
+    const h = createScriptableHandler(vars,
+      { fetchImpl: async (url, opts) => {
+        expect(url).toContain("/entries");
+        expect(opts.headers.authorization).toBe("Bearer wt");
+        const body = JSON.parse(opts.body);
+        expect(body.scores).toEqual({ Cravings: 3, Anxiety: 4 });
+        return { ok: true, status: 201 };
+      } });
+    const call = (hh, method, rel, { token, body } = {}) => {
+      const url = new URL("https://api.example.test" + rel);
+      return hh(new Request(url, { method,
+        headers: { "content-type": "application/json",
+          ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: body ? JSON.stringify(body) : undefined }),
+        url.pathname.replace(/^\/casu/, ""), url);
+    };
+    const secret = "b".repeat(64);
+    const en = await (await call(h, "POST", "/casu/scriptable/enroll",
+      { body: { label: "iphone", secret } })).json();
+    await call(h, "POST", "/casu/scriptable/approve",
+      { token: "test-admin", body: { code: en.pairing_code } });
+    const { token } = await (await call(h, "GET",
+      "/casu/scriptable/enroll/status", { token: secret })).json();
+    const unauth = await call(h, "POST",
+      "/casu/scriptable/actions/battery-checkin",
+      { body: { scores: { craving: 3 } } });
+    expect(unauth.status).toBe(401);
+    const bad = await call(h, "POST",
+      "/casu/scriptable/actions/battery-checkin",
+      { token, body: { scores: { craving: 99 } } });
+    expect(bad.status).toBe(400);
+    const ok = await call(h, "POST",
+      "/casu/scriptable/actions/battery-checkin",
+      { token, body: { scores: { craving: 3, anxiety: 4 } } });
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).recorded_axes).toBe(2);
   });
 });

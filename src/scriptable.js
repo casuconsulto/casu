@@ -191,7 +191,9 @@ function buildCountsWidget(family, statusNote) {
   return w;
 }
 (async () => {
-  const family = (typeof config !== "undefined" && config.widgetFamily) || "medium";
+  const family = (typeof globalThis !== "undefined" &&
+    globalThis.__casuPresentFamily) ||
+    (typeof config !== "undefined" && config.widgetFamily) || "medium";
   const note = typeof globalThis !== "undefined" ? globalThis.__casuStatusNote : null;
   const w = buildCountsWidget(family, note || null);
   if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
@@ -240,6 +242,137 @@ export function countsDispatcherSource(version) {
 (async () => {
   const __param = String(
     (typeof args !== "undefined" && args.widgetParameter) || "").trim();
+  // tap menu (oz 2027-01-01 19:01 cst): widget tap action
+  // "run script" lands here in-app; view / act / open web
+  // per component. bootstrap stays dumb; menu is served.
+  const __MENU = {
+    "sober-counts": { title: "counts",
+      web: "https://dashboard.casuconsulto.click/", act: null,
+      actWhy: "no action for counts yet" },
+    "status": { title: "status",
+      web: "https://infra.casuconsulto.click/", act: null,
+      actWhy: "no action for status yet" },
+    "today": { title: "today",
+      web: "https://dashboard.casuconsulto.click/", act: null,
+      actWhy: "no action for today yet" },
+    "queue": { title: "queue",
+      web: "https://infra.casuconsulto.click/", act: null,
+      actWhy: "no action for queue yet" },
+    "battery": { title: "battery",
+      web: "https://dashboard.casuconsulto.click/",
+      act: "log check-in" },
+    "battery-now": { title: "battery now",
+      web: "https://dashboard.casuconsulto.click/",
+      act: "log check-in" },
+    "battery-rolling": { title: "battery rolling",
+      web: "https://dashboard.casuconsulto.click/",
+      act: "log check-in" },
+  };
+  const __id = __param || "sober-counts";
+  let __choice = null;
+  if (typeof config !== "undefined" && config.runsInApp) {
+    const __entry = __MENU[__id];
+    if (!__entry) {
+      const __a = new Alert();
+      __a.title = "▲ casu: unknown component";
+      __a.message = "parameter: " + __param + "\\nknown: " +
+        Object.keys(__MENU).join(", ");
+      __a.addAction("ok");
+      await __a.presentAlert();
+      Script.complete();
+      return;
+    }
+    const __a = new Alert();
+    __a.title = "casu · " + __entry.title;
+    __a.message = "view detail, act, or open web";
+    __a.addAction("view");
+    __a.addAction(__entry.act ? "act · " + __entry.act
+      : "act · unavailable");
+    __a.addAction("open web");
+    __a.addCancelAction("cancel");
+    const __picked = await __a.presentSheet();
+    if (__picked === -1) { Script.complete(); return; }
+    __choice = ["view", "act", "open"][__picked];
+    if (__choice === "open") {
+      Safari.open(__entry.web);
+      Script.complete();
+      return;
+    }
+    if (__choice === "act" && !__entry.act) {
+      const __b = new Alert();
+      __b.title = "◆ act unavailable";
+      __b.message = __entry.actWhy;
+      __b.addAction("ok");
+      await __b.presentAlert();
+      Script.complete();
+      return;
+    }
+    if (__choice === "act" && __entry.act === "log check-in") {
+      const __axes = [["craving","💉 craving"],["nicotine","🚬 nicotine"],
+        ["anxiety","😬 anxiety"],["depression","😔 depression"],
+        ["discontent","⏭️ discontent"],["satisfaction","😌 satisfaction"],
+        ["comfort","🫠 comfort"],["inspiration","✨ inspiration"],
+        ["contentment","▶️ contentment"]];
+      const __f = new Alert();
+      __f.title = "log check-in";
+      __f.message = "0-10 each, blank skips that axis";
+      for (const __ax of __axes) __f.addTextField(__ax[1], "");
+      __f.addAction("log");
+      __f.addCancelAction("cancel");
+      if (await __f.presentAlert() === -1) {
+        Script.complete(); return;
+      }
+      const __scores = {};
+      let __bad = null;
+      __axes.forEach((__ax, __i) => {
+        const __raw = String(__f.textFieldValue(__i) || "").trim();
+        if (!__raw) return;
+        if (!/^\\d{1,2}$/.test(__raw) || Number(__raw) > 10)
+          __bad = __ax[1];
+        else __scores[__ax[0]] = Number(__raw);
+      });
+      const __done = async (__title, __msg) => {
+        const __b = new Alert();
+        __b.title = __title; __b.message = __msg;
+        __b.addAction("ok");
+        await __b.presentAlert();
+        Script.complete();
+      };
+      if (__bad) {
+        await __done("▲ not logged",
+          __bad + " must be an integer 0-10"); return;
+      }
+      if (!Object.keys(__scores).length) {
+        await __done("◆ nothing to log",
+          "every axis was blank"); return;
+      }
+      try {
+        if (!Keychain.contains("casu.scriptable.token"))
+          throw new Error("not paired yet; run casu counts in app");
+        const __r = new Request(
+          "https://api.casuconsulto.click/casu/scriptable" +
+          "/actions/battery-checkin");
+        __r.method = "POST";
+        __r.headers = { "content-type": "application/json",
+          authorization: "Bearer " +
+            Keychain.get("casu.scriptable.token") };
+        __r.body = JSON.stringify({ scores: __scores });
+        try { __r.timeoutInterval = 15; } catch (e) {}
+        const __text = await __r.loadString();
+        const __status = __r.response ? __r.response.statusCode : 0;
+        if (__status !== 200)
+          throw new Error("check-in failed: http " + __status);
+        await __done("■ check-in logged",
+          Object.keys(__scores).length + " axes recorded");
+      } catch (e) {
+        await __done("▲ check-in not logged",
+          String(e.message || e));
+      }
+      return;
+    }
+    if (__choice === "view" && __id === "sober-counts")
+      globalThis.__casuPresentFamily = "large";
+  }
   if (!__param || __param === "sober-counts") {
 ${counts}
     return;
@@ -456,6 +589,54 @@ ${counts}
   globalThis.__casuStatusNote = __note;
   globalThis.__casuFacts = __facts;
   globalThis.__casuFactsNote = __factsNote;
+  if (__choice === "view") {
+    // rich in-app detail from facts, table rows; history
+    // series summarized by point count, never dumped raw.
+    const __table = new UITable();
+    __table.showSeparators = true;
+    const __row = (__a, __b) => {
+      const __r = new UITableRow();
+      __r.height = 44;
+      __r.addText(String(__a), String(__b == null ? "—" : __b));
+      __table.addRow(__r);
+    };
+    __row("casu · " + __param, __factsNote || __note || "detail");
+    const __f = __facts;
+    if (!__f) __row("▲ facts unavailable", __factsNote || "no facts");
+    else if (Array.isArray(__f.axes)) {
+      for (const __ax of __f.axes)
+        __row(__ax.emoji + " " + __ax.label,
+          (__ax.value == null ? "—" : __ax.value) +
+          (__ax.timestamp ? " · " + __ax.timestamp : ""));
+      if (__f.history && __f.history.series)
+        __row("rolling history",
+          Object.values(__f.history.series)
+            .reduce((__n, __pts) => __n + __pts.length, 0) +
+          " points · " + (__f.history.window_days || 30) + "d");
+      else if (__f.history_error)
+        __row("▲ history unavailable", __f.history_error);
+    } else {
+      let __count = 0;
+      const __walk = (__obj, __prefix) => {
+        for (const [__k, __v] of Object.entries(__obj || {})) {
+          if (__count >= 60) return;
+          const __key = __prefix ? __prefix + "." + __k : __k;
+          if (__v && typeof __v === "object" &&
+              !Array.isArray(__v)) __walk(__v, __key);
+          else {
+            __count++;
+            __row(__key, Array.isArray(__v)
+              ? __v.length + " items"
+              : String(__v).slice(0, 80));
+          }
+        }
+      };
+      __walk(__f, "");
+    }
+    await __table.present();
+    Script.complete();
+    return;
+  }
   eval(__scriptText);
 })();
 `;
@@ -468,7 +649,7 @@ ${counts}
  * <=1.0.1 legacy shapes take facts (start dates) injected
  * from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
-  if (version === "1.2.0" || version === "1.2.1")
+  if (["1.2.0", "1.2.1", "1.3.0"].includes(version))
     return countsDispatcherSource(version);
   if (version === "1.1.0")
     return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
@@ -2383,11 +2564,11 @@ export async function batteryFacts(vars = {}, opts = {}) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.2.1",
-    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1"],
+    latest: "1.3.0",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0"],
     source: (facts, version) => countsWidgetSource(facts, version),
     sourceFor: (vars, version) =>
-      version === "1.1.0" || version === "1.2.0" || version === "1.2.1"
+      ["1.1.0", "1.2.0", "1.2.1", "1.3.0"].includes(version)
       ? countsWidgetSource(null, version)
       : (() => { const f = factsOf(vars);
           return f ? countsWidgetSource(f, version) : null; })(),
@@ -2724,6 +2905,57 @@ export function createScriptableHandler(vars = {}, opts = {}) {
         const data = await w.facts(vars,
           { ...opts, now, publicBase: publicBaseOf() });
         return json(data.ok ? 200 : 503, data);
+      }
+
+      // tap-menu act: battery check-in (oz 2027-01-01 19:01).
+      // device-gated; values phone -> here -> cads write api,
+      // never logged/audited with values, count only.
+      if (rel === "/scriptable/actions/battery-checkin" &&
+          req.method === "POST") {
+        const { error, device } = deviceGate(); if (error) return error;
+        const body = await req.json().catch(() => ({}));
+        const scores = body.scores || {};
+        const names = { craving: "Cravings",
+          nicotine: "NicotineCraving", anxiety: "Anxiety",
+          depression: "Depression", discontent: "Discontent",
+          satisfaction: "Satisfaction", comfort: "Comfort",
+          inspiration: "Inspiration", contentment: "Contentment" };
+        const payload = {};
+        for (const [id, v] of Object.entries(scores)) {
+          if (!names[id] || !Number.isInteger(v) || v < 0 || v > 10)
+            return json(400, { ok: false,
+              error: `invalid score for ${id} (integer 0-10)` });
+          payload[names[id]] = v;
+        }
+        if (!Object.keys(payload).length)
+          return json(400, { ok: false, error: "no scores to record" });
+        const writeToken = vars.CASU_SCRIPTABLE_CADS_WRITE_TOKEN;
+        if (!writeToken) return json(503, { ok: false,
+          error: "check-in closed: cads write token unconfigured" });
+        const base = (vars.CASU_SCRIPTABLE_CADS_BASE ||
+          "https://api.casuconsulto.click/cads").replace(/\/+$/, "");
+        const fetchImpl = opts.fetchImpl || fetch;
+        let upstream;
+        try {
+          upstream = await fetchImpl(base + "/entries", {
+            method: "POST",
+            headers: { "content-type": "application/json",
+              authorization: "Bearer " + writeToken },
+            body: JSON.stringify({ scores: payload }),
+            signal: AbortSignal.timeout(8000),
+          });
+        } catch {
+          return json(502, { ok: false,
+            error: "cads write unreachable" });
+        }
+        if (!upstream.ok) return json(502, { ok: false,
+          error: `cads write http ${upstream.status}` });
+        audit(store, "battery-checkin",
+          { device_id: device.id, axes: Object.keys(payload).length });
+        save();
+        resetBatteryFactsCache();
+        return json(200, { ok: true,
+          recorded_axes: Object.keys(payload).length });
       }
 
       return json(404, { ok: false, error: "unknown scriptable route" });
