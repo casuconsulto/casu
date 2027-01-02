@@ -88,6 +88,33 @@
       "note": "oz all sources accents general, guest lowest; starting archive non-native + common voice + idea assessment",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T09:51:01.174Z",
+      "phase": "data-expansion-done",
+      "done": null,
+      "total": null,
+      "note": "1355 speakers: native132 nonnative972 cv251clients/352clips; heldout coarse28.1 fine8.9; idea/bl blockers; commits dialect 332662a casu 185d860",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:51:31.451Z",
+      "phase": "deploy-expanded-dev",
+      "done": null,
+      "total": null,
+      "note": "deploying 332662a profiles 1.3M to dialect.dev via driver",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:51:55.923Z",
+      "phase": "deploy-expanded-dev-live",
+      "done": null,
+      "total": null,
+      "note": "332662a live dialect.dev page200 profiles1286470 classify smoke ok preview404 prod000 untouched",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],

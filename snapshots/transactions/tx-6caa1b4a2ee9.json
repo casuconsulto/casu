@@ -1,0 +1,722 @@
+{
+  "id": "tx-6caa1b4a2ee9",
+  "kind": "feature",
+  "owner": {
+    "type": "terminal",
+    "id": "5c08ff17-3a2a-46c6-ac6b-90c664c33810"
+  },
+  "lifecycleType": "feature",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "casu-progress spec 2 capture-record partial build",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 15,
+    "surfaced": 9,
+    "omitted": 6,
+    "entry_ids": [
+      "ui-discussion-stage",
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "collapsible-pagination",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T10:00:02.168Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T10:04:15Z",
+      "class": "unknown",
+      "command": "exit",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 103,
+      "gloss": "exit",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:18Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:20Z",
+      "class": "write",
+      "command": "ls <secret:len=49>",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 821,
+      "exit": 0,
+      "gloss": "ls /tmp/TestCashOrientPipelineDeferral2568040609/001",
+      "outputBytes": 38,
+      "outputHash": "fa5d78da2b48d5249f4b5a1cd72bb447f4909a97ab2f186c6ccd04c1524f8db4",
+      "outputInline": "alpha.txt\ndata.json\nlog.jsonl\nout.txt\n",
+      "outputSummary": "alpha.txt",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T10:04:20Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:32Z",
+      "class": "unknown",
+      "command": "friction echo output lost its trailing space",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "friction echo",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:33Z",
+      "class": "unknown",
+      "command": "friction second note",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "friction second",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:34Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 1,
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:35Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:36Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:37Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:38Z",
+      "class": "write",
+      "command": "echo hi",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 912,
+      "gloss": "echo hi",
+      "source": "cash",
+      "tier": "known",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:39Z",
+      "class": "unknown",
+      "command": "set -x",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 80,
+      "gloss": "set",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:40Z",
+      "class": "unknown",
+      "command": "set +x",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "set +x",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:41Z",
+      "class": "unknown",
+      "command": "set -o xtrace",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "set",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:42Z",
+      "class": "unknown",
+      "command": "set +o xtrace",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "set +o",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:47Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:48Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 0,
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:53Z",
+      "class": "unknown",
+      "command": "greet oz",
+      "cwd": "/tmp/TestPosixCompleteness3280195330/001",
+      "durationMs": 0,
+      "gloss": "greet oz",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:04:54Z",
+      "class": "unknown",
+      "command": "cd /",
+      "cwd": "/",
+      "durationMs": 0,
+      "gloss": "cd /",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:06Z",
+      "class": "unknown",
+      "command": "exit",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 196,
+      "extract": {},
+      "gloss": "exit",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:16Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 197,
+      "extract": {},
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:17Z",
+      "class": "write",
+      "command": "ls <secret:len=48>",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 209,
+      "exit": 0,
+      "extract": {},
+      "gloss": "ls /tmp/TestCashOrientPipelineDeferral865242160/001",
+      "outputBytes": 38,
+      "outputHash": "fa5d78da2b48d5249f4b5a1cd72bb447f4909a97ab2f186c6ccd04c1524f8db4",
+      "outputInline": "alpha.txt\ndata.json\nlog.jsonl\nout.txt\n",
+      "outputSummary": "alpha.txt",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T10:08:18Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 117,
+      "extract": {},
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:42Z",
+      "class": "unknown",
+      "command": "friction echo output lost its trailing space",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 495,
+      "extract": {},
+      "gloss": "friction echo",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:43Z",
+      "class": "unknown",
+      "command": "friction second note",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 180,
+      "extract": {},
+      "gloss": "friction second",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:44Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 116,
+      "extract": {},
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:45Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 126,
+      "extract": {},
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:47Z",
+      "class": "unknown",
+      "command": "count",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 154,
+      "extract": {},
+      "gloss": "count",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:48Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 122,
+      "extract": {},
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:49Z",
+      "class": "write",
+      "command": "echo hi",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 192,
+      "extract": {},
+      "gloss": "echo hi",
+      "source": "cash",
+      "tier": "known",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:50Z",
+      "class": "unknown",
+      "command": "set -x",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 157,
+      "extract": {},
+      "gloss": "set",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:50Z",
+      "class": "unknown",
+      "command": "set +x",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 136,
+      "extract": {},
+      "gloss": "set +x",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:52Z",
+      "class": "unknown",
+      "command": "set -o xtrace",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 161,
+      "extract": {},
+      "gloss": "set",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:52Z",
+      "class": "unknown",
+      "command": "set +o xtrace",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 181,
+      "extract": {},
+      "gloss": "set +o",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:56Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 184,
+      "extract": {},
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:08:57Z",
+      "class": "unknown",
+      "command": "json",
+      "cwd": "/home/hatch/workspace/casu-shell",
+      "durationMs": 189,
+      "extract": {},
+      "gloss": "json",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:09:02Z",
+      "class": "unknown",
+      "command": "greet oz",
+      "cwd": "/tmp/TestPosixCompleteness1727098635/001",
+      "durationMs": 15,
+      "extract": {},
+      "gloss": "greet oz",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:09:03Z",
+      "class": "unknown",
+      "command": "cd /",
+      "cwd": "/",
+      "durationMs": 65,
+      "extract": {},
+      "gloss": "cd /",
+      "source": "cash",
+      "tier": "unknown",
+      "exit": 0
+    },
+    {
+      "at": "2027-01-02T10:09:46Z",
+      "class": "casu",
+      "command": "casu tx progress tx-6caa1b4a2ee9 --phase done --note partial build landed+pushed; warning presentation open excluded --state done",
+      "cwd": "/home/hatch",
+      "durationMs": 625,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 388,
+      "outputHash": "d3c4787399cb9b2b906040e49030c6544c1636d511725f0dfd39baa1a764eaaf",
+      "outputInline": "{\n  \"tx\": \"tx-6caa1b4a2ee9\",\n  \"at\": \"2027-01-02T10:09:45.323Z\",\n  \"phase\": \"done\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"partial build landed+pushed; warning presentation open excluded\",\n  \"state\": \"done\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-6caa1b4a2ee9\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T10:00:06.356Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "reading spec, mapping capture paths casu js + cash go",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T10:01:00.643Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "js capture-record module + cash capture.go; warning presentation excluded open",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T10:04:11.071Z",
+      "phase": "verifying",
+      "done": null,
+      "total": null,
+      "note": "unit acceptance green js+go; running full suites + live scripted cash",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T10:09:45.323Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "partial build landed+pushed; warning presentation open excluded",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ui"
+      },
+      "ms": 0.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:00:02.257Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 269.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:00:02.526Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:00:02.526Z"
+    },
+    {
+      "binding": "global.exec-record",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "exec.post"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:47.035Z"
+    },
+    {
+      "binding": "global.registry-snapshot-refresh",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.modified",
+                "params": {
+                  "glob": "**/registry.json"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "snapshot.stale",
+                "params": {},
+                "applicable": true,
+                "verdict": true
+              }
+            ]
+          }
+        ]
+      },
+      "action": "snapshot.refresh",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.56,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:47.036Z"
+    },
+    {
+      "binding": "global.new-python-justify",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.created",
+                "params": {
+                  "glob": "**/*.py"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "lang.new-python-justified",
+                "params": {},
+                "applicable": false,
+                "verdict": false
+              }
+            ]
+          }
+        ]
+      },
+      "action": "lang.python-justify",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T10:09:47.036Z"
+    }
+  ],
+  "scopeDiffs": {}
+}

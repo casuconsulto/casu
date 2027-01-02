@@ -97,6 +97,15 @@
       "note": "routes+tests green; committing, then driver deploy preview+prod",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T09:28:39.747Z",
+      "phase": "lane-a-done",
+      "done": null,
+      "total": null,
+      "note": "lane A done: spec 187d383, casu 7ab9f4c, deploy-budget d8fcd83, prod+preview verified unauth401/paired200/revoke401 throwaway",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],

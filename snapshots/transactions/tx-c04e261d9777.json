@@ -1,0 +1,266 @@
+{
+  "id": "tx-c04e261d9777",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "e7d7f2a4-60e6-48ab-b62f-09ff791043cf"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "explorer v2 finish contract adaptation",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-pythonista",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T09:32:57.633Z",
+  "closed": "2027-01-02T09:34:09.924Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T09:34:08.434Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "explorer v2 4055b38 tests 148/148 specs 5701145 device residue",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 2.01,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:32:57.650Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 279.62,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:32:57.929Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 3.31,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:32:57.933Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye85xqd-inh694"
+      },
+      "ms": 13.58,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:34:09.939Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye85xqr-qqwy0z"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:34:09.939Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye85xqr-b9ijmw"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:34:09.939Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 11774.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:34:21.714Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 3.88,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:34:21.718Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-c04e261d9777",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T09:34:09.924Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-c04e261d9777"
+    ]
+  },
+  "summary": {
+    "id": "tx-c04e261d9777",
+    "kind": "task",
+    "title": "explorer v2 finish contract adaptation",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

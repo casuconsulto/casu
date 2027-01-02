@@ -25,7 +25,17 @@
   "closed": null,
   "turns": [],
   "actions": [],
-  "progress": [],
+  "progress": [
+    {
+      "at": "2027-01-02T09:29:37.618Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "slice 5 hosting shape built, tested, shipped; endpoint not deployed, wall closed",
+      "state": "running",
+      "next": null
+    }
+  ],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},

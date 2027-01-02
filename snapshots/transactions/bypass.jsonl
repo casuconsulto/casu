@@ -1,0 +1,9 @@
+{"at":"2027-01-02T10:04:43.561Z","command":"touch <secret:len=52>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":null,"job":null,"overrideReason":null}
+{"at":"2027-01-02T10:04:44.639Z","command":"touch <secret:len=52>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":"agent-a","job":null,"overrideReason":null}
+{"at":"2027-01-02T10:04:45.254Z","command":"touch <secret:len=52>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":null,"job":null,"overrideReason":null}
+{"at":"2027-01-02T10:04:46.028Z","command":"touch <secret:len=52>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":"agent-b","job":null,"overrideReason":null}
+{"at":"2027-01-02T10:04:46.847Z","command":"touch <secret:len=53>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":null,"job":null,"overrideReason":null}
+{"at":"2027-01-02T10:04:47.740Z","command":"touch <secret:len=53>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":"agent-b","job":null,"overrideReason":null}
+{"at":"2027-01-02T10:08:54.717Z","command":"touch <secret:len=52>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":"agent-a","job":null,"overrideReason":null}
+{"at":"2027-01-02T10:08:55.557Z","command":"touch <secret:len=52>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":"agent-b","job":null,"overrideReason":null}
+{"at":"2027-01-02T10:08:56.626Z","command":"touch <secret:len=53>","class":"file-mutation","tier":"known","cwd":"/home/hatch/workspace/casu-shell","exit":0,"session":"agent-b","job":null,"overrideReason":null}

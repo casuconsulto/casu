@@ -3,14 +3,14 @@
   "persona": "tacitus-main",
   "mode": "shadow",
   "shadow": true,
-  "generated_at": "2027-01-01T18:13:19.813Z",
+  "generated_at": "2027-01-02T09:26:45.115Z",
   "stale_after_seconds": 3600,
   "percentages": {
     "uncertainty": 100,
-    "friction": 65,
+    "friction": 100,
     "staleness": 0,
     "load": 90,
-    "momentum": 59,
+    "momentum": 100,
     "unexamined_agreement": 0
   },
   "dimensions": {
@@ -22,31 +22,31 @@
       "confidence": "ok"
     },
     "friction": {
-      "value": 0.6486,
-      "percent": 65,
-      "updated_at": "2027-01-01T04:02:32.158Z",
-      "evidence": 94,
+      "value": 1,
+      "percent": 100,
+      "updated_at": "2027-01-02T09:19:31.915Z",
+      "evidence": 249,
       "confidence": "ok"
     },
     "staleness": {
-      "value": 0,
+      "value": 0.0001,
       "percent": 0,
-      "updated_at": "2027-01-01T18:13:02.574Z",
-      "evidence": 147,
+      "updated_at": "2027-01-02T09:25:53.737Z",
+      "evidence": 159,
       "confidence": "ok"
     },
     "load": {
       "value": 0.9,
       "percent": 90,
-      "updated_at": "2027-01-01T18:13:19.429Z",
-      "evidence": 91,
+      "updated_at": "2027-01-02T09:26:43.832Z",
+      "evidence": 103,
       "confidence": "ok"
     },
     "momentum": {
-      "value": 0.5885,
-      "percent": 59,
-      "updated_at": "2026-12-31T21:31:57.239Z",
-      "evidence": 58,
+      "value": 1,
+      "percent": 100,
+      "updated_at": "2027-01-02T09:19:31.915Z",
+      "evidence": 116,
       "confidence": "ok"
     },
     "unexamined_agreement": {
@@ -59,7 +59,8 @@
   },
   "rules_in_force": [
     "uncertainty>=60%: visible verify-before-asserting, proof levels named",
-    "friction>=60%: smaller slices, checkpoint each verified step"
+    "friction>=60%: smaller slices, checkpoint each verified step",
+    "momentum>=60%: larger slices allowed, pace not care"
   ],
   "threshold_crossings": [
     {
@@ -69,12 +70,17 @@
     },
     {
       "dimension": "friction",
-      "percent": 65,
+      "percent": 100,
       "threshold": 60
     },
     {
       "dimension": "load",
       "percent": 90,
+      "threshold": 60
+    },
+    {
+      "dimension": "momentum",
+      "percent": 100,
       "threshold": 60
     }
   ],
@@ -82,6 +88,6 @@
     "owed_by_tacitus": 13,
     "owed_by_oz": 5
   },
-  "events_considered": 363,
+  "events_considered": 542,
   "note": "shadow: computed/logged, not injected, no behavior modulation"
 }
