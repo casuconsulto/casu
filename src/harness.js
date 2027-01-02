@@ -88,6 +88,25 @@ export async function harnessCli(args = [], { fetchImpl } = {}) {
       return { ok: false, cmd: "archive", state: "error",
         error: "usage: casu harness archive windows|window|search|reconcile|forget <arg> [--kind k]" };
     }
+    case "probe": {
+      const sub = args[1] || "status";
+      if (sub === "status") return { cmd: "probe status", ...(await call("/api/probe/status", opts)) };
+      if (sub === "report") {
+        const q = new URLSearchParams();
+        if (flag(args, "--limit")) q.set("limit", flag(args, "--limit"));
+        return { cmd: "probe report", ...(await call(`/api/probe/report${q.size ? `?${q}` : ""}`, opts)) };
+      }
+      if (sub === "tags") {
+        const r = await call("/api/probe/report?limit=1", opts);
+        if (r.ok) r.data = { tags: r.data?.tags ?? [] };
+        return { cmd: "probe tags", ...r };
+      }
+      if (sub === "run")
+        return { ok: false, cmd: "probe run", state: "error",
+          error: "probe run executes on the harness host: harness probe run (weekly timer harness-probe.timer); status via casu harness probe status" };
+      return { ok: false, cmd: "probe", state: "error",
+        error: "usage: casu harness probe status|report|tags|run" };
+    }
     case "doctor": {
       const health = await call("/health", opts);
       const flags = [];
@@ -106,7 +125,7 @@ export async function harnessCli(args = [], { fetchImpl } = {}) {
     }
     default:
       return { ok: false, cmd, state: "error",
-        error: "usage: casu harness health|models|usage|quota|archive|doctor" };
+        error: "usage: casu harness health|models|usage|quota|archive|probe|doctor" };
   }
 }
 

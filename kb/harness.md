@@ -26,3 +26,17 @@ deck session bearer + shared HARNESS_DECK_TOKEN dropped
 2027-01-02 (oz call) — casu-deck prompt dispatch and cors toy
 callers need minted tokens. all inference routes through 343;
 corebump operator is the first intended minter.
+
+catalog probe (2027-01-02, spec harness-catalog-probe): tiered
+profiling of the whole catalog — liveness all, deep a/b responders
+only, paced per pool entry, cooldown revisit, daily quota hard
+stop, full answers stored. store tables probe_runs/probe_results/
+model_profiles/model_tags in the ledger sqlite; profiles feed
+autopick as tiebreak-with-decay only. tags carry provenance:
+probe-derived at threshold vs oz/tacitus impression vs catalog
+claims, source labeled everywhere. surfaces: `harness probe
+run|status|report|tags` on the harness host, `casu harness probe
+status|report|tags` verb, status page harness.casuconsulto.click/
+probe behind the unified-auth gate (harness:shell:use). weekly
+harness-probe.timer on ec2 (liveness+deep). thresholds/pacing/
+quota numbers are tacitus inference until oz ratifies.

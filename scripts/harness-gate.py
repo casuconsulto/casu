@@ -70,6 +70,8 @@ UPSTREAM = ("127.0.0.1", 8085)
 # authenticated allowlist: (method-set or None=all, regex on path)
 ALLOW = [
     ({"GET", "HEAD"}, re.compile(r"^/views(/.*)?$")),
+    ({"GET", "HEAD"}, re.compile(r"^/probe$")),
+    ({"GET", "HEAD"}, re.compile(r"^/api/probe(/.*)?$")),
     (None, re.compile(r"^/api/views(/.*)?$")),
     ({"GET", "HEAD"}, re.compile(r"^/api/events(/stream)?$")),
     (None, re.compile(r"^/api/tasks(/.*)?$")),
