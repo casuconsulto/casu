@@ -40,3 +40,13 @@ status|report|tags` verb, status page harness.casuconsulto.click/
 probe behind the unified-auth gate (harness:shell:use). weekly
 harness-probe.timer on ec2 (liveness+deep). thresholds/pacing/
 quota numbers are tacitus inference until oz ratifies.
+
+shell floor (2027-01-02, spec harness-shell-redefinition): chat
+thread messages come from message.user/message.assistant events
+(payload.content) folded live and in snapshot `messages` (last
+200, reload replays thread). pending (inference.started), empty,
+error (inference.failed) are distinct named states, never empty
+bubbles. unbound approval-card surface = approval queue.
+office-floor renders unavailable until tree component is real.
+token streaming: router adapters are non-streaming; fold accepts
+message.assistant.delta when a streaming adapter lands.
