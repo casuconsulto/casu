@@ -315,10 +315,11 @@ export function countsDispatcherSource(version) {
       Script.complete();
       return;
     }
-    // root=icloud: pythonista url scheme defaults to local
-    // documents; the shim lives in the icloud folder.
+    // root=local explicit: install root is pythonista local
+    // documents (oz screenshot 2027-01-02 AppGroup path),
+    // not icloud.
     if (__choice === "act" && __entry.act === "open explorer") {
-      Safari.open("pythonista3://queue_explorer?action=run&root=icloud");
+      Safari.open("pythonista3://queue_explorer?action=run&root=local");
       Script.complete();
       return;
     }
@@ -619,7 +620,7 @@ ${counts}
  * <=1.0.1 legacy shapes take facts (start dates) injected
  * from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
-  if (["1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0", "1.5.1"].includes(version))
+  if (["1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0", "1.5.1", "1.5.2"].includes(version))
     return countsDispatcherSource(version);
   if (version === "1.1.0")
     return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
@@ -2554,11 +2555,11 @@ export async function batteryFacts(vars = {}, opts = {}) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.5.1",
-    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0", "1.5.1"],
+    latest: "1.5.2",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0", "1.5.1", "1.5.2"],
     source: (facts, version) => countsWidgetSource(facts, version),
     sourceFor: (vars, version) =>
-      ["1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0", "1.5.1"].includes(version)
+      ["1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0", "1.5.0", "1.5.1", "1.5.2"].includes(version)
       ? countsWidgetSource(null, version)
       : (() => { const f = factsOf(vars);
           return f ? countsWidgetSource(f, version) : null; })(),

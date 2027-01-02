@@ -331,13 +331,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.5.1");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.5.1.js");
+    expect(man.version).toBe("1.5.2");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.5.2.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.5.1.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.5.2.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.5.1.js",
+      "/casu/scriptable/script/sober-counts/1.5.2.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -352,7 +352,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.5.1" } });
+        body: { component: "sober-counts", version: "1.5.2" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",
@@ -698,7 +698,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
     const countsMan = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token })).json();
-    expect(countsMan.version).toBe("1.5.1");
+    expect(countsMan.version).toBe("1.5.2");
     expect(countsMan.sha256).toMatch(/^[0-9a-f]{64}$/);
     // legacy <=1.0.1 rollback shapes still fail closed
     // without their private-config env
@@ -716,7 +716,7 @@ async function runBootstrap({ parameter, routes, files = new Map(),
   localSeed = new Map(),
   modified = new Map(), writeMode = null, runsInApp = false,
   alertPicks = [], textFields = [],
-  source = countsWidgetSource(null, "1.5.1") }) {
+  source = countsWidgetSource(null, "1.5.2") }) {
   const g = globalThis;
   const texts = [], requests = [], alerts = [], safari = [],
     tableRows = [], requestBodies = [], webViews = [];
@@ -847,7 +847,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
     const joined = r.texts.join(" | ");
     expect(joined).toContain("days sober");
     expect(joined).toContain("days nicotine-free");
-    expect(joined).toContain("casu · sober-counts v1.5.1");
+    expect(joined).toContain("casu · sober-counts v1.5.2");
   });
   test("sober-counts parameter renders counts, no fetch", async () => {
     const r = await runBootstrap({ parameter: " sober-counts ",
@@ -860,7 +860,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       countsWidgetSource(null, "1.1.0"), "medium");
     const after = await runBootstrap({ parameter: "",
       routes: () => new Error("no fetch expected") });
-    expect(after.texts.map((t) => t.replace("v1.5.1", "v1.1.0")))
+    expect(after.texts.map((t) => t.replace("v1.5.2", "v1.1.0")))
       .toEqual(before.texts);
   });
   test("unknown component is a named error widget, no crash", async () => {
@@ -2157,7 +2157,7 @@ describe("tap menu (oz 2027-01-01 19:01 cst)", () => {
     const r = await runBootstrap({ parameter: "queue",
       routes: menuRoutes, runsInApp: true, alertPicks: [1] });
     expect(r.safari).toEqual(
-      ["pythonista3://queue_explorer?action=run&root=icloud"]);
+      ["pythonista3://queue_explorer?action=run&root=local"]);
     expect(r.webViews).toEqual([]);
     expect(r.requests.length).toBe(0);
   });
