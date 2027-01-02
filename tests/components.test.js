@@ -200,6 +200,60 @@ describe("generalization: role/renderings/negotiation/actions (spec component-re
       .toContain("agent gloss (unknown kind)");
   });
 
+  test("error-report structured expand: sections above frozen verbatim, unknown preserved (oz 2027-01-02)", () => {
+    // fixture shape: casu-maintenance streak5 receipt
+    // ~/tasks.d/state/runs/casu-maintenance/20270102T021441-bd9879.json
+    const props = { kind: "task-failure", what: "casu-maintenance rejected",
+      surface: "task-runner", streak: 5, owner: "tacitus", needsOz: false,
+      verbatim: "casu-maintenance hard failures: delegate-ec2 exit=1",
+      timing: { startedAt: "2027-01-02T02:14:41.795Z",
+        finishedAt: "2027-01-02T02:16:48.561Z", durationSecs: 126.8 },
+      steps: ["publish-doctor=ok", "snapshot=info", "delegate-ec2=hard"],
+      divergences: [{ host: "ec2", id: "cads/cads@prod", kind: "dir-missing" },
+        "ec2/vault/vault@prod/dir-missing"],
+      snapshotDiffs: ["snapshots/lifecycle-jobs.jsonl", "snapshots/progress.json"],
+      receiptPath: "~/tasks.d/state/runs/casu-maintenance/20270102T021441-bd9879.json",
+      outputTail: "delegate ec2 ok=false",
+      threshold: ["alert eq true (got true)"],
+      mysteryField: { nested: 1 } };
+    const ssr = renderComponentAs("error-report", props, { capabilities: ["ssr"] });
+    for (const s of ["timing", "duration 126.8s", "steps",
+      "✓ publish-doctor — ok", "✗ delegate-ec2 — hard", "▸ snapshot — info",
+      "divergences", "ec2/cads/cads@prod (dir-missing)",
+      "snapshot diffs", "snapshots/progress.json", "receipt",
+      "20270102T021441-bd9879.json", "threshold", "alert eq true",
+      "other fields", "mysteryField", "output tail", "delegate ec2 ok=false"])
+      expect(ssr.body, s).toContain(s);
+    // structured sections render above the frozen verbatim
+    expect(ssr.body.indexOf("steps"))
+      .toBeLessThan(ssr.body.indexOf("error-verbatim"));
+    expect(ssr.body).toContain("hard failures: delegate-ec2 exit=1");
+    const text = renderComponentAs("error-report", props, { capabilities: ["text"] });
+    for (const s of ["timing:", "  duration 126.8s", "steps:",
+      "  ✓ publish-doctor — ok", "  ✗ delegate-ec2 — hard",
+      "divergences:", "snapshot diffs:", "receipt: ~/tasks.d",
+      "threshold: alert eq true", "other fields:", "output tail:",
+      "verbatim:"])
+      expect(text.body, s).toContain(s);
+    // collapsed face unchanged
+    expect(text.body.split("\n")[0]).toContain("▲ casu-maintenance rejected");
+    expect(text.body.split("\n")[0]).toContain("streak 5");
+    const f = errorFacts(props);
+    expect(f.extra.mysteryField).toEqual({ nested: 1 });
+    expect(f.steps[2]).toEqual({ name: "delegate-ec2", status: "hard" });
+  });
+
+  test("error-report missing structured fields degrade labeled, verbatim intact", () => {
+    const props = { kind: "task-failure", what: "bare failure",
+      verbatim: "exit=1 <boom>" };
+    const ssr = renderComponentAs("error-report", props, { capabilities: ["ssr"] });
+    expect(ssr.body).toContain("structured details: none supplied");
+    expect(ssr.body).toContain("exit=1 &lt;boom&gt;");
+    const text = renderComponentAs("error-report", props, { capabilities: ["text"] });
+    expect(text.body).toContain("structured details: none supplied");
+    expect(text.body).toContain("  exit=1 <boom>");
+  });
+
   test("actions permission-checked per rendering; denied named", () => {
     const none = actionsFor("error-report", "widget", []);
     expect(none.runnable).toEqual([]);

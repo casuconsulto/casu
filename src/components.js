@@ -270,9 +270,45 @@ export const ERROR_KINDS = {
   "divergence": { label: "divergence", gloss: "desired state and observed state disagree" },
 };
 
+/** structured expand fields (oz 2027-01-02): the expand
+ * carries the alert's structured facts in sections, verbatim
+ * frozen below — verbatim-only expand drops information the
+ * payload already had. all optional; unknown top-level fields
+ * preserved in `extra`, never dropped. */
+const ERROR_KNOWN_PROPS = new Set(["id", "kind", "what", "title", "surface",
+  "streak", "owner", "needsOz", "verbatim", "gloss", "firstSeen", "lastSeen",
+  "fingerprint", "facts", "timing", "startedAt", "finishedAt", "durationSecs",
+  "duration", "steps", "divergences", "snapshotDiffs", "snapshot_diffs",
+  "receiptPath", "receipt", "outputTail", "output_tail", "threshold",
+  "thresholdInstruction", "reportWhenTripped"]);
+const asList = (v) => Array.isArray(v) ? v : v == null ? [] : [v];
+const normStep = (s) => typeof s === "string"
+  ? (() => { const i = s.lastIndexOf("=");
+      return i > 0 ? { name: s.slice(0, i), status: s.slice(i + 1) }
+        : { name: s, status: "unknown" }; })()
+  : { name: String(s.name || s.step || s.id || "step"),
+      status: String(s.status || (s.ok === true ? "ok" : s.ok === false ? "hard" : "unknown")),
+      ...(s.detail ? { detail: String(s.detail) } : {}),
+      ...(Number.isFinite(s.exit) ? { exit: s.exit } : {}) };
+const normEntry = (e) => typeof e === "string" ? { id: e }
+  : { id: String(e.id || e.entry || e.path || e.name || "entry"),
+      ...(e.host ? { host: String(e.host) } : {}),
+      ...(e.kind ? { kind: String(e.kind) } : {}),
+      ...(e.detail ? { detail: String(e.detail) } : {}) };
 export function errorFacts(props = {}) {
   const kind = String(props.kind || "unknown");
   const declared = ERROR_KINDS[kind] || null;
+  const t = props.timing && typeof props.timing === "object" ? props.timing : {};
+  const timing = {
+    startedAt: t.startedAt || props.startedAt || null,
+    finishedAt: t.finishedAt || props.finishedAt || null,
+    durationSecs: Number.isFinite(t.durationSecs) ? t.durationSecs
+      : Number.isFinite(props.durationSecs) ? props.durationSecs
+      : Number.isFinite(props.duration) ? props.duration : null,
+  };
+  const extra = {};
+  for (const [k, v] of Object.entries(props))
+    if (!ERROR_KNOWN_PROPS.has(k) && v !== undefined) extra[k] = v;
   return {
     id: props.id || null, kind, declared: !!declared,
     kindLabel: declared ? declared.label : kind,
@@ -287,8 +323,32 @@ export function errorFacts(props = {}) {
     firstSeen: props.firstSeen || null, lastSeen: props.lastSeen || null,
     fingerprint: props.fingerprint || null,
     facts: props.facts && typeof props.facts === "object" ? props.facts : {},
+    timing: (timing.startedAt || timing.finishedAt || timing.durationSecs != null)
+      ? timing : null,
+    steps: asList(props.steps).map(normStep),
+    divergences: asList(props.divergences).map(normEntry),
+    snapshotDiffs: asList(props.snapshotDiffs ?? props.snapshot_diffs).map(normEntry),
+    receiptPath: props.receiptPath || props.receipt || null,
+    outputTail: String(props.outputTail || props.output_tail || ""),
+    threshold: asList(props.thresholdInstruction || props.threshold ||
+      props.reportWhenTripped).map(String).join("; ") || null,
+    extra,
   };
 }
+const stepGlyph = (status) =>
+  status === "ok" ? "✓" : status === "hard" || status === "failed" ? "✗" : "▸";
+const fmtVal = (v) => typeof v === "string" ? v : JSON.stringify(v);
+const entryLine = (e) => [e.host, e.id].filter(Boolean).join("/") +
+  `${e.kind ? ` (${e.kind})` : ""}${e.detail ? ` — ${e.detail}` : ""}`;
+/** output tail render cap: tail end kept, truncation labeled,
+ * full text stays in the receipt. verbatim is never capped. */
+const OUTPUT_TAIL_CAP = 4000;
+const capTail = (t) => t.length <= OUTPUT_TAIL_CAP ? t
+  : `▸ truncated, last ${OUTPUT_TAIL_CAP} of ${t.length} chars (full in receipt)\n` +
+    t.slice(-OUTPUT_TAIL_CAP);
+const hasStructured = (f) => !!(f.timing || f.steps.length ||
+  f.divergences.length || f.snapshotDiffs.length || f.receiptPath ||
+  f.outputTail || f.threshold || Object.keys(f.extra).length);
 const errorFace = (f) =>
   `▲ ${f.what} · ${f.kindLabel}${f.surface ? ` · ${f.surface}` : ""}` +
   `${f.streak != null ? ` · streak ${f.streak}` : ""} · on it: ${f.owner}` +
@@ -296,7 +356,31 @@ const errorFace = (f) =>
 export function errorReportHtml(props = {}) {
   const f = errorFacts(props);
   const factRows = Object.entries(f.facts)
-    .map(([k, v]) => `<div><b>${esc(k)}</b> ${esc(v)}</div>`).join("");
+    .map(([k, v]) => `<div><b>${esc(k)}</b> ${esc(fmtVal(v))}</div>`).join("");
+  const section = (title, inner) =>
+    `<div class="error-section"><b>${esc(title)}</b>${inner}</div>`;
+  const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+  const structured =
+    (f.timing ? section("timing",
+      (f.timing.startedAt ? `<div>started ${esc(f.timing.startedAt)}</div>` : "") +
+      (f.timing.finishedAt ? `<div>finished ${esc(f.timing.finishedAt)}</div>` : "") +
+      (f.timing.durationSecs != null
+        ? `<div>duration ${f.timing.durationSecs}s</div>` : "")) : "") +
+    (f.steps.length ? section("steps", list(f.steps.map((s) =>
+      `${stepGlyph(s.status)} ${s.name} — ${s.status}` +
+      `${s.exit != null ? ` (exit ${s.exit})` : ""}${s.detail ? ` — ${s.detail}` : ""}`))) : "") +
+    (f.divergences.length ? section("divergences",
+      list(f.divergences.map(entryLine))) : "") +
+    (f.snapshotDiffs.length ? section("snapshot diffs",
+      list(f.snapshotDiffs.map(entryLine))) : "") +
+    (f.receiptPath ? `<div><b>receipt</b> ${esc(f.receiptPath)}</div>` : "") +
+    (f.threshold ? `<div><b>threshold</b> ${esc(f.threshold)}</div>` : "") +
+    (Object.keys(f.extra).length ? section("other fields",
+      list(Object.entries(f.extra).map(([k, v]) => `${k}: ${fmtVal(v)}`))) : "") +
+    (f.outputTail ? section("output tail",
+      `<pre class="error-output-tail">${esc(capTail(f.outputTail))}</pre>`) : "") +
+    (hasStructured(f) ? ""
+      : `<p class="muted">▸ structured details: none supplied</p>`);
   return `<details class="error-report" data-error-report${f.id ? ` data-error-id="${esc(f.id)}"` : ""} ${searchAttrs(`error ${f.kind} ${f.what} ${f.surface || ""} ${f.owner}`)}>` +
     `<summary>${esc(errorFace(f))}</summary>` +
     `<div class="error-report-body">` +
@@ -304,7 +388,7 @@ export function errorReportHtml(props = {}) {
     (f.firstSeen ? `<div><b>first seen</b> ${esc(f.firstSeen)}</div>` : "") +
     (f.lastSeen ? `<div><b>last seen</b> ${esc(f.lastSeen)}</div>` : "") +
     (f.fingerprint ? `<div><b>fingerprint</b> ${esc(f.fingerprint)}</div>` : "") +
-    factRows +
+    factRows + structured +
     (f.verbatim ? `<pre class="error-verbatim">${esc(f.verbatim)}</pre>` : `<p class="muted">▸ no verbatim error captured</p>`) +
     `</div></details>`;
 }
@@ -315,7 +399,37 @@ export function errorReportText(props = {}) {
   if (f.firstSeen) lines.push(`first seen: ${f.firstSeen}`);
   if (f.lastSeen) lines.push(`last seen: ${f.lastSeen}`);
   if (f.fingerprint) lines.push(`fingerprint: ${f.fingerprint}`);
-  for (const [k, v] of Object.entries(f.facts)) lines.push(`${k}: ${v}`);
+  for (const [k, v] of Object.entries(f.facts)) lines.push(`${k}: ${fmtVal(v)}`);
+  if (f.timing) {
+    lines.push("timing:");
+    if (f.timing.startedAt) lines.push(`  started ${f.timing.startedAt}`);
+    if (f.timing.finishedAt) lines.push(`  finished ${f.timing.finishedAt}`);
+    if (f.timing.durationSecs != null)
+      lines.push(`  duration ${f.timing.durationSecs}s`);
+  }
+  if (f.steps.length) {
+    lines.push("steps:");
+    for (const s of f.steps) lines.push(`  ${stepGlyph(s.status)} ${s.name} — ${s.status}` +
+      `${s.exit != null ? ` (exit ${s.exit})` : ""}${s.detail ? ` — ${s.detail}` : ""}`);
+  }
+  if (f.divergences.length) {
+    lines.push("divergences:");
+    for (const e of f.divergences) lines.push(`  - ${entryLine(e)}`);
+  }
+  if (f.snapshotDiffs.length) {
+    lines.push("snapshot diffs:");
+    for (const e of f.snapshotDiffs) lines.push(`  - ${entryLine(e)}`);
+  }
+  if (f.receiptPath) lines.push(`receipt: ${f.receiptPath}`);
+  if (f.threshold) lines.push(`threshold: ${f.threshold}`);
+  if (Object.keys(f.extra).length) {
+    lines.push("other fields:");
+    for (const [k, v] of Object.entries(f.extra))
+      lines.push(`  ${k}: ${fmtVal(v)}`);
+  }
+  if (f.outputTail) lines.push("output tail:",
+    ...capTail(f.outputTail).split("\n").map((l) => `  ${l}`));
+  if (!hasStructured(f)) lines.push("structured details: none supplied");
   if (f.verbatim) lines.push("verbatim:", ...f.verbatim.split("\n").map((l) => `  ${l}`));
   else lines.push("verbatim: none captured");
   return lines.join("\n");
@@ -324,10 +438,10 @@ export function errorReportText(props = {}) {
 // error-report is the first tenant of the generalized registry.
 COMPONENTS["error-report"] = {
   render: errorReportHtml,
-  purpose: "one error, collapsed face (what broke, streak, who is on it, needs oz) expandable to the verbatim error; declared kinds + structured facts, agent gloss only for unknown kinds",
+  purpose: "one error, collapsed face (what broke, streak, who is on it, needs oz) expandable to structured sections (timing, steps, divergences, snapshot diffs, receipt, threshold, output tail, gloss) with verbatim frozen below; declared kinds, agent gloss only for unknown kinds (structured expand oz 2027-01-02)",
   when: "any failure surfaced to oz or an agent: chat, dashboard, deck, logs, cli — one component everywhere instead of per-surface error prose",
-  how: "props {kind, what, surface, streak, owner, needsOz, verbatim, gloss?, firstSeen, lastSeen, fingerprint, facts}; actions ack/assign/silence permission-checked per rendering",
-  shadow: "verbatim-only dump with no semantic face; gloss dressed as declared fact; color-alone severity; actions presented without permission check",
+  how: "props {kind, what, surface, streak, owner, needsOz, verbatim, gloss?, firstSeen, lastSeen, fingerprint, facts, timing?/startedAt/finishedAt/durationSecs, steps? [{name,status,detail?,exit?}], divergences?, snapshotDiffs?, receiptPath?, outputTail?, threshold?, ...unknown preserved in other-fields}; actions ack/assign/silence permission-checked per rendering",
+  shadow: "verbatim-only expand dropping structured payload facts; unknown fields silently dropped; gloss dressed as declared fact; color-alone severity or step status; actions presented without permission check",
   nojs: "native details/summary, verbatim in markup, fully readable without js",
   data: "error facts object (see how)",
   anti_patterns: ["affordance-invisibility", "delivered-below-promised"],
