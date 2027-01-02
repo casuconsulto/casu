@@ -150,6 +150,7 @@ import { report as reportProgress, list as listProgress,
 import { createEgressHandler, createEgressTunnel } from './egress-proxy.js';
 import { createMailHandler } from './mail.js';
 import { createScriptableHandler } from './scriptable.js';
+import { createComponentServiceHandler } from './component-service.js';
 import { createTypedReadsHandler, isTypedReadRoute } from './typed-reads.js';
 import { handleEmit, terminalSummaryEvent } from './log-emit.js';
 
@@ -480,7 +481,7 @@ export function createCasuServer(vars = {}, opts = {}) {
         '/audit/history.json', '/registry-doctor.json',
         '/logs/events.json', '/logs/problems.json', '/logs/kinds.json',
         '/logs/query.json', '/logs/event.json',
-        '/egress/', '/egress/health', '/egress/fetch', '/mail/health', '/mail/status', '/mail/messages', '/mail/search', '/scriptable/health', '/scriptable/manifest.json', '/tx.json', '/tx/<id>.json', '/specs.json']
+        '/egress/', '/egress/health', '/egress/fetch', '/mail/health', '/mail/status', '/mail/messages', '/mail/search', '/scriptable/health', '/scriptable/manifest.json', '/components/discover', '/components/negotiate', '/components/render', '/components/act', '/tx.json', '/tx/<id>.json', '/specs.json']
         .map((e) => base() + e) };
   }
 
@@ -953,6 +954,12 @@ export function createCasuServer(vars = {}, opts = {}) {
       // same gate facts as scriptable facts.
       if (!handle.typedReads) handle.typedReads = createTypedReadsHandler(vars, opts);
       return handle.typedReads(req, rel0, url, ctx);
+    }
+    if (rel0 === '/components' || rel0.startsWith('/components/')) {
+      // component registry central service (oz 2027-01-01):
+      // discover/negotiate/render/act, bearer-gated inside.
+      if (!handle.components) handle.components = createComponentServiceHandler(vars, opts);
+      return handle.components(req, rel0, url, ctx);
     }
     if (rel0 === '/scriptable' || rel0.startsWith('/scriptable/')) {
       // scriptable widget adapter: manifest + versioned scripts,
