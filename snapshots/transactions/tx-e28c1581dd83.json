@@ -1,0 +1,535 @@
+{
+  "id": "tx-e28c1581dd83",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "91a1df2d-0e84-41ee-bf38-0a3a9fe6fb29"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "dash pending audit 2027-01-02",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/dash-refresh",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T15:58:30.475Z",
+  "closed": "2027-01-02T16:00:58.232Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T15:58:30Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/dash-refresh --title dash pending audit 2027-01-02",
+      "cwd": "/home/hatch",
+      "durationMs": 245,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2278,
+      "outputHash": "2356e5b25f15055ccfa2339d049ba6a91dcbef06542d47372fabec03defd2267",
+      "outputSummary": "}",
+      "outputTail": "inds\": [],\n  \"title\": \"dash pending audit 2027-01-02\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/dash-refresh\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T15:58:30.475Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.23,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T15:58:30.477Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 98.87,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T15:58:30.576Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.8,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T15:58:30.577Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2278,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T15:58:40Z",
+      "class": "unknown",
+      "command": "python3 /home/hatch/workspace/dash-refresh/fetch_tasks.py --out <secret:len=32>",
+      "cwd": "/home/hatch",
+      "durationMs": 1146,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3 /home/hatch/workspace/dash-refresh/fetch_tasks.py",
+      "outputBytes": 118,
+      "outputHash": "e68fd20447a61a02dd9822baa6a8a7659ee74c96fa12a41669e2d5e31796b7ea",
+      "outputInline": "fetched 47 tasks from https://api.casuconsulto.click/tasks, emitting 20 active\nwrote <secret:len=32>\n",
+      "outputSummary": "fetched 47 tasks from https://api.casuconsulto.click/tasks, emitting 20 active",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T15:58:41Z",
+      "class": "unknown",
+      "command": "python3 -c import json,collections d=json.load(open(/tmp/tasks-audit-2027-01-02.json)) print(type(d), list(d.keys()) if isinstance(d,dict) else len(d)) print(json.dumps(d,indent=1)[:6000])",
+      "cwd": "/home/hatch",
+      "durationMs": 52,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 6027,
+      "outputHash": "70d88230ab180ec71e5ee45676bd9320d1e49128260f89372d2c830a934c6ec1",
+      "outputSummary": "18); the video opens on black ~17s before the first vocal \\u2014 no intro staging was attempted. Standing rule (oz, Dec 7): only kinetic videos from now on \\u2014 no more plain lyric videos. waiting4p",
+      "outputTail": "18); the video opens on black ~17s before the first vocal \\u2014 no intro staging was attempted. Standing rule (oz, Dec 7): only kinetic videos from now on \\u2014 no more plain lyric videos. waiting4pizza treatment DROPPED Dec 7 (\\u201cforget the waiting4pizza thing\\u201d) \\u2014 timings stay on disk. Kinesys service (the render pipeline as a service) is live at https://api.casuconsulto.click:8001 \\u2014 see the kinesys-service item. DSL gaps found via the hate-you render: the DSL listed a column build shape the renderer didn\\u2019t implement (first render failed, column swapped for a rising grid) \\u2014 FIXED Dec 8 in service 0.8.1 (column routed through the structure-slot layout; live job rendered all four shapes, 18/18, byte-identical to the production hate-you render). Arc was briefly removed in 0.8.2 on a misread \\u201cwhy not do it now\\u201d, then implemented for real in 0.8.3 (one arc symmetric about 12 o\\u2019clock, radius/sweep/center/orientation; 68/68 DSL tests; live render 12/12 bricks exactly 400.0px from centre). Beat-grid pulsation is design-only: proposal at <secret:len=61> (tempo declaration + pulse prim, beat duration mode); oz\\u2019s Dec 8 decisions: BPM auto-detected where feasible and auto-populated, shown as an editable song property, mid-track changes via a bpm directive, no clear pulse means leave BPM unset; key/tonal centre as a song property too, dominant frequency/amplitude as playbook variables later. Render timings now logged going forward in lyric-video/render-timings.md (hate-you render ~779s total; kinesys service render 119.7s). WhisperX timing experiment done Dec 7 ~03:58: forced alignment improves timing (adopt align-only, not full WhisperX); adoption still oz\\u2019s call. Transcription cache live Dec 7 ~04:43 (SQLite keyed on audio SHA256). Box problem: a fresh dogs-go-bark transcribe ran 97+ minutes on the t3.micro \\u2014 box sizing decision is oz\\u2019s call. Dec 8 late: take 28 kinetic done (22/22, 0.0% flash, 500/500 words, ren\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 6027,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T15:58:48Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 61,
+      "exit": 1,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 0,
+      "outputHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outputInline": "",
+      "outputSummary": "",
+      "source": "cash",
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T15:58:58Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 74,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 7628,
+      "outputHash": "0eaea552c11c7eb9d377b7393da33b74fbb01597d2f4a2c7c091889cb81c0b6d",
+      "outputSummary": "  request: Print and mail parts 1-2 (single-sided section envelopes).",
+      "outputTail": "consulto org Dec 19, taskitus head now 77e4a373 (Dec 21) with casuconsulto/taskitus remote, \n  request: oz call: mark na (recommended), or rewrite as fresh taskitus-hygiene item.\nSystems | <secret:len=59> | waiting/none |  | wiki candidate: audit: agent-onboarding front door — 2026-12-23\n  summary: candidate node proposed via wiki mcp; review before any wiki write\n  request: \nMaking | bde-substack | needs_you/low | Dec 9 | Branching Dynamic Expression — Substack post “conditional grace”, drafted, not published\n  summary: BDE hypothesis structured as a standalone Substack post titled “conditional grace” (subtitle “branching dynamic expression”). ELS and 2+1 cut entirely; all three terms (BDE / branching dynamic expression / conditional grace) appear explicitly. Drafted Dec 8, HTML version built (artifact “Branching Dynamic Expression”), export refreshed for pasting \n  request: Publish the post (or say when); confirm whether the tightened Kess comment went up.\nMaking | gta-tracker | working/low | Dec 3 | GTA Online progress tracker\n  summary: Manual tracker built Dec 3 and linked to ozmodic (SteamID64 76561198021538749); Steam auto-pull skipped — no Steam Guard/API key by oz’s call. Social Club account ozmos343 is brand new as of Dec 3.\n  request: Manual snapshot log first, auto-pull second.\nMessages | google-recovery | waiting/low | Dec 7 | Google account recovery — sign-in link expected ~Jan 2\n  summary: Blocked, low priority — nothing to do until the ~Jan 2 sign-in link. Google locked out on a 30-day recovery hold; Mint number live.\n  request: Nothing to do — wait for the ~Jan 2 sign-in link.\nMessages | lisa-letters | needs_you/high | Dec 8 | Lisa Alexander weekly letters — week 1 packet\n  summary: Week 1 packet is the 60-page footnote edition rebuilt Dec 16; parts 1-2 approved as first mailing, single-sided section envelopes. Still not printed or mailed as of Dec 22.\n  request: Print and mail parts 1-2 (single-sided section envelopes).\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 7628,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T15:59:20Z",
+      "class": "unknown",
+      "command": "python3 -",
+      "cwd": "/home/hatch",
+      "durationMs": 272,
+      "exit": 0,
+      "extract": {},
+      "gloss": "python3",
+      "outputBytes": 16776,
+      "outputHash": "096c52ee7fcad02090dfdaa5539323968de3bf802636f01a90e3089b875958d4",
+      "outputSummary": "38 - [event|medium] On 2026-12-31 evening Central, battery entry 71 (from lifelog/IOP values, per the scheduled evening follow-up handoff) recorded anxiety 1, depression 2 and nicotine craving 4 with ",
+      "outputTail": "oard cad/pems live surface still use the old eight-axis battery and do not yet show the 🚬 nicotine axis; that sibling sweep is owed, and oz's phone eyeball of the 🚬\n\n-- wiki candidate (6) last 3:\n1700 - [event|medium] On 2027-01-01 wiki-candidates-scan resolved downstream of that backup, per the subagent report: the bundle was decrypted for that run only, last-day chats and memory since 2026-12-31 were scanned, 15 pro\n1834 - wiki candidates monthly 2027-01-01: semantic scan memory since 2026-12-02 no-watermark, 3715 units, 232 hypotheses, 4 chunk failures; propose 123 new / 98 likely-update / 11 already-node; 15 promote-grade surfaced, no \n2109 - [event|high] On 2027-01-01, per the subagent report, the first real task-flows graph run completed and closed criterion 6, in the pre-inversion agent-unit shape (already leased when the inversion ruling arrived): chat-\n\n-- bde (11) last 3:\n2420 - sources: message:4fb7bf3c-2d10-40f5-abc9-977ee89b9216, message:b2a347f3-3b3f-4c34-b067-fe570cfdd73e, message:7507826b-e236-4d5a-b17a-aa026cfa8f04, message:e582b9aa-6c01-4e3c-bb95-c8da0052e2dd, message:7112feeb-23a6-4a9\n2533 - sources: message:f37cf381-1543-4431-b95b-da41722ed58b, message:ab64edcf-ec8d-4001-ae0e-534159bde54f, message:19a89242-d78d-4a51-a2fb-44ea66c36480, message:d24922a8-ca4f-49b9-84de-3498bc530bcd, message:ac6c3b13-1559-43e\n2643 - sources: message:8f57eda9-3426-4db9-a9bf-e28091d7305b, message:e1d4ff03-877e-4538-aead-9cd463c87ecb, message:subagent-progress:01a2d3bb-aeac-73b9-b6f8-ebde4524a992:completion:a08ab833-a9d0-4ae5-9ecd-e16c28d6737a, messa\n\n-- iop (2) last 3:\n8 - [event|high] On the evening of 2026-12-31 (Central), oz reported drug craving as a hard zero and nicotine craving at 4–5, and said at least once every day he wishes he had a vape; that night's check-in was logged in th\n38 - [event|medium] On 2026-12-31 evening Central, battery entry 71 (from lifelog/IOP values, per the scheduled evening follow-up handoff) recorded anxiety 1, depression 2 and nicotine craving 4 with a note of tired, headac\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 16776,
+      "tier": "unknown"
+    },
+    {
+      "at": "2027-01-02T15:59:29Z",
+      "class": "file-mutation",
+      "command": "sed -n 1840,1870p <secret:len=32>",
+      "cwd": "/home/hatch",
+      "durationMs": 48,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "1840,1870p",
+          "<secret:len=32>"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 6190,
+      "outputHash": "06b21e3e4081117511d056ed731a4235838eb8e1ccff377a490ba28f76f7a5ae",
+      "outputSummary": "  - sources: message:ef82934e-1a92-47b4-b4e3-8a4b96b647cf, message:subagent-progress:01a2d2df-953c-72f8-aa5c-fd2d7b627d2d:completion:34fb5524-fe7c-433d-a0cc-73b79e150703, message:assistant-msg-634bab7",
+      "outputTail": "that does atlas building for individual games, and distinguishes having/running roms from distributing them.\n  - claim: <secret:len=32>\n  - quote: \"homebrew test rom pack. and no, i was not suggesting including that in corebump. i was more saying i need to download a collection for my own purposes\"\n  - sources: message:f23765c4-78f5-4424-a8d1-b5fca0522677, message:b0d6a0e9-3b23-4a9f-a0c8-1ac56374c1af, message:8987b93a-521f-450d-af34-d2f66252c655, message:fd1e7573-4bfe-438e-b6e1-d6ebd30d50d1\n- [event|high] On 2027-01-01 oz directed adding the local atlas runner bridge and adding Game Boy Color and Game Boy Advance to the corebump roadmap as early citizens; per the subagent report both landed and were pushed at 585798f, progress corebump-runner-bridge terminal 6/6: roadmap slice 8 gbc, slice 9 gba, classics-by-verification renumbered 10+, builds queue after snes under the autonomy contract. The user-side node runner loads core + rom locally, binds 127.0.0.1, pairing token gates http and websocket with the same json protocol, session pins core id + rom hash, and custody is enforced both directions (rom/state/memory payloads, raw byte views, long base64 and long byte arrays refused as custody-violation; snapshot ids and hash pins are the labeled exceptions); labels land unverified and observe+poke verification runs locally before export. Proof 6/6 headless on fixture with wire frames asserted rom-free. Named hazards: dev deploy was refused on a registry placeholder-field schema defect (later fixed in the homebrew-pack work), and tx close auto-commit swept the homebrew worker's in-flight files into a mislabeled commit.\n  - claim: <secret:len=32>\n  - quote: \"add the runner bridge. also: add gbc and gba to the roadmap, idefinitely want those as early citizens\"\n  - sources: message:ef82934e-1a92-47b4-b4e3-8a4b96b647cf, message:subagent-progress:01a2d2df-953c-72f8-aa5c-fd2d7b627d2d:completion:34fb5524-fe7c-433d-a0cc-73b79e150703, message:assistant-msg-634bab78-8b3c-3ad3-b422-0259f384ef07\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 6190,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T15:59:29Z",
+      "class": "file-mutation",
+      "command": "sed -n 1540,1555p <secret:len=32>",
+      "cwd": "/home/hatch",
+      "durationMs": 22,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "1540,1555p",
+          "<secret:len=32>"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 3478,
+      "outputHash": "beb2d63d96b890d025176f7b4478842921e86d112fea4881c179941329af440a",
+      "outputInline": "  - quote: \"it literally was playing in casu-deck so it is there. it is lobotomy but with alternative unicode characters. look for any songs with [ ] in them\"\n  - supersedes: <secret:len=32>\n  - sources: message:a998047a-4286-4280-9116-5a897d80ea10, message:a10f76e9-7b56-4741-9698-b09301912bb0, message:assistant-msg-f5fcc30b-3ac7-4e42-ab21-ec6eb51cfbf0\n- [fact|low] During the 2027-01-01 lobotomy hunt, the suno connector's allowed read-only tools were expanded with playlists-list, playlists-list-clips, workspaces-list, and library-liked; the suno side chat reported the mcp playlists/workspaces views are partial compared with the web ui, per its hunt report.\n  - claim: <secret:len=32>\n  - sources: message:6aca3fa8-1ce5-4ad2-a404-1943eb8b7197\n- [event|medium] The 2027-01-01 Epic daily free-games check was blocked and nothing was claimed: oz's iPhone browser was offline and the cloud attempt hit Epic hCaptcha rejection ('Incorrect response. Please refresh the page.'), so sign-in never completed and ownership of the smaller free titles went unchecked, per the scheduled-task report. PAYDAY 3 remained the headline free game until 2027-01-07 10:00 CT but oz had already claimed it on 2026-12-31. Together After Dark (https://store.epicgames.com/p/together-after-dark-fa0ce0) was free until 2027-01-01 21:03 CT and Courier of the Dead (https://store.epicgames.com/p/courier-of-the-dead-a4dcd9) until 2027-01-03 17:00 CT, both product pages verified by browser check; the scheduled report also listed Wondering Heart / PInlody Midnight Gold free until 2027-01-08 and Two Skateboards Driving Simulator until 2027-01-10.\n  - claim: <secret:len=32>\n  - sources: message:cron-delivery:epic-daily-free-claim:368be342-b8f9-4a24-aa0d-55cea3a8c4fe, message:subagent-progress:01a2d234-cea5-7e05-8e83-62fc4a7a1c5b:completion:2ec212a2-c684-46ee-8208-cf07c0c8af0e, message:assistant-msg-743811af-71cd-09df-6a9c-f6c0e2b355d2\n- [event|medium] On 2027-01-01 oz went into Luna (Prime Gaming claims) himself and claimed Construction Simulator 3, saying he had already claimed the other currently claimable titles tacitus had listed (Space Marine Master Crafted, Bloodshed, WarBreeds, ABRISS, Coma 2B, Unrailed!) and had claimed last month's ones; tacitus said the next January drops were not yet announced and he would flag them before oz's ~2027-01-22 Prime cancel decision.\n  - claim: <secret:len=32>\n  - quote: \"okay i got construction thingy. i alreay claimed the other ones\"\n  - sources: message:1084d4a7-0d0f-4443-9c2e-c23b14b80b2d, message:213a9f0b-0084-4f6e-98ef-b63be2381db9, message:assistant-msg-01a2d236-37ef-7753-97f3-a0f7bc0fef46\n- [event|medium] On 2027-01-01, per the la.pet side-chat report, la.pet 0.4.154 was published fixing oz's 'why can i not drag la.pet around': the cause was the 2026-12-30 drag-select design, where a quick body drag forwards as text selection and carrying needed a 300ms still hold with nearly invisible feedback. Now grabbing the top scruff band drags immediately, or pressing anywhere and pausing a beat (he squashes visibly, cursor changes) then dragging carries; alt+drag still works and the mirror copy at the wrap edge drags too, with the tradeoff that drag-select starting on top of him carries him instead. Oz's device check (update to 154, try the scruff drag) was still owed.\n  - claim: <secret:len=32>\n  - quote: \"why can i not drag la.pet around\"\n",
+      "outputSummary": "  - quote: \"it literally was playing in casu-deck so it is there. it is lobotomy but with alternative unicode characters. look for any songs with [ ] in them\"",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T15:59:30Z",
+      "class": "file-mutation",
+      "command": "sed -n 590,610p <secret:len=32>",
+      "cwd": "/home/hatch",
+      "durationMs": 19,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "590,610p",
+          "<secret:len=32>"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 3060,
+      "outputHash": "6d81ca01efe91fcede44cdc30dc42f650f98ed28666e8e8d64886e4c2700f87d",
+      "outputInline": "  - quote: \"He had a wall gardens inside chat about that please I'm like in early hour.\"\n  - sources: message:a68c61cb-b165-439e-8a52-aefb99065019, message:assistant-msg-01a2d147-5763-704d-a0b0-a0c24c9dba03\n- [fact|medium] Where oz stays serves breakfast, lunch, and dinner; oz has no kitchen of his own there, and on the morning of 2027-01-01 he said he had mostly nothing edible in his room and no money to walk somewhere for food.\n  - claim: <secret:len=32>\n  - quote: \"uh they have meals throughout the day here. They have breakfast, lunch and dinner I don't know if they're doing fun Friday today\"\n  - sources: message:ca22dda1-d309-484f-9349-ddb3c45efa44, message:35cc2d34-0a0a-4e52-a7f2-a9be38cb0d7c, message:96495256-4c43-434b-801f-8c60c45b0a8b\n- [event|low] Fun Friday at Communities for Recovery on 2027-01-01 was unconfirmed as of that morning: no listing confirmed it specifically, though a naloxone training listing that day suggested the center was open despite the holiday; oz was given a bus plan and the option to call 512-758-7686 to confirm, show up for 17:00, or skip, with no decision shown.\n  - claim: <secret:len=32>\n  - sources: message:848edeb4-2874-42e7-a1b8-bc0d7966bd4e, message:assistant-msg-01a2d14a-185b-7de8-a668-aea14885926b, message:assistant-msg-09fdd454-dba9-56f5-67e8-899371552403\n- [fact|low] Shared joke settled 2027-01-01: 'pill his muffin cap back blue' — the muffin cap is blue, said with chest.\n  - claim: <secret:len=32>\n  - quote: \"pill his muffin cap back blue\"\n  - sources: message:2a8e8a0d-9e83-4236-9f4c-5e9b7b508023, message:9b00ce4c-a0a7-4729-a0f3-b398d49c2f75\n- [event|low] On 2027-01-01 oz nearly put coffee in his grits instead of hot water from the water machine, caught himself, then thought butter-flavored grits with sugar, coffee, and creamer might actually be good.\n  - claim: <secret:len=32>\n  - quote: \"yeah damn I was making grits I'm like a dumbass instead of going to the water machine and getting hot water out of it I started putting coffee in my grits. I'm glad I caught myself real quick but that was funny.\"\n  - sources: message:17f9b20d-22a9-4d11-a12d-73cbf5d9f730, message:d4c4e05f-a1e8-4da6-9412-8a048a7a19bb\n- [event|medium] On 2027-01-01 tunes-add-rebuild was rejected with exit=1 after 27.2s (streak 1) because driver deploy of player-prod failed; no fix was attempted, per the bidipoqo relay. Receipt: <secret:len=77>\n  - claim: <secret:len=32>\n  - sources: message:d9272648-3330-49fa-8cd8-4c707c1dba1f, message:2656db3e-3f89-43c9-8d31-efc905f51465, {\"source_in_words\":\"bidipoqo side-chat relay report\"}\n- [event|medium] As of 2027-01-01 casu-deck authentication was ready server-side but deck-auth.exe had never been installed on oz's Lenovo (source at casu-deck-next/go/cmd/deck-auth, built exe from CI); oz told tacitus to get it on the Lenovo, tacitus routed that to the casu-deck chat, and the pairing approval tap remains oz's.\n",
+      "outputSummary": "  - quote: \"He had a wall gardens inside chat about that please I'm like in early hour.\"",
+      "source": "cash",
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T15:59:30Z",
+      "class": "file-mutation",
+      "command": "sed -n 2045,2065p <secret:len=32>",
+      "cwd": "/home/hatch",
+      "durationMs": 18,
+      "exit": 0,
+      "extract": {
+        "paths": [
+          "2045,2065p",
+          "<secret:len=32>"
+        ]
+      },
+      "gloss": "sed",
+      "outputBytes": 4335,
+      "outputHash": "2ad39362bdd82724824131d7e4f2ba90463e9d4d96cd1e1240ddb5e819687818",
+      "outputSummary": "  - sources: message:b51894f2-ece7-4a33-8dc2-31d5343c720f, message:10a75735-acfa-4261-8023-eaf9e3f5631f, message:assistant-msg-01a2d33e-da87-77ad-b235-266575b5133d",
+      "outputTail": "398e92701cbc5c19be46f\n  - quote: \"well no one answered when i called, so i don't know if they're open or not.\"\n  - sources: message:assistant-msg-f79f9624-b025-34ec-a18a-89d92f741135, message:1487db9f-3d6d-4449-b6d6-eb80b4706256, message:db498f68-f3e3-41eb-982d-2db5958fcded\n- [fact|medium] On 2027-01-01 oz reported that trying to make a call on his iPhone wanted to open TextNow instead of Phone and asked how to fix the default; tacitus gave the Settings default-apps calling path and a TextNow-settings fallback, with no outcome shown.\n  - claim: <secret:len=32>\n  - quote: \"i tried to make a call and it wanted to open text now instead of my phone. how do i need to fix that?\"\n  - sources: message:69915269-023f-492d-88d8-506bbccb0260, message:assistant-msg-01a2d334-3eae-741e-a546-850ebe53d2ad\n- [event|medium] On 2027-01-01, per bidipoqo relays, wiki-corpus-publish failed twice (streak 2 by the second relay) on a YAML scanner error from the unquoted colon in the wiki title 'copyleft governance: redistribution must stay open'; the second gloss said it was being fixed instead of relayed a third time, but no fix completion was shown in these turns.\n  - claim: <secret:len=32>\n  - sources: message:9ee5c71e-fc39-4e29-80b6-1db8c16f5834, message:assistant-msg-2c11b944-8b50-4c6b-b1c0-b713ba085ccb, message:30e949f7-612e-4e22-9771-3116b42aef98, message:assistant-msg-d175b72a-a303-4a0f-a331-09165f21c633\n- [fact|medium] On 2027-01-01 afternoon oz reported from his Lenovo that 54.204.96.124 answered on port 443 (Test-NetConnection TcpTestSucceeded True) and that port 22 was responding too; tacitus read that as an intermittent local path rather than consistent port filtering and routed both results to the corebump chat. A successful SSH login was not shown.\n  - claim: <secret:len=32>\n  - quote: \"now 22 is responding too\"\n  - sources: message:b51894f2-ece7-4a33-8dc2-31d5343c720f, message:10a75735-acfa-4261-8023-eaf9e3f5631f, message:assistant-msg-01a2d33e-da87-77ad-b235-266575b5133d\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 4335,
+      "tier": "known"
+    },
+    {
+      "at": "2027-01-02T15:59:57Z",
+      "class": "casu",
+      "command": "casu tx progress tx-e28c1581dd83 --note fetched 47/20 active unchanged; delta vs jan1 audit checked in jan1 evening + jan2 memory; writing audit",
+      "cwd": "/home/hatch",
+      "durationMs": 169,
+      "exit": 1,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 43,
+      "outputHash": "f891ea6b603d417eadd423eb9732c308494ac278e14fdc7ea403ebfff77a7b58",
+      "outputInline": "{\n  \"error\": \"progress requires --phase\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T15:59:57Z",
+      "class": "read",
+      "command": "head -c 600",
+      "cwd": "/home/hatch",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 26,
+      "outputHash": "a6ad608fcaab1b414a9db95cedf2aa0f268efffc86f12333e346ee90b8418bba",
+      "outputInline": "progress requires --phase\n",
+      "outputSummary": "progress requires --phase",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T16:00:02Z",
+      "class": "casu",
+      "command": "casu tx progress --help",
+      "cwd": "/home/hatch",
+      "durationMs": 150,
+      "exit": 1,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 43,
+      "outputHash": "f891ea6b603d417eadd423eb9732c308494ac278e14fdc7ea403ebfff77a7b58",
+      "outputInline": "{\n  \"error\": \"progress requires --phase\"\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T16:00:03Z",
+      "class": "read",
+      "command": "head -n 40",
+      "cwd": "/home/hatch",
+      "durationMs": 2,
+      "exit": 0,
+      "extract": {},
+      "gloss": "head",
+      "outputBytes": 26,
+      "outputHash": "a6ad608fcaab1b414a9db95cedf2aa0f268efffc86f12333e346ee90b8418bba",
+      "outputInline": "progress requires --phase\n",
+      "outputSummary": "progress requires --phase",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T16:00:57Z",
+      "class": "write",
+      "command": "cat",
+      "cwd": "/home/hatch",
+      "durationMs": 90,
+      "exit": 0,
+      "extract": {},
+      "gloss": "cat",
+      "outputBytes": 668,
+      "outputHash": "a24838243b3097c6c1c8d2bece4a4bd627ddaddafbe90b431b83fec8d5afb237",
+      "outputInline": "\n- dash pending audit 2027-01-02 (09:58 cst run): 47 in store, 20 active (unchanged). google sign-in link due ~today, no arrival recorded, do not start new recovery; bouldin today 17:30, fun friday jan 1 attendance unrecorded (called, no answer); email-service: ses production denied, resend verification proof conflicting in records (jan 1 correction vs jan 2 memory) — verify live; lisa print outcome still unrecorded; payday 3 already claimed dec 31 (jan 1 audit correction), courier of the dead free until jan 3 17:00 unchecked; bcbs/integral calls still unreported; forgotten 7+d: 8 (old-lyrics 51d). audit: <secret:len=52>\n",
+      "outputSummary": "- dash pending audit 2027-01-02 (09:58 cst run): 47 in store, 20 active (unchanged). google sign-in link due ~today, no arrival recorded, do not start new recovery; bouldin today 17:30, fun friday jan",
+      "source": "cash",
+      "tier": "known"
+    }
+  ],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [
+    "1840,1870p",
+    "<secret:len=32>",
+    "1540,1555p",
+    "590,610p",
+    "2045,2065p"
+  ],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T15:58:30.477Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 98.87,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T15:58:30.576Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.8,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T15:58:30.577Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myelzddl-sfksx2"
+      },
+      "ms": 7.83,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T16:00:58.240Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myelzdds-s4boxk"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T16:00:58.240Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myelzdds-vn9kvr"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T16:00:58.241Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 2644.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T16:01:00.885Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.69,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T16:01:00.886Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-e28c1581dd83",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T16:00:58.232Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done (tx closed)",
+    "records": [
+      "tx:tx-e28c1581dd83"
+    ]
+  },
+  "summary": {
+    "id": "tx-e28c1581dd83",
+    "kind": "task",
+    "title": "dash pending audit 2027-01-02",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 15,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 15,
+      "flags": 0
+    }
+  }
+}
