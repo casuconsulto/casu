@@ -1,7 +1,7 @@
 {
   "version": 1,
   "instance": "casu-oz",
-  "revision": 92,
+  "revision": 94,
   "taxonomy": {
     "version": 1,
     "nodes": {
@@ -5597,14 +5597,6 @@
       "until": null
     },
     {
-      "key": "candidate:convention:google-fonts-spaces:9ee31aefad54",
-      "action": "reject",
-      "by": "oz",
-      "reason": "oz adjudication 2027-01-01 full grouping reject: duplicate of current ruling, current equal or fuller (google-fonts duplicate copy)",
-      "at": "2027-01-02T01:13:37.075Z",
-      "until": null
-    },
-    {
       "key": "candidate:mine:kb:auth:passkeys-disappearing-oz-2026-12-26:f5623d9346cd",
       "action": "reject",
       "by": "oz",
@@ -5771,6 +5763,14 @@
       "reason": "oz adjudication 2027-01-01 full grouping reject: stale or contradicted by later ruling; contradicts discussion-first no-second-go",
       "at": "2027-01-02T01:13:37.373Z",
       "until": null
+    },
+    {
+      "key": "candidate:convention:google-fonts-spaces:9ee31aefad54",
+      "action": "defer",
+      "by": "oz",
+      "reason": "oz adjudication 2027-01-01 full grouping defer: untested hypothesis; check reproduction first (re-deferred: duplicate-copy reject had overwritten this key exclusion)",
+      "at": "2027-01-02T01:14:24.646Z",
+      "until": "2027-01-09T01:14:24.646Z"
     }
   ]
 }

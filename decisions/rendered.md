@@ -1,6 +1,6 @@
 # decisions — rendered view
 
-<!-- generated-from casu decisions store revision 91 hash 055c888e350a; hand-edit is drift, write the ruling to the db and re-render -->
+<!-- generated-from casu decisions store revision 93 hash 055c888e350a; hand-edit is drift, write the ruling to the db and re-render -->
 
 instance casu-oz; 214 current, 20 superseded archived, 14 candidates queued.
 unmined surfaces: none.
