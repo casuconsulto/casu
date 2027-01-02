@@ -331,13 +331,13 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token: st2.token })).json();
     expect(man.component).toBe("sober-counts");
-    expect(man.version).toBe("1.3.1");
-    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.3.1.js");
+    expect(man.version).toBe("1.4.0");
+    expect(man.script_url).toContain("/casu/scriptable/script/sober-counts/1.4.0.js");
     expect(man.script_url).toBe(
-      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.3.1.js");
+      "https://api.casuconsulto.click/casu/scriptable/script/sober-counts/1.4.0.js");
     expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
     const script = await call(h, "GET",
-      "/casu/scriptable/script/sober-counts/1.3.1.js",
+      "/casu/scriptable/script/sober-counts/1.4.0.js",
       { token: st2.token });
     expect(script.status).toBe(200);
     expect(await script.text()).toContain("buildCountsWidget");
@@ -352,7 +352,7 @@ describe("handler: enroll -> approve -> manifest -> pin -> revoke", () => {
     // pin forward again, then revoke kills token
     await call(h, "POST", "/casu/scriptable/pin",
       { token: "test-admin",
-        body: { component: "sober-counts", version: "1.3.1" } });
+        body: { component: "sober-counts", version: "1.4.0" } });
     await call(h, "POST", "/casu/scriptable/revoke",
       { token: "test-admin", body: { device_id } });
     expect((await call(h, "GET", "/casu/scriptable/manifest.json",
@@ -698,7 +698,7 @@ describe("handler: status manifest/facts, sober gate decoupled", () => {
     const countsMan = await (await call(h, "GET",
       "/casu/scriptable/manifest.json?component=sober-counts",
       { token })).json();
-    expect(countsMan.version).toBe("1.3.1");
+    expect(countsMan.version).toBe("1.4.0");
     expect(countsMan.sha256).toMatch(/^[0-9a-f]{64}$/);
     // legacy <=1.0.1 rollback shapes still fail closed
     // without their private-config env
@@ -716,10 +716,10 @@ async function runBootstrap({ parameter, routes, files = new Map(),
   localSeed = new Map(),
   modified = new Map(), writeMode = null, runsInApp = false,
   alertPicks = [], textFields = [],
-  source = countsWidgetSource(null, "1.3.1") }) {
+  source = countsWidgetSource(null, "1.4.0") }) {
   const g = globalThis;
   const texts = [], requests = [], alerts = [], safari = [],
-    tableRows = [], requestBodies = [];
+    tableRows = [], requestBodies = [], webViews = [];
   class Stack {
     addText(t) { texts.push(t);
       return { set font(v) {}, set textColor(v) {},
@@ -785,6 +785,10 @@ async function runBootstrap({ parameter, routes, files = new Map(),
     async presentSheet() { return alertPicks.shift() ?? -1; }
   });
   set("Safari", { open: (u) => safari.push(u) });
+  set("WebView", class {
+    async loadURL(u) { this.url = u; webViews.push(u); }
+    async present() {}
+  });
   set("UITable", class {
     addRow(r) { tableRows.push(r.cells); }
     async present() {}
@@ -803,7 +807,7 @@ async function runBootstrap({ parameter, routes, files = new Map(),
     }
   }
   return { texts, requests, files, localFiles, seen: g.__seen,
-    alerts, safari, tableRows, requestBodies };
+    alerts, safari, tableRows, requestBodies, webViews };
 }
 const seenScript = "globalThis.__seen = { facts: globalThis.__casuFacts," +
   " factsNote: globalThis.__casuFactsNote," +
@@ -843,7 +847,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
     const joined = r.texts.join(" | ");
     expect(joined).toContain("days sober");
     expect(joined).toContain("days nicotine-free");
-    expect(joined).toContain("casu · sober-counts v1.3.1");
+    expect(joined).toContain("casu · sober-counts v1.4.0");
   });
   test("sober-counts parameter renders counts, no fetch", async () => {
     const r = await runBootstrap({ parameter: " sober-counts ",
@@ -856,7 +860,7 @@ describe("dispatcher: parameter + facts cache/offline", () => {
       countsWidgetSource(null, "1.1.0"), "medium");
     const after = await runBootstrap({ parameter: "",
       routes: () => new Error("no fetch expected") });
-    expect(after.texts.map((t) => t.replace("v1.3.1", "v1.1.0")))
+    expect(after.texts.map((t) => t.replace("v1.4.0", "v1.1.0")))
       .toEqual(before.texts);
   });
   test("unknown component is a named error widget, no crash", async () => {
@@ -2136,16 +2140,15 @@ describe("tap menu (oz 2027-01-01 19:01 cst)", () => {
     if (url.includes("/script/")) return { status: 200, body: seenScript };
     return { status: 404, body: { ok: false } };
   };
-  test("menu per parameter: view/act/open labels", async () => {
-    for (const param of ["status", "today", "queue", "battery",
-        "battery-now", "battery-rolling"]) {
+  test("menu composition: act present battery only (oz 19:32)", async () => {
+    for (const param of ["sober-counts", "status", "today", "queue",
+        "battery", "battery-now", "battery-rolling"]) {
       const r = await runBootstrap({ parameter: param,
         routes: menuRoutes, runsInApp: true, alertPicks: [-1] });
-      expect(r.alerts[0].actions[0]).toBe("view");
-      expect(r.alerts[0].actions[2]).toBe("open web");
       const battery = param.startsWith("battery");
-      expect(r.alerts[0].actions[1]).toBe(battery
-        ? "act · log check-in" : "act · unavailable");
+      expect(r.alerts[0].actions).toEqual(battery
+        ? ["view", "act · log check-in", "open web"]
+        : ["view", "open web"]);
     }
   });
   test("tap-run no parameter: picker, never dead-end (oz 19:22)", async () => {
@@ -2162,22 +2165,23 @@ describe("tap menu (oz 2027-01-01 19:01 cst)", () => {
     expect(r.alerts[0].title).toContain("unknown component");
     expect(r.requests.length).toBe(0);
   });
-  test("open web opens component page, act unavailable named", async () => {
+  test("open web opens component page in safari", async () => {
     const open = await runBootstrap({ parameter: "status",
-      routes: menuRoutes, runsInApp: true, alertPicks: [2] });
+      routes: menuRoutes, runsInApp: true, alertPicks: [1] });
     expect(open.safari).toEqual(["https://infra.casuconsulto.click/"]);
-    const act = await runBootstrap({ parameter: "queue",
-      routes: menuRoutes, runsInApp: true, alertPicks: [1, 0] });
-    expect(act.alerts[1].title).toContain("act unavailable");
-    expect(act.requests.length).toBe(0);
+    expect(open.webViews).toEqual([]);
   });
-  test("view renders facts detail table", async () => {
-    const r = await runBootstrap({ parameter: "battery-now",
-      routes: menuRoutes, runsInApp: true, alertPicks: [0] });
-    expect(r.tableRows.some((row) => row[0].includes("craving")))
-      .toBe(true);
-    expect(r.tableRows.some((row) => row[0] === "rolling history"))
-      .toBe(true);
+  test("view opens webview of real page, no facts fetch", async () => {
+    for (const [param, url] of [["status",
+        "https://infra.casuconsulto.click/"],
+        ["battery-now", "https://dashboard.casuconsulto.click/"],
+        ["sober-counts", "https://dashboard.casuconsulto.click/"]]) {
+      const r = await runBootstrap({ parameter: param,
+        routes: menuRoutes, runsInApp: true, alertPicks: [0] });
+      expect(r.webViews).toEqual([url]);
+      expect(r.tableRows).toEqual([]);
+      expect(r.requests.length).toBe(0);
+    }
   });
   test("battery act posts scores to auth action endpoint", async () => {
     const r = await runBootstrap({ parameter: "battery",

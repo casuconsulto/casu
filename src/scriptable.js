@@ -242,22 +242,21 @@ export function countsDispatcherSource(version) {
 (async () => {
   let __param = String(
     (typeof args !== "undefined" && args.widgetParameter) || "").trim();
-  // tap menu (oz 2027-01-01 19:01 cst): widget tap action
-  // "run script" lands here in-app; view / act / open web
-  // per component. bootstrap stays dumb; menu is served.
+  // tap menu (oz 2027-01-01 19:01 cst; 19:32 redesign):
+  // view = webview of the real page (facts repr was
+  // terrible, oz), act only when a real action exists
+  // (battery check-in), open web kept because webview
+  // session is separate from safari and dashboard auth
+  // may wall it first run. bootstrap stays dumb.
   const __MENU = {
     "sober-counts": { title: "counts",
-      web: "https://dashboard.casuconsulto.click/", act: null,
-      actWhy: "no action for counts yet" },
+      web: "https://dashboard.casuconsulto.click/", act: null },
     "status": { title: "status",
-      web: "https://infra.casuconsulto.click/", act: null,
-      actWhy: "no action for status yet" },
+      web: "https://infra.casuconsulto.click/", act: null },
     "today": { title: "today",
-      web: "https://dashboard.casuconsulto.click/", act: null,
-      actWhy: "no action for today yet" },
+      web: "https://dashboard.casuconsulto.click/", act: null },
     "queue": { title: "queue",
-      web: "https://infra.casuconsulto.click/", act: null,
-      actWhy: "no action for queue yet" },
+      web: "https://infra.casuconsulto.click/", act: null },
     "battery": { title: "battery",
       web: "https://dashboard.casuconsulto.click/",
       act: "log check-in" },
@@ -300,26 +299,17 @@ export function countsDispatcherSource(version) {
     }
     const __a = new Alert();
     __a.title = "casu · " + __entry.title;
-    __a.message = "view detail, act, or open web";
+    const __actions = ["view",
+      ...(__entry.act ? ["act"] : []), "open"];
     __a.addAction("view");
-    __a.addAction(__entry.act ? "act · " + __entry.act
-      : "act · unavailable");
+    if (__entry.act) __a.addAction("act · " + __entry.act);
     __a.addAction("open web");
     __a.addCancelAction("cancel");
     const __picked = await __a.presentAlert();
     if (__picked === -1) { Script.complete(); return; }
-    __choice = ["view", "act", "open"][__picked];
+    __choice = __actions[__picked];
     if (__choice === "open") {
       Safari.open(__entry.web);
-      Script.complete();
-      return;
-    }
-    if (__choice === "act" && !__entry.act) {
-      const __b = new Alert();
-      __b.title = "◆ act unavailable";
-      __b.message = __entry.actWhy;
-      __b.addAction("ok");
-      await __b.presentAlert();
       Script.complete();
       return;
     }
@@ -386,8 +376,13 @@ export function countsDispatcherSource(version) {
       }
       return;
     }
-    if (__choice === "view" && __id === "sober-counts")
-      globalThis.__casuPresentFamily = "large";
+    if (__choice === "view") {
+      const __wv = new WebView();
+      await __wv.loadURL(__entry.web);
+      await __wv.present();
+      Script.complete();
+      return;
+    }
   }
   if (!__param || __param === "sober-counts") {
 ${counts}
@@ -603,54 +598,6 @@ ${counts}
   globalThis.__casuStatusNote = __note;
   globalThis.__casuFacts = __facts;
   globalThis.__casuFactsNote = __factsNote;
-  if (__choice === "view") {
-    // rich in-app detail from facts, table rows; history
-    // series summarized by point count, never dumped raw.
-    const __table = new UITable();
-    __table.showSeparators = true;
-    const __row = (__a, __b) => {
-      const __r = new UITableRow();
-      __r.height = 44;
-      __r.addText(String(__a), String(__b == null ? "—" : __b));
-      __table.addRow(__r);
-    };
-    __row("casu · " + __param, __factsNote || __note || "detail");
-    const __f = __facts;
-    if (!__f) __row("▲ facts unavailable", __factsNote || "no facts");
-    else if (Array.isArray(__f.axes)) {
-      for (const __ax of __f.axes)
-        __row(__ax.emoji + " " + __ax.label,
-          (__ax.value == null ? "—" : __ax.value) +
-          (__ax.timestamp ? " · " + __ax.timestamp : ""));
-      if (__f.history && __f.history.series)
-        __row("rolling history",
-          Object.values(__f.history.series)
-            .reduce((__n, __pts) => __n + __pts.length, 0) +
-          " points · " + (__f.history.window_days || 30) + "d");
-      else if (__f.history_error)
-        __row("▲ history unavailable", __f.history_error);
-    } else {
-      let __count = 0;
-      const __walk = (__obj, __prefix) => {
-        for (const [__k, __v] of Object.entries(__obj || {})) {
-          if (__count >= 60) return;
-          const __key = __prefix ? __prefix + "." + __k : __k;
-          if (__v && typeof __v === "object" &&
-              !Array.isArray(__v)) __walk(__v, __key);
-          else {
-            __count++;
-            __row(__key, Array.isArray(__v)
-              ? __v.length + " items"
-              : String(__v).slice(0, 80));
-          }
-        }
-      };
-      __walk(__f, "");
-    }
-    await __table.present();
-    Script.complete();
-    return;
-  }
   eval(__scriptText);
 })();
 `;
@@ -663,7 +610,7 @@ ${counts}
  * <=1.0.1 legacy shapes take facts (start dates) injected
  * from private config, rollback only. */
 export function countsWidgetSource(facts, version) {
-  if (["1.2.0", "1.2.1", "1.3.0", "1.3.1"].includes(version))
+  if (["1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0"].includes(version))
     return countsDispatcherSource(version);
   if (version === "1.1.0")
     return dayCountCompositionWidgetSource(SOBER_COUNTS_COMPOSITION, version);
@@ -2598,11 +2545,11 @@ export async function batteryFacts(vars = {}, opts = {}) {
 export const SCRIPTABLE_WIDGETS = {
   "sober-counts": {
     component: "sober-counts",
-    latest: "1.3.1",
-    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1"],
+    latest: "1.4.0",
+    versions: ["0.9.0", "1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0"],
     source: (facts, version) => countsWidgetSource(facts, version),
     sourceFor: (vars, version) =>
-      ["1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1"].includes(version)
+      ["1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1", "1.4.0"].includes(version)
       ? countsWidgetSource(null, version)
       : (() => { const f = factsOf(vars);
           return f ? countsWidgetSource(f, version) : null; })(),
