@@ -6,7 +6,7 @@ import { createScriptableHandler, countsWidgetSource,
   statusWidgetSource, statusFacts, classifyProbeStatus,
   probeHosts, resetStatusProbeCache, SCRIPTABLE_WIDGETS,
   BOOTSTRAP_SOURCE, mintToken, verifyToken } from "../src/scriptable.js";
-import { streakDay, countsFacts, countsText, statusText,
+import { streakDay, countsFacts, countsText, countsHtml, statusText,
   negotiateComponent, renderComponentAs, validateComponentRegistry,
   SCRIPTABLE_ADAPTER } from "../src/components.js";
 
@@ -23,10 +23,12 @@ describe("counts logic (oz ruling: from start dates at render)", () => {
     const f = countsFacts({ ...FACTS, now: new Date(2026, 11, 18) });
     expect(f.sober).toBe(96);
     expect(f.nicotine).toBe(46);
-    // nov 11 note: strict elapsed days, definition count stands
-    expect(f.note.strictDays).toBe(37);
+    // oz 2027-01-01: note dropped everywhere; facts carry no
+    // note/strict even when a nicotineNote prop is passed,
+    // definition count stands unchanged
+    expect(f.note).toBeUndefined();
     const nov18 = countsFacts({ ...FACTS, now: new Date(2026, 10, 18) });
-    expect(nov18.note.strictDays).toBe(7);
+    expect(nov18.note).toBeUndefined();
     expect(nov18.nicotine).toBe(16);
   });
   test("invalid/future start is null, never a baked count", () => {
@@ -35,7 +37,13 @@ describe("counts logic (oz ruling: from start dates at render)", () => {
     expect(countsText({ ...FACTS, now: new Date(2026, 11, 18) }))
       .toContain("● 96 days sober");
     expect(countsText({ ...FACTS, now: new Date(2026, 11, 18) }))
-      .toContain("strict 37 days since");
+      .not.toContain("strict");
+    expect(countsText({ ...FACTS, now: new Date(2026, 11, 18) }))
+      .not.toContain("note");
+    const html = countsHtml({ ...FACTS, now: new Date(2026, 11, 18) });
+    expect(html).toContain("46</strong> days nicotine-free");
+    expect(html).not.toContain("strict");
+    expect(html).not.toContain("note");
   });
 });
 

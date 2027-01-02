@@ -346,43 +346,34 @@ export function streakDay(start, now = new Date()) {
   return n > 0 ? n : null;
 }
 
-/** sober-counts facts: two streaks + optional definition note.
- * props carry start dates (private config on private surfaces,
- * never baked counts); counts derive here at render. the note
- * keeps oz's definition and the honest strict count both
- * visible: strict = elapsed days since the note date. */
+/** sober-counts facts: two streaks. props carry start dates
+ * (private config on private surfaces, never baked counts);
+ * counts derive here at render. oz 2027-01-01: the nov 11
+ * definition note is dropped from every face ("drop the note
+ * everywhere, all faces") — streak definition unchanged, only
+ * the display note goes; a nicotineNote prop is ignored. */
 export function countsFacts(props = {}) {
   const now = props.now ? new Date(props.now) : new Date();
-  const note = props.nicotineNote || null;
-  const strict = note?.date ? streakDay(note.date, now) : null;
   return {
     sober: streakDay(props.soberSince, now),
     soberSince: props.soberSince || null,
     nicotine: streakDay(props.nicotineSince, now),
     nicotineSince: props.nicotineSince || null,
-    note: note ? { date: note.date, label: note.label || "",
-      strictDays: strict != null ? strict - 1 : null } : null,
   };
 }
 export function countsText(props = {}) {
   const f = countsFacts(props);
-  const lines = [
+  return [
     `● ${f.sober ?? "?"} days sober`,
     `◆ ${f.nicotine ?? "?"} days nicotine-free`,
-  ];
-  if (f.note) lines.push(
-    `▸ note ${f.note.date}: ${f.note.label}` +
-    (f.note.strictDays != null ? ` · strict ${f.note.strictDays} days since` : ""));
-  return lines.join("\n");
+  ].join("\n");
 }
 export function countsHtml(props = {}) {
   const f = countsFacts(props);
   return `<div class="sober-counts" data-sober-counts>` +
     `<div><strong>● ${f.sober ?? "?"}</strong> days sober</div>` +
     `<div><strong>◆ ${f.nicotine ?? "?"}</strong> days nicotine-free</div>` +
-    (f.note ? `<div class="muted">▸ note ${esc(f.note.date)}: ${esc(f.note.label)}` +
-      (f.note.strictDays != null ? ` · strict ${f.note.strictDays} days since` : "") +
-      `</div>` : "") + `</div>`;
+    `</div>`;
 }
 
 // sober-counts: first scriptable payload (oz go 2027-01-01).
@@ -391,12 +382,12 @@ export function countsHtml(props = {}) {
 // carries no dates and no counts.
 COMPONENTS["sober-counts"] = {
   render: countsHtml,
-  purpose: "sober + nicotine-free day counts at a glance, computed at render from start dates, definition note kept visible",
+  purpose: "sober + nicotine-free day counts at a glance, computed at render from start dates; no definition note on any face (oz 2027-01-01, overruling the earlier note-visible ruling)",
   when: "oz's phone widget and any private surface showing both streaks together",
-  how: "props {soberSince, nicotineSince, nicotineNote?{date,label}, now?}; scriptable rendering is the ios widget face, text is the floor",
-  shadow: "baked counts that go stale; server-recomputed counts needing a pipeline; definition note hidden so the streak reads stricter than oz's definition; color-alone streaks",
-  nojs: "server-rendered counts + note in markup, readable without js",
-  data: "start dates + optional note (see how); counts derived, never stored",
+  how: "props {soberSince, nicotineSince, now?}; scriptable rendering is the ios widget face, text is the floor",
+  shadow: "baked counts that go stale; server-recomputed counts needing a pipeline; re-adding a definition/strict note oz dropped 2027-01-01; color-alone streaks",
+  nojs: "server-rendered counts in markup, readable without js",
+  data: "start dates (see how); counts derived, never stored",
   anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
 };
 
@@ -532,7 +523,7 @@ const GENERAL = {
     ],
   },
   "sober-counts": {
-    role: { job: "both streak counts at a glance, definition honest", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (recovery data is private) or check-in capture (cads)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    role: { job: "both streak counts at a glance, no definition note (oz 2027-01-01)", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (recovery data is private) or check-in capture (cads)", surfaces: ["scriptable", "widget", "ssr", "text"] },
     preference: ["scriptable", "widget", "ssr", "text"],
     text: countsText,
     actions: [],
