@@ -405,6 +405,12 @@ export async function deployProject(registry, project, env, opts = {}) {
     nags: evaluation.nags.map((n) => n.kind),
     flags: evaluation.flags.map((f) => f.kind),
     approved: evaluation.approved || opts.approved || null, verdict: result.verdict });
+  // ntfy producer (oz 2027-01-01): landed/failed, quiet prio.
+  if (!opts.dryRun && opts.notify !== false)
+    import("./notify.js").then(({ publishQuiet }) =>
+      publishQuiet("deploy",
+        `${project} ${env} ${result.deployed ? "deployed" : "deploy failed"}`,
+        { priority: result.deployed ? 2 : 4 })).catch(() => {});
   return result;
 }
 

@@ -61,6 +61,12 @@ export function runBattery(runners, { storePath = STORE_PATH(), now = Date.now }
   for (const n of names)
     if (!CHECKS[n]) throw new Error(`doctor check unknown: ${n} (known: ${Object.keys(CHECKS).join(", ")})`);
   let store = loadStore(storePath);
+  const wasRed = {};
+  for (const n of names) {
+    const c = store.checks[n];
+    wasRed[n] = Boolean(c && (c.state === "error"
+      || c.result?.red || c.result?.degraded));
+  }
   for (const n of names) {
     store.checks[n] = { ...store.checks[n], state: "pending",
       started_at: nowIso(now()) };
@@ -85,6 +91,15 @@ export function runBattery(runners, { storePath = STORE_PATH(), now = Date.now }
       }
       saveStore(store, storePath);
       emitProgress(n, store.checks[n].state, 1, storePath);
+      // ntfy producer (oz 2027-01-01): transition into red
+      // only, never repeat while staying red.
+      const c = store.checks[n];
+      const isRed = c.state === "error" || c.result?.red
+        || c.result?.degraded;
+      if (isRed && !wasRed[n])
+        import("./notify.js").then(({ publishQuiet }) =>
+          publishQuiet("doctor-red", `doctor ${n} red`))
+          .catch(() => {});
       return store.checks[n];
     })();
   }

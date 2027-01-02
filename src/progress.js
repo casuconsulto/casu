@@ -214,6 +214,17 @@ export function report(input = {}, { store = defaultStore(), now = Date.now(),
     heartbeat_at: prev?.heartbeat_at || null,
     terminal: terminal || null, test: classifyRecord({ test, owner, id }) === "test" };
   all[id] = rec; save(all, store);
+  // ntfy producers (oz 2027-01-01): terminal transition ->
+  // queue-done; entering a blocked phase -> blocked-on-oz.
+  // prod store only, fire-and-forget, never breaks report.
+  if (isProdStore(store) && !rec.test) {
+    import("./notify.js").then(({ publishQuiet }) => {
+      if (terminal && !prev?.terminal)
+        publishQuiet("queue-done", `${label} — ${terminal}`);
+      else if (curPhase === "blocked" && prev?.phase !== "blocked")
+        publishQuiet("blocked-on-oz", `${label} — blocked`);
+    }).catch(() => {});
+  }
   return normalize(rec, now);
 }
 
