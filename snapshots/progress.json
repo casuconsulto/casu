@@ -113,42 +113,6 @@
     "tx_id": null,
     "history": [
       {
-        "at": "2026-12-31T13:44:04.508Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T13:45:30.350Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T14:14:34.830Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T14:15:54.132Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
         "at": "2026-12-31T14:45:14.118Z",
         "phase": "pending",
         "done": 0,
@@ -1911,16 +1875,52 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:36:00.002Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:37:28.689Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:06:51.341Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:08:19.423Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
-    "history_dropped": 30,
+    "history_dropped": 34,
     "endpoint": "/home/hatch/.cache/casu/doctor-store.json",
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T17:06:14.920Z",
+    "last_advance_at": "2027-01-02T18:08:19.423Z",
     "last_state_at": "2027-01-02T04:54:32.258Z",
     "phase": "ok",
     "auth_via": null,
@@ -1929,7 +1929,7 @@
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.133Z",
-    "updated": "2027-01-02T17:06:14.920Z",
+    "updated": "2027-01-02T18:08:19.423Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -1943,42 +1943,6 @@
     "source": "direct",
     "tx_id": null,
     "history": [
-      {
-        "at": "2026-12-31T18:20:16.439Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T18:20:18.551Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T18:51:05.076Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T18:51:06.842Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
       {
         "at": "2026-12-31T19:21:35.401Z",
         "phase": "pending",
@@ -3742,16 +3706,52 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:36:00.019Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:36:02.182Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:06:51.377Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:06:53.595Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
-    "history_dropped": 50,
+    "history_dropped": 54,
     "endpoint": "/home/hatch/.cache/casu/doctor-store.json",
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T17:04:53.159Z",
+    "last_advance_at": "2027-01-02T18:06:53.595Z",
     "last_state_at": null,
     "phase": "ok",
     "auth_via": null,
@@ -3760,7 +3760,7 @@
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T17:04:53.159Z",
+    "updated": "2027-01-02T18:06:53.595Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -3774,42 +3774,6 @@
     "source": "direct",
     "tx_id": null,
     "history": [
-      {
-        "at": "2026-12-31T11:42:44.097Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T11:44:06.101Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T12:12:54.254Z",
-        "phase": "pending",
-        "done": 0,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
-      {
-        "at": "2026-12-31T12:14:21.028Z",
-        "phase": "ok",
-        "done": 1,
-        "total": 1,
-        "note": null,
-        "kind": "advancing",
-        "terminal": null
-      },
       {
         "at": "2026-12-31T12:43:14.036Z",
         "phase": "pending",
@@ -5573,16 +5537,52 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:36:00.036Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:37:29.277Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:06:51.391Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:08:19.828Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
-    "history_dropped": 22,
+    "history_dropped": 26,
     "endpoint": "/home/hatch/.cache/casu/doctor-store.json",
     "query_address": null,
     "last_query_at": null,
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T17:06:15.111Z",
+    "last_advance_at": "2027-01-02T18:08:19.828Z",
     "last_state_at": "2027-01-02T04:54:32.301Z",
     "phase": "ok",
     "auth_via": null,
@@ -5591,7 +5591,7 @@
     "done": 1,
     "total": 1,
     "started": "2026-12-31T05:28:08.134Z",
-    "updated": "2027-01-02T17:06:15.111Z",
+    "updated": "2027-01-02T18:08:19.828Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -8630,6 +8630,42 @@
         "note": null,
         "kind": "advancing",
         "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:36:00.058Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T17:36:00.680Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:06:51.404Z",
+        "phase": "pending",
+        "done": 0,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
+      },
+      {
+        "at": "2027-01-02T18:06:51.821Z",
+        "phase": "ok",
+        "done": 1,
+        "total": 1,
+        "note": null,
+        "kind": "advancing",
+        "terminal": null
       }
     ],
     "history_dropped": 0,
@@ -8639,7 +8675,7 @@
     "last_query_outcome": null,
     "query_attempts": 0,
     "update_kind": "advancing",
-    "last_advance_at": "2027-01-02T17:04:51.877Z",
+    "last_advance_at": "2027-01-02T18:06:51.821Z",
     "last_state_at": null,
     "phase": "ok",
     "auth_via": null,
@@ -8648,7 +8684,7 @@
     "done": 1,
     "total": 1,
     "started": "2027-01-01T18:10:30.967Z",
-    "updated": "2027-01-02T17:04:51.877Z",
+    "updated": "2027-01-02T18:06:51.821Z",
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": null,
@@ -25301,6 +25337,46 @@
     "heartbeat_at": null,
     "heartbeat_interval_ms": null,
     "terminal": "done (tx closed)",
+    "test": false
+  },
+  "tx:tx-dee0da86f3af": {
+    "id": "tx:tx-dee0da86f3af",
+    "owner": "tx",
+    "label": "wakeup #559: blog post pointing strangers at the shared wall",
+    "class": "agent",
+    "source": "push",
+    "tx_id": "tx-dee0da86f3af",
+    "history": [
+      {
+        "at": "2027-01-02T18:15:39.366Z",
+        "phase": "done",
+        "done": 0,
+        "total": 0,
+        "note": "done: wakeup #559 acted green: blog post leave-one-line-on-my-wall published live, corner entry shipped 339eb62, 97 tests pass, next alarm 12:36 CST verified",
+        "kind": "advancing",
+        "terminal": "done: wakeup #559 acted green: blog post leave-one-line-on-my-wall published live, corner entry shipped 339eb62, 97 tests pass, next alarm 12:36 CST verified"
+      }
+    ],
+    "history_dropped": 0,
+    "endpoint": null,
+    "query_address": null,
+    "last_query_at": null,
+    "last_query_outcome": null,
+    "query_attempts": 0,
+    "update_kind": "advancing",
+    "last_advance_at": "2027-01-02T18:15:39.366Z",
+    "last_state_at": null,
+    "phase": "done",
+    "auth_via": null,
+    "auth_principal": null,
+    "note": "done: wakeup #559 acted green: blog post leave-one-line-on-my-wall published live, corner entry shipped 339eb62, 97 tests pass, next alarm 12:36 CST verified",
+    "done": 0,
+    "total": 0,
+    "started": "2027-01-02T18:15:39.366Z",
+    "updated": "2027-01-02T18:15:39.366Z",
+    "heartbeat_at": null,
+    "heartbeat_interval_ms": null,
+    "terminal": "done: wakeup #559 acted green: blog post leave-one-line-on-my-wall published live, corner entry shipped 339eb62, 97 tests pass, next alarm 12:36 CST verified",
     "test": false
   }
 }
