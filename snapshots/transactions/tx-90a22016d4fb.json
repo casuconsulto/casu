@@ -1,0 +1,265 @@
+{
+  "id": "tx-90a22016d4fb",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "casu-pythonista specs evidence pass2+3",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/specs",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T06:17:51.831Z",
+  "closed": "2027-01-02T06:20:49.034Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:20:42.633Z",
+      "phase": "done",
+      "done": 4,
+      "total": 4,
+      "note": "pass2+3 evidence recorded, error+addressing done, typed-reads unblocked, specs 46cca86 pushed",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-90a22016d4fb already terminal (done: pass2+3 evidence recorded, error+addressing done, typed-reads unblocked, specs 46cca86 pushed), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 13.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:17:51.846Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 106
+      },
+      "ms": 493.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:17:52.339Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:17:52.341Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye19afl-6af40x"
+      },
+      "ms": 4.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:20:49.041Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye19afl-ce6o5r"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:20:49.042Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye19afm-snoyls"
+      },
+      "ms": 1.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:20:49.043Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 112
+      },
+      "ms": 293.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:20:49.336Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 6.79,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:20:49.343Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-90a22016d4fb",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "casu-pythonista pass2+3 evidence: http-cache/versioning pending device residues, error-taxonomy/property-addressing done, typed-reads unblocked, specs commit 46cca86 pushed",
+    "at": "2027-01-02T06:20:49.034Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-90a22016d4fb",
+    "kind": "task",
+    "title": "casu-pythonista specs evidence pass2+3",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

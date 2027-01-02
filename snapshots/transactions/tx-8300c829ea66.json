@@ -1,0 +1,265 @@
+{
+  "id": "tx-8300c829ea66",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "casu-pythonista versioning amend+ratify",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/specs",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:32:36.688Z",
+  "closed": "2027-01-02T05:32:51.877Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:32:51.479Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "versioning amended github head sync, pending",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:36.690Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 76
+      },
+      "ms": 16.56,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:36.706Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:36.707Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydzjmee-sag6xx"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:51.878Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydzjmee-lolcdt"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:51.878Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydzjmee-3in8s2"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:51.878Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 79
+      },
+      "ms": 15.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:51.893Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.42,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:32:51.894Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-8300c829ea66",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "versioning-update amended auto-update github head sync changed pieces all-or-none rollback, moved pending ratified oz seq, indexes/queue/provenance updated",
+    "at": "2027-01-02T05:32:51.877Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: versioning-update amended auto-update github head sync changed pieces all-or-none rollback, moved pending ratified oz seq, indexes/queue/provenance updated",
+    "records": [
+      "tx:tx-8300c829ea66"
+    ]
+  },
+  "summary": {
+    "id": "tx-8300c829ea66",
+    "kind": "task",
+    "title": "casu-pythonista versioning amend+ratify",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

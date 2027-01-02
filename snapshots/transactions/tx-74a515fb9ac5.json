@@ -1,0 +1,283 @@
+{
+  "id": "tx-74a515fb9ac5",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump defect: devtools attach createIndexedDbTraceArchive not defined in bundle",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:40:04.128Z",
+  "closed": "2027-01-02T06:08:26.523Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:41:37.815Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "verified defect createIndexedDbTraceArchive undefined in bundle; clean worktree verify",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:42:58.614Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "root cause BUNDLE_FILES missing trace-archive; bundler import-coverage guard + regression test; bundle defines symbol; full tests running",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:07:12.047Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "491/491 pre-rebase, bundle 6/6 speed 10/10 post-rebase, pushed 46b2be8, deploying dev",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:40:04.142Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 82
+      },
+      "ms": 282.73,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:40:04.425Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.71,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:40:04.425Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0tdib-umomc3"
+      },
+      "ms": 5.53,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:08:26.532Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0tdic-f82a3w"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:08:26.532Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0tdic-cx9f9t"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:08:26.532Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 106
+      },
+      "ms": 113.8,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:08:26.646Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 3.03,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:08:26.649Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-74a515fb9ac5",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T06:08:26.523Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: defect fixed: BUNDLE_FILES missing trace-archive (and speed-input caught by new guard); bundler import-coverage guard + regression test; 491/491 full pre-rebase, bundle 6/6 speed 10/10 post-rebase, manifest pass; pushed 46b2be8; dev pill corebump-rczuqj 46b2be8 verified, bundle defines createIndexedDbTraceArchive live, canonical 200 untouched; deploy driver token 404 known placeholder defect",
+    "records": [
+      "tx:tx-74a515fb9ac5"
+    ]
+  },
+  "summary": {
+    "id": "tx-74a515fb9ac5",
+    "kind": "task",
+    "title": "corebump defect: devtools attach createIndexedDbTraceArchive not defined in bundle",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

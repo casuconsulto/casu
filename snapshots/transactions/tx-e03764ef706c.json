@@ -56,6 +56,15 @@
       "note": "prior grant expired 21:24 cst unused, key lost; re-proposed intent-20270102-050412-f546d800710e297b awaiting oz passkey, expires 23:19 cst",
       "state": "running",
       "next": "oz approve, then ssh diagnostics read-only, revoke, delete key"
+    },
+    {
+      "at": "2027-01-02T05:47:56.935Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "warp diagnostics ran under live grant ssh-20270102-050420-219097 via ssh 2222 tailnet; warp disconnected, service running, dns via 1.1.1.1 doh resolves api 44.217.154.1, 127.0.2.2 no response while disconnected; grant revoked, key deleted",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],

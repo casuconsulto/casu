@@ -1,0 +1,301 @@
+{
+  "id": "tx-6215eeecdc51",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop parallel: analyzer entities",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:38:19.135Z",
+  "closed": "2027-01-02T06:05:13.441Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:38:41.044Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "analyzer entities: reading spec, inventory sprite/oam surfaces",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:38:57.786Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory: static analyzer only, oam in state schemas, no live entities; building analyzer-entities delta",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:39:25.930Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "entities delta built targeted 6/6; full suite+bundle",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:00:41.951Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "entities 9756f05 pushed, deploying dev",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:05:09.025Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "entities done corebump 9756f05 specs 3af6ef8 pill c086a6d",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-6215eeecdc51 already terminal (done: entities done corebump 9756f05 specs 3af6ef8 pill c086a6d), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:19.136Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 82
+      },
+      "ms": 18.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:19.155Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:19.155Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0p8ix-x71id0"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:05:13.512Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0p8ko-s643g6"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:05:13.512Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0p8ko-pgw1yh"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:05:13.512Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 94
+      },
+      "ms": 138.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:05:13.651Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.63,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:05:13.651Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-6215eeecdc51",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T06:05:13.441Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-6215eeecdc51",
+    "kind": "task",
+    "title": "corebump pending loop parallel: analyzer entities",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

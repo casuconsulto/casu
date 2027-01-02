@@ -1,0 +1,292 @@
+{
+  "id": "tx-c087c7a21461",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop parallel: analyzer text decode",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:38:18.892Z",
+  "closed": "2027-01-02T06:06:28.625Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:38:40.441Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "text decode: reading spec, inventory existing analyzer",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:38:52.184Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory: static ascii strings passing, tilemap decode/mapping/mismatch missing; building distinct analyzer-text module",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:39:15.933Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "targeted 13/13; full suite bundle manifest running",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:04:40.532Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "497/497 full, rebased over entities/changed-regions, pushed 40ad909, deploying dev",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:18.893Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 82
+      },
+      "ms": 55.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:18.949Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:18.950Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0quj6-izeq3a"
+      },
+      "ms": 0.84,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:28.627Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0quj7-qkhcgy"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:28.627Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye0quj7-87zk1x"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:28.627Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 100
+      },
+      "ms": 18.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:28.646Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:28.646Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-c087c7a21461",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T06:06:28.625Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: analyzer text decode done: inventory docs/analyzer-text-decode-inventory.md, src/analyzer-text.js tilemap decode/mismatch/atlas candidates, targeted 13/13 full 497/497, corebump 40ad909 pushed, dev commit-serving x-commit verified canonical untouched, spec pending->done specs dee4e96, scene+strings unblocked",
+    "records": [
+      "tx:tx-c087c7a21461"
+    ]
+  },
+  "summary": {
+    "id": "tx-c087c7a21461",
+    "kind": "task",
+    "title": "corebump pending loop parallel: analyzer text decode",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "id": "tx-1604afff04ff",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "la.irc scrollbar drag capture + touchpad horizontal ansi scroll",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-deck-irc-scroll",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T06:00:42.223Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:08:04.737Z",
+      "phase": "resumed",
+      "done": null,
+      "total": null,
+      "note": "oz explicit go proceed worktree; scrollbar capture touchpad ansi inline ansi split",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:11:40.231Z",
+      "phase": "implemented",
+      "done": null,
+      "total": null,
+      "note": "selection chrome guard, hwheel+shift horizontal, daemon art chunk merge; tests added, no local dotnet, ci authoritative",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:00:42.243Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 88
+      },
+      "ms": 407.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:00:42.650Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.53,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:00:42.650Z"
+    }
+  ]
+}

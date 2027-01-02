@@ -1,0 +1,292 @@
+{
+  "id": "tx-8bef45e3aa13",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop parallel: plain-language accuracy",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:38:19.575Z",
+  "closed": "2027-01-02T06:19:12.817Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:38:42.221Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "plain-language-accuracy-inventory",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:38:54.191Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory-technical-only-no-plain-variant-knownfailures-unrendered-building",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:39:08.297Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "plain-variant-built-targeted-6of6-full-suite",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:15:22.313Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "acceptance-491of491-pushed-372594e-deploying-dev",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:19.577Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 82
+      },
+      "ms": 16.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:19.593Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:38:19.594Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1786p-pm10cl"
+      },
+      "ms": 99.77,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:19:12.917Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1789h-g4tjmv"
+      },
+      "ms": 0.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:19:12.917Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye1789h-4y5ut1"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:19:12.918Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 109
+      },
+      "ms": 412.69,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:19:13.330Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:19:13.331Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-8bef45e3aa13",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "",
+    "at": "2027-01-02T06:19:12.817Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: plain-accuracy-done-372594e-491of491-pill-unpbsp-specs-9c18d4b",
+    "records": [
+      "tx:tx-8bef45e3aa13"
+    ]
+  },
+  "summary": {
+    "id": "tx-8bef45e3aa13",
+    "kind": "task",
+    "title": "corebump pending loop parallel: plain-language accuracy",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

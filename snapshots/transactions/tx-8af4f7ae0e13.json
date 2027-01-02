@@ -1,0 +1,129 @@
+{
+  "id": "tx-8af4f7ae0e13",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop: analyzer scene classification",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T06:06:39.925Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:07:31.234Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "scene classification: reading spec, inventory existing analyzer scene capability",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:08:05.221Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory: no scene classification exists; text/entities/changed reports passing dependencies; building analyzer-scene delta",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:09:26.224Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "scene module+tests built, targeted analyzer 29/29, running bundle/manifest/full",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:39.941Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 100
+      },
+      "ms": 199.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:40.140Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:40.141Z"
+    }
+  ]
+}

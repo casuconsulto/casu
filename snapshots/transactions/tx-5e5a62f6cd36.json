@@ -1,0 +1,283 @@
+{
+  "id": "tx-5e5a62f6cd36",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "ratify casu-pythonista module-layout to pending",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/specs",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T05:25:34.572Z",
+  "closed": "2027-01-02T05:26:26.355Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:25:37.457Z",
+      "phase": "implementing",
+      "done": null,
+      "total": null,
+      "note": "moving module-layout proposed to pending, updating indexes",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:25:49.007Z",
+      "phase": "implementing",
+      "done": null,
+      "total": null,
+      "note": "auth-pairing also ratified, same commit",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:26:25.040Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "4562d2f pushed, module-layout+auth-pairing pending unblocked",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:25:34.574Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 70
+      },
+      "ms": 55.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:25:34.629Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:25:34.630Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydzbcxf-fywfn2"
+      },
+      "ms": 58.9,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:26:26.414Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydzbcz2-qcyrpo"
+      },
+      "ms": 0.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:26:26.415Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydzbcz3-g5e0z7"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:26:26.415Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 73
+      },
+      "ms": 100.77,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:26:26.516Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.65,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:26:26.516Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-5e5a62f6cd36",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "ratified module-layout + auth-pairing to pending, specs 4562d2f pushed",
+    "at": "2027-01-02T05:26:26.355Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: ratified module-layout + auth-pairing to pending, specs 4562d2f pushed",
+    "records": [
+      "tx:tx-5e5a62f6cd36"
+    ]
+  },
+  "summary": {
+    "id": "tx-5e5a62f6cd36",
+    "kind": "task",
+    "title": "ratify casu-pythonista module-layout to pending",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

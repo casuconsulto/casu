@@ -1,0 +1,192 @@
+{
+  "id": "tx-e05b489eaa63",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "casu-pythonista loop pass 2 http-cache + versioning",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-pythonista",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T05:47:57.427Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T05:50:23.334Z",
+      "phase": "implementing",
+      "done": null,
+      "total": null,
+      "note": "http-cache lane: spec+repo read, writing cache/client/classes/errors/tests in allowed files only",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T05:52:40.443Z",
+      "phase": "implemented-untested",
+      "done": null,
+      "total": null,
+      "note": "http-cache lane files written in allowed set only; tests written not run: execution-risk notice on orient result prohibits importing/testing repo content pending oz approval; coordinator: run tests/test_http_cache.py, wire casu.get/post exports in __init__ (parallel lane), update test_casu get assertion to Result.data",
+      "state": "running",
+      "next": "approval to run tests + coordinator commit"
+    },
+    {
+      "at": "2027-01-02T05:53:56.746Z",
+      "phase": "specs-evidence",
+      "done": null,
+      "total": null,
+      "note": "module-layout done airplane 23:47 cst, specs b38e8d0 pushed; versioning unblocked, http-cache formal block auth icloud residue, loop pass2 proceeds oz explicit",
+      "state": "running",
+      "next": "loop pass2 http-cache + versioning build"
+    },
+    {
+      "at": "2027-01-02T05:54:40.713Z",
+      "phase": "property-addressing",
+      "done": null,
+      "total": null,
+      "note": "pass3 lane start: spec read, discovering registry addressing + existing http-cache/auth/error surface",
+      "state": "running",
+      "next": "implement addressing.py + tests"
+    },
+    {
+      "at": "2027-01-02T05:55:03.742Z",
+      "phase": "implementing",
+      "done": null,
+      "total": null,
+      "note": "error-taxonomy lane: spec+client/errors read; closed kinds + status mapping + parse excerpt design settled",
+      "state": "running",
+      "next": "write errors.py, client mapping, tests/test_errors.py"
+    },
+    {
+      "at": "2027-01-02T05:56:53.841Z",
+      "phase": "testing",
+      "done": null,
+      "total": null,
+      "note": "error-taxonomy lane done: closed KINDS, status mapping, parse excerpt bounded 200, empty-only-server; test_errors 33/33; full suite 72/73 sole fail test_http_cache offline_no_cache kind assert needs coordinator update to offline+detail_kind",
+      "state": "running",
+      "next": "coordinator: update test_http_cache kind assert, re-export new errors in casu/__init__, commit"
+    },
+    {
+      "at": "2027-01-02T06:04:57.725Z",
+      "phase": "property-addressing",
+      "done": null,
+      "total": null,
+      "note": "discovery: registry v2 addressing project/component@env (deploy-budget registry.json _meta); live source GET /casu/registry-doctor.json items name/canonical_host/preview_host/components/addresses (no mount prefix, no per-component/dev host); env selection ?env= per-visitor; casu-api mounts /casu prod /casu-preview preview via verify_urls",
+      "state": "running",
+      "next": "write addressing.py, wire __init__, tests, live dev-vs-prod evidence"
+    },
+    {
+      "at": "2027-01-02T06:06:49.441Z",
+      "phase": "property-addressing",
+      "done": null,
+      "total": null,
+      "note": "done lane: casu/addressing.py + __init__ property/call exports + tests/test_addressing.py 21 tests; addressing+test_casu 30/30 ok; live evidence corebump@prod placeholder vs @dev ?env=dev bundle, casu-api v2 mounts /casu env=prod vs /casu-preview env=preview health, unknown nope@prod not_found live registry; gaps: doctor payload no mount/per-component/dev host, /queue+/status 404 live unauth (typed-reads), full suite 1 fail in parallel error-taxonomy lane files client.py/errors.py in-flight; no commit",
+      "state": "running",
+      "next": "parent integrate/commit; typed-reads + error-taxonomy lanes"
+    },
+    {
+      "at": "2027-01-02T06:21:32.142Z",
+      "phase": "discovery",
+      "done": null,
+      "total": null,
+      "note": "live endpoints mapped: facts queue/status scriptable-auth, status/registry/units public, queue/progress bearer-distinct, tx/spec no http route 404",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:25:29.513Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "typed reads implemented 118/118, live public status ok, facts 401 unauth, tx/specs 404 no route named; no commit",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.19,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:47:57.443Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 82
+      },
+      "ms": 303.92,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:47:57.747Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.93,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T05:47:57.749Z"
+    }
+  ]
+}

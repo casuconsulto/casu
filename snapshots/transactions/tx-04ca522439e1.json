@@ -1,0 +1,129 @@
+{
+  "id": "tx-04ca522439e1",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop: analyzer strings",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T06:06:41.227Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:07:30.162Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "analyzer strings: reading spec, inventory existing strings/encoding capability",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:08:16.944Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory done docs/analyzer-strings-inventory.md; delta candidate-encoding induction module built; testing",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:13:38.616Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "analyzer strings targeted 20/20 with text+analyzer, manifest pass, full suite running",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:41.229Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 100
+      },
+      "ms": 21.33,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:41.250Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:06:41.251Z"
+    }
+  ]
+}

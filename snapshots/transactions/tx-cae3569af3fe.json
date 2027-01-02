@@ -1,0 +1,129 @@
+{
+  "id": "tx-cae3569af3fe",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump pending loop: reactive machine core",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T06:07:48.635Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T06:08:27.335Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "reactive machine core: reading spec, inventory substrate",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:08:56.441Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "inventory: tools predicates/actions + sandbox facade passing; reactive machine missing; building src/reactive-machine.js",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T06:09:56.527Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "reactive machine built, targeted 9/9, full suite+bundle+manifest",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:07:48.637Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 103
+      },
+      "ms": 112.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:07:48.749Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T06:07:48.750Z"
+    }
+  ]
+}
