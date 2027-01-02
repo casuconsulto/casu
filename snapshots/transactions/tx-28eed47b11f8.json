@@ -1,0 +1,124 @@
+{
+  "id": "tx-28eed47b11f8",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "ea1ef340-f8a5-424f-a5b1-8710bbea7652"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "harness shell redefinition: self-building chat harness, seq ratified",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/343-harness",
+  "sharedScope": null,
+  "taskTypes": [
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "ui"
+    ],
+    "matched": 15,
+    "surfaced": 9,
+    "omitted": 6,
+    "entry_ids": [
+      "ui-discussion-stage",
+      "mobile-first",
+      "autocomplete-never-off",
+      "mockup-wording",
+      "collapsible-pagination",
+      "vertical-cards-not-default",
+      "panel-layout",
+      "expandable-settings",
+      "drag-drop-uploads"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T08:55:45.090Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ui"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:55:45.092Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 115.93,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:55:45.208Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.58,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:55:45.208Z"
+    }
+  ]
+}

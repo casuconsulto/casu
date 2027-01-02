@@ -29,9 +29,9 @@
   },
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2026-12-31T06:49:12.694Z",
-  "closed": null,
+  "closed": "2027-01-02T08:35:17.342Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -97,5 +97,50 @@
       "overBudget": false,
       "at": "2026-12-31T06:49:12.783Z"
     }
-  ]
+  ],
+  "reconcileEvidence": {
+    "outcome": "closed-landed",
+    "class": "landed",
+    "evidence": [
+      "meter complete 5/5"
+    ],
+    "trigger": "legacy-ownerless",
+    "at": "2027-01-02T08:35:17.342Z",
+    "owner": null
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "reconciled landed: meter complete 5/5",
+    "at": "2027-01-02T08:35:17.342Z",
+    "via": "legacy-ownerless"
+  },
+  "progressFeed": {
+    "terminal": "done (reconciled landed: meter complete 5/5)",
+    "records": [
+      "tx:tx-336fcd4f3d2a"
+    ]
+  },
+  "summary": {
+    "id": "tx-336fcd4f3d2a",
+    "kind": "task",
+    "title": "unified auth slice2 cluster D python surfaces",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

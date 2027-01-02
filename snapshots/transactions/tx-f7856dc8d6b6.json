@@ -1,0 +1,284 @@
+{
+  "id": "tx-f7856dc8d6b6",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "975e40c8-31cd-4eab-9a4c-d1c4090b50f1"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "harness shell floor fix: visible messages + streaming",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/343-harness",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T09:01:02.820Z",
+  "closed": "2027-01-02T09:12:23.234Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T09:01:30.844Z",
+      "phase": "diagnosing",
+      "done": null,
+      "total": null,
+      "note": "message.send ok event_seq 13200/13201 per oz screenshot; tracing event->fold->render path",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:02:43.539Z",
+      "phase": "root-cause",
+      "done": null,
+      "total": null,
+      "note": "message.user/assistant payload content field unread by fold (text/message/summary only), role defaults agent; snapshot has no messages section so reload loses thread; approval-card unbound surface renders undefined; office-floor from persisted localSurfaces. fixing floor.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:12:18.422Z",
+      "phase": "deployed",
+      "done": null,
+      "total": null,
+      "note": "721d1e4 live ec2 harness.service active NRestarts=0 health ok probe 200 loopback 303 unauth public, snapshot messages live, fold delta in served bundle. oz eyeball owed real login send.",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.2,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:01:02.822Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 205.63,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:01:03.028Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.53,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:01:03.028Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye7dxhf-r11qka"
+      },
+      "ms": 9.64,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:12:23.245Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye7dxhp-5fej89"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:12:23.245Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye7dxhp-k6xhuu"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:12:23.245Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 11573.54,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:12:34.819Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.59,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:12:34.819Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-f7856dc8d6b6",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "floor fix deployed 721d1e4; root cause content field unread + snapshot no messages; tests cargo 572 js 43; rollback backups/pre-floor- on ec2",
+    "at": "2027-01-02T09:12:23.234Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: floor fix deployed 721d1e4; root cause content field unread + snapshot no messages; tests cargo 572 js 43; rollback backups/pre-floor- on ec2",
+    "records": [
+      "tx:tx-f7856dc8d6b6"
+    ]
+  },
+  "summary": {
+    "id": "tx-f7856dc8d6b6",
+    "kind": "task",
+    "title": "harness shell floor fix: visible messages + streaming",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

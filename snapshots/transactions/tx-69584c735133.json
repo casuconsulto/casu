@@ -29,7 +29,7 @@
   },
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "suspended",
   "opened": "2026-12-31T04:16:59.620Z",
   "closed": null,
   "turns": [],
@@ -208,5 +208,42 @@
       "overBudget": false,
       "at": "2026-12-31T04:16:59.626Z"
     }
-  ]
+  ],
+  "reconcileEvidence": {
+    "outcome": "suspended-resumable",
+    "class": "resumable",
+    "evidence": [
+      "0 turns, 0 actions, 13 progress, 0 touched files"
+    ],
+    "trigger": "legacy-ownerless",
+    "at": "2027-01-02T08:35:16.556Z",
+    "owner": null
+  },
+  "stateBeforeSuspend": "open",
+  "suspendedAt": "2027-01-02T08:35:16.556Z",
+  "suspendReason": "legacy-ownerless: resumable, owner unknown",
+  "resumeCondition": "resume explicitly when work continues",
+  "summary": {
+    "id": "tx-69584c735133",
+    "kind": "task",
+    "title": "unified auth design + spec draft",
+    "state": "suspended",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

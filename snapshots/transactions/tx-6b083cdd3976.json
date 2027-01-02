@@ -34,9 +34,9 @@
   },
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "aborted",
   "opened": "2026-12-31T09:10:04.374Z",
-  "closed": null,
+  "closed": "2027-01-02T08:35:24.623Z",
   "turns": [],
   "actions": [],
   "progress": [],
@@ -92,5 +92,51 @@
       "overBudget": false,
       "at": "2026-12-31T09:10:04.375Z"
     }
-  ]
+  ],
+  "reconcileEvidence": {
+    "outcome": "aborted-litter",
+    "class": "litter",
+    "evidence": [
+      "empty record, litter title \"t\""
+    ],
+    "trigger": "legacy-ownerless",
+    "at": "2027-01-02T08:35:24.623Z",
+    "owner": null
+  },
+  "abortReason": "reconciled litter: empty record, litter title \"t\"",
+  "outcome": {
+    "state": "aborted",
+    "reason": "reconciled litter: empty record, litter title \"t\"",
+    "at": "2027-01-02T08:35:24.623Z",
+    "via": "legacy-ownerless"
+  },
+  "progressFeed": {
+    "terminal": "aborted (reconciled litter)",
+    "records": [
+      "tx:tx-6b083cdd3976"
+    ]
+  },
+  "summary": {
+    "id": "tx-6b083cdd3976",
+    "kind": "task",
+    "title": "t",
+    "state": "aborted",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

@@ -1,0 +1,175 @@
+{
+  "id": "tx-737f69f12243",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "21d946ed-d420-450a-a83f-5d3f4edac5fc"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "queue explorer v2 minimal spec-browse tx-history",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-pythonista",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T09:14:22.654Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T09:14:40.039Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "lanes: server spec-content+tx-history routes, module minimal explorer",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:14:49.551Z",
+      "phase": "orient",
+      "done": null,
+      "total": null,
+      "note": "lane A server start: amend spec + spec-content/tx-history routes",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:15:36.550Z",
+      "phase": "implementing",
+      "done": 1,
+      "total": 5,
+      "note": "explorer v2 minimal + spec_content/tx_history reads",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:17:16.625Z",
+      "phase": "spec-amend",
+      "done": null,
+      "total": null,
+      "note": "amending queue-explorer-consumer with oz v2 feedback",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:17:42.330Z",
+      "phase": "server-routes",
+      "done": null,
+      "total": null,
+      "note": "spec amended+committed 187d383; building spec-content + tx-history routes",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T09:18:21.043Z",
+      "phase": "lane-b-tests-readme",
+      "done": null,
+      "total": null,
+      "note": "lane B finishing: inspect uncommitted v2, add tests+readme, commit push",
+      "state": "running",
+      "next": "run suite, inspect diffs"
+    },
+    {
+      "at": "2027-01-02T09:18:45.836Z",
+      "phase": "lane-b-blocked",
+      "done": null,
+      "total": null,
+      "note": "lane B paused: execution-risk check on repo content; no further test/git/commit/push until oz confirms go ahead despite check",
+      "state": "blocked",
+      "next": "oz confirmation to proceed, then v2 tests readme commit push"
+    },
+    {
+      "at": "2027-01-02T09:22:32.213Z",
+      "phase": "commit-deploy",
+      "done": null,
+      "total": null,
+      "note": "routes+tests green; committing, then driver deploy preview+prod",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:14:22.655Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 82.8,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:14:22.738Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.58,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T09:14:22.739Z"
+    }
+  ]
+}

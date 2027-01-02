@@ -12,9 +12,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2026-12-31T09:18:52.382Z",
-  "closed": null,
+  "closed": "2027-01-02T08:35:37.538Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -41,7 +41,13 @@
   "touchedFiles": [],
   "footprint": {},
   "closeResults": [],
-  "flags": [],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-742334c14f37 already terminal (done: casu 5dabb42 + specs 82d5b78 pushed; smoke 54 hyp 38/11/5, 4 merges, pack 32 new/22 likely-update, gold surfaced 5/12 all flagged likely-update), late update refused"
+    }
+  ],
   "firings": [
     {
       "binding": "global.open-conventions",
@@ -89,5 +95,45 @@
       "overBudget": false,
       "at": "2026-12-31T09:18:52.495Z"
     }
-  ]
+  ],
+  "reconcileEvidence": {
+    "outcome": "closed-landed",
+    "class": "landed",
+    "evidence": [
+      "last progress state=done",
+      "meter complete 5/5"
+    ],
+    "trigger": "legacy-ownerless",
+    "at": "2027-01-02T08:35:37.538Z",
+    "owner": null
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "reconciled landed: last progress state=done; meter complete 5/5",
+    "at": "2027-01-02T08:35:37.538Z",
+    "via": "legacy-ownerless"
+  },
+  "summary": {
+    "id": "tx-742334c14f37",
+    "kind": "task",
+    "title": "rag scan prompt v2 + already-canon dedupe",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
 }

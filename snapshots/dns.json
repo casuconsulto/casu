@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2027-01-02T01:16:20Z",
+  "generated_at": "2027-01-02T09:26:03Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": null,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 71,
-    "wildcard_covered": 209,
+    "records": 72,
+    "wildcard_covered": 211,
     "intentional_no_record": 5,
     "observed_mismatch": 5,
     "unobserved": 0
@@ -333,6 +333,20 @@
         "cname": [
           "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "dialect.casuconsulto.click",
+      "type_derived": "A",
+      "target": "44.217.154.1",
+      "box": "ec2",
+      "provenance": "registry prod host of dialect/dialect; registry v2 prod placement host ec2",
+      "observed": {
+        "a": [
+          "44.217.154.1"
+        ],
+        "cname": []
       },
       "observed_matches_derived": true
     },
@@ -1352,6 +1366,16 @@
       "name": "delegate.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry delegate/master@preview host"
+    },
+    {
+      "name": "dialect.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry dialect/dialect@dev host"
+    },
+    {
+      "name": "dialect.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry dialect/dialect@preview host"
     },
     {
       "name": "digest.dev.casuconsulto.click",

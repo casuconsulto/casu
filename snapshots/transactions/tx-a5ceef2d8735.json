@@ -12,7 +12,7 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "suspended",
   "opened": "2026-12-31T10:28:04.111Z",
   "closed": null,
   "turns": [],
@@ -83,5 +83,42 @@
       "overBudget": false,
       "at": "2026-12-31T10:28:04.210Z"
     }
-  ]
+  ],
+  "reconcileEvidence": {
+    "outcome": "suspended-resumable",
+    "class": "resumable",
+    "evidence": [
+      "0 turns, 0 actions, 1 progress, 0 touched files"
+    ],
+    "trigger": "legacy-ownerless",
+    "at": "2027-01-02T08:35:37.813Z",
+    "owner": null
+  },
+  "stateBeforeSuspend": "open",
+  "suspendedAt": "2027-01-02T08:35:37.813Z",
+  "suspendReason": "legacy-ownerless: resumable, owner unknown",
+  "resumeCondition": "resume explicitly when work continues",
+  "summary": {
+    "id": "tx-a5ceef2d8735",
+    "kind": "task",
+    "title": "polybius log viewer slice B mounts",
+    "state": "suspended",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

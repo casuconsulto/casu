@@ -1,0 +1,324 @@
+{
+  "id": "tx-3de1015f0cd0",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "spec 1 owner-binding amend pending build",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [
+    "code",
+    "spec",
+    "ui"
+  ],
+  "inferredTypes": [
+    "ui"
+  ],
+  "conventions": {
+    "task_types": [
+      "code",
+      "spec",
+      "ui"
+    ],
+    "matched": 98,
+    "surfaced": 9,
+    "omitted": 89,
+    "entry_ids": [
+      "dispatch-tables-open-sets",
+      "module-owns-domain",
+      "work-in-tx-session",
+      "modular-project-specs",
+      "spec-means-build",
+      "objective-acceptance-criteria",
+      "ui-discussion-stage",
+      "mobile-first",
+      "autocomplete-never-off"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T08:21:33.531Z",
+  "closed": "2027-01-02T08:37:45.043Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T08:21:36.451Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "spec1 amend+pending then build; reading spec/indexes/code seams",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:21:57.741Z",
+      "phase": "spec-amend",
+      "done": null,
+      "total": null,
+      "note": "amending spec1 pinned answers, moving proposed to pending",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:23:02.558Z",
+      "phase": "build",
+      "done": null,
+      "total": null,
+      "note": "owner taxonomy + reconcile design; pile census first",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:34:43.839Z",
+      "phase": "commit",
+      "done": null,
+      "total": null,
+      "note": "js+go tests green separately; committing pathspec-only",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:35:13.025Z",
+      "phase": "legacy-reconcile",
+      "done": null,
+      "total": null,
+      "note": "applying legacy evidence layers over pile",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:code,spec,ui"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:21:33.533Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 13.78,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:21:33.547Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:21:33.547Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye65dxx-1ol1ds"
+      },
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:37:45.045Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye65dxx-0d7ccj"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:37:45.046Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye65dxy-ljrev5"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:37:45.046Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 9069.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:37:54.115Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 2.62,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:37:54.118Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-3de1015f0cd0",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "spec 1 owner-binding done: amended, pending, built, legacy applied 37, spec done with evidence",
+    "at": "2027-01-02T08:37:45.043Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: spec 1 owner-binding done: amended, pending, built, legacy applied 37, spec done with evidence",
+    "records": [
+      "tx:tx-3de1015f0cd0"
+    ]
+  },
+  "summary": {
+    "id": "tx-3de1015f0cd0",
+    "kind": "task",
+    "title": "spec 1 owner-binding amend pending build",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

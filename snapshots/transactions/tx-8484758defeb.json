@@ -66,6 +66,33 @@
       "note": "oz: recurring, deep weekly, liveness weekly too. autopick authority unanswered; spec default profile=tiebreak input with decay, flagged for oz eyeball. writing spec from ratified seq.",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T08:21:11.581Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "spec read; rust probe module in router + harness probe cli client of loopback; exploring grouped catalog + ec2 config names.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:38:25.326Z",
+      "phase": "deploying",
+      "done": null,
+      "total": null,
+      "note": "built+tested workspace 572 pass, commits 343 d5db4f2 casu bb498ff pushed; deploying ec2 binary+gate, then weekly timer + first sweep.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:42:24.446Z",
+      "phase": "sweep-running",
+      "done": null,
+      "total": null,
+      "note": "deployed ec2 backup pre-probe-20270102T083846Z; /probe 200 loopback, public unauth 303 to auth; sweep probe-20270102-083901 running paced catalog518 answered18/29 liveness at 08:42utc substituted2; weekly harness-probe.timer Sun04:00UTC; completion report owed when sweep finishes/quota-stops, status at /probe + casu harness probe status. oz eyeball /probe owed.",
+      "state": "running",
+      "next": null
     }
   ],
   "witnesses": [],

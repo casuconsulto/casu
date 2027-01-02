@@ -12,9 +12,9 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2026-12-31T08:36:08.571Z",
-  "closed": null,
+  "closed": "2027-01-02T08:35:18.212Z",
   "turns": [],
   "actions": [],
   "progress": [
@@ -137,5 +137,50 @@
       "overBudget": false,
       "at": "2026-12-31T08:36:11.140Z"
     }
-  ]
+  ],
+  "reconcileEvidence": {
+    "outcome": "closed-landed",
+    "class": "landed",
+    "evidence": [
+      "meter complete 5/5"
+    ],
+    "trigger": "legacy-ownerless",
+    "at": "2027-01-02T08:35:18.212Z",
+    "owner": null
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "reconciled landed: meter complete 5/5",
+    "at": "2027-01-02T08:35:18.212Z",
+    "via": "legacy-ownerless"
+  },
+  "progressFeed": {
+    "terminal": "done (reconciled landed: meter complete 5/5)",
+    "records": [
+      "tx:tx-b0904becc217"
+    ]
+  },
+  "summary": {
+    "id": "tx-b0904becc217",
+    "kind": "task",
+    "title": "rag scan/propose portable slice 1",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

@@ -12,7 +12,7 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "suspended",
   "opened": "2026-12-31T08:54:44.896Z",
   "closed": null,
   "turns": [],
@@ -83,5 +83,42 @@
       "overBudget": false,
       "at": "2026-12-31T08:54:49.987Z"
     }
-  ]
+  ],
+  "reconcileEvidence": {
+    "outcome": "suspended-resumable",
+    "class": "resumable",
+    "evidence": [
+      "0 turns, 0 actions, 1 progress, 0 touched files"
+    ],
+    "trigger": "legacy-ownerless",
+    "at": "2027-01-02T08:35:18.942Z",
+    "owner": null
+  },
+  "stateBeforeSuspend": "open",
+  "suspendedAt": "2027-01-02T08:35:18.942Z",
+  "suspendReason": "legacy-ownerless: resumable, owner unknown",
+  "resumeCondition": "resume explicitly when work continues",
+  "summary": {
+    "id": "tx-5e368822c819",
+    "kind": "task",
+    "title": "history lifecycle job",
+    "state": "suspended",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }
