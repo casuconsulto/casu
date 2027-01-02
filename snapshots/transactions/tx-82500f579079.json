@@ -1,0 +1,364 @@
+{
+  "id": "tx-82500f579079",
+  "kind": "feature",
+  "lifecycleType": "feature",
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump slice 9 gba reader behavioral spec",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T21:26:19.858Z",
+  "closed": "2027-01-01T21:30:31.166Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T21:26:21.493Z",
+      "phase": "reader",
+      "done": null,
+      "total": null,
+      "note": "gba behavioral spec drafting, clean-room, no src consulted",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T21:30:26.301Z",
+      "phase": "reader",
+      "done": null,
+      "total": null,
+      "note": "spec committed bb7b9ce 1391 lines, pushed; awaiting builder/verifier",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [
+    "/dev/null"
+  ],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:26:19.859Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 73
+      },
+      "ms": 16.82,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:26:19.876Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:26:19.877Z"
+    },
+    {
+      "binding": "global.exec-record",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "exec.post"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:29:22.223Z"
+    },
+    {
+      "binding": "global.registry-snapshot-refresh",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.modified",
+                "params": {
+                  "glob": "**/registry.json"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "snapshot.stale",
+                "params": {},
+                "applicable": true,
+                "verdict": true
+              }
+            ]
+          }
+        ]
+      },
+      "action": "snapshot.refresh",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.52,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:29:22.224Z"
+    },
+    {
+      "binding": "global.new-python-justify",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.created",
+                "params": {
+                  "glob": "**/*.py"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "lang.new-python-justified",
+                "params": {},
+                "applicable": false,
+                "verdict": false
+              }
+            ]
+          }
+        ]
+      },
+      "action": "lang.python-justify",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.38,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:29:22.225Z"
+    },
+    {
+      "binding": "global.exec-record",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "record",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "recorded": true,
+        "hook": "exec.post"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:30:31.061Z"
+    },
+    {
+      "binding": "global.registry-snapshot-refresh",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.modified",
+                "params": {
+                  "glob": "**/registry.json"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "snapshot.stale",
+                "params": {},
+                "applicable": true,
+                "verdict": true
+              }
+            ]
+          }
+        ]
+      },
+      "action": "snapshot.refresh",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:30:31.062Z"
+    },
+    {
+      "binding": "global.new-python-justify",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "op": "all",
+            "verdict": false,
+            "children": [
+              {
+                "id": "file.created",
+                "params": {
+                  "glob": "**/*.py"
+                },
+                "applicable": true,
+                "verdict": false
+              },
+              {
+                "id": "lang.new-python-justified",
+                "params": {},
+                "applicable": false,
+                "verdict": false
+              }
+            ]
+          }
+        ]
+      },
+      "action": "lang.python-justify",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 0.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:30:31.062Z"
+    },
+    {
+      "binding": "feature.push-discharges",
+      "hook": "exec.post",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "git.pushed",
+            "params": {},
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "seal-summary",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "summary": {
+          "tx": "tx-82500f579079",
+          "actions": 0,
+          "turns": 0,
+          "dischargedBy": "git push origin main"
+        }
+      },
+      "ms": 103.54,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:30:31.166Z"
+    }
+  ],
+  "dischargedBy": "git push origin main",
+  "sealSummary": {
+    "tx": "tx-82500f579079",
+    "actions": 0,
+    "turns": 0,
+    "dischargedBy": "git push origin main"
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "[object Object]",
+    "at": "2027-01-01T21:30:31.166Z",
+    "via": "exec.post"
+  },
+  "progressFeed": {
+    "terminal": "done (tx sealed by exec.post)",
+    "records": [
+      "tx:tx-82500f579079"
+    ]
+  }
+}

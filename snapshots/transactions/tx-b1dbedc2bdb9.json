@@ -1,0 +1,255 @@
+{
+  "id": "tx-b1dbedc2bdb9",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "dkc sprites deeper oam",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/corebump-sprites",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T00:46:34.545Z",
+  "closed": "2027-01-02T00:49:29.725Z",
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:46:34.547Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 28
+      },
+      "ms": 23.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:46:34.571Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:46:34.571Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydpf7ge-uu7aud"
+      },
+      "ms": 0.61,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:29.727Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydpf7gf-iokglk"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:29.727Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydpf7gf-39hlld"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:29.727Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 31
+      },
+      "ms": 25.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:29.752Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:29.753Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-b1dbedc2bdb9",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "obsel name base fix deployed dev d08115e",
+    "at": "2027-01-02T00:49:29.725Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: obsel name base fix deployed dev d08115e",
+    "records": [
+      "tx:tx-b1dbedc2bdb9"
+    ]
+  },
+  "summary": {
+    "id": "tx-b1dbedc2bdb9",
+    "kind": "task",
+    "title": "dkc sprites deeper oam",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

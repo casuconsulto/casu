@@ -1,0 +1,124 @@
+{
+  "id": "tx-8285561f1700",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "env-router arbitrary commit lazy serving",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/deploy-budget",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 16,
+    "surfaced": 10,
+    "omitted": 6,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T00:49:51.574Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.23,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:51.577Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 34
+      },
+      "ms": 26.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:51.603Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.78,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:49:51.604Z"
+    }
+  ]
+}

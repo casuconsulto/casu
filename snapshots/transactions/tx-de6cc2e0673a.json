@@ -1,0 +1,118 @@
+{
+  "id": "tx-de6cc2e0673a",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump gb+nes audio underrun: toolsession state-encode per quantum",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [
+    "audio"
+  ],
+  "inferredTypes": [
+    "audio"
+  ],
+  "conventions": {
+    "task_types": [
+      "audio"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "mp3-only-derived-audio",
+      "ios-audio-file-type",
+      "up-service-clean-urls",
+      "waveform-48-peaks"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-01T21:40:36.353Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:audio"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:40:36.354Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 79
+      },
+      "ms": 17.25,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:40:36.372Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:40:36.372Z"
+    }
+  ]
+}

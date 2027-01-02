@@ -1,0 +1,297 @@
+{
+  "id": "tx-efa59c289970",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "deploy corebump dev 729b169",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 16,
+    "surfaced": 10,
+    "omitted": 6,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T23:37:20.949Z",
+  "closed": "2027-01-01T23:38:28.459Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T23:37:23.091Z",
+      "phase": "deploying",
+      "done": null,
+      "total": null,
+      "note": "clean main 729b169 verified; casu deploy corebump dev",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:38:28.153Z",
+      "phase": "verifying",
+      "done": 1,
+      "total": 1,
+      "note": "dev token commit=729b169, bundle accumulateAudio+windowYCondition, pill dev 729b169; prod untouched",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:37:20.950Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 106
+      },
+      "ms": 126.78,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:37:21.077Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.67,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:37:21.078Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmvvfw-gi69vx"
+      },
+      "ms": 2.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:38:28.462Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmvvfy-aweu23"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:38:28.462Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmvvfy-hixlb1"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:38:28.462Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 109
+      },
+      "ms": 105.25,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:38:28.567Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.41,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:38:28.568Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-efa59c289970",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "corebump dev deployed 729b169; token+bundle+pill verified live via ?env=dev; prod untouched",
+    "at": "2027-01-01T23:38:28.459Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: corebump dev deployed 729b169; token+bundle+pill verified live via ?env=dev; prod untouched",
+    "records": [
+      "tx:tx-efa59c289970"
+    ]
+  },
+  "summary": {
+    "id": "tx-efa59c289970",
+    "kind": "task",
+    "title": "deploy corebump dev 729b169",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

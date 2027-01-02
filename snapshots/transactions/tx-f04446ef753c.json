@@ -1,0 +1,297 @@
+{
+  "id": "tx-f04446ef753c",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "deploy corebump dev 729b169 gb apu",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/corebump-apu",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 16,
+    "surfaced": 10,
+    "omitted": 6,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T23:34:10.707Z",
+  "closed": "2027-01-01T23:36:17.032Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T23:34:43.356Z",
+      "phase": "deploying",
+      "done": null,
+      "total": null,
+      "note": "retry with --source /tmp/corebump-apu; first deploy sourced registry path, token commit=3799ae1",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:36:16.127Z",
+      "phase": "blocked",
+      "done": null,
+      "total": null,
+      "note": "casu --source does not reach driver; driver deploys registry ~/workspace/corebump dirty bc84be1, token commit!=729b169",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:34:10.709Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 100
+      },
+      "ms": 18.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:34:10.727Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:34:10.727Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmt216-hwjttj"
+      },
+      "ms": 1.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:36:17.035Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmt217-0f8q6p"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:36:17.035Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmt217-79uj7o"
+      },
+      "ms": 0.06,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:36:17.036Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 106
+      },
+      "ms": 84.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:36:17.120Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:36:17.121Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-f04446ef753c",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "blocked: dev deployed twice via casu but driver source is registry workspace tree, not /tmp/corebump-apu; token commit bc84be1 not 729b169; prod untouched",
+    "at": "2027-01-01T23:36:17.032Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: blocked: dev deployed twice via casu but driver source is registry workspace tree, not /tmp/corebump-apu; token commit bc84be1 not 729b169; prod untouched",
+    "records": [
+      "tx:tx-f04446ef753c"
+    ]
+  },
+  "summary": {
+    "id": "tx-f04446ef753c",
+    "kind": "task",
+    "title": "deploy corebump dev 729b169 gb apu",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

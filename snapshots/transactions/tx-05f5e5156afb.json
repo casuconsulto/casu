@@ -1,0 +1,288 @@
+{
+  "id": "tx-05f5e5156afb",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump library scan finish push+ec2+dev deploy",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/corebump-libscan",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 16,
+    "surfaced": 10,
+    "omitted": 6,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T23:57:28.425Z",
+  "closed": "2027-01-02T00:07:09.523Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T00:07:08.730Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "pushed ee9745e, ec2 service updated+watch proved, dev deployed clean origin head f88cd92 token+pill verified",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:57:28.427Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 1
+      },
+      "ms": 83.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:57:28.510Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:57:28.511Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydnwrf8-nvg521"
+      },
+      "ms": 0.61,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:07:09.525Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydnwrf9-4aw4j4"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:07:09.525Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydnwrf9-rmxptf"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:07:09.525Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 10
+      },
+      "ms": 75.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:07:09.600Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.57,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:07:09.601Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-05f5e5156afb",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "corebump library scan finish: ee9745e pushed, ec2 corebump-library updated/restarted/catalog verified, dev deployed clean origin head f88cd92",
+    "at": "2027-01-02T00:07:09.523Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: corebump library scan finish: ee9745e pushed, ec2 corebump-library updated/restarted/catalog verified, dev deployed clean origin head f88cd92",
+    "records": [
+      "tx:tx-05f5e5156afb"
+    ]
+  },
+  "summary": {
+    "id": "tx-05f5e5156afb",
+    "kind": "task",
+    "title": "corebump library scan finish push+ec2+dev deploy",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

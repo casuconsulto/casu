@@ -1,0 +1,274 @@
+{
+  "id": "tx-e5cf395be7d5",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "battery graph widgets scale/layout fix v1.0.1",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T00:56:11.007Z",
+  "closed": "2027-01-02T01:08:01.208Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T01:01:33.457Z",
+      "phase": "deploy",
+      "done": 3,
+      "total": 4,
+      "note": "v1.0.1 committed casu 7e181ef specs afcec97 preview+prod deploy",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:08:00.414Z",
+      "phase": "verify",
+      "done": 4,
+      "total": 4,
+      "note": "v1.0.1 prod+preview token verified, pins forwarded, authed shape-only, unauth 401, throwaways revoked",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:56:11.009Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 34
+      },
+      "ms": 42.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:56:11.051Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.64,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:56:11.052Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydq312x-6bw1f1"
+      },
+      "ms": 0.9,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:08:01.210Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydq312y-03fjgo"
+      },
+      "ms": 0.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:08:01.210Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydq312y-6ecgi4"
+      },
+      "ms": 0.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:08:01.210Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 6
+      },
+      "ms": 2603.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:08:03.814Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.93,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:08:03.817Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-e5cf395be7d5",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "battery graph v1.0.1 single-graph full height live prod+preview",
+    "at": "2027-01-02T01:08:01.208Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: battery graph v1.0.1 single-graph full height live prod+preview",
+    "records": [
+      "tx:tx-e5cf395be7d5"
+    ]
+  },
+  "summary": {
+    "id": "tx-e5cf395be7d5",
+    "kind": "task",
+    "title": "battery graph widgets scale/layout fix v1.0.1",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

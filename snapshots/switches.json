@@ -1,7 +1,7 @@
 {
   "kind": "casu-snapshot-switches",
   "gap": "g6",
-  "generated_at": "2026-12-31T21:58:27Z",
+  "generated_at": "2027-01-02T01:16:24Z",
   "live": true,
   "source": "deploy-budget driver/switch.py status -> GET api.casuconsulto.click/budget/switch (bearer inside switch.py, never read by casu); positions only, flip reasons/by omitted",
   "counts": {

@@ -1,0 +1,333 @@
+{
+  "id": "tx-8cfba47e843d",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "scriptable adapter bootstrap + manifest + counts widget",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 16,
+    "surfaced": 10,
+    "omitted": 6,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T21:50:00.331Z",
+  "closed": "2027-01-01T23:25:47.064Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T21:50:05.074Z",
+      "phase": "design",
+      "done": 1,
+      "total": 5,
+      "note": "enrollment: on-phone device secret + pairing code oz relays, admin-gated approve, hmac-signed token to keychain; manifest+script auth-gated on casu-api",
+      "state": "running",
+      "next": "spec amendment + registry scriptable rendering + counts component"
+    },
+    {
+      "at": "2027-01-01T21:53:31.103Z",
+      "phase": "build",
+      "done": 3,
+      "total": 5,
+      "note": "spec afcf87e, casu c17691f, deploy-budget registry; tests 51/51 scriptable+components+api-verbs+mail",
+      "state": "running",
+      "next": "deploy casu-api preview then prod via driver"
+    },
+    {
+      "at": "2027-01-01T22:06:51.010Z",
+      "phase": "deploy",
+      "done": 4,
+      "total": 5,
+      "note": "preview deployed token-verified; manifest script_url internal-origin bug found in live flow, fix e0ee62a; ssh egress resetting on redeploy, retrying",
+      "state": "running",
+      "next": "redeploy preview, full live flow, then prod service channel"
+    },
+    {
+      "at": "2027-01-01T22:24:26.219Z",
+      "phase": "deploy",
+      "done": 4,
+      "total": 5,
+      "note": "preview live full flow proven (enroll/approve/token/manifest/script/pin-rollback/restore/revoke/401); prod deploy blocked: ec2 sshd connection-reset since ~15:57 cst, refused from cloudzy too, api services up; fix e0ee62a+bootstrap ebe8072 committed",
+      "state": "blocked",
+      "next": "when ec2 ssh returns: driver deploy casu-api preview+service, verify prod unauth 401 + health, hand oz bootstrap paste"
+    },
+    {
+      "at": "2027-01-01T23:23:02.010Z",
+      "phase": "deploy",
+      "done": 4,
+      "total": 5,
+      "note": "resume: ec2 ssh fixed per oz 17:21, prod health configured:false verified, deploying preview then prod",
+      "state": "running",
+      "next": "driver deploy casu-api preview+service, verify acceptance"
+    },
+    {
+      "at": "2027-01-01T23:25:46.510Z",
+      "phase": "verify",
+      "done": 5,
+      "total": 5,
+      "note": "prod health configured:true, unauth manifest+script 401, prod token casu-api-3bcp732uus6ml4h4jlgy4zw5gy live, preview token casu-api-c7iriwlmogfruc3lam7dxbotz4 live, bootstrap byte-identical to source",
+      "state": "done",
+      "next": "oz paste + pairing code + phone render eyeball"
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-8cfba47e843d already terminal (done: prod health configured:true, unauth manifest+script 401, prod token casu-api-3bcp732uus6ml4h4jlgy4zw5gy live, preview token casu-api-c7iriwlmogfruc3lam7dxbotz4 live, bootstrap byte-identical to source), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:50:00.374Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 79
+      },
+      "ms": 321.69,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:50:00.695Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 3.19,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T21:50:00.699Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmfjy1-9lve29"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:25:47.065Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmfjy1-3g4cke"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:25:47.065Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydmfjy1-o6vxzl"
+      },
+      "ms": 0.06,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:25:47.065Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 100
+      },
+      "ms": 34.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:25:47.099Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.44,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:25:47.100Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-8cfba47e843d",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "scriptable counts widget live prod+preview, driver tokens verified, enrollment pairing ready; owed oz phone render eyeball",
+    "at": "2027-01-01T23:25:47.064Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-8cfba47e843d",
+    "kind": "task",
+    "title": "scriptable adapter bootstrap + manifest + counts widget",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

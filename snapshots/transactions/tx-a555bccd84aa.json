@@ -1,0 +1,328 @@
+{
+  "id": "tx-a555bccd84aa",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "casu-deck toast route for la.logos take recovery",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu-deck-logos-toast",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-01T23:22:23.051Z",
+  "closed": "2027-01-01T23:45:19.869Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T23:22:25.768Z",
+      "phase": "locating",
+      "done": null,
+      "total": null,
+      "note": "fresh worktree logos-toast-route at origin/main 23e5199",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:23:00.908Z",
+      "phase": "implementing",
+      "done": null,
+      "total": null,
+      "note": "branch in MainWindow.Toasts DispatchToastClick after logia; test via MainWindow+log poll",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:23:25.061Z",
+      "phase": "pr",
+      "done": null,
+      "total": null,
+      "note": "committed ac5b567 pushed logos-toast-route",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:28:57.412Z",
+      "phase": "merging",
+      "done": null,
+      "total": null,
+      "note": "pr 15 ci green run 53215795391 core 952 wpf 717",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:33:33.957Z",
+      "phase": "publish-failed",
+      "done": null,
+      "total": null,
+      "note": "main run 633 publish step failed, investigating",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:34:36.146Z",
+      "phase": "selection-fix",
+      "done": null,
+      "total": null,
+      "note": "select_components honors declared module inputs; local tests ok",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:39:47.049Z",
+      "phase": "merging-fix",
+      "done": null,
+      "total": null,
+      "note": "pr 16 ci green run 53217069026",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:45:18.826Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "snapshot 635 published edge 24354a9, main ci green",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-a555bccd84aa already terminal (done: snapshot 635 published edge 24354a9, main ci green), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:22:23.052Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 94
+      },
+      "ms": 24.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:22:23.077Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.53,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:22:23.077Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydn4ovy-ijr2il"
+      },
+      "ms": 4.32,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:45:19.874Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydn4ow2-mtrm2v"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:45:19.874Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydn4ow2-uh6hz2"
+      },
+      "ms": 0.07,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:45:19.874Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 6
+      },
+      "ms": 4424.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:45:24.299Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 8.67,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:45:24.308Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-a555bccd84aa",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "logos toast route merged pr15 ac5b567/2e5b6ac; selection fix pr16 31bb322/24354a9; snapshot 635 published",
+    "at": "2027-01-01T23:45:19.869Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-a555bccd84aa",
+    "kind": "task",
+    "title": "casu-deck toast route for la.logos take recovery",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

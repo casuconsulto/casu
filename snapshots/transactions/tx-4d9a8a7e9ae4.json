@@ -1,0 +1,120 @@
+{
+  "id": "tx-4d9a8a7e9ae4",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump header routing + mbc2",
+  "parent": null,
+  "chat": null,
+  "path": "/tmp/corebump-mbc2",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-01T23:57:13.303Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T00:00:10.111Z",
+      "phase": "implement",
+      "done": null,
+      "total": null,
+      "note": "mbc2/mbc5-dmg/header-routing started in /tmp/corebump-mbc2",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T00:11:40.417Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "mbc2/mbc5/header-routing pushed 290e9aa, dev deployed clean, catalog refused 101->60",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.21,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:57:13.305Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 1
+      },
+      "ms": 229.58,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:57:13.535Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 5.05,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:57:13.540Z"
+    }
+  ]
+}

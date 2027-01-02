@@ -1,0 +1,288 @@
+{
+  "id": "tx-8a9d89646485",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "decisions drift: supersede 5, deploy doctrine conventions-only",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy"
+  ],
+  "inferredTypes": [
+    "deploy"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy"
+    ],
+    "matched": 16,
+    "surfaced": 10,
+    "omitted": 6,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T00:31:58.061Z",
+  "closed": "2027-01-02T00:33:45.312Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T00:33:37.139Z",
+      "phase": "adjudication",
+      "done": 6,
+      "total": 6,
+      "note": "5 drift promoted/superseded, deploy core trimmed to conventions pointer, stale candidate rejected with exclusion, rendered, doctor clean, review drift 0",
+      "state": "running",
+      "next": "commit store+rendered, close tx"
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy"
+      },
+      "ms": 0.89,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:31:58.065Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 16
+      },
+      "ms": 128.63,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:31:58.193Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.8,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:31:58.194Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydouyqp-lle24y"
+      },
+      "ms": 0.64,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:33:45.314Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydouyqq-40232i"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:33:45.314Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydouyqq-c0bv40"
+      },
+      "ms": 0.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:33:45.314Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 22
+      },
+      "ms": 28.7,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:33:45.343Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.61,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T00:33:45.344Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-8a9d89646485",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "5 drift superseded v2 (prod-direct, new-projects-dev-tier, preview-switch, discussion-first, quick-options); AGENTS deploy bullet trimmed to conventions pointer and core record superseded to match (v3, v2 was a backtick quoting slip corrected same minute); stale long-form candidate rejected with exclusion; rendered rev16; doctor clean 200 current/62 candidates/0 misses; daily review drift 0; committed+pushed casu 92e0e38 (store+rendered only)",
+    "at": "2027-01-02T00:33:45.312Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: 5 drift superseded v2 (prod-direct, new-projects-dev-tier, preview-switch, discussion-first, quick-options); AGENTS deploy bullet trimmed to conventions pointer and core record superseded to match (v3, v2 was a backtick quoting slip corrected same minute); stale long-form candidate rejected with exclusion; rendered rev16; doctor clean 200 current/62 candidates/0 misses; daily review drift 0; committed+pushed casu 92e0e38 (store+rendered only)",
+    "records": [
+      "tx:tx-8a9d89646485"
+    ]
+  },
+  "summary": {
+    "id": "tx-8a9d89646485",
+    "kind": "task",
+    "title": "decisions drift: supersede 5, deploy doctrine conventions-only",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

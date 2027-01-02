@@ -2,14 +2,14 @@
   "kind": "casu-snapshot-dns",
   "gap": "g3",
   "zone": "casuconsulto.click",
-  "generated_at": "2027-01-01T21:19:50Z",
+  "generated_at": "2027-01-02T01:16:20Z",
   "source": "derived from deploy-budget registry.json canonical/preview/dev hosts + known infra/wildcard records (docs/tabula-rasa.md stage4); observed = cloudflare DoH at snapshot time, annotation only",
   "registry": "/home/hatch/workspace/deploy-budget/registry.json",
   "manifest_version": null,
   "residual": "non-derivable from registry: txt (spf/dkim/dmarc/verification), mx, ns/soa, caa, srv records; records for names with no registry property; exact a-vs-cname form and ttls of derived records. porkbun holds zone truth; no porkbun api credential route in docs/env names (checked 2026-12-20) — closing this needs a porkbun api key route or a saved-login browser zone export, then diff against this derived snapshot.",
   "counts": {
-    "records": 70,
-    "wildcard_covered": 207,
+    "records": 71,
+    "wildcard_covered": 209,
     "intentional_no_record": 5,
     "observed_mismatch": 5,
     "unobserved": 0
@@ -26,13 +26,13 @@
     {
       "name": "*.dev.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "wildcard": true,
       "provenance": "wave4 final 2026-12-31: *.dev -> ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -42,13 +42,13 @@
     {
       "name": "*.preview.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "wildcard": true,
       "provenance": "wave4 final 2026-12-31: preview wildcard -> ec2, explicit labels carry certs",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -58,13 +58,13 @@
     {
       "name": "*.toys.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "wildcard": true,
       "provenance": "wave4 final 2026-12-31: *.toys -> ec2 toys-host on_demand",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -74,12 +74,12 @@
     {
       "name": "343.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of ozmos-343/ozmos-343; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -88,16 +88,16 @@
     {
       "name": "add.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of retention-pond/retention-pond; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
           "audio.casuconsulto.click",
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -105,12 +105,12 @@
     {
       "name": "agent.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of agent-onboarding/agent-onboarding; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -119,12 +119,12 @@
     {
       "name": "ai-or-nah.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of ai-or-nah/ai-or-nah; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -133,15 +133,15 @@
     {
       "name": "aohell.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of aohell/aohell; registry v2 prod placement host ec2; also registry prod host of aohell/shell",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -149,15 +149,15 @@
     {
       "name": "api.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "tabula stage4: api -> ec2 box; also registry prod host of lazy-python-host/lazy-python-host; also registry prod host of lazy-node-host/lazy-node-host; also registry prod host of deploy-budget/deploy-budget; also registry prod host of agenda/agenda; also registry prod host of discourse/discourse; also registry prod host of tasks/tasks; also registry prod host of registry/registry; also registry prod host of cads/cads; also registry prod host of ssr-host/ssr-host; also registry prod host of egress-proxy/egress-proxy; also registry prod host of casu-clown/casu-clown; also registry prod host of casu-gitlog/casu-gitlog; also registry prod host of task-flows/task-flows-scheduler",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -165,7 +165,7 @@
     {
       "name": "api.casuconsulto.click:8001",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of kinesys/service; registry v2 prod placement host ec2",
       "observed": {
@@ -177,12 +177,12 @@
     {
       "name": "approve.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of approve/approve; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -191,15 +191,15 @@
     {
       "name": "auth.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of auth/auth; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -207,12 +207,12 @@
     {
       "name": "barback.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of rhymecrafter/rhymecrafter; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -221,15 +221,15 @@
     {
       "name": "blog.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of blog/blog; registry v2 prod placement host ec2; also registry prod host of blog/shell",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -237,12 +237,12 @@
     {
       "name": "casu-shell.toys.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of casu-shell-toy/casu-shell-toy; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -251,12 +251,12 @@
     {
       "name": "casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of projects-hub/projects-hub; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -279,12 +279,12 @@
     {
       "name": "corebump.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of corebump/corebump; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -293,12 +293,12 @@
     {
       "name": "cybergnosis.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of cybergnosis/cybergnosis; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -307,15 +307,15 @@
     {
       "name": "daily.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of daily/daily; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -323,15 +323,15 @@
     {
       "name": "dashboard.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of dashboard/dashboard; registry v2 prod placement host ec2; also registry prod host of dashboard/grammar",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -339,12 +339,12 @@
     {
       "name": "diglet.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of diglet/diglet; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -353,12 +353,12 @@
     {
       "name": "docs.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of docs/docs; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -367,12 +367,12 @@
     {
       "name": "elicit.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of elicit/elicit; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -381,12 +381,12 @@
     {
       "name": "essays.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of essays-reader/essays-reader; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -395,12 +395,12 @@
     {
       "name": "euthymia.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of euthymia/euthymia; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -409,12 +409,12 @@
     {
       "name": "game.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of game/game; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -423,12 +423,12 @@
     {
       "name": "glitch.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of gigglebitch/gigglebitch; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -437,12 +437,12 @@
     {
       "name": "go.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of go/go; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -451,12 +451,12 @@
     {
       "name": "hardchats.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of hardchats/hardchats; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -465,12 +465,12 @@
     {
       "name": "harness.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of harness-gate/harness-gate; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -479,12 +479,12 @@
     {
       "name": "infra.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "wave1 2026-12-31: infra -> ec2; also registry prod host of infra/infra",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -493,12 +493,12 @@
     {
       "name": "ipa.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of ipa-playground/ipa-playground; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -507,12 +507,12 @@
     {
       "name": "journal.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of journal-reader/journal-reader; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -521,12 +521,12 @@
     {
       "name": "kinesys.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of kinesys/kinesys; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -535,7 +535,7 @@
     {
       "name": "living-wiki-explorer.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of living-wiki-explorer/living-wiki-explorer; manifest service ssh_host is ec2",
       "observed": {
@@ -547,12 +547,12 @@
     {
       "name": "lyrics.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of lyrics-database/lyrics-database; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -561,12 +561,12 @@
     {
       "name": "markus-judge.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of markus-judge/markus-judge; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -575,12 +575,12 @@
     {
       "name": "markus.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of markus-mirror/markus-mirror; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -589,12 +589,12 @@
     {
       "name": "metapoiesis.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of metapoiesis/metapoiesis; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -603,28 +603,42 @@
     {
       "name": "music.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of music/music; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
+      },
+      "observed_matches_derived": true
+    },
+    {
+      "name": "ntfy.casuconsulto.click",
+      "type_derived": "A",
+      "target": "44.217.154.1",
+      "box": "ec2",
+      "provenance": "registry prod host of ntfy/ntfy; registry v2 prod placement host ec2",
+      "observed": {
+        "a": [
+          "44.217.154.1"
+        ],
+        "cname": []
       },
       "observed_matches_derived": true
     },
     {
       "name": "orchestration.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of orchestration/orchestration; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -633,12 +647,12 @@
     {
       "name": "output.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of output-explorer/output-explorer; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -647,12 +661,12 @@
     {
       "name": "paste.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of paste/paste; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -661,12 +675,12 @@
     {
       "name": "pentest.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of pentest/pentest; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -675,12 +689,12 @@
     {
       "name": "plates.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of art-plates/art-plates; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -689,12 +703,12 @@
     {
       "name": "polybius.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of polybius/polybius; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -703,7 +717,7 @@
     {
       "name": "poop-structures.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of poop-structures/poop-structures; manifest service ssh_host is ec2",
       "observed": {
@@ -715,12 +729,12 @@
     {
       "name": "preview.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "wave1 2026-12-31: preview -> ec2; also registry prod host of host-router/host-router; also registry prod host of preview-host/preview-host",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -729,12 +743,12 @@
     {
       "name": "ransom.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of ransom/ransom; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -743,12 +757,12 @@
     {
       "name": "rd2000.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of rd2000-image-player/rd2000-image-player; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -757,12 +771,12 @@
     {
       "name": "reaction-prosthesis.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of reaction-prosthesis/reaction-prosthesis; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -771,12 +785,12 @@
     {
       "name": "recomp.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of recomp-launcher/recomp-launcher; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -785,7 +799,7 @@
     {
       "name": "redline.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of redline/redline; manifest service ssh_host is ec2",
       "observed": {
@@ -797,7 +811,7 @@
     {
       "name": "retention-pond-page.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of retention-pond-page/retention-pond-page; manifest service ssh_host is ec2",
       "observed": {
@@ -809,15 +823,15 @@
     {
       "name": "rng.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of rng/rng; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -825,12 +839,12 @@
     {
       "name": "roland-rack.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of roland-rack/roland-rack; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -839,12 +853,12 @@
     {
       "name": "secrets.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of secret-registry/secret-registry; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -853,12 +867,12 @@
     {
       "name": "sigsegv.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of sigsegv/sigsegv; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -867,12 +881,12 @@
     {
       "name": "suno.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of suno-explorer/suno-explorer; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -881,12 +895,12 @@
     {
       "name": "tacitus.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of tacitus/tacitus; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -895,15 +909,15 @@
     {
       "name": "themes.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of themes/themes; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -911,12 +925,12 @@
     {
       "name": "toys.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "wave4 final 2026-12-31: toys -> ec2; also registry prod host of toys-host/toys-host",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -925,12 +939,12 @@
     {
       "name": "trackist.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of trackist/trackist; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -939,12 +953,12 @@
     {
       "name": "tunes.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of player/player; registry v2 prod placement host ec2; also registry prod host of player/shell",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -953,15 +967,15 @@
     {
       "name": "up.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of up/up; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": [
-          "ec2-54-204-96-124.compute-1.amazonaws.com"
+          "ec2-44-217-154-1.compute-1.amazonaws.com"
         ]
       },
       "observed_matches_derived": true
@@ -969,12 +983,12 @@
     {
       "name": "vault.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of vault/vault; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -983,12 +997,12 @@
     {
       "name": "wanderlust-private.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of wanderlust/private; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -997,12 +1011,12 @@
     {
       "name": "wiki.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of wiki/wiki; registry v2 prod placement host ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -1011,12 +1025,12 @@
     {
       "name": "wordspace.casuconsulto.click",
       "type_derived": "A",
-      "target": "54.204.96.124",
+      "target": "44.217.154.1",
       "box": "ec2",
       "provenance": "registry prod host of wordspace/wordspace; manifest service ssh_host is ec2",
       "observed": {
         "a": [
-          "54.204.96.124"
+          "44.217.154.1"
         ],
         "cname": []
       },
@@ -1663,6 +1677,16 @@
       "name": "noctis-remix.preview.casuconsulto.click",
       "covered_by": "*.preview.casuconsulto.click",
       "provenance": "registry noctis-remix/noctis-remix@preview host"
+    },
+    {
+      "name": "ntfy.dev.casuconsulto.click",
+      "covered_by": "*.dev.casuconsulto.click",
+      "provenance": "registry ntfy/ntfy@dev host"
+    },
+    {
+      "name": "ntfy.preview.casuconsulto.click",
+      "covered_by": "*.preview.casuconsulto.click",
+      "provenance": "registry ntfy/ntfy@preview host"
     },
     {
       "name": "offer.dev.casuconsulto.click",

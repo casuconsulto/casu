@@ -1,0 +1,156 @@
+{
+  "id": "tx-b3f3311301a5",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "scriptable status widget + multi-widget plumbing",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-01T23:47:29.987Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-01T23:47:38.101Z",
+      "phase": "design",
+      "done": null,
+      "total": null,
+      "note": "reading scriptable.js/components/tests, architecture settled in brief",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:49:09.902Z",
+      "phase": "build",
+      "done": null,
+      "total": null,
+      "note": "status component + facts/probe + bootstrap parameter/facts cache",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:51:16.244Z",
+      "phase": "test",
+      "done": null,
+      "total": null,
+      "note": "scriptable+components 44 pass; bootstrap file + instructions + spec next",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:52:33.644Z",
+      "phase": "test",
+      "done": null,
+      "total": null,
+      "note": "built+pushed casu f6a7bd6 specs 47f6ef2, 44/44 scriptable+components, deploy owed coordinator, oz re-paste after deploy",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-01T23:59:10.914Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "status v1.0.0 prod live: preview+service driver tokens verified, commit f6a7bd6 token observed, health configured, unauth manifest/facts/script 401; oz re-paste + slot eyeball owed",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T00:22:39.843Z",
+      "phase": "verify",
+      "done": null,
+      "total": null,
+      "note": "all four widgets prod live + host-router restart step; sober pin forwarded 1.0.1->1.1.0; oz re-paste bootstrap rename casu, slots sober-counts/status/today/queue/battery, phone eyeball owed",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:47:29.988Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 4
+      },
+      "ms": 20.36,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:47:30.008Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-01T23:47:30.009Z"
+    }
+  ]
+}
