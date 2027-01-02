@@ -10,6 +10,11 @@ import { fire, staleProposals } from "./tx-lifecycle.js";
 import { logWrite } from "./shell-log.js";
 import { report as progressReport, maybePush, show as progressShow,
   terminalizeForTx } from "./progress.js";
+import { appendAction, autoStatus, buildAction, captureExec,
+  classifyCommand, OutputCapture, pruneExpiredBlobs, recordBypass,
+  scrubCommand }
+  from "./capture-record.js";
+export { autoStatus } from "./capture-record.js";
 
 // lifecycle -> progress (oz 2026-12-31): finishing captures
 // itself. tx close/abort/seal terminalizes bound progress
@@ -446,6 +451,12 @@ export function status(txId, { atMs = Date.now(), staleAfterSeconds = null } = {
     problems: events.filter((e) => e.state === "failed" || e.state === "blocked")
       .map((e) => ({ at: e.at, phase: e.phase, state: e.state, note: e.note })),
     events: events.length, lastEventAt: last?.at || null,
+    actions: (tx.actions || []).length,
+    auto: autoStatus(tx, { nowMs: atMs }),
+    lastConcrete: autoStatus(tx, { nowMs: atMs }).fact?.lastConcrete || null,
+    filesTouched: autoStatus(tx, { nowMs: atMs }).fact?.filesTouched || [],
+    freshnessMs: autoStatus(tx, { nowMs: atMs }).freshnessMs,
+    lastExit: autoStatus(tx, { nowMs: atMs }).fact?.exit ?? null,
     lastEventAgeSeconds: age,
     stale: idle,
     staleAfterSeconds: thresholdMs == null ? null
@@ -876,7 +887,8 @@ export async function refreshScopes(txId, opts = {}) {
   return tx.scopeDiffs;
 }
 
-export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}) {
+export function doAction(txId, { command, provenance, cwd = process.cwd(),
+  retain = false, summary = null } = {}) {
   if (!provenance) throw new Error("refused: action requires provenance");
   const tx = load(txId);
   if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
@@ -888,16 +900,86 @@ export function doAction(txId, { command, provenance, cwd = process.cwd() } = {}
   const repo = snapshotRepo(tx, cwd);
   const scope = repo ? { kind: "repo", root: repo }
     : { kind: "directory", root: SCOPE_ADAPTERS.directory.snapshot(tx, cwd) };
-  const r = spawnSync("bash", ["-c", command], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  const out = (r.stdout || "") + (r.stderr || "");
-  const h = hash(out);
-  ensure(); writeFileSync(join(STORE, "outputs", h), out);
-  const rec = { at: now(), command, provenance, cwd, repo, scope, exit: r.status,
-    outputHash: h, outputSummary: out.split("\n").filter(Boolean)[0]?.slice(0, 200) || "",
-    outputTail: out.slice(-500), flags };
-  tx.actions.push(rec); tx.flags.push(...flags);
+  const started = Date.now();
+  const r = spawnSync("bash", ["-c", command],
+    { cwd, encoding: "buffer", maxBuffer: 16 * 1024 * 1024 });
+  const capture = new OutputCapture({ retain });
+  if (r.stdout) capture.write(r.stdout);
+  if (r.stderr) capture.write(r.stderr);
+  const action = buildAction({ command, cwd, exit: r.status,
+    signal: r.signal || null, durationMs: Date.now() - started,
+    capture, provenance, summary, source: "casu-do" });
+  action.repo = repo; action.scope = scope; action.flags = flags;
+  if (retain) action._retain = true;
+  const rec = appendAction(tx, action, { store: STORE });
+  tx.flags.push(...flags);
   save(tx);
   return rec;
+}
+
+/** streaming do: output never whole-buffered (capture-record). */
+export async function doActionAsync(txId, { command, provenance,
+  cwd = process.cwd(), retain = false, summary = null,
+  onRunning = null } = {}) {
+  if (!provenance) throw new Error("refused: action requires provenance");
+  const tx = load(txId);
+  if (tx.state !== "open") throw new Error(`transaction ${txId} is ${tx.state}`);
+  if (!command) throw new Error("refused: action requires command");
+  const flags = [];
+  const pointer = provenance.match(/[\w./-]+\.md/);
+  if (pointer && !existsSync(join(cwd, pointer[0])) && !existsSync(pointer[0]))
+    flags.push({ class: "warning", kind: "dangling-provenance", detail: pointer[0] });
+  const repo = snapshotRepo(tx, cwd);
+  const scope = repo ? { kind: "repo", root: repo }
+    : { kind: "directory", root: SCOPE_ADAPTERS.directory.snapshot(tx, cwd) };
+  const { capture, exit, signal, durationMs } =
+    await captureExec(command, { cwd, retain, onRunning });
+  const fresh = load(txId);
+  const action = buildAction({ command, cwd, exit, signal, durationMs,
+    capture, provenance, summary, source: "casu-do" });
+  action.repo = repo; action.scope = scope; action.flags = flags;
+  if (retain) action._retain = true;
+  const rec = appendAction(fresh, action, { store: STORE });
+  fresh.flags.push(...flags);
+  save(fresh);
+  return rec;
+}
+
+/** captured action from cash/delegate exec (capture-record):
+ * action arrives scrubbed+glossed from the capture surface;
+ * re-scrubbed here fail-closed before it lands on the tx. */
+export function recordCapturedAction(txId, action = {}) {
+  const tx = load(txId);
+  if (tx.state !== "open")
+    return { recorded: false, reason: `transaction ${txId} is ${tx.state}` };
+  const rec = appendAction(tx, {
+    ...action,
+    command: scrubCommand(action.command || (action.argv || []).join(" ")),
+    argv: undefined,
+  }, { store: STORE });
+  tx.touchedFiles = [...new Set([...(tx.touchedFiles || []),
+    ...(rec.extract?.paths || []), ...(rec.dirtyDelta || [])])];
+  try { pruneExpiredBlobs(STORE); } catch {}
+  save(tx);
+  return { recorded: true, tx: txId, action: rec };
+}
+
+export function recordTxBypass(entry = {}) {
+  return recordBypass(STORE, entry);
+}
+
+/** tx bound to a cash session / delegate job: explicit env id
+ * wins, else owner terminal:<session> / delegate:<job>. */
+export function boundTx({ session = null, job = null,
+  env = process.env } = {}) {
+  if (env.CASU_TX_ID) {
+    try { const t = load(env.CASU_TX_ID);
+      if (t.state === "open") return t; } catch {}
+  }
+  return list().filter((t) => t.state === "open" && t.owner &&
+    ((session && t.owner.type === "terminal" && t.owner.id === session) ||
+     (job && t.owner.type === "delegate" && t.owner.id === job)))
+    .at(-1) || null;
 }
 
 export const repoRoots = (tx) => Object.entries(tx.footprint).filter(([, v]) => v.kind === "repo").map(([k]) => k);
@@ -1306,7 +1388,8 @@ export function bypassDebt({ roots = [], store = STORE } = {}) {
 // footprint/path matches the repo, when git.pushed holds. seal-summary
 // action result recorded; tx sealed without re-running close modules.
 export function execPost({ cwd, command = "", exit = 0, class: cls = null, events = [],
-    duration_ms = null, suppress_auto_log = false, chat = null, txId = null } = {}) {
+    duration_ms = null, suppress_auto_log = false, chat = null, txId = null,
+    capture = null, session = null, job = null, overrideReason = null } = {}) {
   const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
   const root = top.status === 0 ? top.stdout.trim() : cwd;
   const discharged = [];
@@ -1371,7 +1454,25 @@ export function execPost({ cwd, command = "", exit = 0, class: cls = null, event
       }
     } catch { /* ambient only; never break exec.post */ }
   }
-  return { discharged, root, events: events.map((e) => e.kind), shell_log: shellLog };
+  // capture record: bound tx gets the action; no tx + ordinary
+  // write/unknown records a bypass entry (presentation open).
+  let captured = null, bypass = null;
+  const bound = txId ? matchedTx : boundTx({ session, job }) || matchedTx;
+  const gloss = classifyCommand(command);
+  if (capture && bound && bound.state === "open" &&
+      !discharged.includes(bound.id)) {
+    captured = recordCapturedAction(bound.id,
+      { ...capture, cwd, exit, durationMs: duration_ms });
+  } else if (!bound && gloss.enforcement === "warn-record") {
+    bypass = recordTxBypass({ command, class: gloss.class,
+      tier: gloss.tier, cwd, exit, session, job,
+      overrideReason: overrideReason || null });
+  } else if (overrideReason) {
+    bypass = recordTxBypass({ command, class: gloss.class,
+      tier: gloss.tier, cwd, exit, session, job, overrideReason });
+  }
+  return { discharged, root, events: events.map((e) => e.kind),
+    shell_log: shellLog, captured, bypass };
 }
 
 // ---- owner reconcile + legacy classification (spec 1) ----
