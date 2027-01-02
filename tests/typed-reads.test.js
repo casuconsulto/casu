@@ -26,7 +26,14 @@ beforeEach(() => {
   fs.mkdirSync(txStore, { recursive: true });
   const write = (t) => fs.writeFileSync(
     path.join(txStore, `${t.id}.json`), JSON.stringify(t));
-  write(txFixture());
+  write(txFixture({ owner: { type: "terminal", id: "term-1" },
+    progress: [
+      { at: "2027-01-01T00:01:00.000Z", phase: "orient",
+        note: "starting", state: "running", next: "build",
+        done: 0, total: 2 },
+      { at: "2027-01-01T00:02:00.000Z", phase: "building",
+        note: "halfway", state: "running", next: null,
+        done: 1, total: 2 }] }));
   write(txFixture({ id: "tx-closed1", state: "closed",
     title: "done tx", closed: "2027-01-01T01:00:00.000Z",
     sealSummary: "shipped it" }));
@@ -49,6 +56,10 @@ beforeEach(() => {
     "dependencies: `next.md`; `ghost.md`.\n");
   spec("proposed/idea.md",
     "# demo — idea\n\nstatus: proposed, 2027-01-01.\n");
+  spec("proposed/next.md",
+    "# demo — next (proposed twin)\n\nstatus: proposed, 2027-01-01.\n");
+  spec("pending/sub/deep.md",
+    "# demo — deep\n\nstatus: pending, 2027-01-01.\n\nbody text.\n");
 
   vars = { CASU_BASE: "/casu", CASU_HOST_LABEL: "ec2",
     CASU_SCAN_ROOT: tmp,
@@ -94,6 +105,8 @@ test("contract: replicated shapes match cli modules", () => {
 test("gate: unauth 401, unconfigured 503, same facts as facts", async () => {
   const s = createCasuServer(vars);
   for (const p of ["/casu/tx.json", "/casu/tx/tx-abc123.json",
+      "/casu/tx/tx-abc123/history.json",
+      "/casu/spec.json?project=demo&slug=idea",
       "/casu/specs.json?project=demo"]) {
     const r = await call(s, "GET", p);
     expect(r.status).toBe(401);
@@ -149,11 +162,11 @@ test("specs: project graph, blocked/unblocked, unresolved named", async () => {
   const index = await (await call(s, "GET", "/casu/specs.json", token))
     .json();
   expect(index.projects).toEqual([{ project: "demo",
-    counts: { proposed: 1, pending: 2, done: 1 } }]);
+    counts: { proposed: 2, pending: 3, done: 1 } }]);
   const r = await call(s, "GET", "/casu/specs.json?project=demo", token);
   expect(r.status).toBe(200);
   const body = await r.json();
-  expect(body.counts).toEqual({ proposed: 1, pending: 2, done: 1 });
+  expect(body.counts).toEqual({ proposed: 2, pending: 3, done: 1 });
   const bySlug = Object.fromEntries(body.specs.map((x) => [x.slug, x]));
   expect(bySlug.next.unblocked).toBe(true);
   expect(bySlug.next.dependencies[0]).toEqual({ ref: "base.md",
@@ -203,6 +216,93 @@ test("revoked device loses typed reads (gate is store state)", async () => {
   expect((await call(s, "GET", "/casu/tx.json", token)).status).toBe(401);
   expect((await call(s, "GET", "/casu/specs.json", token)).status)
     .toBe(401);
+  expect((await call(s, "GET", "/casu/tx/tx-abc123/history.json", token))
+    .status).toBe(401);
+  expect((await call(s, "GET",
+    "/casu/spec.json?project=demo&slug=idea", token)).status).toBe(401);
+});
+
+test("tx history: events in order, actor from owner, freshness", async () => {
+  const s = createCasuServer(vars);
+  const { token } = await pairedToken(s);
+  const r = await call(s, "GET", "/casu/tx/tx-abc123/history.json", token);
+  expect(r.status).toBe(200);
+  const body = await r.json();
+  expect(body.tx).toEqual({ id: "tx-abc123", title: "fixture tx",
+    state: "open", opened: "2027-01-01T00:00:00.000Z", closed: null,
+    owner: { type: "terminal", id: "term-1" },
+    actor: "terminal:term-1" });
+  expect(body.count).toBe(2);
+  expect(body.events.map((e) => e.phase)).toEqual(["orient", "building"]);
+  expect(body.events[0]).toEqual({ at: "2027-01-01T00:01:00.000Z",
+    phase: "orient", note: "starting", state: "running",
+    next: "build", done: 0, total: 2, actor: "terminal:term-1" });
+  expect(body.freshness.as_of).toBe(body.store.newest_mtime);
+  expect(body.freshness.caveat).toContain("seeded snapshot");
+  // no owner on record -> actor null, never invented; empty is real
+  const closed = await (await call(s, "GET",
+    "/casu/tx/tx-closed1/history.json", token)).json();
+  expect(closed.tx.actor).toBeNull();
+  expect(closed.events).toEqual([]);
+  expect((await call(s, "GET", "/casu/tx/tx-nope99/history.json", token))
+    .status).toBe(404);
+  expect((await call(s, "GET", "/casu/tx/nope/history.json", token))
+    .status).toBe(400);
+});
+
+test("spec content: markdown by path and slug, index, ambiguity", async () => {
+  const s = createCasuServer(vars);
+  const { token } = await pairedToken(s);
+  const byPath = await (await call(s, "GET",
+    "/casu/spec.json?project=demo&path=pending/sub/deep.md", token)).json();
+  expect(byPath.ok).toBe(true);
+  expect(byPath.spec).toMatchObject({ project: "demo", state: "pending",
+    path: "pending/sub/deep.md", slug: "deep", title: "demo — deep",
+    status: "pending", source: "server-local specs tree" });
+  expect(byPath.spec.markdown).toContain("body text.");
+  expect(byPath.spec.updated).toBeTruthy();
+  expect(byPath.spec.bytes).toBeGreaterThan(0);
+  expect(byPath.freshness.caveat).toContain("not live vm state");
+  const bySlug = await (await call(s, "GET",
+    "/casu/spec.json?project=demo&slug=idea", token)).json();
+  expect(bySlug.spec.path).toBe("proposed/idea.md");
+  expect(bySlug.spec.state).toBe("proposed");
+  const index = await (await call(s, "GET",
+    "/casu/spec.json?project=demo&slug=index", token)).json();
+  expect(index.spec.path).toBe("index.md");
+  expect(index.spec.state).toBe("index");
+  const amb = await call(s, "GET",
+    "/casu/spec.json?project=demo&slug=next", token);
+  expect(amb.status).toBe(409);
+  expect((await amb.json()).matches.sort())
+    .toEqual(["pending/next.md", "proposed/next.md"]);
+  expect((await call(s, "GET",
+    "/casu/spec.json?project=demo&slug=ghost", token)).status).toBe(404);
+  expect((await call(s, "GET",
+    "/casu/spec.json?project=nope&slug=idea", token)).status).toBe(404);
+  expect((await call(s, "GET", "/casu/spec.json?project=demo", token))
+    .status).toBe(400);
+  expect((await call(s, "GET", "/casu/spec.json", token)).status).toBe(400);
+});
+
+test("spec content: traversal refused, symlink escape refused", async () => {
+  const s = createCasuServer(vars);
+  const { token } = await pairedToken(s);
+  for (const p of ["../index.md", "pending/../../index.md",
+      "/etc/passwd", "pending/deep.txt", "other/x.md",
+      "pending\\sub\\deep.md", "..%2findex.md"]) {
+    const r = await call(s, "GET",
+      `/casu/spec.json?project=demo&path=${encodeURIComponent(p)}`, token);
+    expect(r.status).toBe(400);
+  }
+  const outside = path.join(tmp, "outside.md");
+  fs.writeFileSync(outside, "# outside\n");
+  fs.symlinkSync(outside,
+    path.join(tmp, "specs", "demo", "pending", "escape.md"));
+  const esc = await call(s, "GET",
+    "/casu/spec.json?project=demo&path=pending/escape.md", token);
+  expect(esc.status).toBe(400);
+  expect((await esc.json()).error).toContain("escapes");
 });
 
 test("dependencies parse: refs vs prose", () => {

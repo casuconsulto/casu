@@ -481,7 +481,7 @@ export function createCasuServer(vars = {}, opts = {}) {
         '/audit/history.json', '/registry-doctor.json',
         '/logs/events.json', '/logs/problems.json', '/logs/kinds.json',
         '/logs/query.json', '/logs/event.json',
-        '/egress/', '/egress/health', '/egress/fetch', '/mail/health', '/mail/status', '/mail/messages', '/mail/search', '/scriptable/health', '/scriptable/manifest.json', '/components/discover', '/components/negotiate', '/components/render', '/components/act', '/tx.json', '/tx/<id>.json', '/specs.json']
+        '/egress/', '/egress/health', '/egress/fetch', '/mail/health', '/mail/status', '/mail/messages', '/mail/search', '/scriptable/health', '/scriptable/manifest.json', '/components/discover', '/components/negotiate', '/components/render', '/components/act', '/tx.json', '/tx/<id>.json', '/tx/<id>/history.json', '/specs.json', '/spec.json']
         .map((e) => base() + e) };
   }
 

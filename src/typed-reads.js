@@ -7,8 +7,12 @@
  *
  *   GET /casu/tx.json?state=open&limit=&offset=&include_test=1
  *   GET /casu/tx/<id>.json
+ *   GET /casu/tx/<id>/history.json  (progress events, in order)
  *   GET /casu/specs.json?project=<slug>
  *   GET /casu/specs.json            (project index + counts)
+ *   GET /casu/spec.json?project=<slug>&path=<state/.../x.md>
+ *   GET /casu/spec.json?project=<slug>&slug=<spec-slug>
+ *     (actual spec markdown body; explorer v2, oz 2027-01-02)
  *
  * records are cli-shape: tx list rows are the lean projection
  * `casu tx list` prints, tx/<id> is the `casu tx show` story
@@ -25,7 +29,11 @@
  * (503, named), never an empty list claiming nothing exists;
  * a present-but-empty store is a real empty. every payload
  * names source + store freshness (newest record mtime) so a
- * seeded snapshot cannot pose as live vm state. javascript/bun.
+ * seeded snapshot cannot pose as live vm state. the stores
+ * reach the box as manifest sync sets (casu-api prod+preview)
+ * and scripts/publish-typed-reads.js re-syncs them between
+ * deploys; freshness.as_of is the newest record mtime either
+ * way. javascript/bun.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -40,6 +48,17 @@ export const txStoreOf = (vars = {}) => vars.CASU_TX_STORE ||
   path.join(moduleDir, "..", "snapshots", "transactions");
 export const specsDirOf = (vars = {}) => vars.CASU_SPECS_DIR ||
   path.join(moduleDir, "..", "specs");
+
+/** freshness label on every payload: seeded snapshot, as-of
+ * the newest record mtime, never posed as live vm state. */
+export const freshnessOf = (newestMtime, now = () => Date.now()) => ({
+  as_of: newestMtime || null,
+  age_seconds: newestMtime
+    ? Math.max(0, Math.round((now() - Date.parse(newestMtime)) / 1000))
+    : null,
+  caveat: "seeded snapshot synced from the vm (deploy sync set " +
+    "or publish-typed-reads); as-of newest record mtime, " +
+    "not live vm state" });
 
 // ---------- tx records (cli shape, replicated) ----------
 
@@ -97,6 +116,9 @@ export function txStoryRecord(t = {}) {
     closeResults: t.closeResults || [], flags: t.flags || [],
     firings: t.firings || [], progressFeed: t.progressFeed || null,
     staleProposal: t.staleProposal || null, summary: t.summary || null,
+    owner: t.owner || null,
+    reconcileEvidence: t.reconcileEvidence || null,
+    idleMark: t.idleMark || null,
     test: isTestTxRecord(t) };
 }
 
@@ -146,6 +168,7 @@ export function txListPayload(vars, params, now = () => Date.now()) {
     store: { records: read.rows.length,
       excluded_test: read.rows.length - all.length,
       unparseable: read.bad, newest_mtime: read.newest_mtime },
+    freshness: freshnessOf(read.newest_mtime, now),
     state, counts: { total: filtered.length, by_state: byState },
     limit, offset,
     records: filtered.slice(offset, offset + limit).map(leanTx) } };
@@ -173,6 +196,7 @@ export function txShowPayload(vars, id, now = () => Date.now()) {
   return { status: 200, body: { ok: true,
     source: "server-local tx store", generated_at: iso(now),
     store: { newest_mtime: fs.statSync(p).mtime.toISOString() },
+    freshness: freshnessOf(fs.statSync(p).mtime.toISOString(), now),
     record: txStoryRecord(record) } };
 }
 
@@ -298,10 +322,16 @@ export function specsPayload(vars, params, now = () => Date.now()) {
       source: "server-local specs tree", generated_at: iso(now) } };
   const project = params.get("project") || null;
   if (!project) {
+    const reads = projects.map((name) => ({ name,
+      read: readProjectSpecs(specsDir, name) }));
+    const newest = reads.map((r) => r.read.newest_mtime)
+      .filter(Boolean).sort().at(-1) || null;
     return { status: 200, body: { ok: true,
       source: "server-local specs tree", generated_at: iso(now),
-      projects: projects.map((name) => ({ project: name,
-        counts: readProjectSpecs(specsDir, name).counts })) } };
+      store: { newest_mtime: newest },
+      freshness: freshnessOf(newest, now),
+      projects: reads.map((r) => ({ project: r.name,
+        counts: r.read.counts })) } };
   }
   if (!/^[\w-]+$/.test(project) || !projects.includes(project))
     return { status: 404, body: { ok: false,
@@ -311,8 +341,132 @@ export function specsPayload(vars, params, now = () => Date.now()) {
   return { status: 200, body: { ok: true, project,
     source: "server-local specs tree", generated_at: iso(now),
     store: { newest_mtime: read.newest_mtime },
+    freshness: freshnessOf(read.newest_mtime, now),
     counts: read.counts, specs: read.specs, indexes: read.indexes,
     graph: read.graph, unresolved: read.unresolved } };
+}
+
+/** tx history: progress events in recorded order (explorer
+ * v2). actor is the tx owner when the record carries one,
+ * else null — records have no per-event actor and none is
+ * invented. */
+export function txHistoryPayload(vars, id, now = () => Date.now()) {
+  if (!/^tx-[\w-]+$/.test(id))
+    return { status: 400, body: { ok: false,
+      error: `bad tx id: ${id} (expected tx-<id>)` } };
+  const store = txStoreOf(vars);
+  if (!fs.existsSync(store))
+    return { status: 503, body: { ok: false,
+      error: `tx store unavailable: ${store} not present on this host`,
+      source: "server-local tx store", generated_at: iso(now) } };
+  const p = path.join(store, `${id}.json`);
+  if (!fs.existsSync(p))
+    return { status: 404, body: { ok: false,
+      error: `unknown transaction ${id}` } };
+  let record;
+  try { record = JSON.parse(fs.readFileSync(p, "utf8")); }
+  catch (e) {
+    return { status: 503, body: { ok: false,
+      error: `tx record unreadable: ${id} (${e.name})` } };
+  }
+  const owner = record.owner && typeof record.owner === "object"
+    ? record.owner : null;
+  const actor = owner
+    ? `${owner.type || "owner"}:${owner.id || ""}`.replace(/:$/, "")
+    : null;
+  const events = (record.progress || []).map((e) => ({
+    at: e.at || null, phase: e.phase || null,
+    note: e.note || null, state: e.state || null,
+    next: e.next || null,
+    done: e.done ?? null, total: e.total ?? null, actor }));
+  const newest = fs.statSync(p).mtime.toISOString();
+  return { status: 200, body: { ok: true,
+    source: "server-local tx store", generated_at: iso(now),
+    store: { newest_mtime: newest },
+    freshness: freshnessOf(newest, now),
+    tx: { id: record.id, title: record.title || "",
+      state: record.state, opened: record.opened || null,
+      closed: record.closed || null, owner, actor },
+    count: events.length, events } };
+}
+
+/** spec content: the actual markdown body (explorer v2).
+ * addressed by project + path (<state>/.../x.md, or the
+ * project-root index.md) or project + slug. traversal guard:
+ * project must be a known modular project, path must be a
+ * .md under a lifecycle dir (or root index.md) with no ..
+ * segment, and the realpath must stay inside the project
+ * root — symlinks out are refused, named. */
+export function specContentPayload(vars, params, now = () => Date.now()) {
+  const specsDir = specsDirOf(vars);
+  const projects = specProjects(specsDir);
+  if (projects === null)
+    return { status: 503, body: { ok: false,
+      error: `specs store unavailable: ${specsDir} not present on this host`,
+      source: "server-local specs tree", generated_at: iso(now) } };
+  const project = params.get("project") || null;
+  if (!project)
+    return { status: 400, body: { ok: false,
+      error: "spec content needs ?project=<slug>&path=<state/.../x.md> (or &slug=<spec-slug>)",
+      projects } };
+  if (!/^[\w-]+$/.test(project) || !projects.includes(project))
+    return { status: 404, body: { ok: false,
+      error: `unknown specs project: ${project} (known: ${projects.join(", ") || "none"})`,
+      projects } };
+  const root = path.join(specsDir, project);
+  let rel = params.get("path") || null;
+  const slug = params.get("slug") || null;
+  if (!rel && slug) {
+    if (!/^[\w-]+$/.test(slug))
+      return { status: 400, body: { ok: false,
+        error: `bad spec slug: ${slug}` } };
+    const read = readProjectSpecs(specsDir, project);
+    const matches = [...read.specs, ...read.indexes]
+      .filter((s) => s.slug === slug).map((s) => s.path);
+    if (slug === "index" && fs.existsSync(path.join(root, "index.md")))
+      matches.push("index.md");
+    if (!matches.length)
+      return { status: 404, body: { ok: false,
+        error: `unknown spec slug in ${project}: ${slug}` } };
+    if (matches.length > 1)
+      return { status: 409, body: { ok: false,
+        error: `ambiguous spec slug in ${project}: ${slug} (use path)`,
+        matches } };
+    rel = matches[0];
+  }
+  if (!rel)
+    return { status: 400, body: { ok: false,
+      error: "spec content needs path=<state/.../x.md> or slug=<spec-slug>" } };
+  const badPath = rel.includes("\\") || rel.startsWith("/")
+    || rel.split("/").includes("..") || !rel.endsWith(".md")
+    || !(rel === "index.md"
+      || SPEC_STATES.some((s) => rel.startsWith(`${s}/`)));
+  if (badPath)
+    return { status: 400, body: { ok: false,
+      error: `bad spec path: ${rel} (expected <proposed|pending|done>/.../x.md or index.md, no traversal)` } };
+  const p = path.join(root, rel);
+  if (!fs.existsSync(p) || !fs.statSync(p).isFile())
+    return { status: 404, body: { ok: false,
+      error: `unknown spec in ${project}: ${rel}` } };
+  const realRoot = fs.realpathSync(root);
+  const real = fs.realpathSync(p);
+  if (real !== realRoot && !real.startsWith(realRoot + path.sep))
+    return { status: 400, body: { ok: false,
+      error: `spec path escapes project root: ${rel}` } };
+  const markdown = fs.readFileSync(real, "utf8");
+  const st = fs.statSync(real);
+  const head = parseSpecHead(markdown);
+  const updated = st.mtime.toISOString();
+  return { status: 200, body: { ok: true,
+    source: "server-local specs tree", generated_at: iso(now),
+    store: { newest_mtime: updated },
+    freshness: freshnessOf(updated, now),
+    spec: { project,
+      state: rel === "index.md" ? "index" : rel.split("/")[0],
+      path: rel, slug: path.basename(rel, ".md"),
+      title: head.title, status: head.status,
+      updated, bytes: Buffer.byteLength(markdown),
+      source: "server-local specs tree", markdown } } };
 }
 
 // ---------- handler ----------
@@ -324,10 +478,12 @@ const clampInt = (v, dflt, lo, hi) => {
 };
 
 export const TYPED_READ_ROUTES = ["/tx.json", "/tx/<id>.json",
-  "/specs.json"];
+  "/tx/<id>/history.json", "/specs.json",
+  "/spec.json?project=&path=|slug="];
 export const isTypedReadRoute = (rel) =>
-  rel === "/tx.json" || rel === "/specs.json"
-  || /^\/tx\/[\w-]+\.json$/.test(rel);
+  rel === "/tx.json" || rel === "/specs.json" || rel === "/spec.json"
+  || /^\/tx\/[\w-]+\.json$/.test(rel)
+  || /^\/tx\/[\w-]+\/history\.json$/.test(rel);
 
 /** GET/HEAD only, pairing device gate first (same facts as
  * scriptable facts: 503 unconfigured, 401 unauth). */
@@ -352,6 +508,15 @@ export function createTypedReadsHandler(vars = {}, opts = {}) {
       }
       if (rel === "/specs.json") {
         const out = specsPayload(vars, url.searchParams, now);
+        return send(out.status, out.body);
+      }
+      if (rel === "/spec.json") {
+        const out = specContentPayload(vars, url.searchParams, now);
+        return send(out.status, out.body);
+      }
+      const h = rel.match(/^\/tx\/([\w-]+)\/history\.json$/);
+      if (h) {
+        const out = txHistoryPayload(vars, h[1], now);
         return send(out.status, out.body);
       }
       const m = rel.match(/^\/tx\/([\w-]+)\.json$/);
