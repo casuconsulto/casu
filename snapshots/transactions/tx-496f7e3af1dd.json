@@ -16,16 +16,21 @@
   "conventions": null,
   "autonomous": false,
   "origin": null,
-  "state": "open",
+  "state": "closed",
   "opened": "2027-01-02T01:15:56.153Z",
-  "closed": null,
+  "closed": "2027-01-02T01:28:06.804Z",
   "turns": [],
   "actions": [],
   "progress": [],
   "witnesses": [],
   "touchedFiles": [],
   "footprint": {},
-  "closeResults": [],
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
   "flags": [],
   "firings": [
     {
@@ -96,6 +101,155 @@
       "budgetMs": 50,
       "overBudget": false,
       "at": "2027-01-02T01:15:56.454Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydqsvbp-1qqp5u"
+      },
+      "ms": 0.57,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:28:06.805Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydqsvbp-rcr8h0"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:28:06.805Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydqsvbp-vq56xw"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:28:06.805Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 10
+      },
+      "ms": 24.85,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:28:06.830Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.68,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:28:06.831Z"
     }
-  ]
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-496f7e3af1dd",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "battery-now magnitude, rolling legend, caption sweep, safe inset, tap picker, local-only cache live",
+    "at": "2027-01-02T01:28:06.804Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: battery-now magnitude, rolling legend, caption sweep, safe inset, tap picker, local-only cache live",
+    "records": [
+      "tx:tx-496f7e3af1dd"
+    ]
+  },
+  "summary": {
+    "id": "tx-496f7e3af1dd",
+    "kind": "task",
+    "title": "battery graph corrections: now magnitude bars, rolling waves",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
 }

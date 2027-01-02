@@ -1,0 +1,282 @@
+{
+  "id": "tx-3e660e081fb5",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "ntfy oz auth debug",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace",
+  "sharedScope": null,
+  "taskTypes": [
+    "auth"
+  ],
+  "inferredTypes": [
+    "auth"
+  ],
+  "conventions": {
+    "task_types": [
+      "auth"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "passkeys-per-host",
+      "autocomplete-never-off",
+      "consent-yes-binds-shown",
+      "visibility-is-correctness"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T01:55:20.656Z",
+  "closed": "2027-01-02T01:56:11.825Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T01:56:11.369Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "ntfy oz auth verified box-side 200 all topics, acl correct, paste-format cause",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:auth"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:55:20.658Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 28
+      },
+      "ms": 98.4,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:55:20.756Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:55:20.756Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrszhu-kkbf0n"
+      },
+      "ms": 5.02,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:56:11.831Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrszhz-uwjvzt"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:56:11.831Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrszhz-2ps6lp"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:56:11.831Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 31
+      },
+      "ms": 91.22,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:56:11.923Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:56:11.923Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-3e660e081fb5",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "oz auth ok server-side; retry with value-only paste",
+    "at": "2027-01-02T01:56:11.825Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: oz auth ok server-side; retry with value-only paste",
+    "records": [
+      "tx:tx-3e660e081fb5"
+    ]
+  },
+  "summary": {
+    "id": "tx-3e660e081fb5",
+    "kind": "task",
+    "title": "ntfy oz auth debug",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

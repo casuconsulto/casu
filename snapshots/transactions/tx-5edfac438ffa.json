@@ -1,0 +1,300 @@
+{
+  "id": "tx-5edfac438ffa",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "spec: one supervisor, manifest units, scheduler-driven",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/specs",
+  "sharedScope": null,
+  "taskTypes": [
+    "deploy",
+    "cron"
+  ],
+  "inferredTypes": [
+    "deploy",
+    "cron"
+  ],
+  "conventions": {
+    "task_types": [
+      "deploy",
+      "cron"
+    ],
+    "matched": 20,
+    "surfaced": 10,
+    "omitted": 10,
+    "entry_ids": [
+      "work-in-tx-session",
+      "prod-direct-default",
+      "driver-token-observed-live",
+      "vercel-out",
+      "og-every-subdomain",
+      "embed-identity-gate",
+      "deploys-are-tacitus-job",
+      "new-projects-dev-tier",
+      "preview-switch-opted-in",
+      "verify-purpose-surface"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T01:48:35.263Z",
+  "closed": "2027-01-02T01:49:59.562Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T01:48:38.114Z",
+      "phase": "drafting",
+      "done": null,
+      "total": null,
+      "note": "spec one-supervisor manifest units scheduler-driven, no build",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:49:49.965Z",
+      "phase": "committing",
+      "done": null,
+      "total": null,
+      "note": "spec+provenance drafted, doctor clean for one-supervisor",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:deploy,cron"
+      },
+      "ms": 0.24,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:35.264Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 22
+      },
+      "ms": 71.29,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:35.336Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.65,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:35.336Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrl097-nurzad"
+      },
+      "ms": 2.57,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:49:59.566Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrl09a-ph3evt"
+      },
+      "ms": 0.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:49:59.566Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrl09a-l7n4jn"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:49:59.566Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 25
+      },
+      "ms": 91.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:49:59.657Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.67,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:49:59.658Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-5edfac438ffa",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "one-supervisor spec+provenance committed 29ea2d2 pushed, doctor clean for spec, no build, forks open",
+    "at": "2027-01-02T01:49:59.562Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: one-supervisor spec+provenance committed 29ea2d2 pushed, doctor clean for spec, no build, forks open",
+    "records": [
+      "tx:tx-5edfac438ffa"
+    ]
+  },
+  "summary": {
+    "id": "tx-5edfac438ffa",
+    "kind": "task",
+    "title": "spec: one supervisor, manifest units, scheduler-driven",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

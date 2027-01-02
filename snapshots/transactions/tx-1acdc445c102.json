@@ -1,0 +1,307 @@
+{
+  "id": "tx-1acdc445c102",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "ec2 users + /srv/casu migration: users, ntfy proof, scrap sweep, leaf services",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T01:44:29.104Z",
+  "closed": "2027-01-02T01:48:05.908Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T01:45:16.191Z",
+      "phase": "migrate",
+      "done": 2,
+      "total": 5,
+      "note": "users casu/tacitus created, oz pre-existed; ntfy proof live /srv/casu/ntfy User=casu health+pub/sub+unauth403 verified",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:47:42.066Z",
+      "phase": "migrate",
+      "done": 3,
+      "total": 5,
+      "note": "sweep archived; cads+vault migrated healthy; casu-mcp EXEC fail rolled back recovered public200, sequence stopped per brief, dashboard pending",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:48:03.077Z",
+      "phase": "verify",
+      "done": 4,
+      "total": 5,
+      "note": "tacitus ssh login verified vm key, scoped sudo systemctl works; phase5 audit received",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.3,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:44:29.106Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 16
+      },
+      "ms": 109.26,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:44:29.216Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.63,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:44:29.216Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrikk5-gmjeqt"
+      },
+      "ms": 0.66,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:05.909Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrikk5-yx5yal"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:05.910Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrikk6-fa88gm"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:05.910Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 22
+      },
+      "ms": 129.76,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:06.039Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.72,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:48:06.040Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-1acdc445c102",
+    "sharedScope": null,
+    "children": [
+      {
+        "id": "tx-e0fd79db6d94",
+        "parent": "tx-1acdc445c102",
+        "kind": "task",
+        "title": "audit deploy path assumptions casu/host-router/gigglebitch (read-only)",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 1
+      }
+    ],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "users casu/tacitus created oz pre-existed; ntfy/cads/vault migrated /srv/casu User=casu verified; scrap sweep archived tokens600; casu-mcp EXEC fail rolled back recovered, sequence stopped dashboard pending; casu/host-router/gigglebitch audit done not migrated",
+    "at": "2027-01-02T01:48:05.908Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: users casu/tacitus created oz pre-existed; ntfy/cads/vault migrated /srv/casu User=casu verified; scrap sweep archived tokens600; casu-mcp EXEC fail rolled back recovered, sequence stopped dashboard pending; casu/host-router/gigglebitch audit done not migrated",
+    "records": [
+      "tx:tx-1acdc445c102"
+    ]
+  },
+  "summary": {
+    "id": "tx-1acdc445c102",
+    "kind": "task",
+    "title": "ec2 users + /srv/casu migration: users, ntfy proof, scrap sweep, leaf services",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [
+      {
+        "id": "tx-e0fd79db6d94",
+        "parent": "tx-1acdc445c102",
+        "kind": "task",
+        "title": "audit deploy path assumptions casu/host-router/gigglebitch (read-only)",
+        "state": "closed",
+        "turns": 0,
+        "actions": 0,
+        "flags": 1
+      }
+    ],
+    "rollup": {
+      "children": 1,
+      "byState": {
+        "closed": 1
+      },
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 2,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

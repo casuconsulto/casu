@@ -1,0 +1,291 @@
+{
+  "id": "tx-ae5a1a399a2a",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "add oz mobile ssh key to ec2 oz account",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch",
+  "sharedScope": null,
+  "taskTypes": [
+    "ssh"
+  ],
+  "inferredTypes": [
+    "ssh"
+  ],
+  "conventions": {
+    "task_types": [
+      "ssh"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "no-bownser-restart",
+      "casu-ssh-route",
+      "ssh-cloudzy-route",
+      "sshd-22-only"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T01:53:13.671Z",
+  "closed": "2027-01-02T01:53:52.679Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T01:53:38.839Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "appending oz mobile key via casu ssh",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T01:53:52.375Z",
+      "phase": "verifying",
+      "done": null,
+      "total": null,
+      "note": "key appended fingerprint verified modes 700/600",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:ssh"
+      },
+      "ms": 0.31,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:13.673Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 25
+      },
+      "ms": 63.04,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:13.736Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.94,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:13.737Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrq04o-w0fdje"
+      },
+      "ms": 3.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:52.683Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrq04r-vtpzki"
+      },
+      "ms": 0.24,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:52.683Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mydrq04r-m4k3vh"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:52.683Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 28
+      },
+      "ms": 57.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:52.741Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T01:53:52.741Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-ae5a1a399a2a",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "oz mobile@localhost rsa key appended to /home/oz/.ssh/authorized_keys ec2, 700/600 oz:oz, fingerprint SHA256:Hi/hK97KM/EbH5IezPXxg9f4WVHGlom15x0NgbpCgtE",
+    "at": "2027-01-02T01:53:52.679Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: oz mobile@localhost rsa key appended to /home/oz/.ssh/authorized_keys ec2, 700/600 oz:oz, fingerprint SHA256:Hi/hK97KM/EbH5IezPXxg9f4WVHGlom15x0NgbpCgtE",
+    "records": [
+      "tx:tx-ae5a1a399a2a"
+    ]
+  },
+  "summary": {
+    "id": "tx-ae5a1a399a2a",
+    "kind": "task",
+    "title": "add oz mobile ssh key to ec2 oz account",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}
