@@ -11,7 +11,7 @@ describe("component registry harvest slice 1 (spec component-registry-harvest)",
       expect(c.anti_patterns.length).toBeGreaterThan(0);
     }
     expect(Object.keys(COMPONENTS)).toEqual(
-      ["catalog-reader", "unit-tabs", "unit-section", "status-language", "progress-viewer", "search-filter", "error-report", "count", "day-count", "sober-counts", "status", "today", "queue", "battery"]);
+      ["catalog-reader", "unit-tabs", "unit-section", "status-language", "progress-viewer", "search-filter", "error-report", "count", "day-count", "sober-counts", "status", "today", "queue", "battery", "battery-rolling", "battery-now"]);
   });
 
   test("dispatch render by id; unknown id fails loud", () => {
@@ -50,7 +50,7 @@ describe("component registry harvest slice 1 (spec component-registry-harvest)",
   test("docs query: by id and by need", () => {
     expect(componentDocs("catalog-reader")[0].id).toBe("catalog-reader");
     expect(componentDocs("browse entries").map((d) => d.id)).toContain("catalog-reader");
-    expect(componentDocs().length).toBe(14);
+    expect(componentDocs().length).toBe(16);
     expect(componentDocs("catalog-reader")[0].render).toBeUndefined();
   });
 

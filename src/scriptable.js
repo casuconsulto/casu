@@ -375,7 +375,8 @@ ${counts}
     if (__man.status === 404) {
       await __present(__message("▲ casu: unknown component",
         ["parameter: " + __param,
-         "known: sober-counts, status, today, queue, battery"]));
+         "known: sober-counts, status, today, queue, battery, " +
+         "battery-rolling, battery-now"]));
       return;
     }
     if (__man.status !== 200 || !__man.data || !__man.data.script_url)
@@ -1363,6 +1364,260 @@ function buildBatteryWidget(family, facts, factsNote, statusNote) {
 `;
 }
 
+/** battery graph widgets (oz 2027-01-01 18:41-18:43 cst):
+ * two parameters/slots — battery-rolling and battery-now —
+ * existing battery values widget stays. medium face of each
+ * graphs both (rolling + current), primary graph first and
+ * larger; large both full stacked; small primary only.
+ * dashboard conventions: rolling 30d window, points at
+ * actual check-in times, line breaks on gaps >36h and
+ * unscored dimensions, no zero-fill; negatives flipped
+ * below the zero axis (-y), positives above (+y), in both
+ * graphs. emoji + label + dash pattern per axis, never
+ * color alone (protanomaly). null current = no bar + —.
+ * facts auth-served phone-only, never baked in or logged. */
+export function batteryGraphWidgetSource(kind, version) {
+  const id = kind === "rolling" ? "battery-rolling" : "battery-now";
+  return `// casu widget: ${id} v${version} (scriptable rendering,
+// component registry). battery graphs: rolling 30d +
+// current values, negatives below axis, positives above.
+// facts fetched per run auth-gated, oz phone only, never
+// baked in, never logged; do not edit on phone.
+const VERSION = ${JSON.stringify(version)};
+const KIND = ${JSON.stringify(kind)};
+const COMPONENT_ID = ${JSON.stringify(id)};
+function ageLabel(iso) {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!isFinite(t)) return "age unknown";
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 90) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  if (s < 86400) return (Math.round(s / 360) / 10) + "h ago";
+  return (Math.round(s / 8640) / 10) + "d ago";
+}
+const AXIS_STYLE = {
+  craving: ["#41ff70", []], nicotine: ["#ffd60a", [4, 3]],
+  anxiety: ["#ff9f0a", [8, 3]], depression: ["#64d2ff", [2, 2]],
+  discontent: ["#ff6482", [10, 3, 2, 3]],
+  satisfaction: ["#30d158", []], comfort: ["#ffd60a", [4, 3]],
+  inspiration: ["#bf5af2", [8, 3]], contentment: ["#0a84ff", [2, 2]],
+};
+function drawNow(f, width, height) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(width, height);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  const axes = f.axes || [];
+  const labelH = 14, top = 12;
+  const plotH = height - labelH - top;
+  const zeroY = top + plotH / 2;
+  const scale = (plotH / 2 - 2) / 10;
+  ctx.setStrokeColor(new Color("#8e8e93"));
+  ctx.setLineWidth(1);
+  const axis = new Path();
+  axis.move(new Point(0, zeroY));
+  axis.addLine(new Point(width, zeroY));
+  ctx.addPath(axis);
+  ctx.strokePath();
+  ctx.setFont(Font.systemFont(9));
+  ctx.setTextColor(new Color("#b8bcc4"));
+  ctx.drawTextInRect("+10", new Rect(0, 0, 26, 10));
+  ctx.drawTextInRect("-10", new Rect(0, height - labelH - 10, 26, 10));
+  const slot = width / Math.max(1, axes.length);
+  axes.forEach((a, i) => {
+    const cx = slot * i + slot / 2;
+    const style = AXIS_STYLE[a.id] || ["#f2f2f2", []];
+    ctx.setTextColor(new Color("#f2f2f2"));
+    ctx.setFont(Font.systemFont(11));
+    ctx.drawTextInRect(a.emoji,
+      new Rect(cx - slot / 2, height - labelH, slot, labelH));
+    if (a.value == null) {
+      ctx.setTextColor(new Color("#b8bcc4"));
+      ctx.setFont(Font.systemFont(11));
+      ctx.drawTextInRect("—", new Rect(cx - 8, zeroY - 14, 16, 12));
+      return;
+    }
+    const signed = a.polarity === "negative" ? -a.value : a.value;
+    const barH = Math.abs(signed) * scale;
+    const barW = Math.min(18, slot * 0.55);
+    ctx.setFillColor(new Color(style[0]));
+    ctx.fillRect(new Rect(cx - barW / 2,
+      signed >= 0 ? zeroY - barH : zeroY, barW,
+      Math.max(2, barH)));
+    ctx.setTextColor(new Color("#f2f2f2"));
+    ctx.setFont(Font.boldSystemFont(10));
+    ctx.drawTextInRect(String(a.value), new Rect(cx - 8,
+      signed >= 0 ? zeroY - barH - 12 : zeroY + barH + 1, 16, 11));
+  });
+  return ctx.getImage();
+}
+function drawRolling(f, width, height) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(width, height);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  const labelH = 13, top = 11;
+  const plotH = height - labelH - top;
+  const zeroY = top + plotH / 2;
+  const scale = (plotH / 2 - 2) / 10;
+  ctx.setStrokeColor(new Color("#8e8e93"));
+  ctx.setLineWidth(1);
+  const axis = new Path();
+  axis.move(new Point(0, zeroY));
+  axis.addLine(new Point(width, zeroY));
+  ctx.addPath(axis);
+  ctx.strokePath();
+  ctx.setFont(Font.systemFont(9));
+  ctx.setTextColor(new Color("#b8bcc4"));
+  ctx.drawTextInRect("+10", new Rect(0, 0, 26, 10));
+  ctx.drawTextInRect("-10", new Rect(0, height - labelH - 10, 26, 10));
+  ctx.drawTextInRect("30d ago", new Rect(0, height - labelH, 44, labelH));
+  ctx.drawTextInRect("now",
+    new Rect(width - 30, height - labelH, 30, labelH));
+  const history = f.history;
+  if (!history || !history.series) {
+    ctx.setTextColor(new Color("#f2f2f2"));
+    ctx.setFont(Font.systemFont(11));
+    ctx.drawTextInRect("▲ history unavailable" +
+      (f.history_error ? " · " + f.history_error : ""),
+      new Rect(30, zeroY - 8, width - 40, 14));
+    return ctx.getImage();
+  }
+  const fromMs = Date.parse(history.from);
+  const toMs = Date.parse(history.to);
+  const span = Math.max(1, toMs - fromMs);
+  for (const a of f.axes || []) {
+    const points = history.series[a.id] || [];
+    if (!points.length) continue;
+    const style = AXIS_STYLE[a.id] || ["#f2f2f2", []];
+    ctx.setStrokeColor(new Color(style[0]));
+    ctx.setLineWidth(1.6);
+    if (ctx.setLineDash) ctx.setLineDash(style[1]);
+    let path = null, prevT = null;
+    const flush = () => {
+      if (path) { ctx.addPath(path); ctx.strokePath(); path = null; }
+    };
+    for (const pt of points) {
+      const t = pt[0], v = pt[1];
+      const x = 28 + (width - 34) * (t - fromMs) / span;
+      const signed = a.polarity === "negative" ? -v : v;
+      const y = zeroY - signed * scale;
+      if (!path || (prevT != null && t - prevT > 36 * 3600 * 1000)) {
+        flush();
+        path = new Path();
+        path.move(new Point(x, y));
+        // single point still visible: tiny segment
+        path.addLine(new Point(x + 1.5, y));
+      } else {
+        path.addLine(new Point(x, y));
+      }
+      prevT = t;
+    }
+    flush();
+    if (ctx.setLineDash) ctx.setLineDash([]);
+    const last = points[points.length - 1];
+    const lx = 28 + (width - 34) * (last[0] - fromMs) / span;
+    const lsigned = a.polarity === "negative" ? -last[1] : last[1];
+    ctx.setFont(Font.systemFont(10));
+    ctx.setTextColor(new Color("#f2f2f2"));
+    ctx.drawTextInRect(a.emoji,
+      new Rect(Math.min(width - 14, lx + 2),
+        zeroY - lsigned * scale - 6, 14, 12));
+  }
+  return ctx.getImage();
+}
+function buildBatteryGraphWidget(family, facts, factsNote, statusNote) {
+  const w = new ListWidget();
+  w.backgroundColor = new Color("#0d1014");
+  w.setPadding(10, 12, 10, 12);
+  const ink = new Color("#f2f2f2");
+  const dim = new Color("#b8bcc4");
+  const line = (text, size, bold, color) => {
+    const t = w.addText(text);
+    t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+    t.textColor = color || ink;
+    t.minimumScaleFactor = 0.6;
+    return t;
+  };
+  const note = statusNote || factsNote;
+  const f = facts && facts.ok === true ? facts : null;
+  w.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000);
+  if (!f) {
+    line("▲ " + COMPONENT_ID + " unavailable", 15, true);
+    w.addSpacer(6);
+    line(facts && facts.error ? facts.error : "no facts fetched yet",
+      12, false, dim);
+    if (note) { w.addSpacer(6); line(note, 11, false, dim); }
+    w.addSpacer();
+    line("casu · " + COMPONENT_ID + " v" + VERSION, 10, false, dim);
+    return w;
+  }
+  const axes = f.axes || [];
+  const present = axes.filter((a) => a.value != null).length;
+  const latestMs = f.latest_timestamp
+    ? Date.parse(f.latest_timestamp) : NaN;
+  const stale = isFinite(latestMs) &&
+    Date.now() - latestMs > 36 * 3600 * 1000;
+  const title = KIND === "rolling" ? "battery rolling 30d"
+    : "battery now";
+  line((stale ? "◆ stale · " : "■ ") + title + " · " +
+    (present ? "as of " + ageLabel(f.latest_timestamp)
+      : "no check-in yet"), 12, true, dim);
+  const legend = axes.map((a) => a.emoji + " " + a.label).join("  ");
+  const addGraph = (which, width, height) => {
+    line(which === "rolling"
+      ? "rolling · negatives below axis"
+      : "current · negatives below axis", 10, false, dim);
+    const img = which === "rolling"
+      ? drawRolling(f, width, height) : drawNow(f, width, height);
+    const view = w.addImage(img);
+    view.imageSize = new Size(width, height);
+  };
+  if (family && family.indexOf("accessory") === 0) {
+    line(axes.filter((a) => a.polarity === "negative")
+      .map((a) => a.emoji + " " +
+        (a.value != null ? a.value : "—")).join(" · "), 13, true);
+    return w;
+  }
+  if (family === "small") {
+    addGraph(KIND, 128, 84);
+  } else if (family === "large") {
+    addGraph(KIND, 300, 128);
+    w.addSpacer(6);
+    addGraph(KIND === "rolling" ? "now" : "rolling", 300, 128);
+    w.addSpacer(4);
+    line(legend, 10, false, dim);
+  } else {
+    // medium graphs both (oz 2027-01-01 18:43 cst), primary
+    // first and taller
+    addGraph(KIND, 300, 58);
+    addGraph(KIND === "rolling" ? "now" : "rolling", 300, 44);
+  }
+  if (present && present < axes.length)
+    line("◆ partial · " + present + "/" + axes.length + " axes",
+      10, false, dim);
+  if (note) line(note, 10, false, dim);
+  line("casu · " + COMPONENT_ID + " v" + VERSION, 10, false, dim);
+  return w;
+}
+(async () => {
+  const family = (typeof config !== "undefined" && config.widgetFamily) || "medium";
+  const facts = typeof globalThis !== "undefined" ? globalThis.__casuFacts : null;
+  const factsNote = typeof globalThis !== "undefined" ? globalThis.__casuFactsNote : null;
+  const note = typeof globalThis !== "undefined" ? globalThis.__casuStatusNote : null;
+  const w = buildBatteryGraphWidget(family, facts || null,
+    factsNote || null, note || null);
+  if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
+  else if (typeof config !== "undefined" && config.runsInApp) {
+    if (family === "small") await w.presentSmall();
+    else if (family === "large") await w.presentLarge();
+    else await w.presentMedium();
+  }
+  Script.complete();
+})();
+`;
+}
+
 // ---------- status facts (registry-doctor + cached probe) ----------
 
 const REGISTRY_STALE_S = 2 * 3600;
@@ -2040,13 +2295,61 @@ export async function batteryFacts(vars = {}, opts = {}) {
       polarity: a.polarity, pair: a.pair, value,
       timestamp: value != null ? timestamp : null };
   });
+  // rolling history (oz 2027-01-01 18:41 cst battery graph
+  // widgets): last 30d per-axis series from entries.json,
+  // dashboard window convention. points are [epochMs, value]
+  // at actual check-in times; unscored dimensions simply
+  // have no point (line breaks, never zero-fill). history
+  // failure degrades to history:null + named error, current
+  // values still serve. values never logged.
+  let history = null, historyError = null;
+  try {
+    const res = await fetchWithTimeout(fetchImpl,
+      `${base}/entries.json`,
+      { method: "GET",
+        headers: { "user-agent": "casu-battery-widget/1.0" } },
+      opts.batteryTimeoutMs ?? 4000);
+    if (res.status !== 200) throw new Error(`http ${res.status}`);
+    const payload2 = await res.json();
+    const rows = Array.isArray(payload2) ? payload2
+      : payload2?.entries ?? payload2?.data;
+    if (!Array.isArray(rows)) throw new Error("unreadable");
+    const fromMs = nowMs - 30 * 86400000;
+    const series = Object.fromEntries(BATTERY_AXES.map((a) => [a.id, []]));
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const tsMs = typeof row.timestamp === "string"
+        ? Date.parse(row.timestamp) : NaN;
+      if (!Number.isFinite(tsMs) || tsMs < fromMs || tsMs > nowMs)
+        continue;
+      const scores = row.scores ?? row.CADS ?? row.CAD ?? row;
+      if (!scores || typeof scores !== "object") continue;
+      for (const [key, value] of Object.entries(scores)) {
+        const axis = axisByAlias.get(normAxisKey(key));
+        if (axis && Number.isInteger(value) && value >= 0 && value <= 10)
+          series[axis.id].push([tsMs, value]);
+      }
+    }
+    for (const id of Object.keys(series)) {
+      series[id].sort((a, b) => a[0] - b[0]);
+      if (series[id].length > 200)
+        series[id] = series[id].slice(-200);
+    }
+    history = { window_days: 30,
+      from: new Date(fromMs).toISOString(),
+      to: new Date(nowMs).toISOString(), series };
+  } catch (e) {
+    historyError = "cads entries " +
+      (probeErrorSignal(e) === "timeout" ? "timeout" : "unavailable");
+  }
   const facts = {
     ok: true, component: "battery", fetched_at: fetchedAt,
     latest_timestamp: latestMs == null
       ? null : new Date(latestMs).toISOString(),
     state: present === 0 ? "empty"
       : present < axes.length ? "partial" : "full",
-    axes,
+    axes, history,
+    ...(historyError ? { history_error: historyError } : {}),
   };
   if (ttl > 0) batteryFactsCache = { key: base, at: nowMs, facts };
   return facts;
@@ -2101,6 +2404,20 @@ export const SCRIPTABLE_WIDGETS = {
     latest: "1.0.0",
     versions: ["1.0.0"],
     source: (version) => batteryWidgetSource(version),
+    facts: (vars, opts) => batteryFacts(vars, opts),
+  },
+  "battery-rolling": {
+    component: "battery-rolling",
+    latest: "1.0.0",
+    versions: ["1.0.0"],
+    source: (version) => batteryGraphWidgetSource("rolling", version),
+    facts: (vars, opts) => batteryFacts(vars, opts),
+  },
+  "battery-now": {
+    component: "battery-now",
+    latest: "1.0.0",
+    versions: ["1.0.0"],
+    source: (version) => batteryGraphWidgetSource("now", version),
     facts: (vars, opts) => batteryFacts(vars, opts),
   },
 };

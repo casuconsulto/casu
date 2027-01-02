@@ -7,7 +7,8 @@ import { createScriptableHandler, countsWidgetSource,
   probeHosts, resetStatusProbeCache, SCRIPTABLE_WIDGETS,
   todayWidgetSource, todayFacts, resetTodayFactsCache,
   queueWidgetSource, queueFacts, queueTerminalKind,
-  batteryWidgetSource, batteryFacts, resetBatteryFactsCache,
+  batteryWidgetSource, batteryGraphWidgetSource, batteryFacts,
+  resetBatteryFactsCache,
   BOOTSTRAP_SOURCE, dispatchTarget, mintToken, verifyToken } from "../src/scriptable.js";
 import { streakDay, countsFacts, countsText, countsHtml, statusText,
   todayText, queueText, batteryText, FACTS_TYPES, countableFacts, countText,
@@ -150,12 +151,32 @@ async function runWidgetSource(source, family, extraGlobals = {}) {
     layoutVertically() {}
     layoutHorizontally() {}
   }
-  class ListWidget extends Stack {
+  const drawn = { texts: [], rects: [], paths: 0, images: 0 };
+  class Stack2 extends Stack {
+    addImage(img) { drawn.images++; return { set imageSize(v) {} }; }
+  }
+  class ListWidget extends Stack2 {
     setPadding() {}
   }
   const g = globalThis;
   const saved = { ListWidget: g.ListWidget, Color: g.Color,
-    Font: g.Font, config: g.config, Script: g.Script };
+    Font: g.Font, config: g.config, Script: g.Script,
+    DrawContext: g.DrawContext, Path: g.Path, Size: g.Size,
+    Rect: g.Rect, Point: g.Point };
+  g.Size = class { constructor(w, h) { this.width = w; this.height = h; } };
+  g.Rect = class { constructor(x, y, w, h) {
+    this.x = x; this.y = y; this.width = w; this.height = h; } };
+  g.Point = class { constructor(x, y) { this.x = x; this.y = y; } };
+  g.Path = class { move() {} addLine() {} };
+  g.DrawContext = class {
+    setFillColor() {} setStrokeColor() {} setLineWidth() {}
+    setLineDash() {} setFont() {} setTextColor() {}
+    fillRect(r) { drawn.rects.push(r); }
+    addPath() { drawn.paths++; }
+    strokePath() {}
+    drawTextInRect(t) { drawn.texts.push(t); }
+    getImage() { return {}; }
+  };
   let widget = null;
   g.ListWidget = ListWidget;
   g.Color = class { constructor(c) { this.c = c; } };
@@ -176,7 +197,7 @@ async function runWidgetSource(source, family, extraGlobals = {}) {
       else g[k] = savedExtra[k];
     }
   }
-  return { widget, texts };
+  return { widget, texts, drawn };
 }
 
 describe("widget script source", () => {
@@ -1667,6 +1688,8 @@ const batteryPayload = () => ({
   Contentment: { value: 4, timestamp: bIso(26 * 3600e3) },
 });
 const batteryFetch = (payload, status = 200) => async (url, init) => {
+  if (String(url).includes("/entries.json"))
+    return { status: 200, json: async () => ({ entries: [] }) };
   batteryFetch.lastUrl = url;
   batteryFetch.lastInit = init;
   return { status, json: async () => payload };
@@ -1773,9 +1796,9 @@ describe("battery facts (cads latest mapping/validation)", () => {
       return { status: 200, json: async () => batteryPayload() }; };
     await batteryFacts({}, { now: BATTERY_NOW, fetchImpl });
     await batteryFacts({}, { now: BATTERY_NOW + 30e3, fetchImpl });
-    expect(calls).toBe(1);
+    expect(calls).toBe(2); // latest + entries history, memo shares both
     await batteryFacts({}, { now: BATTERY_NOW + 61e3, fetchImpl });
-    expect(calls).toBe(2);
+    expect(calls).toBe(4);
   });
 });
 
@@ -1934,4 +1957,112 @@ describe("handler: battery manifest/facts auth-gated", () => {
       expect(facts.axes.length).toBe(9);
       expect(facts.state).toBe("partial");
     });
+});
+
+describe("battery graph widgets (rolling + now, oz 2027-01-01)", () => {
+  const graphFacts = () => {
+    const now = Date.now();
+    const axes = [
+      ["craving","💉","craving","negative",3],["nicotine","🚬","nicotine craving","negative",5],
+      ["anxiety","😬","anxiety","negative",4],["depression","😔","depression","negative",2],
+      ["discontent","⏭️","discontent","negative",6],["satisfaction","😌","satisfaction","positive",7],
+      ["comfort","🫠","comfort","positive",5],["inspiration","✨","inspiration","positive",null],
+      ["contentment","▶️","contentment","positive",4],
+    ].map(([id,emoji,label,polarity,value]) => ({ id, emoji, label,
+      polarity, pair: null, value,
+      timestamp: value == null ? null : new Date(now-3600e3).toISOString() }));
+    const series = {};
+    for (const a of axes)
+      series[a.id] = a.value == null ? []
+        : [[now-10*86400e3, 1],[now-9*86400e3, 2],[now-3600e3, a.value]];
+    return { ok: true, component: "battery",
+      fetched_at: new Date(now).toISOString(),
+      latest_timestamp: new Date(now-3600e3).toISOString(),
+      state: "partial", axes,
+      history: { window_days: 30,
+        from: new Date(now-30*86400e3).toISOString(),
+        to: new Date(now).toISOString(), series } };
+  };
+  test("history facts: 30d series from entries, window + invalid trimmed", async () => {
+    resetBatteryFactsCache();
+    const entries = { entries: [
+      { timestamp: bIso(2*3600e3), scores: { Cravings: 3, Anxiety: 4, Junk: 9 } },
+      { timestamp: bIso(40*86400e3), scores: { Cravings: 8 } },
+      { timestamp: bIso(26*3600e3), CADS: { Cravings: 11, Satisfaction: 7 } },
+      { timestamp: "junk", scores: { Cravings: 1 } },
+    ]};
+    const fetchImpl = async (url) => String(url).includes("/entries.json")
+      ? { status: 200, json: async () => entries }
+      : { status: 200, json: async () => batteryPayload() };
+    const f = await batteryFacts({}, { now: BATTERY_NOW, fetchImpl });
+    expect(f.ok).toBe(true);
+    expect(f.history.window_days).toBe(30);
+    expect(f.history.series.craving).toEqual(
+      [[BATTERY_NOW-2*3600e3, 3]]);
+    expect(f.history.series.satisfaction).toEqual(
+      [[BATTERY_NOW-26*3600e3, 7]]);
+    expect(JSON.stringify(f.history)).not.toContain("Junk");
+  });
+  test("history failure degrades, current still ok", async () => {
+    resetBatteryFactsCache();
+    const fetchImpl = async (url) => String(url).includes("/entries.json")
+      ? { status: 500, json: async () => ({}) }
+      : { status: 200, json: async () => batteryPayload() };
+    const f = await batteryFacts({}, { now: BATTERY_NOW, fetchImpl });
+    expect(f.ok).toBe(true);
+    expect(f.history).toBeNull();
+    expect(f.history_error).toContain("cads entries");
+  });
+  test("medium graphs both, primary first, both parameters", async () => {
+    for (const [kind, id] of [["rolling","battery-rolling"],
+        ["now","battery-now"]]) {
+      const src = batteryGraphWidgetSource(kind, "1.0.0");
+      expect(() => new Function(src)).not.toThrow();
+      const r = await runWidgetSource(src, "medium",
+        { __casuFacts: graphFacts() });
+      const joined = r.texts.join(" | ");
+      expect(joined).toContain("rolling · negatives below axis");
+      expect(joined).toContain("current · negatives below axis");
+      expect(joined).toContain("casu · " + id + " v1.0.0");
+      expect(r.drawn.images).toBe(2);
+      // emoji labels + signed axis labels drawn, null as —
+      expect(r.drawn.texts).toContain("🚬");
+      expect(r.drawn.texts).toContain("+10");
+      expect(r.drawn.texts).toContain("-10");
+      expect(r.drawn.texts).toContain("—");
+      expect(r.drawn.rects.length).toBe(8); // 8 valued axes, null no bar
+      expect(r.drawn.paths).toBeGreaterThan(8); // axis + series segments
+    }
+  });
+  test("small primary only, large both + legend, unavailable named", async () => {
+    const facts = graphFacts();
+    const small = await runWidgetSource(
+      batteryGraphWidgetSource("now", "1.0.0"), "small",
+      { __casuFacts: facts });
+    expect(small.drawn.images).toBe(1);
+    expect(small.texts.join(" ")).toContain("current");
+    const large = await runWidgetSource(
+      batteryGraphWidgetSource("rolling", "1.0.0"), "large",
+      { __casuFacts: facts });
+    expect(large.drawn.images).toBe(2);
+    expect(large.texts.join(" ")).toContain("🚬 nicotine craving");
+    const un = await runWidgetSource(
+      batteryGraphWidgetSource("rolling", "1.0.0"), "medium",
+      { __casuFacts: { ok: false, error: "cads latest unreachable" } });
+    expect(un.texts.join(" ")).toContain(
+      "▲ battery-rolling unavailable");
+    const noHist = graphFacts(); noHist.history = null;
+    noHist.history_error = "cads entries unavailable";
+    const nh = await runWidgetSource(
+      batteryGraphWidgetSource("rolling", "1.0.0"), "medium",
+      { __casuFacts: noHist });
+    expect(nh.drawn.texts.join(" ")).toContain("history unavailable");
+  });
+  test("catalogue registers both with facts", () => {
+    for (const id of ["battery-rolling", "battery-now"]) {
+      expect(SCRIPTABLE_WIDGETS[id].latest).toBe("1.0.0");
+      expect(typeof SCRIPTABLE_WIDGETS[id].facts).toBe("function");
+      expect(SCRIPTABLE_WIDGETS[id].source("1.0.0")).toContain(id);
+    }
+  });
 });

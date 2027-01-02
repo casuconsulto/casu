@@ -756,6 +756,48 @@ COMPONENTS["battery"] = {
   anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
 };
 
+/** battery graph text floors (oz 2027-01-01 18:41-18:43
+ * cst): two widgets, battery-rolling + battery-now, medium
+ * graphs both, negatives below axis. private like battery. */
+export function batteryNowText(props = {}) {
+  const base = batteryText(props);
+  if (base.startsWith("▲") || base.startsWith("●")) return base;
+  return base + "\nnegatives graphed below axis (-y), positives above (+y)";
+}
+export function batteryRollingText(props = {}) {
+  const f = props?.facts ?? props;
+  if (!f || f.ok !== true)
+    return `▲ battery-rolling unavailable${f?.error ? ` · ${f.error}` : " · no facts"}`;
+  if (!f.history?.series)
+    return `▲ battery-rolling history unavailable${f.history_error ? ` · ${f.history_error}` : ""}`;
+  const lines = [`■ battery rolling ${f.history.window_days}d · negatives below axis, positives above`];
+  for (const a of f.axes || []) {
+    const pts = f.history.series[a.id] || [];
+    lines.push(`${a.emoji} ${a.label}: ${pts.length} points` +
+      (pts.length ? `, latest ${pts[pts.length - 1][1]}` : ", no points"));
+  }
+  return lines.join("\n");
+}
+for (const [id, text, purpose] of [
+  ["battery-rolling", batteryRollingText,
+    "rolling 30d battery graph, negatives flipped below axis, line breaks on gaps/unscored, emoji+dash per axis"],
+  ["battery-now", batteryNowText,
+    "current battery values as signed bars per dimension incl nicotine, negatives below axis, null as — no bar"],
+]) {
+  COMPONENTS[id] = {
+    render: (props) => `<div class="${id}" data-${id}>` +
+      text(props).split("\n").map((l) => `<div>${esc(l)}</div>`).join("") +
+      `</div>`,
+    purpose,
+    when: "oz's phone widget stack, private glance surfaces",
+    how: "props is the battery facts object incl history series (see battery); scriptable rendering draws graphs, text is the floor",
+    shadow: "values on public surfaces or in logs; color-alone axis identity; zero-filled gaps; null folded into 0",
+    nojs: "server-rendered text lines (private surfaces only)",
+    data: "battery facts object from /scriptable/facts/battery.json; private, auth-served only",
+    anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+  };
+}
+
 /** role + preference + text + actions per component. text is
  * mandatory; preference names declared renderings only. */
 const GENERAL = {
@@ -855,6 +897,18 @@ const GENERAL = {
     text: batteryText,
     actions: [],
   },
+  "battery-rolling": {
+    role: { job: "rolling 30d battery graph, negatives below axis, gaps break lines", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (recovery values private, auth-served to oz's phone only)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    preference: ["scriptable", "widget", "ssr", "text"],
+    text: batteryRollingText,
+    actions: [],
+  },
+  "battery-now": {
+    role: { job: "current battery values signed bars per dimension, negatives below axis", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (recovery values private, auth-served to oz's phone only)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    preference: ["scriptable", "widget", "ssr", "text"],
+    text: batteryNowText,
+    actions: [],
+  },
 };
 
 const BUILDERS = {
@@ -883,6 +937,8 @@ const BUILDERS = {
   "today": { enhance: enhanceNone },
   "queue": { enhance: enhanceNone },
   "battery": { enhance: enhanceNone },
+  "battery-rolling": { enhance: enhanceNone },
+  "battery-now": { enhance: enhanceNone },
 };
 
 /** actions for a rendering, permission-checked: runnable only
