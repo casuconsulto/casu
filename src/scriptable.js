@@ -59,6 +59,20 @@
  * fresh / stale-recent / stale-old (>24h, count only, the
  * zombie bucket) / recently finished are distinct; a store
  * that cannot be read is ok:false unavailable, never zeros.
+ *
+ * fifth payload: battery (slice 4 of 4, 2027-01-01). last
+ * cads values per axis, read server-side from the cads
+ * latest.json (public by oz call, no credential server-side,
+ * never the write token) and served ONLY through the pairing
+ * deviceGate to oz's phone. values are private: never logged,
+ * never in repo/tests (synthetic fixtures only), never on a
+ * public surface. axes are last-known per dimension and can
+ * differ in time (partial check-ins first-class), so no face
+ * implies one moment: as-of is the newest axis, per-axis age
+ * on large. null renders —, never 0. upstream cache 60s
+ * accepted (memo below). stale marker past 36h is inference
+ * from the noon+daily check-in cadence, not an oz ruling:
+ * age is always labeled, ◆ only past that threshold.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -898,6 +912,181 @@ function buildQueueWidget(family, facts, factsNote, statusNote) {
 `;
 }
 
+
+/** battery widget source for one version. static script: facts
+ * arrive as globalThis.__casuFacts (last cads values per axis,
+ * auth-served to oz's phone only, never baked in, never
+ * logged). emoji + label carry meaning, never color alone.
+ * axes can differ in time: as-of = newest axis, age always
+ * labeled, ◆ stale past 36h (inference from noon+daily
+ * cadence). empty (no check-in yet) vs unavailable vs partial
+ * (some axes null, rendered — never 0) are distinct. */
+export function batteryWidgetSource(version) {
+  return `// casu widget: battery v${version} (scriptable rendering,
+// component registry). last cads values fetched per run by the
+// bootstrap (auth-gated, oz phone only), never baked in,
+// never logged; do not edit on phone.
+const VERSION = ${JSON.stringify(version)};
+function ageLabel(iso) {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!isFinite(t)) return "age unknown";
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 90) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  if (s < 86400) return (Math.round(s / 360) / 10) + "h ago";
+  return (Math.round(s / 8640) / 10) + "d ago";
+}
+function buildBatteryWidget(family, facts, factsNote, statusNote) {
+  const w = new ListWidget();
+  w.backgroundColor = new Color("#0d1014");
+  w.setPadding(12, 14, 12, 14);
+  const ink = new Color("#f2f2f2");
+  const dim = new Color("#b8bcc4");
+  const line = (parent, text, size, bold, color) => {
+    const t = parent.addText(text);
+    t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+    t.textColor = color || ink;
+    t.minimumScaleFactor = 0.6;
+    return t;
+  };
+  const footer = () => line(w, "casu · battery v" + VERSION, 10, false, dim);
+  const note = statusNote || factsNote;
+  const f = facts && facts.ok === true ? facts : null;
+  if (!f) {
+    const why = facts && facts.error ? facts.error : "no facts fetched yet";
+    if (family && family.indexOf("accessory") === 0) {
+      line(w, "▲ battery unavailable", 13, true);
+    } else {
+      line(w, "▲ battery unavailable", family === "small" ? 16 : 20, true);
+      w.addSpacer(6);
+      line(w, why, 12, false, dim);
+      if (note) { w.addSpacer(6); line(w, note, 11, false, dim); }
+      w.addSpacer();
+      footer();
+    }
+    w.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000);
+    return w;
+  }
+  const axes = f.axes || [];
+  const byId = {};
+  for (const a of axes) byId[a.id] = a;
+  const negatives = axes.filter((a) => a.polarity === "negative");
+  const present = axes.filter((a) => a.value != null).length;
+  const empty = present === 0;
+  const partial = !empty && present < axes.length;
+  const latestMs = f.latest_timestamp
+    ? Date.parse(f.latest_timestamp) : NaN;
+  const stale = isFinite(latestMs) &&
+    Date.now() - latestMs > 36 * 3600 * 1000;
+  const asOf = empty ? "no check-in yet"
+    : "as of " + ageLabel(f.latest_timestamp);
+  const header = (stale ? "◆ stale · battery · " : "■ battery · ") + asOf;
+  const val = (a) => a && a.value != null ? String(a.value) : "—";
+  const cell = (a) => a.emoji + " " + val(a);
+  if (family && family.indexOf("accessory") === 0) {
+    line(w, empty ? "● battery · no check-in yet"
+      : negatives.map(cell).join(" · ") + " · " +
+        (stale ? "◆ stale · " : "") + asOf, 13, true);
+  } else if (family === "small") {
+    line(w, header, 12, true, dim);
+    w.addSpacer();
+    if (empty) {
+      line(w, "● no check-in yet", 17, true);
+    } else {
+      // 5 negatives grid: 3 + 2 cells, emoji+value+label
+      for (const rowAxes of [negatives.slice(0, 3), negatives.slice(3)]) {
+        const row = w.addStack();
+        row.layoutHorizontally();
+        for (const a of rowAxes) {
+          const c = row.addStack();
+          c.layoutVertically();
+          line(c, cell(a), 20, true);
+          line(c, a.label, 10, false, dim);
+          row.addSpacer();
+        }
+        w.addSpacer(8);
+      }
+      if (partial)
+        line(w, "◆ partial · " + present + "/" + axes.length + " axes",
+          11, false, dim);
+    }
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  } else if (family === "large") {
+    line(w, header, 14, true, dim);
+    w.addSpacer(6);
+    if (empty) {
+      line(w, "● no check-in yet", 18, true);
+    } else {
+      for (const a of axes)
+        line(w, a.emoji + " " + a.label + " " + val(a) + " · " +
+          (a.value != null ? ageLabel(a.timestamp) : "no value yet"),
+          13, false, a.value != null ? ink : dim);
+      if (partial) {
+        w.addSpacer(4);
+        line(w, "◆ partial · " + present + "/" + axes.length +
+          " axes · axes differ in time", 12, false, dim);
+      }
+    }
+    w.addSpacer(8);
+    line(w, "▸ legend: negatives pair with positives " +
+      "(💉↔😌 😬↔🫠 😔↔✨ ⏭️↔▶️), 🚬 unpaired, — = no value yet",
+      11, false, dim);
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  } else {
+    line(w, header, 14, true, dim);
+    w.addSpacer(6);
+    if (empty) {
+      line(w, "● no check-in yet", 17, true);
+    } else {
+      const pairs = [["craving", "satisfaction"],
+        ["anxiety", "comfort"], ["depression", "inspiration"],
+        ["discontent", "contentment"]];
+      for (const pair of pairs) {
+        const neg = byId[pair[0]], pos = byId[pair[1]];
+        if (neg && pos)
+          line(w, neg.emoji + " " + neg.label + " " + val(neg) +
+            " ↔ " + pos.emoji + " " + pos.label + " " + val(pos),
+            14, false);
+      }
+      const nic = byId.nicotine;
+      if (nic)
+        line(w, nic.emoji + " " + nic.label + " " + val(nic) +
+          " · unpaired", 14, false);
+      if (partial) {
+        w.addSpacer(4);
+        line(w, "◆ partial · " + present + "/" + axes.length +
+          " axes · axes differ in time", 12, false, dim);
+      }
+    }
+    w.addSpacer();
+    if (note) line(w, note, 10, false, dim);
+    footer();
+  }
+  w.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000);
+  return w;
+}
+(async () => {
+  const family = (typeof config !== "undefined" && config.widgetFamily) || "medium";
+  const facts = typeof globalThis !== "undefined" ? globalThis.__casuFacts : null;
+  const factsNote = typeof globalThis !== "undefined" ? globalThis.__casuFactsNote : null;
+  const note = typeof globalThis !== "undefined" ? globalThis.__casuStatusNote : null;
+  const w = buildBatteryWidget(family, facts || null,
+    factsNote || null, note || null);
+  if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
+  else if (typeof config !== "undefined" && config.runsInApp) {
+    if (family === "small") await w.presentSmall();
+    else if (family === "large") await w.presentLarge();
+    else await w.presentMedium();
+  }
+  Script.complete();
+})();
+`;
+}
+
 // ---------- status facts (registry-doctor + cached probe) ----------
 
 const REGISTRY_STALE_S = 2 * 3600;
@@ -1448,6 +1637,145 @@ export function queueFacts(vars = {}, opts = {}) {
   };
 }
 
+
+// ---------- battery facts (cads latest, phone-only serve) ----------
+
+/** axes registry order: 5 negatives (nicotine unpaired), then
+ * 4 positives paired back. aliases are upstream dimension
+ * names, matched normalized (case/punct-insensitive). */
+export const BATTERY_AXES = [
+  { id: "craving", emoji: "💉", label: "craving",
+    polarity: "negative", pair: "satisfaction",
+    aliases: ["cravings", "craving"] },
+  { id: "nicotine", emoji: "🚬", label: "nicotine craving",
+    polarity: "negative", pair: null,
+    aliases: ["nicotinecraving", "nicotine"] },
+  { id: "anxiety", emoji: "😬", label: "anxiety",
+    polarity: "negative", pair: "comfort", aliases: ["anxiety"] },
+  { id: "depression", emoji: "😔", label: "depression",
+    polarity: "negative", pair: "inspiration",
+    aliases: ["depression"] },
+  { id: "discontent", emoji: "⏭️", label: "discontent",
+    polarity: "negative", pair: "contentment",
+    aliases: ["discontent"] },
+  { id: "satisfaction", emoji: "😌", label: "satisfaction",
+    polarity: "positive", pair: "craving",
+    aliases: ["satisfaction"] },
+  { id: "comfort", emoji: "🫠", label: "comfort",
+    polarity: "positive", pair: "anxiety", aliases: ["comfort"] },
+  { id: "inspiration", emoji: "✨", label: "inspiration",
+    polarity: "positive", pair: "depression",
+    aliases: ["inspiration"] },
+  { id: "contentment", emoji: "▶️", label: "contentment",
+    polarity: "positive", pair: "discontent",
+    aliases: ["contentment"] },
+];
+const batterySkeleton = () => BATTERY_AXES.map((a) => ({
+  id: a.id, emoji: a.emoji, label: a.label,
+  polarity: a.polarity, pair: a.pair, value: null, timestamp: null }));
+const batteryUnavailable = (fetchedAt, error) => ({
+  ok: false, component: "battery", fetched_at: fetchedAt,
+  latest_timestamp: null, state: "unavailable", error,
+  axes: batterySkeleton() });
+
+// brief memo: widget refresh bursts share one upstream read;
+// upstream cache 60s accepted, so this never serves older
+// than the upstream itself would.
+let batteryFactsCache = null; // {key, at, facts}
+export function resetBatteryFactsCache() { batteryFactsCache = null; }
+
+const normAxisKey = (k) =>
+  String(k || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const axisByAlias = new Map(BATTERY_AXES.flatMap(
+  (a) => a.aliases.map((alias) => [alias, a])));
+
+/** battery facts from cads latest.json: per-dimension
+ * last-known {value, timestamp}, axes may differ in time.
+ * read server-side with no credential (public by oz call;
+ * never the cads write token), served only through the
+ * pairing deviceGate. unknown/missing/invalid axes degrade
+ * per-axis to null, never a 500; a valid payload with every
+ * axis null is ok:true empty ("no check-in yet"), distinct
+ * from upstream down/timeout/non-200/garbage, which is
+ * ok:false unavailable (bootstrap keeps cached + stale note).
+ * values are never logged. fetch injectable for tests. */
+export async function batteryFacts(vars = {}, opts = {}) {
+  const nowMs = nowMsOf(opts);
+  const fetchedAt = new Date(nowMs).toISOString();
+  const base = (vars.CASU_SCRIPTABLE_CADS_BASE ||
+    "https://api.casuconsulto.click/cads").replace(/\/+$/, "");
+  const ttl = opts.batteryCacheTtlMs ?? 60 * 1000;
+  if (ttl > 0 && batteryFactsCache?.key === base &&
+      nowMs - batteryFactsCache.at < ttl)
+    return batteryFactsCache.facts;
+  const fetchImpl = opts.fetchImpl || opts.batteryFetch || fetch;
+  let payload;
+  try {
+    const res = await fetchWithTimeout(fetchImpl,
+      `${base}/latest.json`,
+      { method: "GET",
+        headers: { "user-agent": "casu-battery-widget/1.0" } },
+      opts.batteryTimeoutMs ?? 4000);
+    if (res.status !== 200)
+      return batteryUnavailable(fetchedAt,
+        `cads latest http ${res.status}`);
+    payload = await res.json();
+  } catch (e) {
+    return batteryUnavailable(fetchedAt,
+      probeErrorSignal(e) === "timeout"
+        ? "cads latest timeout" : "cads latest unreachable");
+  }
+  if (!payload || typeof payload !== "object")
+    return batteryUnavailable(fetchedAt, "cads latest payload unreadable");
+  const container = payload.axes ?? payload.latest ??
+    payload.dimensions ?? payload.data ?? payload;
+  const entries = new Map(); // axis id -> raw {value, timestamp}
+  const take = (key, raw) => {
+    const axis = axisByAlias.get(normAxisKey(key));
+    if (axis && raw && typeof raw === "object" && !entries.has(axis.id))
+      entries.set(axis.id, raw);
+  };
+  if (Array.isArray(container)) {
+    for (const row of container)
+      if (row && typeof row === "object")
+        take(row.name ?? row.id ?? row.dimension ?? row.axis, row);
+  } else if (container && typeof container === "object") {
+    for (const [key, raw] of Object.entries(container)) take(key, raw);
+  }
+  // no known axis at all is garbage, not an empty check-in:
+  // dressing it as "no check-in yet" would hide a broken read
+  if (!entries.size)
+    return batteryUnavailable(fetchedAt, "cads latest payload unreadable");
+  let latestMs = null, present = 0;
+  const axes = BATTERY_AXES.map((a) => {
+    const raw = entries.get(a.id);
+    const value = raw && Number.isInteger(raw.value) &&
+      raw.value >= 0 && raw.value <= 10 ? raw.value : null;
+    const tsMs = raw && typeof raw.timestamp === "string"
+      ? Date.parse(raw.timestamp) : NaN;
+    const timestamp = Number.isFinite(tsMs)
+      ? new Date(tsMs).toISOString() : null;
+    if (value != null) {
+      present++;
+      if (timestamp && (latestMs == null || tsMs > latestMs))
+        latestMs = tsMs;
+    }
+    return { id: a.id, emoji: a.emoji, label: a.label,
+      polarity: a.polarity, pair: a.pair, value,
+      timestamp: value != null ? timestamp : null };
+  });
+  const facts = {
+    ok: true, component: "battery", fetched_at: fetchedAt,
+    latest_timestamp: latestMs == null
+      ? null : new Date(latestMs).toISOString(),
+    state: present === 0 ? "empty"
+      : present < axes.length ? "partial" : "full",
+    axes,
+  };
+  if (ttl > 0) batteryFactsCache = { key: base, at: nowMs, facts };
+  return facts;
+}
+
 /** widget catalogue: component id -> versions. latest is the
  * default manifest pin; admin pin overrides (rollback).
  * dispatch per component: source is static for facts widgets
@@ -1490,6 +1818,13 @@ export const SCRIPTABLE_WIDGETS = {
     versions: ["1.0.0"],
     source: (version) => queueWidgetSource(version),
     facts: (vars, opts) => queueFacts(vars, opts),
+  },
+  "battery": {
+    component: "battery",
+    latest: "1.0.0",
+    versions: ["1.0.0"],
+    source: (version) => batteryWidgetSource(version),
+    facts: (vars, opts) => batteryFacts(vars, opts),
   },
 };
 
@@ -1794,7 +2129,7 @@ export function createScriptableHandler(vars = {}, opts = {}) {
 export const BOOTSTRAP_SOURCE = `// casu bootstrap — paste once into scriptable, name it "casu".
 // one script, every casu widget: each home/lock slot (or stack
 // slot) selects this script and sets its widget parameter to a
-// component id (sober-counts, status, today, queue, ...). no parameter means
+// component id (sober-counts, status, today, queue, battery, ...). no parameter means
 // sober-counts, so the existing counts slot keeps working.
 // fetches the manifest (and facts, when the widget declares
 // them) from casuconsulto, caches the versioned widget script

@@ -7,9 +7,10 @@ import { createScriptableHandler, countsWidgetSource,
   probeHosts, resetStatusProbeCache, SCRIPTABLE_WIDGETS,
   todayWidgetSource, todayFacts, resetTodayFactsCache,
   queueWidgetSource, queueFacts, queueTerminalKind,
+  batteryWidgetSource, batteryFacts, resetBatteryFactsCache,
   BOOTSTRAP_SOURCE, mintToken, verifyToken } from "../src/scriptable.js";
 import { streakDay, countsFacts, countsText, countsHtml, statusText,
-  todayText, queueText, FACTS_TYPES, countableFacts, countText,
+  todayText, queueText, batteryText, FACTS_TYPES, countableFacts, countText,
   countHtml, dayCountValue, dayCountFacts, dayCountText,
   SOBER_COUNTS_COMPOSITION,
   negotiateComponent, renderComponentAs, validateComponentRegistry,
@@ -1560,5 +1561,293 @@ describe("handler: queue manifest/facts auth-gated", () => {
         .not.toContain("synthetic-note-junk");
       expect(JSON.stringify(facts))
         .not.toContain("synthetic-owner-junk");
+    });
+});
+
+
+// ---- battery (slice 4 of 4): synthetic fixtures only, real
+// values never in tests/report/logs ----
+const BATTERY_NOW = Date.parse("2027-01-01T18:00:00Z");
+const bIso = (ageMs) => new Date(BATTERY_NOW - ageMs).toISOString();
+// synthetic payload in upstream dimension names; axes at
+// differing times (partial check-in shape), one axis null
+const batteryPayload = () => ({
+  Cravings: { value: 3, timestamp: bIso(2 * 3600e3) },
+  NicotineCraving: { value: 5, timestamp: bIso(2 * 3600e3) },
+  Anxiety: { value: 4, timestamp: bIso(2 * 3600e3) },
+  Depression: { value: 2, timestamp: bIso(26 * 3600e3) },
+  Discontent: { value: 6, timestamp: bIso(2 * 3600e3) },
+  Satisfaction: { value: 7, timestamp: bIso(26 * 3600e3) },
+  Comfort: { value: 5, timestamp: bIso(26 * 3600e3) },
+  Inspiration: { value: null, timestamp: null },
+  Contentment: { value: 4, timestamp: bIso(26 * 3600e3) },
+});
+const batteryFetch = (payload, status = 200) => async (url, init) => {
+  batteryFetch.lastUrl = url;
+  batteryFetch.lastInit = init;
+  return { status, json: async () => payload };
+};
+
+describe("battery facts (cads latest mapping/validation)", () => {
+  test("maps 9 axes in registry order, partial + differing times", async () => {
+    resetBatteryFactsCache();
+    const f = await batteryFacts({}, {
+      now: BATTERY_NOW, fetchImpl: batteryFetch(batteryPayload()) });
+    expect(batteryFetch.lastUrl)
+      .toBe("https://api.casuconsulto.click/cads/latest.json");
+    // no credential server-side, never the write token
+    expect(JSON.stringify(batteryFetch.lastInit.headers))
+      .not.toContain("authorization");
+    expect(f.ok).toBe(true);
+    expect(f.component).toBe("battery");
+    expect(f.fetched_at).toBe(new Date(BATTERY_NOW).toISOString());
+    expect(f.state).toBe("partial");
+    expect(f.axes.map((a) => a.id)).toEqual(["craving", "nicotine",
+      "anxiety", "depression", "discontent", "satisfaction",
+      "comfort", "inspiration", "contentment"]);
+    expect(f.axes.map((a) => a.emoji)).toEqual(
+      ["💉", "🚬", "😬", "😔", "⏭️", "😌", "🫠", "✨", "▶️"]);
+    expect(f.axes[0]).toEqual({ id: "craving", emoji: "💉",
+      label: "craving", polarity: "negative", pair: "satisfaction",
+      value: 3, timestamp: bIso(2 * 3600e3) });
+    expect(f.axes[1].pair).toBeNull(); // nicotine unpaired
+    expect(f.axes[1].label).toBe("nicotine craving");
+    // null axis stays null, never 0
+    expect(f.axes[7].value).toBeNull();
+    expect(f.axes[7].timestamp).toBeNull();
+    // latest = newest valued axis, not one implied moment
+    expect(f.latest_timestamp).toBe(bIso(2 * 3600e3));
+    const text = batteryText(f);
+    expect(text).toContain("◆ partial · 8/9 axes");
+    expect(text).toContain("💉 craving 3");
+    expect(text).toContain("✨ inspiration —");
+    expect(text).toContain("🚬 nicotine craving 5");
+    expect(text).toContain("unpaired");
+  });
+  test("unknown/missing/invalid axes degrade per-axis, no 500", async () => {
+    resetBatteryFactsCache();
+    const f = await batteryFacts(
+      { CASU_SCRIPTABLE_CADS_BASE: "https://example.test/cads/" }, {
+        now: BATTERY_NOW,
+        fetchImpl: batteryFetch({
+          Anxiety: { value: 11, timestamp: bIso(0) }, // out of range
+          Comfort: { value: 2.5, timestamp: bIso(0) }, // non-int
+          Depression: { value: 1, timestamp: "not-a-date" },
+          MysteryAxis: { value: 9, timestamp: bIso(0) }, // unknown
+          // rest missing entirely
+        }) });
+    expect(batteryFetch.lastUrl)
+      .toBe("https://example.test/cads/latest.json");
+    expect(f.ok).toBe(true);
+    expect(f.state).toBe("partial");
+    const byId = Object.fromEntries(f.axes.map((a) => [a.id, a]));
+    expect(byId.anxiety.value).toBeNull();
+    expect(byId.comfort.value).toBeNull();
+    expect(byId.depression.value).toBe(1);
+    expect(byId.depression.timestamp).toBeNull();
+    expect(byId.craving.value).toBeNull();
+    expect(f.latest_timestamp).toBeNull();
+    expect(JSON.stringify(f)).not.toContain("MysteryAxis");
+  });
+  test("all-null valid payload is ok empty, distinct from unavailable", async () => {
+    resetBatteryFactsCache();
+    const payload = Object.fromEntries(Object.keys(batteryPayload())
+      .map((k) => [k, { value: null, timestamp: null }]));
+    const f = await batteryFacts({}, {
+      now: BATTERY_NOW, fetchImpl: batteryFetch(payload) });
+    expect(f.ok).toBe(true);
+    expect(f.state).toBe("empty");
+    expect(f.latest_timestamp).toBeNull();
+    expect(f.axes.every((a) => a.value === null)).toBe(true);
+    expect(batteryText(f)).toContain("● battery · no check-in yet");
+  });
+  test("down/timeout/non-200/garbage is ok:false unavailable", async () => {
+    const cases = [
+      [batteryFetch({}, 500), "http 500"],
+      [async () => { throw new Error("boom"); }, "unreachable"],
+      [async () => { const e = new Error("timeout");
+        e.name = "TimeoutError"; throw e; }, "timeout"],
+      [batteryFetch({ nope: true }), "unreadable"],
+      [batteryFetch(null), "unreadable"],
+    ];
+    for (const [fetchImpl, needle] of cases) {
+      resetBatteryFactsCache();
+      const f = await batteryFacts({}, { now: BATTERY_NOW, fetchImpl });
+      expect(f.ok).toBe(false);
+      expect(f.state).toBe("unavailable");
+      expect(f.error).toContain(needle);
+      expect(f.latest_timestamp).toBeNull();
+      expect(f.axes.length).toBe(9);
+      expect(f.axes.every((a) => a.value === null)).toBe(true);
+      expect(batteryText(f)).toContain("▲ battery unavailable");
+    }
+  });
+  test("60s memo: refresh burst shares one upstream read", async () => {
+    resetBatteryFactsCache();
+    let calls = 0;
+    const fetchImpl = async () => { calls++;
+      return { status: 200, json: async () => batteryPayload() }; };
+    await batteryFacts({}, { now: BATTERY_NOW, fetchImpl });
+    await batteryFacts({}, { now: BATTERY_NOW + 30e3, fetchImpl });
+    expect(calls).toBe(1);
+    await batteryFacts({}, { now: BATTERY_NOW + 61e3, fetchImpl });
+    expect(calls).toBe(2);
+  });
+});
+
+describe("battery widget face", () => {
+  const factsNow = async (ageH = 2) => {
+    resetBatteryFactsCache();
+    const payload = batteryPayload();
+    for (const k of Object.keys(payload))
+      if (payload[k].timestamp)
+        payload[k].timestamp =
+          new Date(Date.now() - ageH * 3600e3).toISOString();
+    return batteryFacts({}, { fetchImpl: batteryFetch(payload) });
+  };
+  test("every family: negatives/pairs/ages/footer, ~20m refresh", async () => {
+    const src = batteryWidgetSource("1.0.0");
+    expect(() => new Function(src)).not.toThrow();
+    const facts = await factsNow();
+    const acc = await runWidgetSource(src, "accessoryRectangular",
+      { __casuFacts: facts });
+    const accText = acc.texts.join(" ");
+    expect(accText).toContain("💉 3");
+    expect(accText).toContain("🚬 5");
+    expect(accText).toContain("⏭️ 6");
+    expect(accText).toContain("as of");
+    expect(accText).not.toContain("😌"); // accessory: negatives only
+    const small = await runWidgetSource(src, "small",
+      { __casuFacts: facts });
+    const smallText = small.texts.join(" | ");
+    expect(smallText).toContain("💉 3");
+    expect(smallText).toContain("craving");
+    expect(smallText).toContain("nicotine craving");
+    expect(smallText).toContain("◆ partial · 8/9 axes");
+    expect(smallText).toContain("casu · battery v1.0.0");
+    const med = await runWidgetSource(src, "medium",
+      { __casuFacts: facts });
+    const medText = med.texts.join(" | ");
+    expect(medText).toContain("💉 craving 3 ↔ 😌 satisfaction 7");
+    expect(medText).toContain("😬 anxiety 4 ↔ 🫠 comfort 5");
+    expect(medText).toContain("😔 depression 2 ↔ ✨ inspiration —");
+    expect(medText).toContain("⏭️ discontent 6 ↔ ▶️ contentment 4");
+    expect(medText).toContain("🚬 nicotine craving 5 · unpaired");
+    expect(medText).toContain("casu · battery v1.0.0");
+    const mins = (med.widget.refreshAfterDate - Date.now()) / 60000;
+    expect(mins).toBeGreaterThan(19);
+    expect(mins).toBeLessThanOrEqual(20);
+    const large = await runWidgetSource(src, "large",
+      { __casuFacts: facts,
+        __casuFactsNote: "◆ stale facts · cached 5m ago" });
+    const largeText = large.texts.join(" | ");
+    for (const label of ["craving", "nicotine craving", "anxiety",
+      "depression", "discontent", "satisfaction", "comfort",
+      "inspiration", "contentment"])
+      expect(largeText).toContain(label);
+    expect(largeText).toContain("✨ inspiration — · no value yet");
+    expect(largeText).toContain("legend");
+    expect(largeText).toContain("🚬 unpaired");
+    expect(largeText).toContain("stale facts");
+    expect(largeText).toContain("casu · battery v1.0.0");
+  });
+  test("empty / unavailable / partial / stale>36h are distinct", async () => {
+    const src = batteryWidgetSource("1.0.0");
+    resetBatteryFactsCache();
+    const emptyPayload = Object.fromEntries(
+      Object.keys(batteryPayload())
+        .map((k) => [k, { value: null, timestamp: null }]));
+    const empty = await batteryFacts({},
+      { fetchImpl: batteryFetch(emptyPayload) });
+    const e = await runWidgetSource(src, "medium",
+      { __casuFacts: empty });
+    expect(e.texts.join(" ")).toContain("● no check-in yet");
+    expect(e.texts.join(" ")).not.toContain("unavailable");
+    const un = await runWidgetSource(src, "medium",
+      { __casuFacts: null });
+    expect(un.texts.join(" ")).toContain("▲ battery unavailable");
+    const staleFacts = await factsNow(40);
+    const s = await runWidgetSource(src, "medium",
+      { __casuFacts: staleFacts });
+    expect(s.texts.join(" | ")).toContain("◆ stale · battery");
+    expect(s.texts.join(" | ")).toContain("◆ partial");
+    const freshFacts = await factsNow(2);
+    const fr = await runWidgetSource(src, "medium",
+      { __casuFacts: freshFacts });
+    expect(fr.texts.join(" | ")).not.toContain("◆ stale · battery");
+    expect(fr.texts.join(" | ")).toContain("as of");
+  });
+  test("battery negotiates scriptable, text floor holds", async () => {
+    expect(validateComponentRegistry()).toBe(true);
+    expect(negotiateComponent("battery",
+      { capabilities: ["scriptable", "text"] }).rendering)
+      .toBe("scriptable");
+    expect(negotiateComponent("battery", { capabilities: ["deck"] })
+      .rendering).toBe("text");
+    expect(SCRIPTABLE_WIDGETS.battery.latest).toBe("1.0.0");
+    expect(SCRIPTABLE_WIDGETS.battery.versions).toEqual(["1.0.0"]);
+    resetBatteryFactsCache();
+    const f = await batteryFacts({}, {
+      now: BATTERY_NOW, fetchImpl: batteryFetch(batteryPayload()) });
+    expect(batteryText(f)).toContain("■ battery · as of 2h ago");
+  });
+});
+
+describe("handler: battery manifest/facts auth-gated", () => {
+  const call = (h, method, rel, { token, body } = {}) => {
+    const url = new URL("https://api.example.test" + rel);
+    return h(new Request(url, { method,
+      headers: { "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined }),
+      url.pathname.replace(/^\/casu/, ""), url);
+  };
+  test("401 unauth, facts_url manifest, facts phone-only serve",
+    async () => {
+      resetBatteryFactsCache();
+      const dir = fs.mkdtempSync(
+        path.join(os.tmpdir(), "scriptable-battery-"));
+      const h = createScriptableHandler({
+        CASU_BASE: "/casu", CASU_ENV: "prod",
+        CASU_SCRIPTABLE_STORE: path.join(dir, "store.json"),
+        CASU_SCRIPTABLE_SIGNING_SECRET: "test-signing-secret",
+        CASU_SCRIPTABLE_ADMIN_TOKEN: "test-admin",
+        CASU_SCRIPTABLE_CADS_BASE: "https://example.test/cads",
+      }, { now: () => BATTERY_NOW,
+        batteryFetch: batteryFetch(batteryPayload()) });
+      // values serve only through the pairing gate
+      expect((await call(h, "GET",
+        "/casu/scriptable/facts/battery.json")).status).toBe(401);
+      expect((await call(h, "GET",
+        "/casu/scriptable/manifest.json?component=battery")).status)
+        .toBe(401);
+      const secret = "e".repeat(64);
+      const en = await (await call(h, "POST",
+        "/casu/scriptable/enroll",
+        { body: { label: "iphone", secret } })).json();
+      await call(h, "POST", "/casu/scriptable/approve",
+        { token: "test-admin", body: { code: en.pairing_code } });
+      const st = await (await call(h, "GET",
+        "/casu/scriptable/enroll/status", { token: secret })).json();
+      const man = await (await call(h, "GET",
+        "/casu/scriptable/manifest.json?component=battery",
+        { token: st.token })).json();
+      expect(man.version).toBe("1.0.0");
+      expect(man.facts_url).toBe(
+        "https://api.casuconsulto.click/casu/scriptable/facts/battery.json");
+      expect(man.sha256).toMatch(/^[0-9a-f]{64}$/);
+      const script = await call(h, "GET",
+        "/casu/scriptable/script/battery/1.0.0.js", { token: st.token });
+      expect(script.status).toBe(200);
+      const scriptText = await script.text();
+      expect(scriptText).toContain("buildBatteryWidget");
+      expect(scriptText).not.toContain(st.token);
+      const factsRes = await call(h, "GET",
+        "/casu/scriptable/facts/battery.json", { token: st.token });
+      expect(factsRes.status).toBe(200);
+      const facts = await factsRes.json();
+      expect(facts.component).toBe("battery");
+      expect(facts.axes.length).toBe(9);
+      expect(facts.state).toBe("partial");
     });
 });

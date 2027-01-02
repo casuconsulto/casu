@@ -700,6 +700,62 @@ COMPONENTS["queue"] = {
   anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
 };
 
+
+/** battery text floor from the facts shape served at
+ * /scriptable/facts/battery.json (src/scriptable.js). private:
+ * last cads values, auth-served to oz's phone only; this floor
+ * is for private surfaces, never public. axes can differ in
+ * time, so as-of is the newest axis and each axis carries its
+ * own age; null renders —, never 0. empty vs unavailable vs
+ * partial distinct; ◆ stale past 36h (inference from the
+ * noon+daily cadence). props is the facts object (or {facts}). */
+export function batteryText(props = {}) {
+  const f = props?.facts ?? props;
+  if (!f || f.ok !== true)
+    return `▲ battery unavailable${f?.error ? ` · ${f.error}` : " · no facts"}`;
+  const axes = f.axes || [];
+  const present = axes.filter((a) => a.value != null).length;
+  const refMs = Date.parse(f.fetched_at || "") || Date.now();
+  const latestMs = f.latest_timestamp
+    ? Date.parse(f.latest_timestamp) : NaN;
+  const stale = Number.isFinite(latestMs) &&
+    refMs - latestMs > 36 * 3600 * 1000;
+  if (!present) return "● battery · no check-in yet";
+  const lines = [`${stale ? "◆ stale · battery" : "■ battery"}` +
+    ` · as of ${ageLabel((refMs - latestMs) / 1000)}` +
+    (present < axes.length
+      ? ` · ◆ partial · ${present}/${axes.length} axes` : "")];
+  for (const a of axes)
+    lines.push(`${a.emoji} ${a.label} ${a.value ?? "—"}` +
+      (a.value != null && a.timestamp
+        ? ` · ${ageLabel((refMs - Date.parse(a.timestamp)) / 1000)}`
+        : " · no value yet") +
+      (a.pair ? "" : " · unpaired"));
+  return lines.join("\n");
+}
+export function batteryHtml(props = {}) {
+  const lines = batteryText(props).split("\n");
+  return `<div class="battery" data-battery>` +
+    lines.map((l, i) => i === 0
+      ? `<div><strong>${esc(l)}</strong></div>`
+      : `<div>${esc(l)}</div>`).join("") + `</div>`;
+}
+
+// battery: fifth scriptable payload (slice 4 of 4 widgets,
+// 2027-01-01). last cads values per axis from cads latest.json
+// read server-side (public by oz call, no credential), served
+// auth-gated to oz's phone only; never public, never logged.
+COMPONENTS["battery"] = {
+  render: batteryHtml,
+  purpose: "last cads check-in values per axis at a glance: 5 negatives, 4 paired positives, nicotine unpaired, per-axis ages, null as — never 0",
+  when: "oz's phone widget and private glance surfaces answering where the battery last stood, axis by axis",
+  how: "props is the battery facts object (fetched_at, latest_timestamp, state empty/partial/full, axes id/emoji/label/polarity/pair/value/timestamp); scriptable rendering is the ios widget face, text is the floor",
+  shadow: "values on any public surface or in logs; axes dressed as one moment when they differ in time; null folded into 0; empty folded into unavailable; color-alone polarity or freshness",
+  nojs: "server-rendered battery lines in markup, readable without js (private surfaces only)",
+  data: "battery facts object from /scriptable/facts/battery.json (see how); private, auth-served only",
+  anti_patterns: ["delivered-below-promised", "affordance-invisibility"],
+};
+
 /** role + preference + text + actions per component. text is
  * mandatory; preference names declared renderings only. */
 const GENERAL = {
@@ -793,6 +849,12 @@ const GENERAL = {
     text: queueText,
     actions: [],
   },
+  "battery": {
+    role: { job: "last cads values per axis at a glance with as-of/per-axis ages and partial labeled", useWhen: "oz phone home/lock screen, private glance surfaces", avoidWhen: "public surfaces (recovery values are private, auth-served to oz's phone only) or check-in capture (cads)", surfaces: ["scriptable", "widget", "ssr", "text"] },
+    preference: ["scriptable", "widget", "ssr", "text"],
+    text: batteryText,
+    actions: [],
+  },
 };
 
 const BUILDERS = {
@@ -820,6 +882,7 @@ const BUILDERS = {
   "status": { enhance: enhanceNone },
   "today": { enhance: enhanceNone },
   "queue": { enhance: enhanceNone },
+  "battery": { enhance: enhanceNone },
 };
 
 /** actions for a rendering, permission-checked: runnable only

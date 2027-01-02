@@ -56,3 +56,17 @@ manifest delivery:
   (count only) / finished <=2h (cap 3); items cap 8
   fresh-first; pct null when total=0; store missing/corrupt
   is ok:false unavailable, never zeros. refresh ~10m.
+- battery v1.0.0: last cads values per axis (9 axes, 5
+  negatives + 4 paired positives, nicotine unpaired) from
+  `CASU_SCRIPTABLE_CADS_BASE` (default
+  https://api.casuconsulto.click/cads) `/latest.json`, read
+  server-side with no credential (public by oz call, never the
+  cads write token), served only through the pairing gate to
+  oz's phone; values never logged, never public. axes are
+  last-known per dimension and can differ in time: as-of =
+  newest axis, per-axis age on large, null renders — never 0.
+  valid all-null = ok empty "no check-in yet"; upstream down/
+  timeout/non-200/garbage = ok:false unavailable (bootstrap
+  keeps cached + stale note). upstream cache 60s accepted.
+  ◆ stale past 36h is inference from noon+daily cadence, age
+  always labeled. refresh ~20m. parameter `battery`.
