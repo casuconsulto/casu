@@ -334,6 +334,11 @@ export async function deployProject(registry, project, env, opts = {}) {
     "--why-prod", opts.why || `${env} route through casu deploy module; canonical not touched`,
     "--verified", verified,
     "--requester", opts.requester || "casu-deploy",
+    // --source must reach the driver: gates evaluated the
+    // override while the driver shipped the registry tree,
+    // rolling live channels back (corebump 2027-01-01)
+    ...(opts.source ? ["--source", opts.source] : []),
+    ...(opts.allowStale ? ["--allow-stale"] : []),
     ...(opts.forceTarget ? ["--force-target"] : [])];
   const run = opts.spawn || ((cmd, args) =>
     spawnSync(cmd, args, { encoding: "utf8", timeout: 300000 }));

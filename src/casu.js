@@ -1432,7 +1432,8 @@ export const VERBS = [
         const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
         const opts = { approved: flag("--approved"), what: flag("--what"),
           source: flag("--source") || undefined,
-          dryRun: args.includes("--dry-run"), skipTests: args.includes("--skip-tests"),
+          dryRun: args.includes("--dry-run"), allowStale: args.includes("--allow-stale"),
+          skipTests: args.includes("--skip-tests"),
           skipDns: args.includes("--skip-dns"),
           forceTarget: args.includes("--force-target") };
         if (arg === "undeployed") {

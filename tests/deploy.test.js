@@ -125,6 +125,17 @@ test("rollback redeploys, token changes, audit linked", async () => {
   expect(r.rollback_of_token).toBe("infra-old");
   expect(r.token_changed).toBe(true);
 });
+test("--source forwards to driver, not just gates", async () => {
+  let seen = null;
+  const spawn = (cmd, args) => { seen = args;
+    return fakeDriver("infra-src")(cmd, args); };
+  const r = await deployProject(registry, "infra", "dev", {
+    source: "/tmp/clean-worktree", tests: green, docs: docsOk,
+    flags: [], spawn, fetchImpl: fakeFetch("infra-src"),
+    noAudit: true });
+  expect(r.ok).toBe(true);
+  expect(seen[seen.indexOf("--source") + 1]).toBe("/tmp/clean-worktree");
+});
 test("evaluate unknown project errors plainly", () => {
   expect(evaluateDeploy(registry, "nope", "dev").error).toContain("unknown project");
 });
