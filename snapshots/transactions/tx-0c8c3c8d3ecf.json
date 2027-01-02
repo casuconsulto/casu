@@ -1,0 +1,336 @@
+{
+  "id": "tx-0c8c3c8d3ecf",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "fb3aeebc-010f-41ac-bb55-d47bf3db80b7"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "wakeup 549 shared wall slice 6d register closed",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/tacitus",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T12:03:58.135Z",
+  "closed": "2027-01-02T12:12:17.207Z",
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T12:03:58Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/tacitus --title wakeup 549 shared wall slice 6d register closed",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 194,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2292,
+      "outputHash": "ec85fd45a6a7263904d0e61c1cb9f66a56baac3a394fcdab87fd217a72313cae",
+      "outputSummary": "}",
+      "outputTail": "title\": \"wakeup 549 shared wall slice 6d register closed\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/tacitus\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T12:03:58.135Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.14,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T12:03:58.136Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 54.88,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T12:03:58.191Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.47,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T12:03:58.192Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2292,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T12:03:58Z",
+      "class": "read",
+      "command": "tail -20",
+      "cwd": "/home/hatch/workspace/tacitus",
+      "durationMs": 4,
+      "exit": 0,
+      "extract": {},
+      "gloss": "tail",
+      "outputBytes": 1120,
+      "outputHash": "89a8d15bcdfd1ca456d7f881f4fd5c9ea8a7cc0db84953e5d465668c4b3777c8",
+      "outputInline": "[]\t[]\t[]\tfalse\t<nil>\t[]\t<nil>\t<nil>\t0\t[map[action:surface-conventions at:2027-01-02T12:03:58.136Z binding:global.open-conventions budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:allow hook:tx.open ms:0.14 outcome:ran overBudget:false result:map[surfaced:conventions:direction]] map[action:lifecycle.jobs-drain at:2027-01-02T12:03:58.191Z binding:global.open-jobs-drain budgetMs:50 conditions:map[children:[map[applicable:true id:lifecycle.queue-depth params:map[op:> value:0] verdict:false]] op:all verdict:false] decision:allow hook:tx.open ms:54.88 outcome:inapplicable overBudget:false result:<nil>] map[action:log.write at:2027-01-02T12:03:58.192Z binding:global.shell-log-tx-open budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:allow hook:tx.open ms:0.47 outcome:ran overBudget:false result:map[kind:shell.tx logWrite:queued]]]\t[]\tmap[]\ttx-0c8c3c8d3ecf\t[]\ttask\t<nil>\t2027-01-02T12:03:58.135Z\t<nil>\tmap[id:fb3aeebc-010f-41ac-bb55-d47bf3db80b7 type:terminal]\t<nil>\t<nil>\t/home/hatch/workspace/tacitus\t[]\t<nil>\topen\t[]\twakeup 549 shared wall slice 6d register closed\t[]\t[]\t[]\n",
+      "outputSummary": "[]\t[]\t[]\tfalse\t<nil>\t[]\t<nil>\t<nil>\t0\t[map[action:surface-conventions at:2027-01-02T12:03:58.136Z binding:global.open-conventions budgetMs:50 conditions:map[children:[] op:all verdict:true] decision:a",
+      "source": "cash",
+      "tier": "read"
+    },
+    {
+      "at": "2027-01-02T12:12:16Z",
+      "class": "casu",
+      "command": "casu tx progress tx-0c8c3c8d3ecf --phase done --note wall registered closed live, verified state shut submit 503, source mirrored db7a09e, corner shipped 998c880",
+      "cwd": "/home/hatch",
+      "durationMs": 209,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 436,
+      "outputHash": "11961d64c17231876adda8a5de1f695d34d6f375a693257e736d38175cc755db",
+      "outputInline": "{\n  \"tx\": \"tx-0c8c3c8d3ecf\",\n  \"at\": \"2027-01-02T12:12:15.890Z\",\n  \"phase\": \"done\",\n  \"done\": null,\n  \"total\": null,\n  \"note\": \"wall registered closed live, verified state shut submit 503, source mirrored db7a09e, corner shipped 998c880\",\n  \"state\": \"running\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-0c8c3c8d3ecf\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T12:12:16Z",
+      "class": "read",
+      "command": "tail -2",
+      "cwd": "/home/hatch",
+      "durationMs": 36,
+      "exit": 0,
+      "extract": {},
+      "gloss": "tail",
+      "outputBytes": 275,
+      "outputHash": "a839b8eb46060be95b02421edff86ca556dee39abd3fa52ccca6e54604230de5",
+      "outputInline": "2027-01-02T12:12:15.890Z\t<nil>\t<nil>\twall registered closed live, verified state shut submit 503, source mirrored db7a09e, corner shipped 998c880\tdone\tmap[central:map[pushed:queued url:https://api.casuconsulto.click/casu] id:tx:tx-0c8c3c8d3ecf]\trunning\t<nil>\ttx-0c8c3c8d3ecf\n",
+      "outputSummary": "2027-01-02T12:12:15.890Z\t<nil>\t<nil>\twall registered closed live, verified state shut submit 503, source mirrored db7a09e, corner shipped 998c880\tdone\tmap[central:map[pushed:queued url:https://api.cas",
+      "source": "cash",
+      "tier": "read"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T12:12:15.890Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "wall registered closed live, verified state shut submit 503, source mirrored db7a09e, corner shipped 998c880",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.14,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:03:58.136Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 54.88,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:03:58.191Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.47,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:03:58.192Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myedta60-7a2024"
+      },
+      "ms": 6,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:12:17.214Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myedta66-xtti7o"
+      },
+      "ms": 0.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:12:17.214Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-myedta66-37hx6y"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:12:17.214Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1905.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:12:19.119Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.81,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T12:12:19.120Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-0c8c3c8d3ecf",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "slice 6d done: wall registered closed, criterion 6 next",
+    "at": "2027-01-02T12:12:17.207Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: slice 6d done: wall registered closed, criterion 6 next",
+    "records": [
+      "tx:tx-0c8c3c8d3ecf"
+    ]
+  },
+  "summary": {
+    "id": "tx-0c8c3c8d3ecf",
+    "kind": "task",
+    "title": "wakeup 549 shared wall slice 6d register closed",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 4,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 4,
+      "flags": 0
+    }
+  }
+}

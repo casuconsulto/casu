@@ -1,0 +1,150 @@
+{
+  "id": "tx-5b14b6b48024",
+  "kind": "task",
+  "owner": {
+    "type": "terminal",
+    "id": "bf99f531-e6e8-4f5f-b752-fb690aaa1831"
+  },
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "blog daily jan1 chunk 800-1600",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/blog",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T11:28:08.257Z",
+  "closed": null,
+  "turns": [],
+  "actions": [
+    {
+      "at": "2027-01-02T11:28:09Z",
+      "class": "casu",
+      "command": "casu tx open --path /home/hatch/workspace/blog --title blog daily jan1 chunk 800-1600",
+      "cwd": "/home/hatch",
+      "durationMs": 888,
+      "exit": 0,
+      "extract": {
+        "verb": "tx open"
+      },
+      "gloss": "casu tx open",
+      "outputBytes": 2273,
+      "outputHash": "c7fead09dce72b2c4cdc1ea588ecd8c4ee345a83a5468a8205379bd2a1099a34",
+      "outputSummary": "}",
+      "outputTail": "storKinds\": [],\n  \"title\": \"blog daily jan1 chunk 800-1600\",\n  \"parent\": null,\n  \"chat\": null,\n  \"path\": \"/home/hatch/workspace/blog\",\n  \"sharedScope\": null,\n  \"taskTypes\": [],\n  \"inferredTypes\": [],\n  \"conventions\": null,\n  \"autonomous\": false,\n  \"origin\": null,\n  \"state\": \"open\",\n  \"opened\": \"2027-01-02T11:28:08.257Z\",\n  \"closed\": null,\n  \"turns\": [],\n  \"actions\": [],\n  \"progress\": [],\n  \"witnesses\": [],\n  \"touchedFiles\": [],\n  \"footprint\": {},\n  \"closeResults\": [],\n  \"flags\": [],\n  \"firings\": [\n    {\n      \"binding\": \"global.open-conventions\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"surface-conventions\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"surfaced\": \"conventions:direction\"\n      },\n      \"ms\": 0.29,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T11:28:08.259Z\"\n    },\n    {\n      \"binding\": \"global.open-jobs-drain\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": false,\n        \"children\": [\n          {\n            \"id\": \"lifecycle.queue-depth\",\n            \"params\": {\n              \"op\": \">\",\n              \"value\": 0\n            },\n            \"applicable\": true,\n            \"verdict\": false\n          }\n        ]\n      },\n      \"action\": \"lifecycle.jobs-drain\",\n      \"decision\": \"allow\",\n      \"outcome\": \"inapplicable\",\n      \"result\": null,\n      \"ms\": 107.15,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T11:28:08.366Z\"\n    },\n    {\n      \"binding\": \"global.shell-log-tx-open\",\n      \"hook\": \"tx.open\",\n      \"conditions\": {\n        \"op\": \"all\",\n        \"verdict\": true,\n        \"children\": []\n      },\n      \"action\": \"log.write\",\n      \"decision\": \"allow\",\n      \"outcome\": \"ran\",\n      \"result\": {\n        \"logWrite\": \"queued\",\n        \"kind\": \"shell.tx\"\n      },\n      \"ms\": 0.75,\n      \"budgetMs\": 50,\n      \"overBudget\": false,\n      \"at\": \"2027-01-02T11:28:08.367Z\"\n    }\n  ]\n}\n",
+      "source": "cash",
+      "tailExcerptOfBytes": 2273,
+      "tier": "casu"
+    },
+    {
+      "at": "2027-01-02T11:28:30Z",
+      "class": "casu",
+      "command": "casu tx progress tx-5b14b6b48024 --phase done --done 1 --total 1 --note read memory 2027-01-01 lines 800-1600, dense summary returned to parent --state done",
+      "cwd": "/home/hatch",
+      "durationMs": 1251,
+      "exit": 0,
+      "extract": {
+        "verb": "tx progress"
+      },
+      "gloss": "casu tx progress",
+      "outputBytes": 390,
+      "outputHash": "f1942c0599ebddf3305fcb6c3821ee4f20d9c07d7115ca1cba4fff42dc7f4872",
+      "outputInline": "{\n  \"tx\": \"tx-5b14b6b48024\",\n  \"at\": \"2027-01-02T11:28:29.953Z\",\n  \"phase\": \"done\",\n  \"done\": 1,\n  \"total\": 1,\n  \"note\": \"read memory 2027-01-01 lines 800-1600, dense summary returned to parent\",\n  \"state\": \"done\",\n  \"next\": null,\n  \"progress_feed\": {\n    \"id\": \"tx:tx-5b14b6b48024\",\n    \"central\": {\n      \"pushed\": \"queued\",\n      \"url\": \"https://api.casuconsulto.click/casu\"\n    }\n  }\n}\n",
+      "outputSummary": "{",
+      "source": "cash",
+      "tier": "casu"
+    }
+  ],
+  "progress": [
+    {
+      "at": "2027-01-02T11:28:29.953Z",
+      "phase": "done",
+      "done": 1,
+      "total": 1,
+      "note": "read memory 2027-01-01 lines 800-1600, dense summary returned to parent",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.29,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T11:28:08.259Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 107.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T11:28:08.366Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.75,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T11:28:08.367Z"
+    }
+  ]
+}
