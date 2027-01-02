@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
+import { createHash } from "node:crypto";
 
 export const DEFAULT_STORE = join(import.meta.dirname, "..", "snapshots", "progress.json");
 export const STORE = process.env.CASU_PROGRESS_STORE || DEFAULT_STORE;
@@ -52,7 +53,10 @@ export const HISTORY_CAP = 200;
 const FIELDS = ["id", "owner", "label", "class", "phase", "note",
   "done", "total", "terminal", "heartbeat", "test",
   "source", "endpoint", "query_address", "update_kind",
-  "tx_id", "history", "history_dropped"];
+  "tx_id", "history", "history_dropped",
+  // server-set attribution (central intake overwrites any
+  // producer-supplied value): api-token | legacy + principal
+  "auth_via", "auth_principal"];
 
 const eventKey = (e) => [e.at, e.phase, e.done, e.total, e.note,
   e.kind, e.terminal].join("|");
@@ -209,6 +213,8 @@ export function report(input = {}, { store = defaultStore(), now = Date.now(),
     last_state_at: kind === "state" ? iso
       : prev?.last_state_at || null,
     phase: curPhase,
+    auth_via: input.auth_via ?? prev?.auth_via ?? null,
+    auth_principal: input.auth_principal ?? prev?.auth_principal ?? null,
     note: curNote,
     done, total, started: prev?.started || iso, updated: iso,
     heartbeat_at: prev?.heartbeat_at || null,
@@ -389,16 +395,31 @@ export function progressDebt({ store = defaultStore(), now = Date.now() } = {}) 
  * progress-tokens.json {url, token}. null = not configured,
  * named by callers, never silent. */
 export function centralConfig(env = process.env) {
-  if (env.CASU_PROGRESS_URL && env.CASU_PROGRESS_TOKEN)
-    return { url: env.CASU_PROGRESS_URL.replace(/\/$/, ""),
-      token: env.CASU_PROGRESS_TOKEN, source: "env" };
+  const url = env.CASU_PROGRESS_URL?.replace(/\/$/, "");
+  // unified-auth api token wins over legacy bearer when present
+  // (caller migration #1, oz 2027-01-02): env, else token file
+  // ~/.config/casu/progress-api-token (raw token, mode 600).
+  let apiToken = env.CASU_PROGRESS_API_TOKEN || null;
+  if (!apiToken) {
+    try {
+      apiToken = readFileSync(env.CASU_PROGRESS_API_TOKEN_FILE ||
+        join(homedir(), ".config", "casu", "progress-api-token"),
+        "utf8").trim() || null;
+    } catch { /* no api token file */ }
+  }
+  if (url && apiToken)
+    return { url, token: apiToken, via: "api-token", source: "env/file" };
+  if (url && env.CASU_PROGRESS_TOKEN)
+    return { url, token: env.CASU_PROGRESS_TOKEN, via: "legacy",
+      source: "env" };
   const file = env.CASU_PROGRESS_TOKENS_FILE ||
     join(homedir(), ".config", "casu", "progress-tokens.json");
   try {
     const c = JSON.parse(readFileSync(file, "utf8"));
-    if (c.url && c.token)
-      return { url: String(c.url).replace(/\/$/, ""), token: c.token,
-        source: file };
+    if (c.url && (apiToken || c.token))
+      return { url: String(c.url).replace(/\/$/, ""),
+        token: apiToken || c.token,
+        via: apiToken ? "api-token" : "legacy", source: file };
   } catch { /* unconfigured */ }
   return null;
 }
@@ -512,6 +533,64 @@ export function authorizeRead(header, readToken) {
   if (!t || t !== readToken)
     return { ok: false, reason: "progress read bearer required" };
   return { ok: true };
+}
+
+/** unified-auth api token validation (caller migration #1):
+ * bearer validated against auth /userinfo (token itself is
+ * the credential, no client secret at this resource), must
+ * be an api-minted token (client_id api) carrying the wanted
+ * scope or progress:admin. 60s positive cache keyed by token
+ * hash so report bursts don't hammer auth; revocation lands
+ * within the cache window. */
+const apiTokenCache = new Map();
+export async function validateApiToken(header, scope,
+  { fetchFn = fetch, authUrl = process.env.CASU_AUTH_URL
+      || "https://auth.casuconsulto.click",
+    cache = apiTokenCache, now = Date.now() } = {}) {
+  const t = bearer(header);
+  if (!t) return { ok: false, reason: "progress bearer required" };
+  const key = createHash("sha256").update(t).digest("hex");
+  let info = cache.get(key);
+  if (!info || info.until < now) {
+    let r;
+    try {
+      r = await fetchFn(`${authUrl.replace(/\/$/, "")}/userinfo`, {
+        headers: { authorization: `Bearer ${t}` },
+        signal: AbortSignal.timeout(5000) });
+    } catch (e) {
+      return { ok: false,
+        reason: `progress api token validation unreachable: ${e.message}` };
+    }
+    if (!r.ok) return { ok: false, reason: "progress api token invalid" };
+    const j = await r.json().catch(() => null);
+    if (!j || j.client_id !== "api")
+      return { ok: false, reason: "progress api token invalid" };
+    info = { sub: j.sub, username: j.preferred_username || j.name,
+      scopes: String(j.scope || "").split(/\s+/).filter(Boolean),
+      until: now + 60000 };
+    cache.set(key, info);
+  }
+  if (!info.scopes.includes(scope)
+      && !info.scopes.includes("progress:admin"))
+    return { ok: false,
+      reason: `progress api token missing scope ${scope}` };
+  return { ok: true, via: "api-token",
+    principal: info.username || info.sub, sub: info.sub,
+    scopes: info.scopes };
+}
+/** write: legacy owner bearer (labeled) or api token with
+ * progress:report. legacy removal is a later oz call. */
+export async function authorizeWriteAsync(owner, header, tokens, opts) {
+  const legacy = authorizeWrite(owner, header, tokens);
+  if (legacy.ok) return { ok: true, via: "legacy", principal: owner };
+  const api = await validateApiToken(header, "progress:report", opts);
+  return api.ok ? api : { ok: false, reason: api.reason };
+}
+export async function authorizeReadAsync(header, readToken, opts) {
+  const legacy = authorizeRead(header, readToken);
+  if (legacy.ok) return { ok: true, via: "legacy", principal: null };
+  const api = await validateApiToken(header, "progress:read", opts);
+  return api.ok ? api : { ok: false, reason: api.reason };
 }
 
 /** on-demand query (oz seq amendment): relay "update on job

@@ -440,3 +440,51 @@ test("amend: outcome capture, story all fields, fixture guard, empty receipt, ev
   expect(pd.empty_receipts).toEqual(["hollow"]);
   expect(pd.flags.some((f) => f.kind === "progress-empty-receipt")).toBe(true);
 });
+
+test("api token migration: accept, scope refusal, legacy, attribution", async () => {
+  const { authorizeWriteAsync, authorizeReadAsync } =
+    await import("../src/progress.js");
+  const mockUserinfo = (scope, client_id = "api") => async (url, opts) => {
+    expect(String(url)).toContain("/userinfo");
+    expect(opts.headers.authorization).toBe("Bearer tok-abc");
+    return { ok: true, json: async () => ({ sub: "pr_1",
+      preferred_username: "svc-progress", scope, client_id }) };
+  };
+  const tokens = { "*": "legacy-secret" };
+  // api token with progress:report accepted + attributed
+  let auth = await authorizeWriteAsync("tacitus", "Bearer tok-abc",
+    tokens, { fetchFn: mockUserinfo("progress:report progress:read"),
+      cache: new Map() });
+  expect(auth).toMatchObject({ ok: true, via: "api-token",
+    principal: "svc-progress" });
+  // scope refusal: read-only token cannot report
+  auth = await authorizeWriteAsync("tacitus", "Bearer tok-abc",
+    tokens, { fetchFn: mockUserinfo("progress:read"),
+      cache: new Map() });
+  expect(auth.ok).toBe(false);
+  expect(auth.reason).toContain("missing scope progress:report");
+  // non-api token refused
+  auth = await authorizeReadAsync("Bearer tok-abc", "legacy-secret",
+    { fetchFn: mockUserinfo("progress:read", "dashboard"),
+      cache: new Map() });
+  expect(auth.ok).toBe(false);
+  // legacy still works, labeled
+  auth = await authorizeWriteAsync("tacitus", "Bearer legacy-secret",
+    tokens, { fetchFn: async () => { throw new Error("no call"); } });
+  expect(auth).toMatchObject({ ok: true, via: "legacy" });
+  auth = await authorizeReadAsync("Bearer legacy-secret", "legacy-secret",
+    { fetchFn: async () => { throw new Error("no call"); } });
+  expect(auth).toMatchObject({ ok: true, via: "legacy" });
+  // attribution recorded on record
+  const rec = report({ id: "attr1", owner: "tacitus", label: "attr",
+    done: 1, total: 2, auth_via: "api-token",
+    auth_principal: "svc-progress" });
+  expect(rec.auth_via).toBe("api-token");
+  expect(rec.auth_principal).toBe("svc-progress");
+  // producer config prefers api token env over legacy
+  const cfg = centralConfig({ CASU_PROGRESS_URL: "https://x/casu",
+    CASU_PROGRESS_TOKEN: "legacy-secret",
+    CASU_PROGRESS_API_TOKEN: "tok-abc" });
+  expect(cfg.via).toBe("api-token");
+  expect(cfg.token).toBe("tok-abc");
+});

@@ -143,8 +143,8 @@ function parseLogsQueryParams(params) {
 import { QUEUE_HANDLERS } from './queue.js';
 import { report as reportProgress, list as listProgress,
   aggregate as aggregateProgress, loadTokens as loadProgressTokens,
-  authorizeWrite as authorizeProgressWrite,
-  authorizeRead as authorizeProgressRead,
+  authorizeWriteAsync as authorizeProgressWrite,
+  authorizeReadAsync as authorizeProgressRead,
   sweepStaleQueries, query as queryProgress,
   classifyRecord as classifyProgress, show as showProgress } from './progress.js';
 import { createEgressHandler, createEgressTunnel } from './egress-proxy.js';
@@ -1072,8 +1072,9 @@ export function createCasuServer(vars = {}, opts = {}) {
         // the endpoint itself for realtime machine state.
         const store = vars.CASU_PROGRESS_STORE || undefined;
         const { tokens } = loadProgressTokens(vars, store);
-        const auth = authorizeProgressWrite(body.owner,
-          req.headers.get('authorization'), tokens);
+        const auth = await authorizeProgressWrite(body.owner,
+          req.headers.get('authorization'), tokens,
+          { authUrl: vars.CASU_AUTH_URL });
         if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
         if (!intakeRateOk(`progress:${body.owner}`))
           return send(429, dumps({ ok: false, error: 'intake rate bound' }));
@@ -1084,7 +1085,11 @@ export function createCasuServer(vars = {}, opts = {}) {
           const { age_seconds, heartbeat_age_seconds, stale, percent,
             central, last_query_at, last_query_outcome, query_attempts,
             last_advance_at, last_state_at, test, history_count,
-            started, updated, heartbeat_at, ...input } = body;
+            started, updated, heartbeat_at,
+            auth_via: _spoofVia, auth_principal: _spoofPrincipal,
+            ...input } = body;
+          input.auth_via = auth.via;
+          input.auth_principal = auth.principal;
           let prevTerminal = null;
           try { prevTerminal = showProgress(input.id, { store })?.terminal; }
           catch { prevTerminal = null; }
@@ -1143,8 +1148,9 @@ export function createCasuServer(vars = {}, opts = {}) {
       // central progress read: authed only, never public.
       const store = vars.CASU_PROGRESS_STORE || undefined;
       const { readToken } = loadProgressTokens(vars, store);
-      const auth = authorizeProgressRead(
-        req.headers.get('authorization'), readToken);
+      const auth = await authorizeProgressRead(
+        req.headers.get('authorization'), readToken,
+        { authUrl: vars.CASU_AUTH_URL });
       if (!auth.ok) return send(401, dumps({ ok: false, error: auth.reason }));
       // stale-triggered pull, fire-and-forget: aggregate
       // render never blocks on a query attempt.
