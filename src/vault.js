@@ -14,8 +14,8 @@ import { existsSync, readFileSync, writeFileSync, renameSync,
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { privateDecrypt, createDecipheriv, constants,
-  createHash, createCipheriv, publicEncrypt, randomBytes }
-  from "node:crypto";
+  createHash, createCipheriv, publicEncrypt, randomBytes,
+  createPublicKey } from "node:crypto";
 
 export const VAULT_USAGE =
   "casu vault request --name N --purpose P --recipient R " +
@@ -1024,8 +1024,9 @@ export async function vaultRelaySecret(fields, opts = {}) {
     JSON.stringify({ fields }), "utf8"), cipher.final(),
     cipher.getAuthTag()]);
   const wrapped = publicEncrypt({
-    key: { key: Buffer.from(m.recipient_pubkey_spki_b64, "base64"),
-      format: "der", type: "spki" },
+    key: createPublicKey({
+      key: Buffer.from(m.recipient_pubkey_spki_b64, "base64"),
+      format: "der", type: "spki" }),
     padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256",
   }, dataKey);
   const fillPath = (m.fill_endpoint || `/api/requests/${id}/fill`)
