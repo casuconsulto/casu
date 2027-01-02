@@ -2675,6 +2675,26 @@ export function verifyToken(secret, token) {
 
 // ---------- handler ----------
 
+/** the pairing device gate, shared by every scriptable:read
+ * surface (facts, typed tx/specs reads): unconfigured signing
+ * secret is 503 fail-closed, anything else that is not an
+ * approved device's signed token is 401 unauthorized. one
+ * gate, one set of facts — surfaces never re-derive it.
+ * returns {device} or {error:{status, body}}. */
+export function authorizeScriptableDevice(vars = {}, req) {
+  const signing = vars.CASU_SCRIPTABLE_SIGNING_SECRET;
+  if (!signing) return { error: { status: 503, body: { ok: false,
+    error: "scriptable closed: CASU_SCRIPTABLE_SIGNING_SECRET unconfigured" } } };
+  const store = loadScriptableStore(storePathOf(vars));
+  const claims = verifyToken(signing, bearerOf(req));
+  const device = claims &&
+    store.devices.find((d) => d.id === claims.sub);
+  if (!device || device.state !== "approved")
+    return { error: { status: 401, body: { ok: false,
+      error: "unauthorized" } } };
+  return { device };
+}
+
 export function createScriptableHandler(vars = {}, opts = {}) {
   const now = opts.now || (() => Date.now());
   const json = (status, obj) => new Response(JSON.stringify(obj, null, 1) + "\n",
@@ -2690,14 +2710,10 @@ export function createScriptableHandler(vars = {}, opts = {}) {
     const base = vars.CASU_BASE ?? "/casu";
 
     const deviceGate = () => {
-      if (!signing) return { error: json(503, { ok: false,
-        error: "scriptable closed: CASU_SCRIPTABLE_SIGNING_SECRET unconfigured" }) };
-      const claims = verifyToken(signing, bearerOf(req));
-      const device = claims &&
-        store.devices.find((d) => d.id === claims.sub);
-      if (!device || device.state !== "approved")
-        return { error: json(401, { ok: false, error: "unauthorized" }) };
-      return { device };
+      const gate = authorizeScriptableDevice(vars, req);
+      return gate.error
+        ? { error: json(gate.error.status, gate.error.body) }
+        : gate;
     };
     const adminGate = () => {
       if (!admin) return json(503, { ok: false,

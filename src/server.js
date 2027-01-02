@@ -150,6 +150,7 @@ import { report as reportProgress, list as listProgress,
 import { createEgressHandler, createEgressTunnel } from './egress-proxy.js';
 import { createMailHandler } from './mail.js';
 import { createScriptableHandler } from './scriptable.js';
+import { createTypedReadsHandler, isTypedReadRoute } from './typed-reads.js';
 import { handleEmit, terminalSummaryEvent } from './log-emit.js';
 
 const round = (x, n) => {
@@ -479,7 +480,7 @@ export function createCasuServer(vars = {}, opts = {}) {
         '/audit/history.json', '/registry-doctor.json',
         '/logs/events.json', '/logs/problems.json', '/logs/kinds.json',
         '/logs/query.json', '/logs/event.json',
-        '/egress/', '/egress/health', '/egress/fetch', '/mail/health', '/mail/status', '/mail/messages', '/mail/search', '/scriptable/health', '/scriptable/manifest.json']
+        '/egress/', '/egress/health', '/egress/fetch', '/mail/health', '/mail/status', '/mail/messages', '/mail/search', '/scriptable/health', '/scriptable/manifest.json', '/tx.json', '/tx/<id>.json', '/specs.json']
         .map((e) => base() + e) };
   }
 
@@ -945,6 +946,13 @@ export function createCasuServer(vars = {}, opts = {}) {
     if (rel0 === '/mail' || rel0.startsWith('/mail/')) {
       if (!handle.mail) handle.mail = createMailHandler(vars, opts);
       return handle.mail(req, rel0, url, ctx);
+    }
+    if (isTypedReadRoute(rel0)) {
+      // typed reads: tx + modular specs records, pairing
+      // device gate (scriptable:read) inside the handler,
+      // same gate facts as scriptable facts.
+      if (!handle.typedReads) handle.typedReads = createTypedReadsHandler(vars, opts);
+      return handle.typedReads(req, rel0, url, ctx);
     }
     if (rel0 === '/scriptable' || rel0.startsWith('/scriptable/')) {
       // scriptable widget adapter: manifest + versioned scripts,
