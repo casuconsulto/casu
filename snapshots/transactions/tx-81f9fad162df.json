@@ -1,0 +1,292 @@
+{
+  "id": "tx-81f9fad162df",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump defect: machine.trace input freezes, unbounded population",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T07:30:49.237Z",
+  "closed": "2027-01-02T07:46:46.215Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:31:19.245Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "trace input flood defect: inspecting trace recording/query/render in clean worktree",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:32:06.254Z",
+      "phase": "implementation",
+      "done": null,
+      "total": null,
+      "note": "coalescing input events run-length, bounded trace query/render",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:33:35.945Z",
+      "phase": "acceptance",
+      "done": null,
+      "total": null,
+      "note": "targeted green, running full suite bundle manifest",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:44:40.958Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "pushed 0f9712b, deploying dev",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:30:49.242Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 13
+      },
+      "ms": 173.42,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:30:49.416Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.49,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:30:49.416Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4btqg-p8iypr"
+      },
+      "ms": 0.58,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:46:46.217Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4btqh-ef5ijo"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:46:46.217Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4btqh-kqmfm5"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:46:46.217Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 28
+      },
+      "ms": 134.77,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:46:46.352Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:46:46.354Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-81f9fad162df",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "defect fixed 0f9712b: input trace run-length coalesced edges only, trace query bounded 200 default labeled truncation cursor/latest, repl render capped 8000 labeled, replay/rewind/netplay slice runs. targeted 61/61 post-rebase, full suite one stale assertion fixed then targeted green, bundle+manifest pass, secret scan clean. deploy driver orient-receipt refusal, verified_live true but dev root stale; commit-serving ?commit=0f9712b 200 markers live, canonical 200 untouched.",
+    "at": "2027-01-02T07:46:46.215Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: defect fixed 0f9712b: input trace run-length coalesced edges only, trace query bounded 200 default labeled truncation cursor/latest, repl render capped 8000 labeled, replay/rewind/netplay slice runs. targeted 61/61 post-rebase, full suite one stale assertion fixed then targeted green, bundle+manifest pass, secret scan clean. deploy driver orient-receipt refusal, verified_live true but dev root stale; commit-serving ?commit=0f9712b 200 markers live, canonical 200 untouched.",
+    "records": [
+      "tx:tx-81f9fad162df"
+    ]
+  },
+  "summary": {
+    "id": "tx-81f9fad162df",
+    "kind": "task",
+    "title": "corebump defect: machine.trace input freezes, unbounded population",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

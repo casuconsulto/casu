@@ -1,0 +1,315 @@
+{
+  "id": "tx-7e7097683078",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "audit ratified progress expectations vs implementation",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [
+    "code",
+    "briefing"
+  ],
+  "inferredTypes": [],
+  "conventions": {
+    "task_types": [
+      "code",
+      "briefing"
+    ],
+    "matched": 82,
+    "surfaced": 10,
+    "omitted": 72,
+    "entry_ids": [
+      "dispatch-tables-open-sets",
+      "module-owns-domain",
+      "work-in-tx-session",
+      "briefing-not-conclusion",
+      "verify-first",
+      "core-adapter-boundary",
+      "laziness-default-backend",
+      "tdd-oz-test-is-spec",
+      "contract-tests-cross-seam",
+      "adapter-loss-never-silent"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T07:22:47.269Z",
+  "closed": "2027-01-02T07:24:53.631Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:22:57.541Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "inventory casu/cash/specs surfaces",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:23:01.835Z",
+      "phase": "measuring",
+      "done": null,
+      "total": null,
+      "note": "grepping implementation and spec for ratified pieces",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:24:50.332Z",
+      "phase": "delta draft",
+      "done": null,
+      "total": null,
+      "note": "classifying pieces, evidence gathered",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:24:52.923Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "delta table drafted for parent report",
+      "state": "done",
+      "next": "parent relays; spec slices proposed only"
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-7e7097683078 already terminal (done: delta table drafted for parent report), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:code,briefing"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:22:47.270Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 4
+      },
+      "ms": 17.78,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:22:47.288Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.42,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:22:47.288Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye3joxr-tle6gf"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:24:53.632Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye3joxs-zjoqh1"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:24:53.632Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye3joxs-tef1bh"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:24:53.632Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 7
+      },
+      "ms": 29.55,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:24:53.662Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:24:53.662Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-7e7097683078",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "audit complete: ratified progress expectations measured vs live casu/cash/specs, delta table in parent report, no code or spec changes",
+    "at": "2027-01-02T07:24:53.631Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-7e7097683078",
+    "kind": "task",
+    "title": "audit ratified progress expectations vs implementation",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

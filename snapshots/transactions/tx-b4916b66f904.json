@@ -124,6 +124,33 @@
       "note": "committed+pushed 46693a8 (2 files only); deploying casu-api preview via casu deploy approved, then prod driver service",
       "state": "running",
       "next": null
+    },
+    {
+      "at": "2027-01-02T07:21:46.179Z",
+      "phase": "deploying",
+      "done": 4,
+      "total": 5,
+      "note": "preview+prod driver deployed token-verified; restarting host-router (tenant cache workaround), then pin 1.5.0 both",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:22:03.297Z",
+      "phase": "verifying",
+      "done": 5,
+      "total": 5,
+      "note": "pin sober-counts 1.5.0 prod+preview sha 4d56ddcc matches local source with pythonista url; unauth 401 both; host-router restarted active",
+      "state": "done",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:22:29.635Z",
+      "phase": "verifying",
+      "done": 5,
+      "total": 5,
+      "note": "specs evidence update: mockups approved oz 01:06 cst, explorer a15e115 tests 142/142, dispatcher sober-counts 1.5.0 casu 46693a8 live; spec stays pending device residue",
+      "state": "running",
+      "next": "commit+push specs only, report hash"
     }
   ],
   "witnesses": [],

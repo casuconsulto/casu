@@ -1,0 +1,324 @@
+{
+  "id": "tx-bf4554191f9c",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "343 api surface + auth-scoped api keys + nim routing for corebump operator",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/343-harness",
+  "sharedScope": null,
+  "taskTypes": [
+    "auth"
+  ],
+  "inferredTypes": [
+    "auth"
+  ],
+  "conventions": {
+    "task_types": [
+      "auth"
+    ],
+    "matched": 4,
+    "surfaced": 4,
+    "omitted": 0,
+    "entry_ids": [
+      "passkeys-per-host",
+      "autocomplete-never-off",
+      "consent-yes-binds-shown",
+      "visibility-is-correctness"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T07:58:02.051Z",
+  "closed": "2027-01-02T08:06:52.854Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:59:30.746Z",
+      "phase": "discussion",
+      "done": null,
+      "total": null,
+      "note": "verified: api.casuconsulto.click/harness/* live 401 unauth (hardchats relay harness.js, deck bearer/HARNESS_DECK_TOKEN, caps 6/min 200/day, no streaming, chat/health/models only); harness shell already unified-auth client harness:shell:use+harness:approvals:write; mint mechanism live in auth /account, introspect accepts api tokens; nim already pool entry since dec21. proposed: harness:inference:use scope via introspect in relay, per-principal caps, corebump operator mints own token. awaiting oz scope/caps call.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:00:24.687Z",
+      "phase": "fixing",
+      "done": null,
+      "total": null,
+      "note": "verified ec2: harness-tunnel ssh holds 127.0.0.1:18085 forwarding cloudzy:8085 connection refused; harness.service restart-loop address-in-use. stopping tunnel (disabled already), ec2 harness binds 18085, tcpbot+corebump same port.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:01:04.122Z",
+      "phase": "verified",
+      "done": null,
+      "total": null,
+      "note": "tunnel stopped+disabled, harness.service active NRestarts=0 health ok models 790 completion pong; qwen/qwen3-next-80b-a3b-instruct pin honored, nvidia/ prefix not catalog id falls back autopick. relayed corebump chat. api-key scope build still awaiting oz fork call.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:01:30.719Z",
+      "phase": "building",
+      "done": null,
+      "total": null,
+      "note": "oz call: build harness:inference:use introspect in relay, drop deck token/legacy bearer same pass, per-principal caps",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:02:58.617Z",
+      "phase": "deploying",
+      "done": null,
+      "total": null,
+      "note": "hardchats 9b5b43e + deploy-budget d5debfb pushed, tests green; deploying host-router + relay, repointing upstream cloudzy->127.0.0.1:18085, caps env 30/2000, removing HARNESS_DECK_TOKEN from relay.env",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:06:52.495Z",
+      "phase": "verified",
+      "done": null,
+      "total": null,
+      "note": "live: unauth/garbage/legacy-deck-token 401, cors preflight 204, minted harness-smoke token health 200 models 790 completion pong autopick, revoke->401. qwen pin 502 openrouter pool cooldown, direct loopback identical, transient. tokens: host-router-zdtlytl2ympy7wto6ow3jscjhy, hardchats-c3de2lbvnmzystlagbnbyjxvoi",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:auth"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:58:02.054Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": false,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": false
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "inapplicable",
+      "result": null,
+      "ms": 60.95,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:58:02.115Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 3.18,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:58:02.119Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye51os7-snfx9j"
+      },
+      "ms": 0.51,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:06:52.855Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye51os7-mtkns7"
+      },
+      "ms": 0.11,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:06:52.855Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye51os7-3yz3a5"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:06:52.855Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1700.93,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:06:54.556Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.63,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:06:54.557Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-bf4554191f9c",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "harness:inference:use api tokens live on api.casuconsulto.click/harness/*, legacy bearer dropped, per-principal caps, upstream ec2 loopback. hardchats 9b5b43e deploy-budget d5debfb casu kb c5b4fd6. breakage: casu-deck prompt + cors toys need minted tokens. rollback revert+redeploy host-router/hardchats-relay, restore relay.env.bak-20270102-harness-auth",
+    "at": "2027-01-02T08:06:52.854Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: harness:inference:use api tokens live on api.casuconsulto.click/harness/*, legacy bearer dropped, per-principal caps, upstream ec2 loopback. hardchats 9b5b43e deploy-budget d5debfb casu kb c5b4fd6. breakage: casu-deck prompt + cors toys need minted tokens. rollback revert+redeploy host-router/hardchats-relay, restore relay.env.bak-20270102-harness-auth",
+    "records": [
+      "tx:tx-bf4554191f9c"
+    ]
+  },
+  "summary": {
+    "id": "tx-bf4554191f9c",
+    "kind": "task",
+    "title": "343 api surface + auth-scoped api keys + nim routing for corebump operator",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

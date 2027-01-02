@@ -1,0 +1,313 @@
+{
+  "id": "tx-89f0774b8e82",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "slice 0 progress defects: stdout truncation, positional tx id, terminal phase",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [
+    "code"
+  ],
+  "inferredTypes": [],
+  "conventions": {
+    "task_types": [
+      "code"
+    ],
+    "matched": 76,
+    "surfaced": 10,
+    "omitted": 66,
+    "entry_ids": [
+      "dispatch-tables-open-sets",
+      "module-owns-domain",
+      "work-in-tx-session",
+      "core-adapter-boundary",
+      "laziness-default-backend",
+      "tdd-oz-test-is-spec",
+      "contract-tests-cross-seam",
+      "adapter-loss-never-silent",
+      "retry-budgets-right-failure",
+      "scale-cliffs-design-inputs"
+    ]
+  },
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T07:53:40.533Z",
+  "closed": "2027-01-02T07:57:36.212Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:53:45.812Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "inspecting casu.js exit path, tx arg parsing, transactions status projection",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:54:21.531Z",
+      "phase": "fixing",
+      "done": null,
+      "total": null,
+      "note": "exit drain, positional id helper, terminal status projection + tests",
+      "state": "running",
+      "next": "run transactions/casu tests, live verify"
+    },
+    {
+      "at": "2027-01-02T07:57:00.342Z",
+      "phase": "verifying",
+      "done": null,
+      "total": null,
+      "note": "transactions 36/36, tx-lifecycle 16/16, progress lifecycle pass over timeout; casu.test OOM under shared load, partial pass",
+      "state": "running",
+      "next": "live verify + commit pathspec only"
+    },
+    {
+      "at": "2027-01-02T07:57:34.626Z",
+      "phase": "done",
+      "done": null,
+      "total": null,
+      "note": "committed 891b9ba pushed; live verified tx list 278684b jobs 702739b valid json, sealed phase closed",
+      "state": "done",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [
+    {
+      "class": "warning",
+      "kind": "progress-feed",
+      "detail": "terminal feed failed: progress anomaly: tx:tx-89f0774b8e82 already terminal (done: committed 891b9ba pushed; live verified tx list 278684b jobs 702739b valid json, sealed phase closed), late update refused"
+    }
+  ],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:code"
+      },
+      "ms": 0.16,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:53:40.542Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 37
+      },
+      "ms": 199.84,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:53:40.742Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.73,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:53:40.744Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4pr9x-tyofr1"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:57:36.214Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4pr9y-jyykdl"
+      },
+      "ms": 0.1,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:57:36.214Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4pr9y-zvyw8i"
+      },
+      "ms": 0.13,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:57:36.214Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 9
+      },
+      "ms": 8298.5,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:57:44.512Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.68,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:57:44.513Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-89f0774b8e82",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "slice 0 defects fixed, committed 891b9ba pushed; transactions 36/36, tx-lifecycle 16/16; live json complete past 64k, terminal phase closed",
+    "at": "2027-01-02T07:57:36.212Z",
+    "via": "close"
+  },
+  "summary": {
+    "id": "tx-89f0774b8e82",
+    "kind": "task",
+    "title": "slice 0 progress defects: stdout truncation, positional tx id, terminal phase",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 1,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 1
+    }
+  }
+}

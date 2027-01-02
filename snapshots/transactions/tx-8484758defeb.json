@@ -1,0 +1,147 @@
+{
+  "id": "tx-8484758defeb",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "catalog probe: whole inference catalog profiled, paced, a/b prompts",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/343-harness",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "open",
+  "opened": "2027-01-02T08:12:08.742Z",
+  "closed": null,
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T08:14:23.376Z",
+      "phase": "seq-1-ratified",
+      "done": null,
+      "total": null,
+      "note": "oz: tiered, cheap liveness all, deep a/b responders only; profiling stored, useful in 343 for routing reasoning timing/measurables; model tag taxonomy for impressions, deep a/b substantiates tags.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:16:03.548Z",
+      "phase": "seq-2-ratified",
+      "done": null,
+      "total": null,
+      "note": "oz: tags with provenance probe-derived vs impression both queryable; record all answers (full response text stored per attempt); custom taxonomy entries hand-recorded by oz or worked through with tacitus; proposed tag axes make sense.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:16:49.236Z",
+      "phase": "seq-3-ratified",
+      "done": null,
+      "total": null,
+      "note": "oz: 5-prompt deep set machine-scored temp0 + vision and long-context prompts for models claiming those capabilities.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:18:53.407Z",
+      "phase": "seq-4-ratified",
+      "done": null,
+      "total": null,
+      "note": "oz: paced per pool entry, cooldown-aware revisit queue, daily quota guard hard stop.",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:19:52.035Z",
+      "phase": "seq-5-ratified",
+      "done": null,
+      "total": null,
+      "note": "oz: recurring, deep weekly, liveness weekly too. autopick authority unanswered; spec default profile=tiebreak input with decay, flagged for oz eyeball. writing spec from ratified seq.",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.17,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:12:08.743Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 3298.32,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:12:12.042Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.74,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:12:12.042Z"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# casu snapshot caddy-ec2 fetched 2027-01-02T01:16:23Z source ubuntu@44.217.154.1:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
+# casu snapshot caddy-ec2 fetched 2027-01-02T08:20:39Z source ubuntu@44.217.154.1:/etc/caddy/Caddyfile via casu ssh explicit key (src/ssh.js); redactions=0; do not edit — refresh: casu snapshot caddy; cert/acme state not in this file (g5 residual: acme account/email undocumented, certs reissue once dns + site blocks exist)
 {
 	on_demand_tls {
 		ask http://127.0.0.1:8017/ask
@@ -1829,14 +1829,17 @@ juice.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8165
 }
 
+# diglet preview (dec 24, 2026)
 diglet.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8166
 }
 
-# diglet canonical counterpart ready (wave2, same unit); dns flip is wave3
+
+# diglet canonical (dec 24, 2026, oz named the host; serves the preview build, switch defaults preview, no separate prod build)
 diglet.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8166
 }
+
 
 wanderlust.preview.casuconsulto.click {
 	reverse_proxy 127.0.0.1:8148
@@ -2908,6 +2911,12 @@ corebump.preview.casuconsulto.click {
 }
 
 corebump.dev.casuconsulto.click {
+	handle /api/reactive/* {
+		reverse_proxy 127.0.0.1:8037
+	}
+	handle /auth/* {
+		reverse_proxy 127.0.0.1:8037
+	}
 	handle /api/library/* {
 		reverse_proxy 127.0.0.1:8037
 	}

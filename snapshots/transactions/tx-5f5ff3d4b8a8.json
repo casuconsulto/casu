@@ -1,0 +1,292 @@
+{
+  "id": "tx-5f5ff3d4b8a8",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "queue_explorer not found: dispatcher root=icloud + sober-counts 1.5.1",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/casu",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T07:40:44.223Z",
+  "closed": "2027-01-02T08:00:19.289Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:41:00.351Z",
+      "phase": "investigating",
+      "done": null,
+      "total": null,
+      "note": "root cause verified in brief; checking pin/deploy",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:41:55.640Z",
+      "phase": "implementing",
+      "done": null,
+      "total": null,
+      "note": "dispatcher root=icloud + 1.5.1 in src/tests; running scriptable tests",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:47:10.321Z",
+      "phase": "deploying",
+      "done": null,
+      "total": null,
+      "note": "90262c8 pushed; scriptable tests 75/75; deploying casu-api preview then prod, pin 1.5.1",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T08:00:18.824Z",
+      "phase": "verifying",
+      "done": null,
+      "total": null,
+      "note": "preview token box-local, prod service token casu-api-fc6snn5sonc3ogwgj7hb2xalky verified live, pin sober-counts 1.5.1 sha d2c5fe3c, unauth manifest+script 401, health 200, no host-router restart needed",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.25,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:40:44.232Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 19
+      },
+      "ms": 300.83,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:40:44.533Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.48,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:40:44.533Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4t93u-z649r5"
+      },
+      "ms": 0.43,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:00:19.290Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4t93u-vm7r7f"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:00:19.291Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4t93v-6jzdzf"
+      },
+      "ms": 0.08,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:00:19.291Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 3
+      },
+      "ms": 1946.69,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:00:21.237Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 1.28,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T08:00:21.239Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-5f5ff3d4b8a8",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "dispatcher url root=icloud sober-counts 1.5.1 commit 90262c8 pushed, tests 75/75, casu-api preview+prod(service) deployed token verified, pin 1.5.1, unauth manifest 401",
+    "at": "2027-01-02T08:00:19.289Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: dispatcher url root=icloud sober-counts 1.5.1 commit 90262c8 pushed, tests 75/75, casu-api preview+prod(service) deployed token verified, pin 1.5.1, unauth manifest 401",
+    "records": [
+      "tx:tx-5f5ff3d4b8a8"
+    ]
+  },
+  "summary": {
+    "id": "tx-5f5ff3d4b8a8",
+    "kind": "task",
+    "title": "queue_explorer not found: dispatcher root=icloud + sober-counts 1.5.1",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}

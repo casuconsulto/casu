@@ -1,0 +1,274 @@
+{
+  "id": "tx-7b8a56f42d8f",
+  "kind": "task",
+  "lifecycleType": null,
+  "depth": 0,
+  "parentKind": null,
+  "ancestors": [],
+  "ancestorKinds": [],
+  "title": "corebump defect: inspector dumps whole output before row budget, tab switch refreeze",
+  "parent": null,
+  "chat": null,
+  "path": "/home/hatch/workspace/corebump",
+  "sharedScope": null,
+  "taskTypes": [],
+  "inferredTypes": [],
+  "conventions": null,
+  "autonomous": false,
+  "origin": null,
+  "state": "closed",
+  "opened": "2027-01-02T07:34:12.438Z",
+  "closed": "2027-01-02T07:51:08.639Z",
+  "turns": [],
+  "actions": [],
+  "progress": [
+    {
+      "at": "2027-01-02T07:35:14.559Z",
+      "phase": "inventory",
+      "done": null,
+      "total": null,
+      "note": "row budget applied after populate; tab switch rebuild freeze",
+      "state": "running",
+      "next": null
+    },
+    {
+      "at": "2027-01-02T07:50:04.838Z",
+      "phase": "deploy",
+      "done": null,
+      "total": null,
+      "note": "44b5731 pushed, targeted 35/35 post-rebase, full 593/593 pre-rebase",
+      "state": "running",
+      "next": null
+    }
+  ],
+  "witnesses": [],
+  "touchedFiles": [],
+  "footprint": {},
+  "closeResults": [
+    {
+      "module": "git-commit",
+      "result": "inapplicable"
+    }
+  ],
+  "flags": [],
+  "firings": [
+    {
+      "binding": "global.open-conventions",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "surface-conventions",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "surfaced": "conventions:direction"
+      },
+      "ms": 0.15,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:34:12.440Z"
+    },
+    {
+      "binding": "global.open-jobs-drain",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 13
+      },
+      "ms": 103.71,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:34:12.544Z"
+    },
+    {
+      "binding": "global.shell-log-tx-open",
+      "hook": "tx.open",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.46,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:34:12.544Z"
+    },
+    {
+      "binding": "global.sealed-rag",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "rag-reindex",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4hg85-1thgd5"
+      },
+      "ms": 0.45,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:51:08.645Z"
+    },
+    {
+      "binding": "global.sealed-kb-gap",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "kb-gap",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4hg85-7pvxf1"
+      },
+      "ms": 0.12,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:51:08.646Z"
+    },
+    {
+      "binding": "global.sealed-friction",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "friction-review",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "queued": "job-mye4hg86-hdnhzh"
+      },
+      "ms": 0.09,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:51:08.646Z"
+    },
+    {
+      "binding": "global.sealed-jobs-drain",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": [
+          {
+            "id": "lifecycle.queue-depth",
+            "params": {
+              "op": ">",
+              "value": 0
+            },
+            "applicable": true,
+            "verdict": true
+          }
+        ]
+      },
+      "action": "lifecycle.jobs-drain",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "draining": true,
+        "queueDepth": 31
+      },
+      "ms": 184.56,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:51:08.830Z"
+    },
+    {
+      "binding": "global.shell-log-tx-sealed",
+      "hook": "tx.sealed",
+      "conditions": {
+        "op": "all",
+        "verdict": true,
+        "children": []
+      },
+      "action": "log.write",
+      "decision": "allow",
+      "outcome": "ran",
+      "result": {
+        "logWrite": "queued",
+        "kind": "shell.tx"
+      },
+      "ms": 0.56,
+      "budgetMs": 50,
+      "overBudget": false,
+      "at": "2027-01-02T07:51:08.831Z"
+    }
+  ],
+  "scopeDiffs": {},
+  "reconciliation": {
+    "tx": "tx-7b8a56f42d8f",
+    "sharedScope": null,
+    "children": [],
+    "scopes": {}
+  },
+  "outcome": {
+    "state": "sealed",
+    "reason": "inspector freeze fixed 44b5731: eval text bounded during serialization (was whole JSON.stringify dump before inspector), inspectValue lazy entries no materialize-all, panel rows budget 120 before populate labeled total, tab-switch panel cache same session/quantum/filters no rebuild, eval forces refresh. full 593/593 pre-rebase targeted 35/35 post-rebase over spectator+trace lanes, bundle/manifest pass, dev verified_live commit-serving marker, canonical untouched",
+    "at": "2027-01-02T07:51:08.639Z",
+    "via": "close"
+  },
+  "progressFeed": {
+    "terminal": "done: inspector freeze fixed 44b5731: eval text bounded during serialization (was whole JSON.stringify dump before inspector), inspectValue lazy entries no materialize-all, panel rows budget 120 before populate labeled total, tab-switch panel cache same session/quantum/filters no rebuild, eval forces refresh. full 593/593 pre-rebase targeted 35/35 post-rebase over spectator+trace lanes, bundle/manifest pass, dev verified_live commit-serving marker, canonical untouched",
+    "records": [
+      "tx:tx-7b8a56f42d8f"
+    ]
+  },
+  "summary": {
+    "id": "tx-7b8a56f42d8f",
+    "kind": "task",
+    "title": "corebump defect: inspector dumps whole output before row budget, tab switch refreeze",
+    "state": "closed",
+    "sharedScope": null,
+    "turns": 0,
+    "actions": 0,
+    "flags": 0,
+    "children": [],
+    "rollup": {
+      "children": 0,
+      "byState": {},
+      "open": 0,
+      "meter": null
+    },
+    "totals": {
+      "transactions": 1,
+      "turns": 0,
+      "actions": 0,
+      "flags": 0
+    }
+  }
+}
